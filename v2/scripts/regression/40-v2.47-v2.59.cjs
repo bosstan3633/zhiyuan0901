@@ -816,15 +816,9 @@ check('R88-7（V4.1.2 重指）页面设置退役后，台数据菜单承接 JSO
     && !ws.includes('class="settings-menu"') && !ws.includes('class="hero-btn settings"')
     && !TB1_88.includes('importModalOpen = true');
 });
-check('R88-8（V4.7 重指）策展画布主行动唯一：分享成果为右上 primary；导入仍是单个 ghost 菜单触发器；打开全部资源与导入同为次级 ghost；旧资源池批量与建支 CTA 不回流', () => {
-  return (TB1_88.match(/hero-btn primary/g) || []).length === 1
-    && !TB1_88.includes("mind.createChild('root')")
-    && (TB1_88.match(/hero-btn ghost/g) || []).length >= 1
-    && TB1_88.includes('class="hero-btn ghost cur-import-trigger"')
-    && TB1_88.includes('class="hero-btn ghost cur-open-all"')
-    && TB1_88.includes('<b>导入成果 HTML</b>')
-    && /<Icon name="share"[^>]*\/> 分享成果/.test(TB1_88)
-    && !TB1_88.includes('openNewArgument')
+check('R88-8（V4.8.1 重指备案）策展画布主行动唯一：分享成果为台身份行右上 primary；导入仍是单个 ghost 菜单触发器；打开全部资源与导入同为次级 ghost', () => {
+  const ws88 = read('/newtab/views/Workspace.vue'); const head = ws88.slice(ws88.indexOf('<div class="ws-head">'), ws88.indexOf('<CurationMindMap'));
+  return (head.match(/hero-btn primary/g) || []).length === 1 && !TB1_88.includes("mind.createChild('root')") && (TB1_88.match(/hero-btn ghost/g) || []).length >= 1 && TB1_88.includes('class="hero-btn ghost cur-import-trigger"') && TB1_88.includes('class="hero-btn ghost cur-open-all"') && TB1_88.includes('<b>导入成果 HTML</b>') && /<Icon name="share"[^>]*\/> 分享成果/.test(head) && !TB1_88.includes('openNewArgument')
     && !TB1_88.includes('batchMode');
 });
 check('R88-9 版本五处同步（manifest/package/ManualPage/regression/关于页动态）', () => {

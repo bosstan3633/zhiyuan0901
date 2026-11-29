@@ -393,3 +393,26 @@
 .tree-level-card.hero .tl-text { line-height: 1.25; }
 .tree-level-card.hero .tl-text.sub { line-height: 1.35; }
 .tree-level-card.hero .tl-badge { margin-bottom: 1px; }
+
+/* ===== V4.8.1：方向台合一状态与六层脊柱顶卡 ===== */
+.compass-spine-card {
+  margin-bottom: 16px;
+  padding: 14px 18px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.compass-spine-card .hero {
+  margin-bottom: 10px;
+}
+.compass-spine-card .spine-bar {
+  margin-bottom: 0;
+  padding-top: 10px;
+  padding-bottom: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+.compass-spine-card .hero-tools .view-seg {
+  margin-bottom: 0;
+}

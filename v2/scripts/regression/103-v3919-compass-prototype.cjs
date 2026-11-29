@@ -88,13 +88,13 @@ check('D19-4b ★方向台三层标题统一层级签（跨模块优化 D-01～D
     && metricTitle.includes(':data-edit="\'metric-\' + metricId"');
 });
 
-check('D19-5 ★引导条退役、视图切换迁左栏（原型 .navside 顶部）：tl-head-row 与 gs-* 全族在 CompassTree 零命中（codeOnly 后）；view-seg 在 navside 切片内且项目塔/全景双向按钮俱在', () => {
-  const nav = CT_C.slice(CT_C.indexOf('<aside class="navside"'), CT_C.indexOf('</aside>'));
+check('D19-5 ★V4.8.1 骨架重构重指备案：引导条保持退役，视图切换并入顶部连续状态脊柱卡（.compass-spine-card）且项目塔/全景双向按钮俱在', () => {
+  const topCard = CT_C.slice(CT_C.indexOf('class="compass-spine-card"'), CT_C.indexOf('<aside class="navside"'));
   return !CT_C.includes('tl-head-row')
     && !CT_C.includes('class="gs-')
-    && nav.includes('class="view-seg"')
-    && nav.includes('项目塔') && nav.includes('项目全景')
-    && /viewMode = 'tower'/.test(nav) && /viewMode = 'pano'/.test(nav);
+    && topCard.includes('class="view-seg"')
+    && topCard.includes('项目塔') && topCard.includes('项目全景')
+    && /viewMode = 'tower'/.test(topCard) && /viewMode = 'pano'/.test(topCard);
 });
 
 check('D19-6 ★胶囊令牌 --radius-full（04-73 C-6）：tokens.css 定义在位；方向台四组件 999px/99px 圆角字面量清零（全部引用令牌）；令牌只在令牌表定义一次', () => {

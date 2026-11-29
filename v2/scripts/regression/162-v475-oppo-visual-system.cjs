@@ -32,10 +32,10 @@ check('V475-2 页面与顶栏移除氛围渐变和大面积模糊，不新增持
     && !HOME.includes('.work-board::before')
 })
 
-check('V475-3（V4.8.0 U1 重指备案）画像页顶距校准 20px 与四页对齐、年度热力前置，时间轴保持首屏可达；方向状态模块退役后视觉焦点落在热力图而非指标数字。', () => {
+check('V475-3（V4.8.1 骨架重构重指备案）画像页顶距校准 20px、gap 16px，年度热力与知源指数首屏双栏并置，时间轴保持首屏可达。', () => {
   return PROFILE.includes('padding: 20px var(--page-gutter) 64px')
     && PI.includes('background: var(--surface-panel)')
-    && PROFILE.includes('gap: 18px')
+    && PROFILE.includes('gap: 16px')
     && !PI.includes('.pi-dir-')
 })
 

@@ -5,12 +5,12 @@ const { check, read, codeOnly } = require('./helpers.cjs')
 
 console.log('\n── V4.8.0 四页 UI 质感精雕与沉浸画布（173） ──')
 
-check('V480-U1 四页统一 36px 边距与 20px 顶距基线', () => {
+check('V480-U1（V4.8.1 骨架重构重指备案）四页统一 36px 边距与 20px 顶距基线', () => {
   const tokens = read('/shared/styles/tokens.css')
   const pi = read('/newtab/views/ProfileInsights.css')
   return tokens.includes('--page-gutter: 36px;')
     && pi.includes('padding: 20px var(--page-gutter) 64px;')
-    && pi.includes('gap: 18px;')
+    && pi.includes('gap: 16px;')
 })
 
 check('V480-U2 中英文分轨字距令牌与四页可读中文元信息抬升至 11px', () => {
@@ -68,10 +68,10 @@ check('V480-U7 策展台 ? 快捷键浮层、去双层渐变与画布高度释�
     && ws.includes('border-left: 3px solid var(--accent);')
 })
 
-check('V480-U8 画像页知源指数 36px 锚点与纯净 2px 左侧语义色轨指标卡', () => {
+check('V480-U8（V4.8.1 骨架重构重指备案）画像页知源指数 36px 锚点与 2+2 语义分组健康带左侧语义色轨', () => {
   const pulse = read('/newtab/components/profile/PiLibraryPulse.vue')
   return pulse.includes('clamp(36px, 3.8vw, 44px)')
-    && pulse.includes('border-left: 2px solid var(--accent);')
+    && pulse.includes('border-left: 2.5px solid var(--accent);')
 })
 
 check('V480-U9 策展台控制台可折叠并持久化至 UIPrefs.wsConsoleFolded', () => {

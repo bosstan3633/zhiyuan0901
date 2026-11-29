@@ -38,16 +38,17 @@ check('R187-1 ★策展台页头收成一个连续三层：台身份 → 中心�
     && /margin-top:\s*0/.test(toolbarCss)
 })
 
-check('R187-2（V4.7 重指）★布局切换与分享各只有一个入口：布局固定在画布工具条，分享固定全局功能模块右上角一次', () => {
+check('R187-2（V4.8.1 重指备案）★布局切换与分享各只有一个入口：布局固定在画布工具条，分享固定台身份行右端一次', () => {
+  const headStart = WS.indexOf('<div class="ws-head">')
   const toolbarStart = WS.indexOf('<div class="ws-toolbar cur-toolbar"')
   const mindStart = WS.indexOf('<CurationMindMap', toolbarStart)
+  const head = WS.slice(headStart, mindStart)
   const toolbar = WS.slice(toolbarStart, mindStart)
   return !toolbar.includes('class="cur-layout"')
     && !toolbar.includes('mind.setLayout(')
     && (WSC.match(/分享成果/g) || []).length === 1
-    && toolbar.includes('class="hero-btn primary share-action"')
-    && toolbar.includes('class="cur-global-head"')
-    && toolbar.indexOf('分享成果') < toolbar.indexOf('class="toolbar-search"')
+    && head.includes('hero-btn primary share-action')
+    && head.includes('class="cur-global-head"')
     && MIND.includes('<div class="mindmap-layout" role="group" aria-label="切换画布布局">')
     && !MIND.includes('v-if="fullscreen" class="mindmap-layout"')
 })

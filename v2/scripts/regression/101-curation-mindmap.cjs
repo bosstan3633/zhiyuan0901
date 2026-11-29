@@ -340,8 +340,8 @@ check('C101-16 V3.9.23 连线连续性：金字塔向下、树状向右；树状
     && CSS.includes('overflow: auto');
 });
 
-check('C101-17（V3.9.9 随迁）工具栏收敛：旧四视图与批量入口退役；建支只走节点键盘操作，成果 HTML 与分享成果常驻，全台搜索保留', () => {
-  const s = WS.indexOf('<div class="ws-toolbar cur-toolbar"');
+check('C101-17（V4.8.1 重指备案）工具栏收敛：旧四视图与批量入口退役；建支只走节点键盘操作，成果 HTML 与分享成果常驻（分享上提至台身份行），全台搜索保留', () => {
+  const s = WS.indexOf('<div class="ws-head">');
   const e = WS.indexOf('<CurationMindMap', s);
   const block = WS.slice(s, e);
   return s >= 0 && e > s

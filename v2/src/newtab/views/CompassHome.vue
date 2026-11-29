@@ -105,6 +105,7 @@ function hideHistoryFocus(date: string, slotId: string): void {
 /** V4.7.1：资源页「查看全部 / 全部」直接打开全部资源卡抽屉，不再把用户带进二级卡片池。 */
 const resourceFolderGridRef = ref<InstanceType<typeof HomeResourceFolderGrid> | null>(null)
 const topicManagerRef = ref<InstanceType<typeof TopicManagerPanel> | null>(null)
+const taskWorkOptsOpen = ref(false)
 function openAllResources(): void {
   resourceFolderGridRef.value?.openAll()
 }
@@ -188,11 +189,13 @@ watch(
           class="desk-focus-project" @click="openFocusProject(project)">
           <Icon name="main-focus" :size="12" />
           <span>{{ project.name }}</span>
+          <i class="desk-fp-track" aria-hidden="true"><em :style="{ width: projectProgress(project).pct + '%' }" /></i>
           <small>{{ projectProgress(project).pct }}%</small>
         </button>
         <span v-if="!focusedProjects.length" class="desk-focus-empty">在方向台设置主攻项目</span>
       </div>
       <div class="desk-actions">
+        <span class="desk-today-io" title="今日入台与调出次数">今日入台 <b>{{ todayInCount }}</b> · 调出 <b>{{ todayOutCount }}</b></span>
         <button class="why-trigger battle-trigger" type="button" @click="openReview">
           <Icon name="trendup" :size="13" />
           <span>今日战报</span>
@@ -367,27 +370,32 @@ watch(
         <section ref="handBoardRef" class="hand-board card-pool-board desk-row desk-row-secondary" aria-labelledby="handTitle">
           <header class="hand-head">
             <div class="hand-head-main">
-              <div class="hand-heading">
-                <span class="board-ico"><Icon name="layers" :size="18" /></span>
-                <div>
+              <div class="hand-head-left">
+                <div class="hand-heading" title="采集的起点，任务的调度场 · 新建走浏览器扩展快捷键">
+                  <span class="board-ico"><Icon name="layers" :size="16" /></span>
                   <h2 id="handTitle">卡片池</h2>
-                  <span class="hand-kicker">采集的起点，任务的调度场 · 新建走浏览器扩展快捷键</span>
+                </div>
+                <!-- V4.3.0：移动采集入口与采集中转层已退役，只保留浏览器内四卡池。 -->
+                <div class="hand-tabs" role="tablist" aria-label="手边的卡类型">
+                  <button class="hand-tab" :class="{ on: handTab === 'task' }" role="tab" :aria-selected="handTab === 'task'" type="button" @click="handTab = 'task'">
+                    任务 <span v-if="handNewCounts.task" class="hand-new-badge" :aria-label="`${handNewCounts.task} 张今日新增任务卡`">{{ handNewCounts.task > 99 ? '99+' : handNewCounts.task }}</span>
+                  </button>
+                  <button class="hand-tab" :class="{ on: handTab === 'topic' }" role="tab" :aria-selected="handTab === 'topic'" type="button" @click="handTab = 'topic'">
+                    选题 <span v-if="handNewCounts.topic" class="hand-new-badge" :aria-label="`${handNewCounts.topic} 张今日新增选题卡`">{{ handNewCounts.topic > 99 ? '99+' : handNewCounts.topic }}</span>
+                  </button>
+                  <button class="hand-tab" :class="{ on: handTab === 'curiosity' }" role="tab" :aria-selected="handTab === 'curiosity'" type="button" @click="handTab = 'curiosity'">
+                    好奇心 <span v-if="handNewCounts.curiosity" class="hand-new-badge" :aria-label="`${handNewCounts.curiosity} 张今日新增好奇心卡`">{{ handNewCounts.curiosity > 99 ? '99+' : handNewCounts.curiosity }}</span>
+                  </button>
+                  <button class="hand-tab" :class="{ on: handTab === 'resource' }" role="tab" :aria-selected="handTab === 'resource'" type="button" @click="handTab = 'resource'">
+                    资源 <span v-if="handNewCounts.resource" class="hand-new-badge" :aria-label="`${handNewCounts.resource} 张今日新增资源卡`">{{ handNewCounts.resource > 99 ? '99+' : handNewCounts.resource }}</span>
+                  </button>
                 </div>
               </div>
-              <!-- V4.3.0：移动采集入口与采集中转层已退役，只保留浏览器内三卡池。 -->
-              <div class="hand-tabs" role="tablist" aria-label="手边的卡类型">
-                <button class="hand-tab" :class="{ on: handTab === 'task' }" role="tab" :aria-selected="handTab === 'task'" type="button" @click="handTab = 'task'">
-                  任务 <span v-if="handNewCounts.task" class="hand-new-badge" :aria-label="`${handNewCounts.task} 张今日新增任务卡`">{{ handNewCounts.task > 99 ? '99+' : handNewCounts.task }}</span>
-                </button>
-                <button class="hand-tab" :class="{ on: handTab === 'topic' }" role="tab" :aria-selected="handTab === 'topic'" type="button" @click="handTab = 'topic'">
-                  选题 <span v-if="handNewCounts.topic" class="hand-new-badge" :aria-label="`${handNewCounts.topic} 张今日新增选题卡`">{{ handNewCounts.topic > 99 ? '99+' : handNewCounts.topic }}</span>
-                </button>
-                <button class="hand-tab" :class="{ on: handTab === 'curiosity' }" role="tab" :aria-selected="handTab === 'curiosity'" type="button" @click="handTab = 'curiosity'">
-                  好奇心 <span v-if="handNewCounts.curiosity" class="hand-new-badge" :aria-label="`${handNewCounts.curiosity} 张今日新增好奇心卡`">{{ handNewCounts.curiosity > 99 ? '99+' : handNewCounts.curiosity }}</span>
-                </button>
-                <button class="hand-tab" :class="{ on: handTab === 'resource' }" role="tab" :aria-selected="handTab === 'resource'" type="button" @click="handTab = 'resource'">
-                  资源 <span v-if="handNewCounts.resource" class="hand-new-badge" :aria-label="`${handNewCounts.resource} 张今日新增资源卡`">{{ handNewCounts.resource > 99 ? '99+' : handNewCounts.resource }}</span>
-                </button>
+              <div v-if="handTab === 'task'" class="task-work-view-switch" role="group" aria-label="任务视图">
+                <button type="button" :class="{ on: taskWorkView === 'calendar' }" :aria-pressed="taskWorkView === 'calendar'" @click="taskWorkView = 'calendar'">月历</button>
+                <button type="button" :class="{ on: taskWorkView === 'board' }" :aria-pressed="taskWorkView === 'board'" @click="taskWorkView = 'board'">看板</button>
+                <button type="button" :class="{ on: taskWorkView === 'list' }" :aria-pressed="taskWorkView === 'list'" @click="taskWorkView = 'list'">列表</button>
+                <button type="button" :class="{ on: taskWorkView === 'timeline' }" :aria-pressed="taskWorkView === 'timeline'" @click="taskWorkView = 'timeline'">时间线</button>
               </div>
             </div>
           </header>
@@ -423,32 +431,33 @@ watch(
                     <option value="focus">主攻项目（{{ taskWorkCounts.focus }}）</option>
                   </select>
                 </label>
-                <label class="twt-field twt-field-compact">
-                  <span>排序</span>
-                  <select v-model="taskWorkSort" aria-label="任务排序">
-                    <option value="recent">最新入池</option>
-                    <option value="unplanned">未落图优先</option>
-                    <option value="due">按计划日期</option>
-                  </select>
-                </label>
-                <label class="twt-field twt-field-compact">
-                  <span>分组</span>
-                  <select v-model="taskWorkGroup" aria-label="任务分组">
-                    <option value="none">不分组</option>
-                    <option value="project">按项目分组</option>
-                  </select>
-                </label>
-                <div class="task-work-view-switch" role="group" aria-label="任务视图">
-                  <button type="button" :class="{ on: taskWorkView === 'calendar' }" :aria-pressed="taskWorkView === 'calendar'" @click="taskWorkView = 'calendar'">月历</button>
-                  <button type="button" :class="{ on: taskWorkView === 'board' }" :aria-pressed="taskWorkView === 'board'" @click="taskWorkView = 'board'">看板</button>
-                  <button type="button" :class="{ on: taskWorkView === 'list' }" :aria-pressed="taskWorkView === 'list'" @click="taskWorkView = 'list'">列表</button>
-                  <button type="button" :class="{ on: taskWorkView === 'timeline' }" :aria-pressed="taskWorkView === 'timeline'" @click="taskWorkView = 'timeline'">时间线</button>
+                <div class="twt-opts-wrap">
+                  <button type="button" class="twt-opts-btn" :class="{ on: taskWorkOptsOpen }" :aria-expanded="taskWorkOptsOpen" @click.stop="taskWorkOptsOpen = !taskWorkOptsOpen">
+                    视图选项 ▾
+                  </button>
+                  <div v-if="taskWorkOptsOpen" class="twt-opts-pop" data-a11y-container @click.stop>
+                    <label class="twt-field twt-field-compact">
+                      <span>排序</span>
+                      <select v-model="taskWorkSort" aria-label="任务排序">
+                        <option value="recent">最新入池</option>
+                        <option value="unplanned">未落图优先</option>
+                        <option value="due">按计划日期</option>
+                      </select>
+                    </label>
+                    <label class="twt-field twt-field-compact">
+                      <span>分组</span>
+                      <select v-model="taskWorkGroup" aria-label="任务分组">
+                        <option value="none">不分组</option>
+                        <option value="project">按项目分组</option>
+                      </select>
+                    </label>
+                    <label class="task-work-done-toggle">
+                      <input v-model="taskWorkShowDone" type="checkbox">
+                      月历显示已完成
+                    </label>
+                    <button class="task-work-clear" type="button" @click="taskWorkSearch = ''; taskWorkProject = ''; taskWorkStatus = 'all'; taskWorkQuick = 'all'; taskWorkShowDone = true; taskWorkSort = 'recent'; taskWorkGroup = 'none'; taskWorkOptsOpen = false">清空筛选</button>
+                  </div>
                 </div>
-                <label class="task-work-done-toggle">
-                  <input v-model="taskWorkShowDone" type="checkbox">
-                  月历显示已完成
-                </label>
-                <button class="task-work-clear" type="button" @click="taskWorkSearch = ''; taskWorkProject = ''; taskWorkStatus = 'all'; taskWorkQuick = 'all'; taskWorkShowDone = true; taskWorkSort = 'recent'; taskWorkGroup = 'none'">清空筛选</button>
               </div>
             </div>
 

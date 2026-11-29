@@ -1589,5 +1589,90 @@
 .desk-focus-project:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .desk-focus-project > :deep(svg) { flex: none; color: var(--accent); }
 .desk-focus-project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desk-focus-project small { flex: none; color: var(--text-3); font-size: var(--fs-micro); }
+.desk-focus-project small { flex: none; color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
 .desk-focus-empty { color: var(--text-3); font-size: var(--fs-caption); }
+
+/* ===== V4.8.1：调度台主攻微进度条、今日入台/调出读数、卡片池一体顶栏与视图选项弹层 ===== */
+.desk-focus-project .desk-fp-track {
+  display: inline-block;
+  width: 32px;
+  height: 4px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+}
+.desk-focus-project .desk-fp-track em {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.desk-today-io {
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.desk-today-io b { color: var(--text-2); font-weight: 700; }
+.hand-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.twt-opts-wrap {
+  position: relative;
+  margin-left: auto;
+}
+.twt-opts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.twt-opts-btn:hover,
+.twt-opts-btn.on {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.twt-opts-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: var(--z-popover);
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.twt-opts-pop .twt-field-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.twt-opts-pop .twt-field-compact select {
+  flex: 1;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}

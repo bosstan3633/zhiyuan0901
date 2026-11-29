@@ -39,6 +39,7 @@
           @click="toggleWsConsoleFold">
           {{ wsConsoleFolded ? '展开控制台 ▾' : '收起控制台 ▴' }}
         </button>
+        <button class="hero-btn primary share-action wsh-share-btn" title="分享为高清长图或自包含 HTML" @click="shareOpen = true"><Icon name="share" :size="13"/> 分享成果</button>
       </div>
       <div id="ws-curation-console" ref="consoleRef" class="ws-curation-console" v-show="!wsConsoleFolded" :style="consoleSplitStyle">
       <!-- 中心论点卡是信息主舞台：有论点时整卡可打开详情，内部控件各自阻止冒泡；
@@ -87,7 +88,6 @@
         <div class="ws-toolbar cur-toolbar">
           <div class="cur-global-head">
             <span class="cur-global-title">全局功能</span>
-            <button class="hero-btn primary share-action" title="分享为高清长图或自包含 HTML" @click="shareOpen = true"><Icon name="share" :size="13"/> 分享成果</button>
           </div>
           <span class="cur-metrics" data-curation-metrics="2">
             <button class="cur-metric" type="button" title="点击查看全部卡片明细（台内 + 镜像）" @click.stop="openDrill('total')">

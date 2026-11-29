@@ -100,6 +100,8 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
           挪到读数行同样满足 —— 它与计数同属"这页现在什么状况"）。
           ★F6（2026-10-16 二次翻转）：「全部展开/收起」「👁 已完成」恢复动作行常驻，⚙ 下拉整壳退役。
           ★fromProjId / goBack / Esc 返回保留（R54-A1 深链来路感知），来路文本随行显示。 -->
+    <!-- V4.8.1：页头状态、全局视图切换与六层脊柱合一为单一连续顶卡 -->
+    <div class="compass-spine-card">
     <section class="hero" aria-label="方向台状态与操作">
       <div class="hero-acts">
         <!-- ★V3.9.7：项目塔 / 项目全景的选择已移到下方项目模块。页头只保留全页级别操作。 -->
@@ -137,13 +139,11 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
         <button class="hs-spine" type="button" title="六层结构计数（愿景→任务）只在战略骨架条读一处，页头不重复报数 · 点击展开骨架条并打开第 1 层（愿景原文）" @click="heroToSpine">六层计数 · 战略骨架 <span aria-hidden="true">▾</span></button>
         </div>
         <div class="hero-tools">
-          <!-- ★F6 翻转（用户拍板 2026-10-16，二次翻转 V3.8.20 N11 收纳决策）：「↕ 展开/收起」「👁 已完成」
-               从 ⚙ 工具下拉恢复为动作行常驻按钮——高频操作变两跳 + 状态开关藏菜单后当前状态不可见。
-               视图切换仍是实底唯一主焦点（N10 不撤销），两枚为次级 tree-tool 形态；⚙ 下拉整壳退役。
-               ★V3.8.18（N11）语义保留：反向开关自带当前状态，点一次反向，正反都可达（不做单向门）。
-               ★W12-E 退役带备案（用户 2026-10-13 拍板 C1「只删入口」）：「← 返回项目详情」按钮退役，
-               但 fromProjId / goBack / Esc 返回**保留**——那是「从项目详情深链进来后按 Esc 送回原处」的
-               来路感知（R54-A1），不是"进项目详情"的入口，两者语义不同。 -->
+          <div class="view-seg" role="tablist" aria-label="项目视图形态">
+            <button class="vs-b" :class="{ on: viewMode === 'tower' }" :aria-selected="viewMode === 'tower'" title="纵向项目舱列 · 看我在哪个位置" @click="viewMode = 'tower'; layerView = null">项目塔</button>
+            <button class="vs-b" :class="{ on: viewMode === 'pano' }" :aria-selected="viewMode === 'pano'" title="横向泳道全景 · 看这一个项目的完整链路" @click="viewMode = 'pano'; layerView = null">项目全景</button>
+            <button class="vs-b" title="全屏策展模式：六层方向树只读全景，可折叠、可导出 MD/HTML 分享或投喂 AI" @click="router.push('/compass/curation')">策展模式</button>
+          </div>
           <button class="tree-tool"
             :title="allExpanded ? '当前：全部展开。点击收起全部战略目标与指标' : '当前：默认收起。点击展开全部层级'" @click="toggleAllNodes"><Icon name="arrowupdown" :size="13"/> {{ allExpanded ? '全部收起' : '全部展开' }}</button>
           <button class="tree-tool" :class="{ off: !showDone }" @click="toggleShowDone"
@@ -184,6 +184,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
         </template>
       </CompassSpine>
     </div>
+    </div>
 
     <!-- 画布：左栏 = 项目导航（原型 .navside，吸顶常驻），右侧 = 项目塔 -->
     <div class="tree-layout" :class="{ 'is-pano': viewMode === 'pano' }">
@@ -193,16 +194,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
            六层定位能力没有丢——它本来就由骨架条的 1~6 按钮承担（点 4/5/6 定位、点 1/2/3 展开面板），
            左栏只是把同一件事重复了一遍。滚动联动从"层高亮"改为"舱高亮"。 -->
       <aside class="navside">
-        <div class="ns-t">项目塔 {{ towerGroups.reduce((s, g) => s + g.projs.length, 0) }} 个舱</div>
-        <!-- ★V3.9.19：视图切换随引导条退役从画布顶迁到左栏首行（原型 .navside 顶部）。
-             仍是这一页的第一个决策：左栏是「我在哪」的入口列，项目塔/全景都从这里出发；
-             全景模式下左栏隐藏，返回走全景自己的「⇅ 回项目塔」（不新增第二条路）。 -->
-        <div class="view-seg" role="tablist" aria-label="项目视图形态">
-          <button class="vs-b" :class="{ on: viewMode === 'tower' }" :aria-selected="viewMode === 'tower'" title="纵向项目舱列 · 看我在哪个位置" @click="viewMode = 'tower'; layerView = null">项目塔</button>
-          <button class="vs-b" :class="{ on: viewMode === 'pano' }" :aria-selected="viewMode === 'pano'" title="横向泳道全景 · 看这一个项目的完整链路" @click="viewMode = 'pano'; layerView = null">项目全景</button>
-          <!-- V3.9.32（批 A）：策展模式 = 全屏二级页（用户拍板）；六层只读全景 + 折叠 + MD/HTML 导出 -->
-          <button class="vs-b" title="全屏策展模式：六层方向树只读全景，可折叠、可导出 MD/HTML 分享或投喂 AI" @click="router.push('/compass/curation')">策展模式</button>
-        </div>
+        <div class="ns-t">项目目录 · {{ towerGroups.reduce((s, g) => s + g.projs.length, 0) }} 舱</div>
         <!-- ★序号用**全局舱序号**（原型 .ns-idx 是 1~N 连号），不用「目标·项目」复合号：
              复合号在左栏只有 210px 宽时会挤掉项目名，而项目名才是这一栏唯一要读的东西。
              全局号还能与舱头的 tw-idx 对上，两处是同一把尺子。 -->

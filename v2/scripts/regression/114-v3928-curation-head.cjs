@@ -48,12 +48,13 @@ check('R185-A2（V4.7 重指）★中心论点成为镇台舞台：L1 / 论点�
     && !banner.includes('查看金字塔');
 })
 
-check('R185-A3（V3.9.30 重指）★一个动作一个入口：分享只留行动条行尾一次并恢复 primary；普通视图布局切换只留页头行动条，画布内仅全屏补位', () => {
+check('R185-A3（V4.8.1 重指备案）★一个动作一个入口：分享唯一入口上提至台身份行（折叠控制台亦可达）并保持 primary；布局切换固定画布工具条', () => {
   const w = codeOnly(WS)
+  const head = w.slice(w.indexOf('<div class="ws-head">'), w.indexOf('<CurationMindMap', w.indexOf('<div class="ws-head">')))
   const toolbar = w.slice(w.indexOf('<div class="ws-toolbar cur-toolbar"'), w.indexOf('<CurationMindMap', w.indexOf('<div class="ws-toolbar cur-toolbar"')))
   return (w.match(/分享成果/g) || []).length === 1
-    && toolbar.includes('分享成果')
-    && toolbar.includes('class="hero-btn primary share-action"')
+    && head.includes('分享成果')
+    && head.includes('hero-btn primary share-action')
     && !toolbar.includes('class="cur-layout"')
     && !toolbar.includes("mind.setLayout(")
     && MIND.includes('<div class="mindmap-layout" role="group" aria-label="切换画布布局">')
@@ -62,7 +63,8 @@ check('R185-A3（V3.9.30 重指）★一个动作一个入口：分享只留行�
     && MIND.includes("@click=\"$emit('update:layout', 'tree')\"");
 })
 
-check('R185-A4（V4.7 重指）★页面设置退役后数据动作仍可达：台数据菜单集中导入 JSON / 成果 HTML / 模板与导出备份 / 清理镜像；检索与打开全部资源收进全局功能模块', () => {
+check('R185-A4（V4.8.1 重指备案）★页面设置退役后数据动作仍可达：台数据菜单集中导入 JSON / 成果 HTML / 模板与导出备份 / 清理镜像；检索与打开全部资源收进全局功能模块，分享上提至台身份行', () => {
+  const head = WS.slice(WS.indexOf('<div class="ws-head">'), WS.indexOf('<CurationMindMap'))
   const toolbar = WS.slice(WS.indexOf('<div class="ws-toolbar cur-toolbar"'), WS.indexOf('<CurationMindMap', WS.indexOf('<div class="ws-toolbar cur-toolbar"')))
   return !toolbar.includes('class="cur-toolbar-lead"')
     && !toolbar.includes('class="cur-sep"')
@@ -77,7 +79,7 @@ check('R185-A4（V4.7 重指）★页面设置退役后数据动作仍可达：�
     && toolbar.includes('<b>导出 JSON 备份</b>')
     && toolbar.includes('<b>清理本台镜像卡</b>')
     && toolbar.includes('class="toolbar-search"')
-    && toolbar.includes('class="hero-btn primary share-action"')
+    && head.includes('hero-btn primary share-action')
     && toolbar.includes('class="hero-btn ghost cur-open-all"')
     && toolbar.includes('class="cur-global-actions"')
     && toolbar.indexOf('class="cur-global-head"') < toolbar.indexOf('class="cur-metrics"')

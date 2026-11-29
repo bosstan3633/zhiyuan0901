@@ -28,12 +28,12 @@ const STORAGE = read('/shared/storage/repository.ts')
 
 console.log('【V4.7.7 · 画像提纯 / 完成态降噪 / 资源卡池挂载 / 选题日历隔离】')
 
-check('V477-1（V4.8.0 U1 重指备案）★画像页顶距 20px 与四页统一、年度热力先于全库总览成为首屏主视觉；年度四格已迁出热力图，不再在热力底部重复', () => {
+check('V477-1（V4.8.1 骨架重构重指备案）★画像页顶距 20px / gap 16px，年度热力与知源指数首屏双栏并置；年度四格已迁出热力图', () => {
   const pageRule = PROFILE_CSS.match(/\.pi-page \{[^}]*\}/)?.[0] || ''
   const heatAt = HEATMAP.indexOf('class="pi-hmbox"')
   const pulseAt = PROFILE.indexOf('<PiLibraryPulse')
   return /padding:\s*20px var\(--page-gutter\) 64px/.test(pageRule)
-    && /gap:\s*18px/.test(pageRule)
+    && /gap:\s*16px/.test(pageRule)
     && /\.hero-row-top \{ min-height: 30px; \}/.test(HERO)
     && /\.pi-hero-acts :deep\(\.pi-btn\) \{ min-height: 30px;/.test(HERO)
     && heatAt > 0 && !HEATMAP.includes('pi-heat-stats')

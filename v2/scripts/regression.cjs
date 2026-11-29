@@ -123,6 +123,7 @@ const SHARDS = [
   '171-v478-today-score',
   '172-v479-perf-polish',
   '173-v480-ui-polish',
+  '174-v481-skeleton-refactor',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

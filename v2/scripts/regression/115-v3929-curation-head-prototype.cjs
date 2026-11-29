@@ -65,15 +65,12 @@ check('R186-2（V4.7 重指）★有论点态仍是主舞台：20px 主句、600
     && !banner.includes('update:layout')
 })
 
-check('R186-3（V4.7 重指）★分享只有一个入口且是右栏顶部主行动：页头“分享成果”恰好一次，class 为 hero-btn primary，论点卡内不重复', () => {
+check('R186-3（V4.8.1 重指备案）★分享只有一个入口且位于台身份行右端：页头“分享成果”恰好一次，class 为 hero-btn primary，论点卡内不重复', () => {
   const shareCount = (WSC.match(/分享成果/g) || []).length
-  const shareAt = toolbar.indexOf('分享成果')
-  const searchAt = toolbar.indexOf('class="toolbar-search"')
-  const settingsAt = toolbar.indexOf('class="hero-btn settings"')
+  const idHead = WSC.slice(WSC.indexOf('<div class="ws-id-head">'), WSC.indexOf('class="ws-curation-console"'))
   return shareCount === 1
-    && toolbar.includes('class="hero-btn primary share-action"')
-    && toolbar.includes('class="cur-global-head"')
-    && shareAt < searchAt && shareAt > settingsAt
+    && idHead.includes('hero-btn primary share-action')
+    && idHead.includes('分享成果')
     && !banner.includes('分享成果')
 })
 

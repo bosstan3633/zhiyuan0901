@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 
 /**
  * V4.7.2：画像洞察页 —— 概览 + 时间轴 / 热力图双视图。
@@ -474,36 +474,28 @@ watch(() => route.query.view, value => {
       @refresh="onHeroRefresh" @export="onHeroExport"
       @export-error="exportErrorLog" @open-log="openLog('log')" />
 
-    <PiAnnualHeatmap :stats="dashStats" :year="dashYear" :sel-day="dashSelDay"
-      :events="timelineEvents" :live-link="linkCardCount"
-      @update:year="dashYear = $event" @update:sel-day="dashSelDay = $event"
-      @open-battle="openDayBattle" />
+    <!-- ===== V4.8.1 §1 年度脉搏双栏：左年度热力图 + 右知源指数与在库构成 ===== -->
+    <div class="pi-top-grid">
+      <PiAnnualHeatmap :stats="dashStats" :year="dashYear" :sel-day="dashSelDay"
+        :events="timelineEvents" :live-link="linkCardCount"
+        @update:year="dashYear = $event" @update:sel-day="dashSelDay = $event"
+        @open-battle="openDayBattle" />
 
-    <PiLibraryPulse :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
+      <PiLibraryPulse section="index" :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
+        :today-import="todayImportCount"
+        @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded" />
+    </div>
+
+    <!-- ===== V4.8.1 §2 2+2 语义分组健康带（资产活水 ↔ 行动对齐） ===== -->
+    <PiLibraryPulse section="health" :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
       :today-import="todayImportCount"
       @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded" />
 
-    <!-- ===== §2 观察范围：时间轴 / 卡片分析双视图，默认卡片分析 ===== -->
-    <div class="pi-rmods pi-rmods-single">
+    <!-- ===== V4.8.1 §3 合一分析工作区：观察视图 + 四卡型胶囊 + AI 洞察合一顶栏 ===== -->
+    <div class="pi-rmods pi-rmods-single pi-work-card">
         <div class="pi-range-toolbar">
           <div class="pi-range-control">
-            <span class="pi-range-kicker">观察范围</span>
             <div class="pi-view-tabs" role="tablist" aria-label="画像洞察观察视图">
-              <button
-                id="pi-view-tab-timeline"
-                type="button"
-                class="pi-view-tab"
-                :class="{ on: profileView === 'timeline' }"
-                data-profile-view="timeline"
-                role="tab"
-                :aria-selected="profileView === 'timeline'"
-                aria-controls="pi-view-panel-timeline"
-                :tabindex="profileView === 'timeline' ? 0 : -1"
-                @click="activateProfileView('timeline')"
-                @keydown="onProfileViewKeydown($event, 'timeline')"
-              >
-                <Icon name="clock" :size="13" /><span>时间轴</span><small>TIMELINE</small>
-              </button>
               <button
                 id="pi-view-tab-analysis"
                 type="button"
@@ -517,7 +509,38 @@ watch(() => route.query.view, value => {
                 @click="activateProfileView('analysis')"
                 @keydown="onProfileViewKeydown($event, 'analysis')"
               >
-                <Icon name="battle" :size="13" /><span>卡片分析</span><small>ANALYSIS</small>
+                <Icon name="battle" :size="13" /><span>卡片分析</span>
+              </button>
+              <button
+                id="pi-view-tab-timeline"
+                type="button"
+                class="pi-view-tab"
+                :class="{ on: profileView === 'timeline' }"
+                data-profile-view="timeline"
+                role="tab"
+                :aria-selected="profileView === 'timeline'"
+                aria-controls="pi-view-panel-timeline"
+                :tabindex="profileView === 'timeline' ? 0 : -1"
+                @click="activateProfileView('timeline')"
+                @keydown="onProfileViewKeydown($event, 'timeline')"
+              >
+                <Icon name="clock" :size="13" /><span>时间轴</span>
+              </button>
+            </div>
+            <div v-if="profileView === 'analysis'" class="pi-kind-pills" role="tablist" aria-label="卡片类型">
+              <button
+                v-for="k in (['task', 'resource', 'curiosity', 'topic'] as const)"
+                :key="k"
+                type="button"
+                class="pi-kind-pill"
+                :class="{ on: activeCardKind === k }"
+                role="tab"
+                :aria-selected="activeCardKind === k"
+                :data-kind="k"
+                @click="activeCardKind = k"
+              >
+                <span>{{ CARD_KIND_LABEL[k] }}</span>
+                <b>{{ cardAnalysis.kindCounts[k] }}</b>
               </button>
             </div>
           </div>
@@ -555,8 +578,8 @@ watch(() => route.query.view, value => {
         <section v-else id="pi-view-panel-analysis" class="pi-view-panel"
           role="tabpanel" aria-labelledby="pi-view-tab-analysis">
           <PiCardAnalysis v-model:kind="activeCardKind" :analysis="cardAnalysis"
-            :lc-cards="lcCards" :focus-filter="lcFocus"
-            @open-card="openAnalysisCard"
+            :lc-cards="lcCards" :focus-filter="lcFocus" hide-header
+            @open-card="openAnalysisCard" @goto-desk="router.push('/')"
             @lc-locate="onLcLocate" @lc-archive="onLcArchive" @lc-snooze="onLcSnooze"
             @lc-reactivate="onLcReactivate" @lc-set-days="onLcSetDays"
             @lc-settings="lcSetOpen = true" />

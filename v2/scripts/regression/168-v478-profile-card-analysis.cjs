@@ -429,7 +429,7 @@ check('V478-CA-8 页面顺序：年度热力 → 全库卡片总览 → 时间�
     && PROFILE.includes('PiLibraryPulse')
 })
 
-check('V478-CA-9 全库卡片总览主读数齐全：在库总量、近 12 个月活跃、高价值冷却、有效资源支撑率、近 30 天精力落主攻；次级含本月、四卡、标签、活跃天、最长连续、有效动作、峰值、P90、起始日；标签熵覆盖四类卡且非下钻卡不渲染为按钮', () =>
+check('V478-CA-9（V4.8.1 骨架重构重指备案）全库卡片总览主读数齐全：在库总量、近 12 个月活跃、高价值冷却、有效资源支撑率、近 30 天精力落主攻（2+2 语义分组）；次级含本月、四卡、标签分布、活跃天、最长连续、有效动作、峰值、P90、起始日；标签熵覆盖四类卡且非下钻卡不渲染为按钮', () =>
   PULSE.includes('全库卡片总览')
   && PULSE.includes('{{ total.toLocaleString() }}')
   && PULSE.includes('近 12 个月活跃资产')
@@ -442,12 +442,12 @@ check('V478-CA-9 全库卡片总览主读数齐全：在库总量、近 12 个�
   && PULSE.includes('本年活跃')
   && PULSE.includes('最长连续')
   && PULSE.includes('有效动作')
-  && PULSE.includes('单日峰值')
+  && PULSE.includes('峰值')
   && PULSE.includes('P90')
   && PULSE.includes('调出完整起始日')
   && PULSE.includes('stats.fullSince')
-  && PULSE.includes('v-for="metric in metrics"')
-  && PULSE.includes('v-if="metric.drill"')
+  && PULSE.includes('v-for="m in assetPair"')
+  && PULSE.includes('v-if="m.drill"')
   && PULSE.includes('v-else')
   && !PULSE.includes(':disabled=')
   && PROFILE.includes('const libraryTagLists = computed')
@@ -469,12 +469,10 @@ check('V478-CA-10 四卡页签带在库数量，role=tablist / role=tab / aria-s
   && ANALYSIS.includes('任务卡') && ANALYSIS.includes('资源卡')
   && ANALYSIS.includes('好奇心卡') && ANALYSIS.includes('选题卡'))
 
-check('V478-CA-11 四页签统一「首层读数 → 结构与分布 → 行动与质量 → 明细清单」；首层数字可点击切筛选，四类筛选键齐全', () =>
-  ANALYSIS.includes('class="pi-ca-summary"')
-  && ANALYSIS.includes(':data-summary-filter="item.filter"')
-  // V4.7.8 重指：首层汇总用独立 activeSummary 高亮，避免“平均进入/最高进入”共用同一 filter 时同时点亮。
-  && ANALYSIS.includes('@click="!item.disabled && setSummaryFilter(kind, item)"')
-  && ANALYSIS.includes(':aria-pressed="item.disabled ? undefined : activeSummary[kind] === item.label"')
+check('V478-CA-11（V4.8.1 骨架重构重指备案）四页签统一「生命推进链漏斗 → 结构与分布 → 行动与质量 → 明细清单」；漏斗阶段可点击切筛选，四类筛选键齐全', () =>
+  ANALYSIS.includes('class="pi-ca-funnel"')
+  && ANALYSIS.includes(':data-summary-filter="step.filter"')
+  && ANALYSIS.includes('setFilter(kind, step.filter, step.label)')
   && ['unprojected', 'unscheduled', 'never-focus', 'focus-max', 'no-support', 'conflict', 'task-used', 'zero-ref', 'recent30', 'stale', 'source', 'assets', 'completed', 'supported', 'month-added', 'recent30-added'].every(key => ANALYSIS.includes(`'${key}'`))
   && ANALYSIS.includes('class="pi-filter-bar"')
   && ANALYSIS.includes('class="pi-evidence-panel"')
@@ -519,9 +517,9 @@ check('V478-CA-13（★V4.7.9 F4 随迁）任务 / 选题详情抽屉：三枚�
   && FOCUS_HISTORY.includes('同一卡同一天只计一次')
   && FOCUS_HISTORY.includes('计划事件不算三件事'))
 
-check('V478-CA-14 新组件真 SFC 编译通过且关键节点进入编译产物；样式只用 tokens.css 语义令牌，不写硬编码色值', () => {
-  const compiled = compileSfc('/newtab/components/profile/PiCardAnalysis.vue', ['pi-kind-tabs', 'pi-ca-summary', 'pi-focus-analysis', 'lc-sec'])
-    && compileSfc('/newtab/components/profile/PiLibraryPulse.vue', ['pi-pulse-main', 'pi-pulse-foot', 'pi-pulse-tags'])
+check('V478-CA-14（V4.8.1 骨架重构重指备案）新组件真 SFC 编译通过且关键节点进入编译产物；样式只用 tokens.css 语义令牌，不写硬编码色值', () => {
+  const compiled = compileSfc('/newtab/components/profile/PiCardAnalysis.vue', ['pi-ca-funnel', 'pi-empty-guide', 'pi-focus-analysis', 'lc-sec'])
+    && compileSfc('/newtab/components/profile/PiLibraryPulse.vue', ['pi-index-card', 'pi-pulse-strip', 'pulse-pair'])
     && compileSfc('/newtab/components/compass/CardFocusHistory.vue', ['cfh-timeline', 'cfh-note'])
   const hardcoded = /#[0-9a-f]{3,8}\b|\brgb\s*\(|\bhsl\s*\(/i
   return compiled
@@ -576,7 +574,7 @@ check('V478-CA-17 审计修复锁：主攻投入只走 ownership.byTask 的有�
   && USE.includes('for (const topicId of metric.topicIds || [])')
   && !/<tr[^>]*@click=/.test(ANALYSIS)
   && ANALYSIS.includes('@click.stop="emit(\'open-card\', { kind: \'task\', id: row.id })"')
-  && ANALYSIS.includes(":aria-pressed=\"item.disabled ? undefined : activeSummary[kind] === item.label\""))
+  && ANALYSIS.includes(':data-summary-filter="step.filter"'))
 
 check('V478-CA-18 有效支撑下钻与全库总览同源：活任务 × 活资源 × 可用链接；标题、清单行数、支撑率与对账条共用同一任务证据索引', () =>
   PULSE.includes("drill: 'effective-support'")

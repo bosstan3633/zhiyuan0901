@@ -27,11 +27,13 @@ const props = defineProps<{
   kind: CardAnalysisKind
   lcCards: LifecycleCard[]
   focusFilter?: 'active' | 'cooling' | 'archived'
+  hideHeader?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:kind', kind: CardAnalysisKind): void
   (e: 'open-card', payload: { kind: CardAnalysisKind; id: string }): void
+  (e: 'goto-desk'): void
   (e: 'lc-locate', id: string, kind: LifecycleCard['kind']): void
   (e: 'lc-archive', id: string): void
   (e: 'lc-snooze', id: string): void
@@ -469,12 +471,71 @@ function fmtRelative(ts?: number): string {
   const days = Math.floor((Date.now() - ts) / 86_400_000)
   return days <= 0 ? '今天' : `${days} 天前`
 }
+
+interface FunnelStep {
+  label: string
+  note: string
+  valueText: string
+  pct: number
+  tone?: 'accent' | 'ok' | 'warn'
+  filter: string
+}
+
+const currentLiveCount = computed(() => props.analysis.kindCounts[props.kind] || 0)
+
+const emptyGuideMeta = computed(() => {
+  if (props.kind === 'topic') return { title: '当前还没有选题卡', desc: '选题卡用来承接「面向外部交付的成果」（文章、方案、汇报、视频），可挂项目指标、关联资源证据并进入今日三件事。' }
+  if (props.kind === 'curiosity') return { title: '当前还没有好奇心卡', desc: '好奇心卡用来随时捕捉浏览器里一闪而过的念头与问题，后续可补来源、求证或转化为任务。' }
+  if (props.kind === 'resource') return { title: '当前还没有资源卡', desc: '资源卡是有出处的事实资产，支持网页、Obsidian 与本地文件沉淀，可在任务与策展节点中随时复用。' }
+  return { title: '当前还没有任务卡', desc: '任务卡把战略目标与成功指标落到可执行动作，并可排入月历或今日三件事持续推进。' }
+})
+
+const funnelSteps = computed<FunnelStep[]>(() => {
+  const pctOf = (n: number, base: number) => (base > 0 ? Math.min(100, Math.round(n / base * 100)) : 0)
+  if (props.kind === 'task') {
+    const b = props.analysis.task
+    return [
+      { label: '在库任务卡', note: `本月 +${b.monthAdded} · 排除回收站`, valueText: `${b.liveCount} 张`, pct: 100, filter: 'all' },
+      { label: '已挂项目 / 指标', note: `${b.metricAttachedCount} 张已挂成功指标`, valueText: `${b.attachedCount} 张`, pct: pctOf(b.attachedCount, b.liveCount), filter: 'attached' },
+      { label: '已落计划日期', note: `${b.unscheduledCount} 张未落图`, valueText: `${b.scheduledCount} 张`, pct: pctOf(b.scheduledCount, b.liveCount), filter: 'scheduled' },
+      { label: '曾进入今日三件事', note: `平均 ${b.focusAverageEntered} 次 · 最高 ${b.focusMax} 次`, valueText: `${b.focusEnteredCount} 张`, pct: pctOf(b.focusEnteredCount, b.liveCount), tone: 'warn', filter: 'entered' },
+      { label: '已完成闭环', note: `完成率 ${b.doneRate}%`, valueText: `${b.doneCount} 张`, pct: b.doneRate, tone: 'ok', filter: 'done' },
+    ]
+  }
+  if (props.kind === 'resource') {
+    const b = props.analysis.resource
+    return [
+      { label: '在库资源卡', note: `本月 +${b.monthAdded} · 唯一真身池`, valueText: `${b.liveCount} 张`, pct: 100, filter: 'all' },
+      { label: '链接可用', note: `${b.noLinkCount} 张无链接`, valueText: `${b.linkedCount} 张`, pct: pctOf(b.linkedCount, b.liveCount), filter: 'linked' },
+      { label: '近 30 天真实调出', note: '真实 call 复用事件', valueText: `${b.recentCalledCount} 张`, pct: pctOf(b.recentCalledCount, b.liveCount), tone: 'ok', filter: 'recent30' },
+      { label: '被活任务引用', note: `${b.zeroReferenceCount} 张当前零引用`, valueText: `${b.taskReferencedCount} 张`, pct: pctOf(b.taskReferencedCount, b.liveCount), filter: 'task-used' },
+      { label: '高价值冷却', note: '历史调用 ≥ 3 待唤醒', valueText: `${b.highValueCoolingCount} 张`, pct: pctOf(b.highValueCoolingCount, b.liveCount), tone: 'warn', filter: 'high-cooling' },
+    ]
+  }
+  if (props.kind === 'curiosity') {
+    const b = props.analysis.curiosity
+    return [
+      { label: '在库好奇心卡', note: `待探索 ${b.todoCount} 张`, valueText: `${b.liveCount} 张`, pct: 100, filter: 'all' },
+      { label: '带明确来源', note: 'sourceUrl 非空', valueText: `${b.sourcedCount} 张`, pct: pctOf(b.sourcedCount, b.liveCount), filter: 'source' },
+      { label: '探索中 / 已求证', note: `探索中 ${b.doingCount} · 已求证 ${b.doneCount}`, valueText: `${b.doingCount + b.doneCount} 张`, pct: pctOf(b.doingCount + b.doneCount, b.liveCount), tone: 'ok', filter: 'doing' },
+      { label: '已转化为行动', note: '独立事实标记，不混入状态', valueText: `${b.convertedCount} 张`, pct: pctOf(b.convertedCount, b.liveCount), tone: 'warn', filter: 'converted' },
+    ]
+  }
+  const b = props.analysis.topic
+  return [
+    { label: '在库选题卡', note: `本月 +${b.monthAddedCount} · 近 30 天 +${b.recent30AddedCount}`, valueText: `${b.liveCount} 张`, pct: 100, filter: 'all' },
+    { label: '已挂项目 / 指标', note: '单一归属', valueText: `${b.attachedCount} 张`, pct: pctOf(b.attachedCount, b.liveCount), filter: 'attached' },
+    { label: '已落计划日期', note: '当前 dueDate 非空', valueText: `${b.plannedCount} 张`, pct: pctOf(b.plannedCount, b.liveCount), filter: 'planned' },
+    { label: '曾进入今日三件事', note: `平均 ${b.focusAverageEntered} 次 · 最高 ${b.focusMax} 次`, valueText: `${b.focusEnteredCount} 张`, pct: pctOf(b.focusEnteredCount, b.liveCount), tone: 'warn', filter: 'entered' },
+    { label: '完成 / 发布态', note: `成果链接 ${b.outcomeCount} 张`, valueText: `${b.completedCount} 张`, pct: pctOf(b.completedCount, b.liveCount), tone: 'ok', filter: 'completed' },
+  ]
+})
 </script>
 
 <template>
   <div class="pi-card-analysis" data-card-analysis>
-    <section class="pi-ca-shell">
-      <header class="pi-ca-head">
+    <section class="pi-ca-shell" :class="{ 'is-embedded': hideHeader }">
+      <header v-if="!hideHeader" class="pi-ca-head">
         <div>
           <span class="pi-ca-eyebrow">CARD ANALYSIS · 卡片分析</span>
           <h2>按卡型看结构，也看它如何进入行动</h2>
@@ -483,7 +544,7 @@ function fmtRelative(ts?: number): string {
         <span class="pi-ca-scope"><Icon name="calendar" :size="12" /> 当前快照 · 排除回收站</span>
       </header>
 
-      <div class="pi-kind-tabs" role="tablist" aria-label="卡片类型">
+      <div v-if="!hideHeader" class="pi-kind-tabs" role="tablist" aria-label="卡片类型">
         <button
           v-for="tab in tabs"
           :id="tabIds(tab.key)"
@@ -513,23 +574,35 @@ function fmtRelative(ts?: number): string {
         :aria-labelledby="tabIds(kind)"
         :data-card-kind="kind"
       >
-        <div class="pi-ca-summary" :class="`is-${kind}`">
-          <button
-            v-for="(item, index) in currentSummary"
-            :key="`${kind}-${index}`"
-            type="button"
-            class="pi-ca-kpi"
-            :class="{ on: !item.disabled && activeSummary[kind] === item.label, muted: item.disabled }"
-            :disabled="item.disabled"
-            :data-summary-filter="item.filter"
-            :title="item.disabled ? item.note : `${item.note} · 点击筛选明细`"
-            :aria-pressed="item.disabled ? undefined : activeSummary[kind] === item.label"
-            @click="!item.disabled && setSummaryFilter(kind, item)"
-          >
-            <strong>{{ item.value }}<small v-if="item.suffix">{{ item.suffix }}</small></strong>
-            <span>{{ item.label }}</span>
-            <em>{{ item.note }}</em>
-          </button>
+        <!-- V4.8.1：空卡型收敛为单张清爽引导空态，不再铺满 0/0% 骨架 -->
+        <div v-if="currentLiveCount === 0" class="pi-empty-guide">
+          <h3>{{ emptyGuideMeta.title }}</h3>
+          <p>{{ emptyGuideMeta.desc }}</p>
+          <button type="button" class="pi-empty-guide-btn" @click="emit('goto-desk')">前往调度台开始新建</button>
+        </div>
+
+        <template v-else>
+        <!-- V4.8.1：以生命推进链漏斗替代均等平铺的 4×2 指标大表，点击任意阶段下钻筛选明细 -->
+        <div class="pi-ca-funnel" :class="`is-${kind}`">
+          <div class="pi-ca-funnel-head">
+            <b>生命推进链（从存量到闭环）</b>
+            <span>点击任意阶段直接筛选下方明细</span>
+          </div>
+          <div class="pi-ca-funnel-list">
+            <button
+              v-for="(step, idx) in funnelSteps"
+              :key="`${kind}-fn-${idx}`"
+              type="button"
+              class="pi-funnel-step"
+              :class="{ on: activeFilter[kind] === step.filter && activeFilter[kind] !== 'all' }"
+              :data-summary-filter="step.filter"
+              @click="setFilter(kind, step.filter, step.label)"
+            >
+              <span class="pi-funnel-l"><b>{{ step.label }}</b><small>{{ step.note }}</small></span>
+              <span class="pi-funnel-bar"><i :class="step.tone ? `is-${step.tone}` : ''" :style="{ width: step.pct + '%' }" /></span>
+              <span class="pi-funnel-v"><b>{{ step.valueText }}</b><small>{{ step.pct }}%</small></span>
+            </button>
+          </div>
         </div>
 
         <div v-if="activeFilter[kind] !== 'all'" class="pi-ca-filter-scope" aria-live="polite">
@@ -894,6 +967,7 @@ function fmtRelative(ts?: number): string {
             <div v-if="!topicRows.length" class="pi-empty">当前筛选下暂无选题卡。</div>
           </section>
         </template>
+        </template>
       </section>
     </section>
 
@@ -944,8 +1018,32 @@ function fmtRelative(ts?: number): string {
 </template>
 
 <style scoped>
-.pi-card-analysis { display: grid; gap: 20px; }
+.pi-card-analysis { display: grid; gap: 16px; }
 .pi-ca-shell { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-panel); }
+.pi-ca-shell.is-embedded { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.pi-empty-guide { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 38px 24px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); text-align: center; }
+.pi-empty-guide h3 { margin: 0; color: var(--text); font-size: var(--fs-title); }
+.pi-empty-guide p { max-width: 440px; margin: 0; color: var(--text-3); font-size: var(--fs-caption); line-height: 1.65; }
+.pi-empty-guide-btn { margin-top: 6px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: var(--radius-full); background: var(--accent); color: var(--surface); font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer; }
+.pi-empty-guide-btn:hover { filter: brightness(1.06); }
+.pi-ca-funnel { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.pi-ca-funnel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pi-ca-funnel-head b { color: var(--text); font-size: var(--fs-body); font-weight: 700; }
+.pi-ca-funnel-head span { color: var(--text-3); font-size: var(--fs-micro); }
+.pi-ca-funnel-list { display: flex; flex-direction: column; gap: 7px; }
+.pi-funnel-step { display: grid; grid-template-columns: minmax(140px, 190px) minmax(0, 1fr) 76px; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color var(--dur-fast), background-color var(--dur-fast); }
+.pi-funnel-step:hover { border-color: var(--border-strong); background: color-mix(in srgb, var(--accent-light) 26%, var(--surface)); }
+.pi-funnel-step.on { border-color: var(--accent); background: var(--accent-light); }
+.pi-funnel-l { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pi-funnel-l b { color: var(--text); font-size: var(--fs-caption); font-weight: 650; }
+.pi-funnel-l small { color: var(--text-3); font-size: var(--fs-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-funnel-bar { height: 7px; overflow: hidden; border-radius: var(--radius-full); background: var(--surface-3); }
+.pi-funnel-bar i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--accent); }
+.pi-funnel-bar i.is-ok { background: var(--success); }
+.pi-funnel-bar i.is-warn { background: var(--warning); }
+.pi-funnel-v { text-align: right; font-variant-numeric: tabular-nums; }
+.pi-funnel-v b { display: block; color: var(--text); font-size: var(--fs-body); font-weight: 700; line-height: 1.15; }
+.pi-funnel-v small { color: var(--text-3); font-size: var(--fs-micro); }
 .pi-ca-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 18px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 40%, transparent), transparent 58%), var(--surface); }
 .pi-ca-eyebrow { display: block; margin-bottom: 5px; color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 750; letter-spacing: .14em; }
 .pi-ca-head h2 { margin: 0; color: var(--text); font-size: var(--fs-headline); line-height: 1.3; }
