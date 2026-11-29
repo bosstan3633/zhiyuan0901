@@ -27,6 +27,7 @@ export function useWsConsoleSplit(ctx: WsConsoleSplitCtx) {
   }
   const consoleRef = ref<HTMLElement | null>(null)
   const wsConsoleSplit = ref<number>(readStoredConsoleSplit())
+  const wsConsoleFolded = ref<boolean>(!!store.ui?.wsConsoleFolded)
   const consoleSplitStyle = computed(() => ({ '--ws-console-split': `${wsConsoleSplit.value}%` }))
   type ConsoleSplitDrag = { pointerId: number; startX: number; startSplit: number; trackWidth: number }
   let consoleSplitDrag: ConsoleSplitDrag | null = null
@@ -36,6 +37,11 @@ export function useWsConsoleSplit(ctx: WsConsoleSplitCtx) {
   }
   function applyStoredConsoleSplit() {
     wsConsoleSplit.value = readStoredConsoleSplit()
+    wsConsoleFolded.value = !!store.ui?.wsConsoleFolded
+  }
+  function toggleWsConsoleFold() {
+    wsConsoleFolded.value = !wsConsoleFolded.value
+    saveUIPrefs({ wsConsoleFolded: wsConsoleFolded.value })
   }
   function startConsoleSplitDrag(e: PointerEvent) {
     if (e.button !== 0 || !consoleRef.value) return
@@ -101,6 +107,7 @@ export function useWsConsoleSplit(ctx: WsConsoleSplitCtx) {
   return {
     WS_CONSOLE_SPLIT_MIN, WS_CONSOLE_SPLIT_MAX,
     consoleRef, wsConsoleSplit, consoleSplitStyle,
+    wsConsoleFolded, toggleWsConsoleFold,
     startConsoleSplitDrag, moveConsoleSplitDrag, endConsoleSplitDrag,
     resetConsoleSplit, onConsoleSplitKeydown,
   }

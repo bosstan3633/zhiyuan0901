@@ -44,29 +44,29 @@ check('HIST156-4 ★超过 5 条才显示“显示全部/收起”，空态说�
     && PSH.includes('从本版本开始记录安排动作')
 })
 
-check('HIST156-5（V4.7.8 重指备案）★任务详情：安排历程主模块位于归属之前，日期收进模块，今日重点降为次级；v-show 只控制汇总筛选，不改变首屏次序', () => {
-  const plan = TASK.indexOf('class="ts-section ts-plan-hero"')
+check('HIST156-5（V4.7.8/V4.7.9 F4 重指备案）★任务详情：今日三件事主模块（含创建时间与计划编辑）位于归属之前，安排历程已去重，今日重点降为次级', () => {
+  const focus = TASK.indexOf('class="ts-section ts-focus-section ts-plan-hero"')
   const owner = TASK.indexOf('class="ts-section ts-owner')
   const body = TASK.indexOf('<div class="ts-body">')
-  const planSeg = segOf(TASK, 'class="ts-section ts-plan-hero"', '</section>')
-  return body >= 0 && plan > body && owner > plan
-    && planSeg.includes('<PlanScheduleHistory')
-    && planSeg.includes('class="ts-plan-edit"')
-    && planSeg.includes('class="ts-focus-link"')
-    && planSeg.includes('设为今日重点')
-    && !planSeg.includes('class="ts-focus-btn"')
+  const focusSeg = segOf(TASK, 'class="ts-section ts-focus-section ts-plan-hero"', '</section>')
+  return body >= 0 && focus > body && owner > focus
+    && focusSeg.includes('<CardFocusHistory')
+    && focusSeg.includes('class="ts-plan-edit"')
+    && focusSeg.includes('class="ts-focus-link"')
+    && focusSeg.includes('设为今日重点')
+    && !focusSeg.includes('class="ts-focus-btn"')
     && !TASK.includes('class="ts-focus-btn"')
 })
 
-check('HIST156-6（V4.7.8 重指备案）★选题详情同构：计划主模块在成果出口之前，今日重点降为次级链接；v-show 只控制汇总筛选，不改变首屏次序', () => {
-  const plan = TOPIC.indexOf('class="topic-plan topic-plan-hero"')
+check('HIST156-6（V4.7.8/V4.7.9 F4 重指备案）★选题详情同构：今日三件事与计划主模块在成果出口之前，安排历程已去重，今日重点降为次级链接', () => {
+  const focus = TOPIC.indexOf('class="topic-plan topic-plan-hero topic-focus-section"')
   const outcome = TOPIC.indexOf('class="topic-outcome"')
-  const planSeg = segOf(TOPIC, 'class="topic-plan topic-plan-hero"', '</section>')
-  return plan >= 0 && outcome > plan
-    && planSeg.includes('<PlanScheduleHistory')
-    && planSeg.includes('class="topic-plan-edit"')
-    && planSeg.includes('class="topic-focus-link"')
-    && !planSeg.includes('class="topic-focus-btn"')
+  const focusSeg = segOf(TOPIC, 'class="topic-plan topic-plan-hero topic-focus-section"', '</section>')
+  return focus >= 0 && outcome > focus
+    && focusSeg.includes('<CardFocusHistory')
+    && focusSeg.includes('class="topic-plan-edit"')
+    && focusSeg.includes('class="topic-focus-link"')
+    && !focusSeg.includes('class="topic-focus-btn"')
     && !TOPIC.includes('class="topic-focus-btn"')
 })
 

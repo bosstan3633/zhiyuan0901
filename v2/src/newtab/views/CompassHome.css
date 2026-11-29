@@ -135,10 +135,11 @@
   display: block;
   margin-top: 2px;
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
   font-variant-numeric: tabular-nums;
 }
-.hand-kicker { letter-spacing: .07em; text-transform: uppercase; }
+.hand-kicker { font-size: var(--fs-tiny); letter-spacing: var(--tracking-kicker); text-transform: uppercase; }
 .board-tools { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .icon-btn,
 .date-btn,
@@ -353,7 +354,8 @@
   flex-wrap: wrap;
   margin-top: 4px;
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
 }
 .row-meta > span { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
 .status {
@@ -882,11 +884,11 @@
   align-content: start;
   align-self: start;
   align-items: start;
-  gap: 7px 9px;
+  gap: 8px 10px;
   min-height: 104px;
-  padding: var(--card-pad-vert) var(--card-pad-horz) 9px;
+  padding: var(--card-pad-vert) var(--card-pad-horz);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -990,7 +992,8 @@
   align-items: center;
   gap: 3px;
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
   white-space: nowrap;
 }
 
@@ -998,15 +1001,31 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border-radius: 99px;
+  border-radius: var(--radius-full);
   background: var(--surface-3);
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 
+/* V4.8.0（U5）：三件事卡片低频动作渐进披露——静态弱化，悬停或键盘聚焦清晰浮现 */
 .focus-card-foot .row-copy {
   margin-left: auto;
+  opacity: .28;
+  transition: opacity var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+.focus-card-foot .focus-reason-btn,
+.focus-card-foot .row-remove {
+  opacity: .28;
+  transition: opacity var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.focus-row.focus-card:hover .focus-card-foot .row-copy,
+.focus-row.focus-card:hover .focus-card-foot .focus-reason-btn,
+.focus-row.focus-card:hover .focus-card-foot .row-remove,
+.focus-row.focus-card:focus-within .focus-card-foot .row-copy,
+.focus-row.focus-card:focus-within .focus-card-foot .focus-reason-btn,
+.focus-row.focus-card:focus-within .focus-card-foot .row-remove {
+  opacity: 1;
 }
 
 .focus-reason-btn {
@@ -1142,15 +1161,17 @@
   padding: 9px;
 }
 
+/* V4.8.0（U5）：无框任务工具轨——去外层灰底大框，减少视觉嵌套 */
 .task-work-toolbar {
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin-bottom: 7px;
-  padding: 5px 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
+  margin-bottom: 8px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
 }
 
 .twt-row {
@@ -1221,14 +1242,21 @@
 .task-work-toolbar select {
   min-height: 30px;
   padding: 3px 21px 3px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   outline: 0;
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--text-2);
   font: inherit;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.task-work-toolbar select:hover,
+.task-work-toolbar select:focus {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .task-work-clear {
@@ -1371,7 +1399,8 @@
   gap: 4px;
   overflow: hidden;
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1386,7 +1415,8 @@
   align-items: center;
   gap: 4px;
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
   white-space: nowrap;
 }
 

@@ -11,6 +11,7 @@ import {
 const props = defineProps<{
   cardId: string
   cardKind: FocusCardKind
+  createdAt?: number
 }>()
 
 const store = useAppStore()
@@ -19,6 +20,15 @@ const usage = computed(() => {
   const data = store.data
   if (!data) return { cardId: props.cardId, kind: props.cardKind, occurrences: [], count: 0, doneCount: 0, lastDate: '' }
   return focusUsageOfCard(buildFocusUsage(data), props.cardKind, props.cardId)
+})
+const cardCreatedAt = computed<number | undefined>(() => {
+  if (props.createdAt) return props.createdAt
+  const data = store.data
+  if (!data) return undefined
+  if (props.cardKind === 'topic') {
+    return (data.topics || []).find(row => row.id === props.cardId)?.createdAt
+  }
+  return (data.tasks || []).find(row => row.id === props.cardId)?.createdAt
 })
 const visible = computed(() => expanded.value ? usage.value.occurrences : usage.value.occurrences.slice(0, 8))
 const latest = computed(() => usage.value.occurrences[0])
@@ -34,6 +44,13 @@ function fmtTime(ts?: number): string {
   if (!ts) return ''
   return new Date(ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
+
+function fmtCreatedAt(ts?: number): string {
+  if (!ts) return ''
+  const date = new Date(ts)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
 </script>
 
 <template>
@@ -43,11 +60,14 @@ function fmtTime(ts?: number): string {
         <span class="cfh-icon"><Icon name="target" :size="14" /></span>
         <div>
           <b>进入今日三件事</b>
-          <small v-if="usage.count">
-            共 {{ usage.count }} 次 · 完成 {{ usage.doneCount }} 次
-            <template v-if="latest"> · 最近 {{ fmtDate(latest.date) }}</template>
+          <small>
+            <template v-if="cardCreatedAt">创建于 {{ fmtCreatedAt(cardCreatedAt) }} · </template>
+            <template v-if="usage.count">
+              共 {{ usage.count }} 次 · 完成 {{ usage.doneCount }} 次
+              <template v-if="latest"> · 最近 {{ fmtDate(latest.date) }}</template>
+            </template>
+            <template v-else>尚未进入过今日三件事</template>
           </small>
-          <small v-else>尚未进入过今日三件事</small>
         </div>
       </div>
       <span class="cfh-count">{{ usage.count }}<small>次</small></span>

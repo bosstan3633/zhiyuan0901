@@ -1,4 +1,5 @@
 import type { AppData, ResourceCard, TopicCard, TopicResourceLink } from '@/shared/models'
+import { cloneResourceMirrorSnapshot } from '@/shared/storage/resourceMirrors'
 import { uid } from '@/shared/utils'
 
 export interface TopicResourceIndex {
@@ -58,7 +59,7 @@ export function addTopicResourceLink(
     from: input.from || 'manual',
     why: input.why?.trim() || undefined,
     createdAt: Date.now(),
-    snapshot: JSON.parse(JSON.stringify(input.resource)) as ResourceCard,
+    snapshot: cloneResourceMirrorSnapshot(input.resource),
   }
   list.push(link)
   return { link, dup: false }

@@ -1,4 +1,4 @@
-﻿/* R108（F10）：资源台/策展台容器与调度台/方向台统一（1440 居中 + 24px 边距）——三页切换无左右跳动感 */
+/* R108（F10）：资源台/策展台容器与调度台/方向台统一（1440 居中 + 24px 边距）——三页切换无左右跳动感 */
 .ws-page { min-height: 100vh; background: var(--bg); max-width: 1440px; margin: 0 auto; }
 .ws-empty { display: flex; align-items: center; justify-content: center; height: 100vh; color: var(--text-3); }
 
@@ -11,10 +11,10 @@
    旧版单独补的 22px 内缩已退役，避免页头比画布窄一截。 */
 /* V3.9.30：三层共处一个连续页头；不再把行动条漂在页头之外。 */
 .ws-head { display: flex; flex-direction: column; gap: 6px; padding-left: 0; min-width: 0; }
+/* V4.8.0（U7/U9）：去双层渐变降噪，支持一键折叠控制台进入专注画布态 */
 .ws-curation-console {
   --ws-console-split: 62%;
   display: grid;
-  /* V4.7.1 F6：左栏百分比来自 UIPrefs；上限同时受右栏 340px 最小宽约束，窄容器下不溢出。 */
   grid-template-columns:
     minmax(320px, min(var(--ws-console-split), calc(100% - 352px)))
     12px
@@ -22,26 +22,46 @@
   align-items: stretch;
   column-gap: 0;
   row-gap: 9px;
-  padding: 9px;
+  padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 18px;
-  background:
-    radial-gradient(520px 180px at 8% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 72%),
-    var(--surface-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
   box-shadow: var(--lv-card-shadow, var(--shadow-sm));
 }
 .ws-curation-console .thesis-banner {
-  min-height: 108px;
+  min-height: 104px;
   height: 100%;
-  border-radius: 13px;
-  background:
-    radial-gradient(520px 150px at 10% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 72%),
-    var(--surface);
-}
-.ws-curation-console .thesis-banner.empty {
-  min-height: 108px;
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--accent);
   background: var(--surface);
 }
+.ws-curation-console .thesis-banner.empty {
+  min-height: 104px;
+  border-left-color: var(--border-strong);
+  background: var(--surface);
+}
+.wsh-fold-btn {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  min-height: 28px; padding: 2px 9px;
+  border: 1px solid var(--border); border-radius: var(--radius-full);
+  background: var(--surface); color: var(--text-3);
+  font: inherit; font-size: var(--fs-caption); font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+.wsh-fold-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.ws-console-folded-bar {
+  display: flex; align-items: center; gap: 10px; min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md); background: var(--surface);
+}
+.ws-folded-title {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 0; background: transparent; padding: 0; text-align: left;
+  color: var(--text); font: inherit; font-size: var(--fs-body); font-weight: 650; cursor: pointer;
+}
+.ws-folded-title:hover { color: var(--accent-ink); }
 .ws-curation-console .ws-head > .cur-toolbar,
 .ws-curation-console .cur-toolbar {
   position: static;
@@ -204,7 +224,7 @@
 @keyframes ipIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
 .ip-title { font-size: var(--fs-body); font-weight: 700; color: var(--text); margin-bottom: 10px; }
 .ip-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 10px; }
-.ip-cell { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 16px; border-radius: 6px; cursor: pointer; transition: all var(--dur-fast); border: 1px solid transparent; }
+.ip-cell { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 16px; border-radius: 6px; cursor: pointer; transition: background-color var(--dur-fast), border-color var(--dur-fast); border: 1px solid transparent; }
 .ip-cell:hover { background: var(--surface-3); }
 .ip-cell.on { background: var(--accent-light); border-color: var(--accent); }
 .ip-custom { display: flex; gap: 6px; margin-bottom: 10px; }
@@ -216,7 +236,7 @@
 .ip-btn.ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
 .ip-foot { display: flex; gap: 8px; }
 /* hero-btn 保留（工具条主行动继续使用） */
-.hero-btn { padding: 5px 12px; border-radius: var(--radius-xs); font-size: var(--fs-sub); cursor: pointer; transition: all var(--dur); display: flex; align-items: center; gap: 5px; font-weight: 500; border: none; }
+.hero-btn { padding: 5px 12px; border-radius: var(--radius-xs); font-size: var(--fs-sub); cursor: pointer; transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); display: flex; align-items: center; gap: 5px; font-weight: 500; border: none; }
 .hero-btn.primary { background: var(--accent); color: #fff; }
 .hero-btn.primary:hover { background: var(--accent-hover); }
 .hero-btn.ghost { background: var(--surface); color: var(--text-2); border: 1px solid var(--border); }
@@ -264,13 +284,13 @@
 .cur-import-item small { font-size: var(--fs-caption); line-height: 1.45; color: var(--text-3); }
 .cur-import-divider { height: 1px; margin: 5px 7px; background: var(--border); }
 /* R110-LC（T3）：归档卡降级提示条（可点开生命周期面板查看 / 恢复） */
-.ws-archived-hint { margin: 8px 0 0; padding: 7px 12px; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: var(--fs-sub); color: var(--text-3); cursor: pointer; transition: all var(--dur); }
+.ws-archived-hint { margin: 8px 0 0; padding: 7px 12px; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: var(--fs-sub); color: var(--text-3); cursor: pointer; transition: border-color var(--dur), color var(--dur), background-color var(--dur); }
 .ws-archived-hint:hover { border-color: var(--accent); color: var(--accent); }
-.toolbar-search { display: flex; align-items: center; gap: 6px; width: 210px; padding: 5px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); transition: all var(--dur); }
+.toolbar-search { display: flex; align-items: center; gap: 6px; width: 210px; padding: 5px 11px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--surface-2); transition: border-color var(--dur-fast), background-color var(--dur-fast); }
 .toolbar-search:focus-within { border-color: var(--accent); }
 .toolbar-search input { border: none; outline: none; font-size: var(--fs-sub); width: 100%; min-width: 0; background: transparent; color: var(--text); }
 .toolbar-search .s-icon { color: var(--text-3); font-size: var(--fs-body); }/* Body */
-.ws-modal-input { width: 100%; padding: 10px 13px; border: 1px solid var(--border); border-radius: 8px; font-size: var(--fs-body); background: var(--surface); color: var(--text); outline: none; font-family: inherit; transition: all var(--dur); }
+.ws-modal-input { width: 100%; padding: 10px 13px; border: 1px solid var(--border); border-radius: 8px; font-size: var(--fs-body); background: var(--surface); color: var(--text); outline: none; font-family: inherit; transition: border-color var(--dur), box-shadow var(--dur); }
 .ws-modal-input.dup { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger-bg-soft); }
 
 .ws-modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
@@ -282,13 +302,13 @@
 /* 卡片拖拽落位反馈（资源卡在画布节点间移动时由卡片宿主消费） */
 .res-card.drop-line-t { box-shadow: inset 0 2px 0 var(--accent); }
 .res-card.drop-line-b { box-shadow: inset 0 -2px 0 var(--accent); }
-.res-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; box-shadow: var(--shadow-sm); cursor: pointer; transition: all var(--dur) ease; position: relative; display: flex; flex-direction: column; min-height: 120px; min-width: 0; overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 140px; }
+.res-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 9px 11px; box-shadow: var(--shadow-sm); cursor: pointer; transition: border-color var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast); position: relative; display: flex; flex-direction: column; min-height: 120px; min-width: 0; overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 140px; }
 .res-card:hover { border-color: var(--border-strong); transform: translateY(-1px); box-shadow: var(--shadow-hover); }
 .res-card.selected { border-color: var(--accent); background: var(--accent-light); }
 .res-card.pinned { border-left: 3px solid var(--accent); }
 
 /* CardAiEntry 的共享动作按钮（资源池网格 / 列表复用） */
-.rc-action { min-width: 20px; height: 20px; padding: 0 4px; display: flex; align-items: center; justify-content: center; border-radius: 3px; font-size: var(--fs-caption); line-height: 1; color: var(--text-2); cursor: pointer; transition: all .1s; background: transparent; }
+.rc-action { min-width: 20px; height: 20px; padding: 0 4px; display: flex; align-items: center; justify-content: center; border-radius: 3px; font-size: var(--fs-caption); line-height: 1; color: var(--text-2); cursor: pointer; transition: background-color .1s, color .1s; background: transparent; }
 .rc-action:hover { background: var(--surface-2); color: var(--accent); }
 .rc-action.on { color: #d99a1e; background: color-mix(in srgb, #f5b942 14%, transparent); }
 
@@ -314,7 +334,7 @@
 .dr-readonly-banner .dr-ro-link:hover { text-decoration: underline; }/* R167：`.dr-footer-btn.ai` / `.dr-footer-btn.icon` 随"AI 进标题行 / 页脚放打开复制"一并退役——
    AI 入口现在是正文首行的 .ds-ai-cell（共享 ResourceAiStrip），链接动作贴在链接输入框右侧（.ds-ib）。 */
 .dr-kbd { font-size: var(--fs-tiny); opacity: .75; margin-left: 6px; font-weight: 400; }
-.dr-footer-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px; border-radius: 8px; font-size: var(--fs-sub); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); transition: all var(--dur); font-family: inherit; white-space: nowrap; min-width: 84px; }
+.dr-footer-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px; border-radius: var(--radius-xs); font-size: var(--fs-sub); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); font-family: inherit; white-space: nowrap; min-width: 84px; }
 .dr-footer-btn:hover { border-color: var(--accent); color: var(--accent); }
 .dr-footer-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
 .dr-footer-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -328,27 +348,16 @@
    为什么改成类而不是留内联：同一张弹窗的宽度是**设计决策**，散在模板里就没人能一次看全，
    而且改版时容易只改一半（本轮实测就有 380/420/460 三种并存、没有任何注释说明为什么不同）。
    注意顺序：这三条必须排在 .modal 之后，同优先级靠后者覆盖。 */
-.modal-sm { width: 380px; }
-
-
-.modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
-/* ★V3.8.25（G2）：弹窗头图标壳。原先 7 处写的是 style="font-size:16px" ——
-   那是 emoji 时代靠 font-size 控制字形大小的遗留；换成 <Icon :size="13"/> 之后这行**完全无效**
-   （SVG 尺寸由 :size 决定，不吃 font-size）。这里只保留真正需要的布局职责：把 SVG 与文字基线对齐。 */
-.mh-ico { display: inline-flex; align-items: center; }
 /* ★V3.8.25（G2）：隐藏的 file input。全站 5 处同一写法，统一成一个类，语义自解释 */
 .file-hidden { display: none; }
-.modal-header .mh-title { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
-.modal-close { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; color: var(--text-3); font-size: 16px; background: transparent; border: none; }
-.modal-close:hover { background: var(--surface-3); color: var(--text); }
-.modal-body { padding: 18px 20px; max-height: 50vh; overflow-y: auto; }
+/* V4.7.9（T4）：四处手写弹窗已收敛至共享 Modal.vue，原 .modal-sm/.modal-header/.mh-ico/.modal-close/.modal-body 规则清理 */
 .modal-footer-row { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
 /* ★V3.8.25（G2）：六处 footer 里有一处内联写 14px —— 同一个类出现两种内边距属隐性分叉，
    收成修饰类后至少它是有名字、可被搜索到的差异，而不是藏在模板里 */
 /* N8（V3.8.18）镜像选台弹窗的说明行——只做"这一步是干什么的"，不抢主控件的注意力：
    颜色取 --text-3 而不是 --text-4（W12-G：交互区附近不许用最淡档，纯说明文字才允许 --text-4） */
 .dr-hint { margin-top: 8px; font-size: var(--fs-caption); color: var(--text-3); line-height: 1.6; }
-.modal-option { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; cursor: pointer; transition: all var(--dur); }
+.modal-option { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; cursor: pointer; transition: border-color var(--dur), background-color var(--dur); }
 .modal-option:hover { border-color: var(--accent); background: var(--accent-light); }
 .modal-option .mo-icon { font-size: 20px; }
 .modal-option .mo-name { font-size: var(--fs-body); font-weight: 500; color: var(--text); }
@@ -389,6 +398,8 @@
   .ws-head { gap: 8px; padding-left: 0; }
   .ws-curation-console { grid-template-columns: minmax(0, 1fr); padding: 7px; border-radius: 15px; }
   .ws-console-split { display: none; }
+  .ws-console-folded-bar { flex-wrap: wrap; }
+  .ws-folded-title { flex-basis: calc(100% - 72px); white-space: normal; }
   .ws-curation-console .cur-global-panel { grid-template-columns: minmax(0, 1fr); }
   .ws-id-head { max-width: none; min-height: 36px; max-height: none; }
   .wsh-name { font-size: 17px; }

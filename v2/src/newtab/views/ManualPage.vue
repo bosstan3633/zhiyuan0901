@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 使用手册独立页（/manual，第廿一轮 Bug4）
  * 左目录锚点定位 + 右内容；富文本样式为非 scoped，v-html 内容可完整生效。
@@ -85,7 +85,7 @@ onBeforeUnmount(() => { io?.disconnect(); io = null; visibleSecs.clear() })
   <div class="mn-page">
     <header class="mn-head">
       <button class="mn-back" @click="router.push('/settings')"><Icon name="arrowright" :size="13" class="mn-back-ico" />返回设置</button>
-  <div class="mn-brand"><Icon name="book" :size="13"/> 知源调度台 · 使用手册 <span class="mn-ver">V4.7.8</span></div>
+  <div class="mn-brand"><Icon name="book" :size="13"/> 知源调度台 · 使用手册 <span class="mn-ver">V4.8.0</span></div>
       <div class="mn-spacer" />
       <button class="mn-dl" @click="downloadShare"><Icon name="download" :size="13"/> 下载分享版</button>
     </header>

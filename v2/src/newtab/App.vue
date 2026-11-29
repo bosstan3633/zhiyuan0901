@@ -392,6 +392,14 @@ function isEditableTarget(e: KeyboardEvent): boolean {
   const tag = t.tagName
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable
 }
+/** 画布内的 ? 由 CurationMindMap 自己处理，避免被全局快捷键面板在捕获阶段截走。 */
+function isMindmapShortcutTarget(e: KeyboardEvent): boolean {
+  const t = e.target as HTMLElement | null
+  return !!t?.closest('.mindmap-shell')
+}
+function isQuestionKey(e: KeyboardEvent): boolean {
+  return e.key === '?' || (e.key === '/' && e.shiftKey)
+}
 
 function switchToIndex(n: number) {
   // V3.7.0（R179）拍板改口径：**Alt+1 调度台（落地首页）/ Alt+2 方向台 / Alt+3.. 用户策展台**
@@ -455,7 +463,12 @@ function onGlobalKeydown(e: KeyboardEvent) {
   // V3.9.1：应用内切台键固定为 Alt+1…9（设置页只读）。旧 wsSwitchMod 仅兼容存量数据，不再影响行为。
   const modPressed = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
   // B3：? 呼出快捷键速查
-  if (e.key === '?' && !isEditableTarget(e)) { e.preventDefault(); gpOpen('shortcuts'); return }
+  if (isQuestionKey(e) && !isEditableTarget(e)) {
+    if (isMindmapShortcutTarget(e)) return
+    e.preventDefault()
+    gpOpen('shortcuts')
+    return
+  }
   if (modPressed && /^Digit[1-9]$/.test(e.code) && !isEditableTarget(e)) {
     e.preventDefault()
     switchToIndex(Number(e.code.slice(5)))

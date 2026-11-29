@@ -2613,10 +2613,14 @@ async function main() {
   let capToast = '', capRow = { 有卡: false, ws: '无', catEmpty: false, link: '' }, capPoolText = '', capDropGone = false
   if (capReady) {
     capPoolText = (await capPage.evaluate(() => {
-      const r = document.querySelector('.zy-cap-pool')
+      const sr = document.getElementById('__zy_global_overlay_host__')?.shadowRoot || document
+      const r = sr.querySelector('.zy-cap-pool')
       return r ? (r.textContent || '').trim() : ''
     })) || ''
-    capDropGone = await capPage.evaluate(() => !document.getElementById('__zy_cap_ws__') && !document.getElementById('__zy_cap_cat__'))
+    capDropGone = await capPage.evaluate(() => {
+      const sr = document.getElementById('__zy_global_overlay_host__')?.shadowRoot || document
+      return !sr.getElementById('__zy_cap_ws__') && !sr.getElementById('__zy_cap_cat__')
+    })
     await capPage.fill('#__zy_cap_title__', capTitle)
     await capPage.click('#__zy_cap_save__')
     await capPage.waitForTimeout(1000)
@@ -3728,8 +3732,6 @@ await paOpen()
   const scheduledDateVisible = leftText.includes('落图')
   const todayTone = await visibleCalendar.locator(`.cal-day[data-day="${todayKey}"] .cal-task-chip`).filter({ hasText: todayTitle }).first()
     .evaluate(el => el.classList.contains('tone-today')).catch(() => false)
-  const futureTone = await visibleCalendar.locator(`.cal-day[data-day="${futureKey}"] .cal-task-chip`).filter({ hasText: futureTitle }).first()
-    .evaluate(el => el.classList.contains('tone-future')).catch(() => false)
   const doneUnscheduledInLeft = leftText.includes(doneUnscheduledTitle)
   // V4.7.3 起任务日历默认周视图；先量默认周视图，再切月视图做高度对照。
   const defaultWeekView = await visibleCalendar.locator('.cal-grid.is-week').count() === 1
@@ -3740,6 +3742,10 @@ await paOpen()
   const weekMetaVisible = await visibleCalendar.locator(`.cal-grid.is-week .cal-day[data-day="${todayKey}"] .cal-chip-meta`).first()
     .isVisible().catch(() => false)
   await visibleCalendar.locator('.cal-view-switch button').filter({ hasText: '月视图' }).click()
+  // 默认周视图以今天所在周为边界；周日运行时，次日探针会落到下一周。
+  // 色调断言放到月视图读取，确保今日与未来探针在同一个可见网格内。
+  const futureTone = await visibleCalendar.locator(`.cal-grid:not(.is-week) .cal-day[data-day="${futureKey}"] .cal-task-chip`).filter({ hasText: futureTitle }).first()
+    .evaluate(el => el.classList.contains('tone-future')).catch(() => false)
   const monthChipHeight = await visibleCalendar.locator(`.cal-grid:not(.is-week) .cal-day[data-day="${todayKey}"] .cal-task-chip`).first()
     .evaluate(el => el.getBoundingClientRect().height).catch(() => 0)
   await visibleCalendar.locator('.cal-month-picker-trigger').click()
@@ -4907,6 +4913,39 @@ await paOpen()
   report('E2E-80 ★V4.7.7 选题日历与时间线只呈现选题自身：不混任务卡、今日三件事与历史镜像',
     v477TopicCalendarVisible && v477NoTaskChip && v477NoTaskTitle && v477NoHistoryFocus && v477TopicTimelineOnly,
     `选题=${v477TopicCalendarVisible} 任务卡=${v477NoTaskChip} 任务标题=${v477NoTaskTitle} 三件事=${v477NoHistoryFocus} 时间线隔离=${v477TopicTimelineOnly}`)
+
+  // ══════════ E2E-81（V4.8.0）策展台控制台折叠持久化 + 画布快捷键浮层 ══════════
+  await page.goto(base + '#/workspace/e2e-main-board', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.wsh-fold-btn', { visible: true, timeout: 12000 })
+  const foldButton = page.locator('.wsh-fold-btn').first()
+  const initialExpanded = (await foldButton.getAttribute('aria-expanded')) === 'true'
+  await foldButton.click()
+  const persistedToggle = await waitForStorage(page, 'zy_ui_v2',
+    raw => !!raw.zy_ui_v2 && raw.zy_ui_v2.wsConsoleFolded === initialExpanded, { timeout: 5000 })
+  const consoleAfterToggle = await page.locator('.ws-curation-console').isVisible().catch(() => false)
+  const foldedBarAfterToggle = await page.locator('.ws-console-folded-bar').isVisible().catch(() => false)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.wsh-fold-btn', { visible: true, timeout: 12000 })
+  const foldedAfterReload = (await page.locator('.wsh-fold-btn').first().getAttribute('aria-expanded')) === 'false'
+  await page.locator('.wsh-fold-btn').first().click()
+  const restoredFoldState = await waitForStorage(page, 'zy_ui_v2',
+    raw => !!raw.zy_ui_v2 && !!raw.zy_ui_v2.wsConsoleFolded === !initialExpanded, { timeout: 5000 })
+  await waitForLocator(page, '.mindmap-canvas', { timeout: 6000 })
+  await page.locator('.mindmap-canvas').first().focus()
+  await page.keyboard.press('Shift+/')
+  const helpOpened = await waitForLocator(page, '.mindmap-help', { visible: true, timeout: 4000 })
+  const helpExpanded = (await page.locator('.mindmap-help-trigger').first().getAttribute('aria-expanded')) === 'true'
+  await page.keyboard.press('Escape')
+  const helpClosed = await pollUntil(async () =>
+    !(await page.locator('.mindmap-help').isVisible().catch(() => false)), { timeout: 4000 })
+  report('E2E-81 ★V4.8.0 策展台控制台折叠持久化 + ? 快捷键浮层与 Esc 关闭',
+    !!persistedToggle
+      && consoleAfterToggle === !initialExpanded
+      && foldedBarAfterToggle === initialExpanded
+      && foldedAfterReload === initialExpanded
+      && !!restoredFoldState
+      && !!helpOpened && helpExpanded && !!helpClosed,
+    `初始展开=${initialExpanded} 持久化=${!!persistedToggle} 面板可见=${consoleAfterToggle} 折叠条=${foldedBarAfterToggle} 重载后折叠=${foldedAfterReload} 恢复=${!!restoredFoldState} 快捷键=${!!helpOpened}/${helpExpanded}/${!!helpClosed}`)
 
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。

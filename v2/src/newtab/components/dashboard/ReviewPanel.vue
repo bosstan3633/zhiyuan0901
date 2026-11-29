@@ -131,12 +131,6 @@ const deliverRows = computed<DrillRow[]>(() => {
     if (l && l.createdAt && inWindow(l.createdAt, win.value))
       out.push({ kind: 'task', id: l.taskId, title: `${taskTitle.get(l.taskId) || '任务'} ← ${resTitle.get(l.resourceId) || '资源'}`, icon: '', tag: '任务↔资源关联', n: 1, time: hm(l.createdAt) })
   }
-  for (const t of d.tasks || []) {
-    for (const s of t.subtasks || []) {
-      if (s && s.done && s.doneAt && inWindow(s.doneAt, win.value))
-        out.push({ kind: 'task', id: t.id, title: `${t.title} · ${s.title}`, icon: '', tag: '子任务完成', n: 1, time: hm(s.doneAt) })
-    }
-  }
   return out.sort((a, b) => (b.time || '').localeCompare(a.time || ''))
 })
 

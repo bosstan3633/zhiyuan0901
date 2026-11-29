@@ -35,42 +35,30 @@
 .hf-n { font-size: var(--fs-micro); color: var(--text-3); }
 .hf-clear {
   display: inline-flex; align-items: center; gap: 3px;
-  font-size: var(--fs-micro); font-weight: 600; color: var(--text-2);
+  font-size: var(--fs-caption); font-weight: 600; color: var(--text-2);
   background: var(--surface); border: 1px solid var(--border);
-  padding: 2px 9px; border-radius: var(--radius-full); cursor: pointer; transition: all var(--dur);
+  padding: 2px 9px; border-radius: var(--radius-full); cursor: pointer;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .hf-clear:hover { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 
 
-/* ══ ★V3.8.18（N14）战略骨架条的全宽承载容器 ══
-   .spine-bar 只负责"占满一行并给下方左右结构留出间距"，卡片本体仍是 CompassSpine 自己的
-   .spine（带自己的边框/圆角/阴影）—— 容器不接管卡片样式，避免两处各画一半边框。 */
-.spine-bar { margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+/* ══ ★V3.8.18（N14）+ V4.8.0（U11）：战略骨架条容器收紧间距，释放首屏纵向空间 ══ */
+.spine-bar { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .spine-bar .spine { margin-bottom: 0; }
 
-/* ══ ★V3.9.19：三层引导条（.tl-head-row + .gs-* 全族）随计数去重整体退役 ══
-   死样式不删会被 dead-css-scan 判孤儿。层号导航由骨架条 1~6 按钮承担（本就同源），
-   视图切换迁 .navside 首行；退役理由与判据随迁见模板同名注释。 */
-/* ★V3.8.20：.hero-r / .hero-meta 随左文案栏一并退役（hero 改纵向单列：acts 行 + stats 行）。
-   ★F6（2026-10-16）：读数行由右对齐改**左对齐**——右对齐时健康度徽章（行首元素）被推到最右，
-   视线要横跨整行才读到；健康度是这行的第一个判断，应该在视线落点上。 */
 .hero-stats {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-start;
   min-width: 0; flex: 1 1 640px;
-  font-size: var(--fs-micro); color: var(--text-4);
+  font-size: var(--fs-caption); letter-spacing: var(--tracking-meta); color: var(--text-4);
   font-variant-numeric: tabular-nums;
 }
-/* ★C1（V3.8.28）：分隔符由「·」中点改 1px 发丝线 —— 中点夹在 9px 读数之间像正文标点，
-   发丝线才是刻度（沿用骨架条 .gs-sep 的既有语言）；gap 同时收上 8px 网格。 */
 .hs-sep { width: 1px; height: 10px; background: var(--border); flex: none; }
-/* ★V3.9.19（一处不两说）：六层计数下钻入口——文字链形态（text-4，hover 才提 accent），
-   与读数同基线但低一档，视线先读状态、再顺这枚下钻。热区 ≥28px（A-1）。 */
 .hs-spine {
   display: inline-flex; align-items: center; gap: 2px; min-height: 28px; padding: 0 var(--sp-1);
   border: 0; background: transparent; border-radius: var(--radius-sm);
-  /* W12-G：交互控件不吃最淡档（notion 下 ≈2:1 真机隐形）——基态 --text-3 与读数同级，弱化交给 hover 提 accent */
-  font-size: var(--fs-micro); color: var(--text-3); line-height: var(--lh-micro);
-  font-family: inherit; cursor: pointer; transition: all var(--dur);
+  font-size: var(--fs-caption); letter-spacing: var(--tracking-meta); color: var(--text-3); line-height: var(--lh-caption);
+  font-family: inherit; cursor: pointer; transition: background-color var(--dur-fast), color var(--dur-fast);
 }
 .hs-spine:hover { color: var(--accent-ink); background: var(--surface-2); }
 /* 健康度徽章在读数行首位：★C1（V3.8.28）镜面口径 —— 健康度是「这页现在什么状况」，不是评分。
@@ -123,25 +111,21 @@
    就是 --surface，直接铺 --surface 会让"卡在板上"变成"卡与板同色"，层级反而消失。
    55% 的混合在两套光向（暗色提亮 / 亮色压灰）下都与 bg 有可辨差、又不吃掉卡的亮度。
    圆角取 xl（18）是本页层级的第一档，C4 的「板 xl / 舱 lg / 子卡 sm」从这里往下排。 */
+/* V4.8.0（U6 选项 A）：保留主角面语义（守住 C2-1），底色与发丝边轻量化以减弱双层框感 */
 .canvas-inner {
   max-width: 1180px; margin: 0;
-  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 28%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
   border-radius: var(--radius-xl);
-  padding: 18px 20px 20px;
+  padding: 20px 22px 22px;
 }
 .tree-layout.is-pano .canvas-inner { border-radius: var(--radius-lg); }
 .tree-layout.is-pano :deep(.metric-item) { box-shadow: none; }
 
-/* ══ W12 左侧项目导航（原型 .navside）：项目清单 + 滚动跟随高亮 ══
-   ★V3.8.18（N15）吸顶常驻**本轮复核为已满足**：sticky + align-self:flex-start + top 偏移
-   三件套齐备（align-self 不加的话 flex 子项会按默认 stretch 拉满高度，sticky 直接失效，
-   这是 sticky 在 flex 布局里最常见的静默失效原因）。骨架条提到全宽后 .tree-layout 整体下移，
-   吸顶基准不变，仍以视口顶为参照 —— 项目舱涨到 20+ 时左栏也不会把地图推到屏幕外。
-   max-height + overflow-y 同时在位：舱数多到超过一屏时左栏自己滚，不把整页撑出第二条滚动条。 */
+/* ══ W12 + V4.8.0（U6）：左侧项目导航拓宽至 196px，减少中文项目名换行 ══ */
 .navside {
   position: sticky; top: 16px; align-self: flex-start;
-  width: 176px; flex-shrink: 0;
+  width: 196px; flex-shrink: 0;
   display: flex; flex-direction: column; gap: 8px;
   max-height: calc(100vh - 120px); overflow-y: auto;
 }
@@ -195,13 +179,10 @@
   display: flex; align-items: flex-start; gap: 9px;
   padding: 9px 11px; border-radius: var(--radius-sm);
   background: transparent; border: 1px solid transparent;
-  cursor: pointer; transition: all var(--dur); text-align: left;
+  cursor: pointer; transition: background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast); text-align: left;
   font-family: inherit; width: 100%;
 }
 .ns-item:hover { background: var(--surface-2); }
-/* ★视觉聚焦（方向台优化）：当前项用"左侧细轨 + 纸面白底"标记，不用彩色底 + 彩色边框。
-   原来选中态是一块带色边框的彩色块，未选中项在 hover 时也变色，
-   一栏五六个项目扫下去最先看到的是"色块"，而不是项目名。 */
 .ns-item.on {
   background: var(--surface);
   border-color: transparent;
@@ -209,10 +190,9 @@
 }
 .ns-idx {
   width: 20px; height: 20px; border-radius: 6px; flex: none; margin-top: 1px;
-  /* 序号是刻度不是徽章：常驻中性色，选中也不反白 */
   background: transparent;
   color: var(--text-4);
-  font-size: 9px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
   font-variant-numeric: tabular-nums;
 }
@@ -221,17 +201,17 @@
 .ns-n {
   display: block;
   font-size: var(--fs-sub); font-weight: 700; color: var(--text-2);
-  line-height: 1.4; word-break: break-word;
+  line-height: 1.45; letter-spacing: var(--tracking-body); word-break: break-word;
 }
 .ns-item.on .ns-n { color: var(--text); }
 .ns-m {
   display: block;
-  font-size: var(--fs-micro); color: var(--text-4); margin-top: 2px;
+  font-size: var(--fs-caption); letter-spacing: var(--tracking-meta); color: var(--text-4); margin-top: 2px;
 }
 .ns-f { margin-left: 3px; }
 .ns-hint {
-  font-size: var(--fs-micro); color: var(--text-4);
-  padding: 10px 11px 0; line-height: 1.7;
+  font-size: var(--fs-caption); letter-spacing: var(--tracking-meta); color: var(--text-4);
+  padding: 10px 11px 0; line-height: 1.65;
   border-top: 1px solid var(--border); margin-top: 4px;
 }
 
@@ -244,7 +224,7 @@
    ★保留下面这段备案：它记的是「16px 档在方向台侧不再有载体」这条 R51-6/R123-10 翻转理由，
      判据正文要用，删样式不许连带删掉理由。 */
 /* R49-C7：顶部统计 + 展开收起/显隐工具（★V3.8.41：`.tree-stats` 随上方一并退役，同族的 `.tree-tool` 三条仍活着） */
-.tree-tool { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: var(--fs-sub); border-radius: 8px; padding: 5px 11px; cursor: pointer; font-family: inherit; transition: all var(--dur); white-space: nowrap; }
+.tree-tool { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: var(--fs-sub); border-radius: var(--radius-xs); padding: 5px 11px; cursor: pointer; font-family: inherit; transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); white-space: nowrap; }
 
 
 .tree-tool:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
@@ -256,18 +236,11 @@
 .dir-head.goal-flash { animation: treeGoalFlash 1.4s ease; }
 @keyframes treeGoalFlash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); border-color: var(--accent); } }
 
-/* ══ W12：.tree-page-head / .layer-toc / .lt-* 六层数字目录整族退役 ══
-   ★随迁备案：① 六层目录的定位能力由骨架条 1~6 按钮承担（同一入口，不摆两处）；
-   ② .tree-page-head 的密排工具行由 HERO 右栏（.hero-acts / .hero-meta / .hero-stats）接走，
-      能力一项未少，只是从「一行密排」变成「两栏分组」。③ .layer-header/.layer-num/.layer-name/.layer-desc
-      四条随之成为孤儿（模板零引用），本轮一并清 —— 删选择器容易，删完不跑扫描器就会留下一笔看不见的债。 */
-
 .node .node-title { font-size: var(--fs-body); font-weight: 500; color: var(--text); line-height: 1.5; flex: 1; min-width: 0; }
-.node .node-title.editable { cursor: text; outline: none; border-radius: 4px; padding: 1px 4px; margin: -1px -4px; transition: background var(--dur); }
+.node .node-title.editable { cursor: text; outline: none; border-radius: 4px; padding: 1px 4px; margin: -1px -4px; transition: background-color var(--dur-fast); }
 .node .node-title.editable:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .node .node-title.editable.editing { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: 0 0 0 2px var(--accent-glow); }
-/* R68-F4：操作按钮主题感知——原硬编码不透明白底 + 浅灰图标，深色主题（近黑画布）下对比度崩坏看不到入口 */
-.node-action { width: 22px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: var(--fs-caption); cursor: pointer; color: var(--text-2); transition: all var(--dur); background: var(--surface-3); border: 1px solid var(--border); }
+.node-action { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: var(--fs-caption); cursor: pointer; color: var(--text-2); transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); background: var(--surface-3); border: 1px solid var(--border); }
 /* R135：文字型 AI 入口（骨架条上的「知 建议目标」）—— 与 .t3 同一套文字型规则 */
 .ai-chain-act { width: auto; min-height: 28px; padding: 0 8px; gap: 3px; font-size: var(--fs-caption); white-space: nowrap; }
 .node-action:hover { background: var(--accent-light); color: var(--accent-ink); border-color: var(--accent); }
@@ -312,7 +285,7 @@
 .footer-hint { margin-top: 28px; padding: 14px; text-align: center; font-size: var(--fs-caption); color: var(--text-3); line-height: 1.8; border-top: 1px solid var(--border); }
 
 /* 动画 */
-.expand-enter-active, .expand-leave-active { transition: all var(--dur) ease; overflow: hidden; }
+.expand-enter-active, .expand-leave-active { transition: opacity var(--dur) ease, max-height var(--dur) ease; overflow: hidden; }
 .expand-enter-from, .expand-leave-to { opacity: 0; max-height: 0; margin-top: 0; padding-top: 0; }
 
 /* ===== R121：方向树重构（对齐原型：锚点卡 + 三列分支 + 发丝缩进） ===== */
@@ -352,7 +325,7 @@
 .vs-b {
   font-size: var(--fs-sub); font-weight: 700; color: var(--text-2);
   background: transparent; border: none; cursor: pointer;
-  padding: 5px 14px; border-radius: var(--radius-full); transition: all var(--dur); white-space: nowrap;
+  padding: 5px 14px; border-radius: var(--radius-full); transition: background-color var(--dur-fast), color var(--dur-fast); white-space: nowrap;
   /* M6（B7-e · V3.8.40）：热区下限 28px（实测 26.5px）——只撑盒子，胶囊形态与字号不变 */
   min-height: 28px;
 }
@@ -391,7 +364,7 @@
 .dh-line { flex: 1; height: 1px; background: var(--border); min-width: 24px; }
 /* ★目标名 --fs-title(15px)：它是"分岔源头"，比项目重一档；使命/愿景仍是更高层（判据 W8-2 备案延续） */
 .dh-n { font-size: var(--fs-title); font-weight: 700; color: var(--text); letter-spacing: -.01em; }
-.dh-meta { font-size: var(--fs-micro); color: var(--text-3); margin-left: 2px; }
+.dh-meta { font-size: var(--fs-caption); letter-spacing: var(--tracking-meta); color: var(--text-3); margin-left: 2px; }
 .dh-acts { display: flex; align-items: center; gap: 5px; flex: none; }
 .dh-acts .node-action.on { color: var(--accent-ink); background: var(--accent-light); }
 

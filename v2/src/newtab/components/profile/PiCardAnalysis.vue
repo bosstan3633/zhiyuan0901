@@ -396,13 +396,13 @@ const resourceSummary = computed<SummaryItem[]>(() => {
 
 const curiositySummary = computed<SummaryItem[]>(() => {
   const block = props.analysis.curiosity
+  // V4.7.9（F5）：移除不适用的「— 进入三件事」灰底占位格，8 项构成对称 4×2 网格。
   return [
     { value: block.liveCount, suffix: '张', label: '在库好奇心', note: `待探索 ${block.todoCount} 张`, filter: 'all' },
     { value: block.doingCount, suffix: '张', label: '探索中', note: '当前状态桶', filter: 'doing' },
     { value: block.doneCount, suffix: '张', label: '已求证', note: '当前状态桶', filter: 'done' },
     { value: block.shelfCount, suffix: '张', label: '已搁置', note: '当前状态桶', filter: 'shelf' },
     { value: block.plannedCount, suffix: '张', label: '有计划', note: '已写 plan 日期', filter: 'planned' },
-    { value: '—', suffix: '', label: '进入三件事', note: '历史频次仅任务 / 选题', filter: '', disabled: true },
     { value: block.sourcedCount, suffix: '张', label: '有来源', note: 'sourceUrl 非空', filter: 'source' },
     { value: block.assetCount, suffix: '张', label: '有附件', note: '资产元数据非空', filter: 'assets' },
     { value: block.convertedCount, suffix: '张', label: '已转化', note: '独立事实，不混入状态', filter: 'converted' },
@@ -411,6 +411,7 @@ const curiositySummary = computed<SummaryItem[]>(() => {
 
 const topicSummary = computed<SummaryItem[]>(() => {
   const block = props.analysis.topic
+  // V4.7.9（F5）：收口为 8 项对称 4×2 网格（本月与近 30 天新增同卡呈现，消除第二行缺角）。
   return [
     { value: block.liveCount, suffix: '张', label: '在库选题', note: `本月 +${block.monthAddedCount}`, filter: 'all' },
     { value: block.completedCount, suffix: '张', label: '完成 / 发布态', note: `成果链接 ${block.outcomeCount} 张，不等同发布`, filter: 'completed' },
@@ -419,8 +420,7 @@ const topicSummary = computed<SummaryItem[]>(() => {
     { value: block.focusMax, suffix: '次', label: '最高进入', note: '单选题最高', filter: 'focus-max' },
     { value: block.attachedCount, suffix: '张', label: '挂项目 / 指标', note: '单一归属', filter: 'attached' },
     { value: block.supportedCount, suffix: '张', label: '资源支撑', note: '当前 topicResourceLinks', filter: 'supported' },
-    { value: block.monthAddedCount, suffix: '张', label: '本月新增', note: '自然月 1 日起', filter: 'month-added' },
-    { value: block.recent30AddedCount, suffix: '张', label: '近 30 天新增', note: '滚动 30 天', filter: 'recent30-added' },
+    { value: block.monthAddedCount, suffix: '张', label: '本月新增', note: `近 30 天 +${block.recent30AddedCount} 张`, filter: 'month-added' },
   ]
 })
 
@@ -946,30 +946,30 @@ function fmtRelative(ts?: number): string {
 <style scoped>
 .pi-card-analysis { display: grid; gap: 20px; }
 .pi-ca-shell { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-panel); }
-.pi-ca-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 14px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 40%, transparent), transparent 58%), var(--surface); }
-.pi-ca-eyebrow { display: block; margin-bottom: 4px; color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 750; letter-spacing: .14em; }
-.pi-ca-head h2 { margin: 0; color: var(--text); font-size: var(--fs-headline); line-height: 1.25; }
-.pi-ca-head p { max-width: 760px; margin: 4px 0 0; color: var(--text-3); font-size: var(--fs-caption); line-height: 1.6; }
+.pi-ca-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 18px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 40%, transparent), transparent 58%), var(--surface); }
+.pi-ca-eyebrow { display: block; margin-bottom: 5px; color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 750; letter-spacing: .14em; }
+.pi-ca-head h2 { margin: 0; color: var(--text); font-size: var(--fs-headline); line-height: 1.3; }
+.pi-ca-head p { max-width: 760px; margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-caption); line-height: 1.65; }
 .pi-ca-scope, .pi-ca-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); white-space: nowrap; }
 .pi-ca-tag { border-color: color-mix(in srgb, var(--accent) 24%, var(--border)); color: var(--accent-ink); }
 .pi-ca-tag.warn { border-color: var(--warning-border); background: var(--warning-bg-soft); color: var(--warning); }
 .pi-kind-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; border-bottom: 1px solid var(--border); background: var(--border); }
-.pi-kind-tab { min-width: 0; display: flex; align-items: center; gap: 9px; padding: 11px 13px; border: 0; background: var(--surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
+.pi-kind-tab { min-width: 0; display: flex; align-items: center; gap: 9px; padding: 12px 14px; border: 0; background: var(--surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
 .pi-kind-tab:hover { background: color-mix(in srgb, var(--accent-light) 34%, var(--surface)); }
 .pi-kind-tab.on { background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); }
 .pi-kind-tab:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--accent); outline-offset: -2px; }
 .pi-kind-glyph { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--surface-3); color: var(--text-3); font-size: var(--fs-caption); font-weight: 760; }
 .pi-kind-tab.on .pi-kind-glyph { background: var(--accent-light); color: var(--accent-ink); }
-.pi-kind-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 1px; }
+.pi-kind-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 2px; }
 .pi-kind-copy strong { color: var(--text); font-size: var(--fs-caption); font-weight: 700; }
 .pi-kind-copy small { overflow: hidden; color: var(--text-4); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
 .pi-kind-count { flex: none; color: var(--text-3); font-size: var(--fs-sub); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pi-kind-tab.on .pi-kind-count { color: var(--accent-ink); }
-.pi-ca-panel { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.pi-ca-panel { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 18px; }
 .pi-ca-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--border); gap: 1px; }
 .pi-ca-summary.is-resource { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.pi-ca-summary.is-curiosity { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.pi-ca-summary.is-topic { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pi-ca-summary.is-curiosity { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pi-ca-summary.is-topic { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .pi-ca-kpi { min-width: 0; min-height: 82px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 11px; border: 0; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-fast), box-shadow var(--dur-fast); }
 .pi-ca-kpi:hover { background: color-mix(in srgb, var(--accent-light) 30%, var(--surface)); }
 .pi-ca-kpi.on { background: color-mix(in srgb, var(--accent-light) 48%, var(--surface)); box-shadow: inset 0 -2px 0 var(--accent); }

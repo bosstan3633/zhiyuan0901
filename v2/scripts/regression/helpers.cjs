@@ -104,10 +104,15 @@ const COMPONENT_AGGREGATES = {
   '/newtab/views/CompassHome.vue': [
     '/newtab/views/CompassHome.css',
     '/newtab/views/useCompassHome.ts',
+    '/newtab/views/useCompassHomeTaskWork.ts',
     '/newtab/views/useCompassHomeStorage.ts',
     '/newtab/views/useCompassHomeDetail.ts',
     '/newtab/components/compass/TaskCalendarView.vue',
     '/newtab/components/compass/TaskCalendarView.css',
+  ],
+  // V4.7.9 T3：useCompassHome.ts 拆出 useCompassHomeTaskWork.ts 后，直接读 useCompassHome.ts 的历史断言保持同源聚合
+  '/newtab/views/useCompassHome.ts': [
+    '/newtab/views/useCompassHomeTaskWork.ts',
   ],
   '/newtab/views/CompassTree.vue': [
     '/newtab/views/CompassTree.css',
@@ -158,6 +163,12 @@ const COMPONENT_AGGREGATES = {
     '/newtab/changelog-data/entries-v2.ts',
   ],
   '/shared/storage/repository.ts': ['/shared/storage/legacy-normalize.ts'],
+  // V4.7.9 T5：云同步核心拆分为 syncTypes / syncManifest / syncAssets 后，历史断言仍从 sync.ts 聚合读数
+  '/shared/cloud/sync.ts': [
+    '/shared/cloud/syncTypes.ts',
+    '/shared/cloud/syncManifest.ts',
+    '/shared/cloud/syncAssets.ts',
+  ],
 };
 function read(p) {
   // R110：CRLF/LF 归一化——Windows 检出（autocrlf）下多行锚串不再失配
@@ -357,7 +368,7 @@ function codeOnlyVueUnused(text) {
  * 现改为单一锚点：`VER_ANCHOR_LITERAL` 是期望版本，`CUR_VER` / `CUR_VTAG` 由它派生；
  * `reg` 分支（`reg.includes(...)`）靠本文件**保留该字面**来校验自身同步。
  */
-const VER_ANCHOR_LITERAL = "version: '4.7.8'";
+const VER_ANCHOR_LITERAL = "version: '4.8.0'";
 /** 期望版本（裸号，如 `2.59.0`） */
 const CUR_VER = (VER_ANCHOR_LITERAL.match(/'([\d.]+)'/) || ['', ''])[1];
 /** 期望版本（带 V 前缀，如 `V2.59.0`） */
@@ -511,7 +522,8 @@ const ESC92 = fnBody(OV92, "} else if (e.key === 'Escape') {\n    // R92（D2）
 // 在源码里只出现在 saveCapture **之前**的那一行（钮的 addEventListener），indexOf 从起点往后找不到 ⇒ 切片一路吃到文件尾，
 // R92-6 那三条正锚（filed / 两种回执文案）从此在整份文件里找——文案挪出函数也不会红。换成紧随其后的块注释头。
 const CAP_FN92 = fnBody(OV92, 'async function saveCapture(', '/** 采集去重确认视图');
-const TC_FN92 = fnBody(OV92, 'const saveTc = async () => {', "document.getElementById('__zy_tc_save__')");
+// V4.7.9 T2 随迁备案：浮层迁入 Shadow DOM 后节点查询统一经 byId()
+const TC_FN92 = fnBody(OV92, 'const saveTc = async () => {', "byId('__zy_tc_save__')");
 const OV93 = read('/content/overlay-impl.ts');
 const OV93_C = stripComments(OV93);
 const HEX93 = ['#E9F1FA', '#E4F2E8', '#FBF1DE', '#EFEFEA', '#F9F3E4', '#E9EAF6', '#FBEAEA', '#C03B3B', '#8A5A00', '#6E6E66', '#2E7D42', '#3D439B'];

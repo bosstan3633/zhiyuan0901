@@ -98,7 +98,7 @@ function progressClaim(done: number, doing: number): { claim: string; phrase: st
   if (done > 0) return {
     claim: CLAIM.output, phrase: `本期完成 <b>${done}</b> 项、<b>${CLAIM.output}</b>`,
     argTitle: '动作确实落到了项目上',
-    argEv: (main, sub) => `主攻「${main}」本期完成 <b>${done}</b> 项、进行中 <b>${doing}</b> 项；子任务完成 <b>${sub}</b> 项 —— 不是空转，${CLAIM.output}`
+    argEv: (main) => `主攻「${main}」本期完成 <b>${done}</b> 项、进行中 <b>${doing}</b> 项 —— 不是空转，${CLAIM.output}`,
   }
   if (doing > 0) return {
     claim: CLAIM.open, phrase: `本期完成 <b>0</b> 项、有 <b>${doing}</b> 项转进行中 —— <b>${CLAIM.open}</b>`,

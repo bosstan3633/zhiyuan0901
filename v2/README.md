@@ -1,6 +1,6 @@
-﻿---
+---
 created: 2026-08-28 21:52:09
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 # 知源调度台（Ownway）
 
@@ -14,7 +14,7 @@ updated: 2026-11-28
 
 **核心定位（April Dunford 视角）**：自造货架「信息洪流中的控制中心——AI 时代知识工作者的个人资源调度台」——不是书签插件、不是 PKM 笔记、不是新标签页美化。它不生产内容，而是横在所有 AI 工具、笔记、文件之上的**调度层**：经营你的认知周转率，让每一个被见过的信息都具备在正确时刻被召回的能力。
 
-- **产品版本**：V4.7.8（画像四卡分析与卡片池收口）——年度热力图下新增全库卡片总览与今日得分解释，再按任务 / 资源 / 好奇心 / 选题四页签给出汇总、项目指标分布、异常筛选和明细；任务与选题详情补齐安排历程、三件事时间轴、关联资源与项目指标。任务进入今日卡槽自动切到进行中，移出或取消不回滚，显式撤销才恢复；任务、选题与好奇心日历纵向放大，月视图优先展示今日三件事；卡片池时间轴把同卡更早记录统一虚线灰阶。
+- **产品版本**：V4.8.0（四页 UI 质感精雕、排版字距校准与策展沉浸画布）——桌面 `36px` 页边距、`20px` 顶距基线（调度台 `24px`）、中英文分轨字距与重点元信息 `11px`、同心圆角及定向过渡；调度台三件事渐进披露、无框任务工具轨与月视图今日眉线；方向台 `196px` 侧栏、轻主角面与全景泳道列头常驻；策展台控制台折叠记忆（`UIPrefs.wsConsoleFolded`）、`? 快捷键` 浮层、加宽阅读节点与令牌化轻量点阵；画像页 `36–44px` 知源指数锚点与纯净语义色轨指标卡。
 
 > **品牌隔离提醒**：本产品的目标用户是知识工作者，与作者个人的"高考志愿规划师"IP 是两个独立受众体系——前者用本账号运营，后者用独立账号/笔名，否则互相污染定位。
 
@@ -54,7 +54,7 @@ updated: 2026-11-28
 | # | 规则 | 说明 |
 |---|------|------|
 | 1 | 版本号唯一来源 = `src/manifest.ts` | 改版本必须同步 `package.json`、`package-lock.json`（2 行）、设置页关于（动态读取）、手册页、`regression/helpers.cjs` 版本锚、根 README、本文件版本行，共 **7 处**（R96 起本文件纳入门禁） |
-| 2 | 卡间零挂载红线 | 三卡（Resource/Task/Curiosity）**互不持有对方 id**（R162 退任务↔资源、R165 退任务↔好奇与好奇↔资源、R166 退溯源引用 fromCuriosityId）；明文豁免独立记录表的 `CurationProjection`（策展镜像）、资源常用夹成员镜像与 `SupportLink`（任务→资源支持记录）；六层归属（projectId/metricId）不受限 |
+| 2 | 卡间零挂载红线 | 四类卡片本体（Resource/Task/Topic/Curiosity）**互不持有对方 id**（R162 退任务↔资源、R165 退任务↔好奇与好奇↔资源、R166 退溯源引用 fromCuriosityId）；明文豁免独立记录表：`SupportLink`（任务→资源）、`CurationProjection`（策展节点→资源）、资源常用夹成员镜像与 `topicResourceLinks`（选题→资源，带快照）；六层归属（projectId/metricId）不受限 |
 | 3 | 删除一律软删 | 任何删除只写 `deletedAt`，可进回收站恢复；`stats.lastVisits` 只经 `recordResourceOpen` 更新 |
 | 4 | 排序 computed 禁止 `.sort()` | 支持拖拽排序的列表，其渲染 computed 不得原地 sort，否则拖拽错乱 |
 | 5 | 样式只用 tokens.css 令牌 | 禁止硬编码色值；新增 UI 须在四套正式主题下逐一走查 |
@@ -75,23 +75,24 @@ updated: 2026-11-28
 **核心主张**：从好奇出发，向源头求证
 **功能价值**：收得进、看得见、找得到、信得过、带得走
 
-### 1.2 三张核心卡片
+### 1.2 四张核心卡片
 
 | 卡片类型 | 用途 | 关键字段 |
 |---------|------|---------|
 | **资源卡** | 收藏的网页、本地文件、Obsidian 笔记 | 标题、链接（URL/本地路径/obsidian://）、分类（≤4 级树）、标签、描述、注解、自定义字段、附件、调用计数 |
-| **任务卡** | 可执行的行动项，挂载在项目→成功指标下 | 标题、所属项目+指标（双挂）、优先级、状态、链接、备注、标签、子任务清单（卡间挂载已全量退役：R162 退关联资源、R165 退关联好奇心；支持关系由 `SupportLink` 独立记录表承载） |
+| **任务卡** | 可执行的行动项，挂载在项目→成功指标下 | 标题、所属项目+指标（双挂）、自定义状态、计划执行日期与安排历程、链接、备注、标签；资源支持由 `SupportLink` 独立记录表承载 |
+| **选题卡** | 面向外界的成果，挂载在项目→成功指标下 | 标题、项目+指标、自定义状态、计划执行日期与安排历程、发布/成果链接、关联资源卡（`topicResourceLinks`）、标签 |
 | **好奇心卡** | 一闪而过的疑问和灵感 | 问题内容、状态（待探索/探索中/已求证/已搁置）、来源链接+来源标题、标签 |
 
-两类卡片均可 **置顶（pinned）** 或 **星标（starred）**，排序权重：置顶 > 星标 > 命中度。
+四类卡片均可 **置顶（pinned）** 或 **星标（starred）**，排序权重：置顶 > 星标 > 命中度。
 
 ### 1.3 六层思维链
 
 ```
-愿景（Why）→ 使命（How）→ 战略目标 → 攻坚项目 → 成功指标 → 任务
+愿景（Why）→ 使命（How）→ 战略目标 → 攻坚项目 → 成功指标 → 任务 / 成果（选题）
 ```
 
-知源引擎·方向树的核心结构，每一层都可原位编辑、可增删。任务卡挂载于成功指标（未挂指标即「未归档任务」，北极星下钻可级联归档）。愿景/使命/战略目标/项目四层均有 📡「投射至灯塔」开关，控制知源罗盘展示（**仅项目层参与灯塔投射**）。
+知源引擎·方向树的核心结构，每一层都可原位编辑、可增删。任务卡与选题卡都挂载于成功指标（任务未挂指标即「未归档任务」，北极星下钻可级联归档）；选题以「成果」身份呈现且不计入任务完成率。愿景/使命/战略目标/项目四层均有 📡「投射至灯塔」开关，控制知源罗盘展示（**仅项目层参与灯塔投射**）。
 
 ### 1.4 设计铁律
 
@@ -115,9 +116,9 @@ updated: 2026-11-28
 | 构建 | Vite 5 + @crxjs/vite-plugin | HMR + MV3 打包 |
 | 状态管理 | Pinia | `useAppStore` 单一数据仓 + `useCompass`/`useCuriosity` |
 | 路由 | Vue Router (hash mode) | 新标签页内路由 |
-| 样式 | 原生 CSS Variables（tokens.css）+ scoped CSS | 四主题语义令牌 + 旧偏好确定性迁移；`data-density` 三档密度 |
-| 存储 | chrome.storage.local 单根 JSON（主数据）+ IndexedDB `zy_assets`（附件二进制，单文件 ≤20MB） | 300ms 防抖合并写；主 JSON 绝不存 base64 |
-| 搜索 | pinyin-pro | 全拼/首字母命中中文标题 |
+| 样式 | 原生 CSS Variables（tokens.css）+ scoped CSS | 四主题语义令牌 + 旧偏好确定性迁移；`data-density` 两档密度 |
+| 存储 | chrome.storage.local 单根 JSON（主数据）+ IndexedDB `zy_assets`（附件二进制，图片 ≤10MB / HTML ≤20MB / PDF ≤50MB） | 300ms 防抖合并写；主 JSON 绝不存 base64 |
+| 搜索 | 内置拼音表（`pinyinTable.ts`） | 全拼/首字母命中中文标题；pinyin-pro 仅构建期生成用 devDependency，不进运行时 |
 | 扩展规范 | Manifest V3 | Service Worker + Content Script（纯 Vanilla JS，不引入 Vue 运行时） |
 
 ### 2.2 扩展架构
@@ -130,9 +131,9 @@ updated: 2026-11-28
 │ Page      │ Script       │ Worker                │
 │ （主应用： │ （任意网页注入 │ （命令监听、           │
 │  调度台/   │  搜索/采集/   │  浮层注入、            │
-│  方向台/   │  好奇浮层，   │  单例定位、            │
-│  策展台/   │  普通 DOM）   │  消息中转）            │
-│  资源卡池/ │              │                       │
+│  方向台/   │  好奇/任务/   │  单例定位、            │
+│  策展台/   │  选题浮层，   │  消息中转）            │
+│  资源卡池/ │  Shadow DOM） │                       │
 │  设置）    │              │                       │
 ├───────────┴──────────────┴───────────────────────┤
 │        chrome.storage.local（zy_data / zy_ui 等） │
@@ -140,7 +141,7 @@ updated: 2026-11-28
 └──────────────────────────────────────────────────┘
 ```
 
-- **Content Script** 纯 Vanilla JS：搜索/采集/好奇三浮层，1.5s 内存数据缓存 + storage.onChanged 失效同步
+- **Content Script** 纯 Vanilla JS：搜索 / 资源采集 / 好奇 / 任务 / 选题五类浮层统一挂在宿主页 Shadow DOM 内，1.5s 内存数据缓存 + storage.onChanged 失效同步
 - **Service Worker**：快捷键命令、浮层注入决策（zy-ping 探测）、工作台单例定位（zy-where 询问链路，绕过 tabs.query 不含 hash 的限制）、通用路由跳转
 - **新标签页**：Vue 主应用；每次打开/刷新固定回调度台（`/settings`、`/manual`、`/recycle` 深链保留）
 - **⚠️ Popup 已于 V3.8.0 删除**（`src/popup/` 三文件；不可注入页降级出口改为"进应用打开同一块面板"）
@@ -154,18 +155,18 @@ v2/
 ├── src/
 │   ├── manifest.ts                    # MV3 清单（命令/权限/新标签页接管）★版本号唯一来源
 │   ├── background/index.ts            # SW：命令监听/浮层注入/单例定位/路由中转
-│   ├── content/                       # 网页浮层（宿主页普通 DOM 注入，Vanilla JS；Shadow DOM 隔离挂账）
+│   ├── content/                       # 网页浮层（宿主页 Shadow DOM 注入，Vanilla JS；四主题令牌同步）
 │   │   ├── search-overlay.ts          #   入口装载（动态 import 实现层）
-│   │   ├── overlay-impl.ts            #   搜索/快速采集/好奇/任务采集 四浮层实现
+│   │   ├── overlay-impl.ts            #   搜索/快速采集/好奇/任务/选题采集 五浮层实现
 │   │   └── selection.ts               #   选区预填
 │   ├── shared/
 │   │   ├── models/index.ts            # 全部 TS 类型（唯一数据规范来源）
 │   │   ├── storage/                   # repository（防抖持久化）/ defaults / migration / assets
-│   │   │                              # stats（recordResourceOpen 统一入口）/ hub / cloud（邀请制 Supabase 手动同步）
+│   │   │                              # stats（recordResourceOpen 统一入口）/ hub / cloud（syncTypes / syncManifest / syncAssets）
 │   │   ├── utils/                     # uid/dateKey/normalizeUrl/fields/pinyin/link/marksort
 │   │   │                              # assetKind（附件三档）/cardCols（列数）/wsView（台视图）/bus（zy-open-drawer）
 │   │   ├── components/                # Toast/Drawer/ConfirmDialog/ContextMenu/TagPicker/AssetBadge/ColsPicker…
-│   │   └── styles/tokens.css          # 四主题语义令牌 + 三档密度 + 全局排版
+│   │   └── styles/tokens.css          # 四主题语义令牌 + 两档密度 + 全局排版
 │   └── newtab/
 │       ├── main.ts                    # 引导：并行加载→store.init→挂载→固定回调度台（应用 data-density）
 │       ├── router.ts                  # / 、/compass(projects|tree)、/workspace/:id、/curation(redirect)
@@ -176,11 +177,12 @@ v2/
 │       │                              # useWorkspaceBatch / useWorkspaceMirror / useCategoryCrud
 │       ├── stores/                    # app / compass / curiosity
 │       ├── components/                # GlobalPopups（应用内浮层）/ ResourceDetailDrawer / TaskDetailDrawer
-│       │                              # TaskAddDrawer / compass 面板（LighthousePanel/NorthStarPanel/
-│       │                              # CuriosityPanel/TaskManagerPanel/MetricBar/MetricDrillDrawer）
-│       └── views/                     # CompassHome（调度台）/ CompassShell（方向台）/ CompassTree
-│                                      # ProjectCuration / Workspace（资源台+策展台合一，isHub 分支）
+│       │                              # TopicDetailDrawer / TaskAddDrawer / compass 面板（PoolCardsPanel/
+│       │                              # TaskCalendarView / TopicManagerPanel / CardFocusHistory）
+│       └── views/                     # CompassHome（调度台）/ CompassTree（方向台）/ CompassCurationPage
+│                                      # ProjectCuration / ProfileInsights / Workspace（策展台）
 │                                      # GlobalSettings / FieldEditor / ManualPage / RecycleBin
+│                                      # useCompassHome + useCompassHomeTaskWork（任务工作面）
 ├── scripts/                           # regression.cjs 静态断言矩阵（当前轮全绿）+ e2e.cjs + perf.cjs A/B 基准
 │                                      # perf-longtask / check-cycles / test-import-compat 等
 ├── public/ dist/                      # 静态资源 / 构建产物（可直接加载，dist 不入库）
@@ -204,7 +206,7 @@ npm install          # 按 package-lock.json 还原依赖
 npm run dev          # 开发模式（HMR 输出到 dist/）
 npm run build        # vue-tsc --noEmit 类型检查 + vite build（交付必须两者通过）
 npm run typecheck    # 仅类型检查
-node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项，114 分片，只增不减）
+node scripts/regression.cjs   # 静态回归：必须全绿（V4.8.0 为 116 分片 / 2,612 条断言，只增不减）
 ```
 
 ### 4.3 加载到浏览器
@@ -226,18 +228,18 @@ node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项�
 
 | 页面 | 路由 | 说明 |
 |------|------|------|
-| 调度台（默认首页） | `/` | 页头主攻锚行（kicker + 主攻项目直达 + 「下一步」chip）+ 主攻项目面板（主攻 1 / 主攻 2，下一步主句与项目详情同源）+ 左列今日三件事（≤3 槽）与手边的卡（任务卡 / 好奇心卡 / 资源卡三池页签）+ 右栏今天的状态（今日入台 / 今日调出 / 未归档）与最近调出 + 今日记录条。「好奇心培育」已于 V3.9.23 退役，好奇入口保留在手边的卡页签。刷新固定回此 |
+| 调度台（默认首页） | `/` | 页头主攻锚行（kicker + 主攻项目直达 + 「下一步」chip）+ 主攻项目面板（主攻 1 / 主攻 2 / 主攻 3，下一步主句与项目详情同源）+ 左列今日三件事（≤3 槽）与手边的卡（任务 / 选题 / 好奇心 / 资源四池页签）+ 右栏今天的状态（今日入台 / 今日调出 / 未归档）与最近调出 + 今日记录条。「好奇心培育」已于 V3.9.23 退役，好奇入口保留在手边的卡页签。刷新固定回此 |
 | 方向台（树即首屏） | `/compass` | 页头只报状态（健康度 / 主攻 / 停滞；六层计数唯一账本在战略骨架条）+ 全宽战略骨架条（CompassSpine，层级标签 + 折叠计数）+ 树画布（项目塔 / 项目全景，全节点原位编辑、停滞检测）。原 CompassShell 主航线 / LighthousePanel / 主攻聚焦条已退役（V3.7.x R3-B1、V3.9.23） |
 | 项目详情 | `/compass/projects` | 单项目全屏展板（指标→任务树、目录树双列、指标下钻抽屉；指标到任务为一条连续主轨，V3.9.26） |
 | 完整方向树 | `/compass/tree` | 已与方向台一级合并（R3-B1）：老深链带 query 重定向到 `/compass`，不再另立页面 |
 | 资源卡池（原资源台） | `/workspace/zy-curation`（`/curation` redirect 而来） | 资源卡**唯一真身居所与镜像源头**（隐藏实体 `zy-curation`，经 ⌘K / 底部 Tab / 采集浮层进入）：卡片/列表/看板三视图 + 排序/筛选/搜索（`#标签` 直筛）+ 批量管理 + 📥 导入资源（书签 HTML / 本地文件一文件一卡）+ 页头读数。分类控件已随 V3.7.0 池语义退役，归属由标签与策展投射表达 |
-| 策展台 ×N | `/workspace/:id` | 页头连续三层（台身份 + 中心论点主舞台 + 行动条，V3.9.28–30 按审核原型收口）+ 金字塔 / 树状画布（布局切换唯一入口在画布头）+ 节点双入口 + 镜像引用（只读三件套）+ 论证节点卡（第 4 种卡，随台存亡、不进三卡池）+ 分享成果 HTML（行动条行尾唯一 primary） |
-| 全部卡片 deck | `/deck/:kind(task｜curiosity｜resource)` | 任务卡 / 好奇心卡 / 资源卡三类卡池的全量管理页（任务侧即全域任务管理三视图）；深链 `hl/hk` 可定位单卡 |
+| 策展台 ×N | `/workspace/:id` | 页头连续三层（台身份 + 中心论点主舞台 + 行动条，V3.9.28–30 按审核原型收口）+ 金字塔 / 树状画布（布局切换唯一入口在画布头）+ 节点双入口 + 镜像引用（只读三件套）+ 论证卡（第五类卡片对象，随台存亡、不进四卡池）+ 分享成果 HTML（行动条行尾唯一 primary）；V4.7.9 起手写弹窗统一收敛至共享 `Modal.vue` |
+| 全部卡片 deck | `/deck/:kind(task｜topic｜curiosity｜resource)` | 旧深链兼容重定向：任务 / 选题 / 好奇心 / 资源四类卡池回到调度台对应一级页签；深链 `hl/hk` 可定位单卡 |
 | 设置中心 | `/settings` | 数据管理（数据包导入导出 / 附件管理 / 邀请制 Supabase 云同步三页签）、字段设计编辑器、标签管理（3 级树）、快捷键中心、密度、主题、手册入口、重置回滚；支持 `?page=<key>` 深链 |
-| 回收站 | `/settings?page=recycle`（旧 `/recycle` 兼容重定向） | 资源/任务/好奇心三类卡软删集中管理：列表、恢复、永久删除（清附件）、分区清空；设置页右侧内嵌呈现，已无独立页面 |
+| 回收站 | `/settings?page=recycle`（旧 `/recycle` 兼容重定向） | 资源 / 任务 / 选题 / 好奇心 / 论证卡及分类软删集中管理：列表、恢复、永久删除（清附件）、分区清空；设置页右侧内嵌呈现，已无独立页面 |
 | 使用手册 | `/manual` | 五篇富文本独立页，可下载分享版 HTML |
 
-全局调度层横切所有页面：搜索/采集/好奇/任务采集浮层（网页端为宿主页普通 DOM 注入 + 应用内组件双实现，行为一致；Shadow DOM 隔离挂账）；`Ctrl+K` 任意网页三秒召回。
+全局调度层横切所有页面：搜索 / 采集 / 好奇 / 任务 / 选题浮层（网页端为宿主页 Shadow DOM 注入 + 应用内组件双实现，行为一致；表面与强调色随四主题同步，焦点查询与 Esc 走 ShadowRoot / composedPath）；`Ctrl+K` 任意网页三秒召回。
 
 ---
 
@@ -246,10 +248,10 @@ node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项�
 完整定义见 `src/shared/models/index.ts`（唯一数据规范来源）。
 
 - **存储键**：`zy_data_v2`（AppData 单根 JSON）/ `zy_ui_v2`（UI 偏好）/ `zy_capture_pref`（采集偏好）/ `zy_event_log`（事件日志）/ IndexedDB `zy_assets`（附件 Blob）；V1 旧数据 `lm_data_v5` 检测到自动迁移并备份
-- **AppData**：compass（vision/mission + directions→projects→metrics）/ workspaces（含资源台真身 hub，对外 getter 排除）/ categories（parentId ≤4 级树）/ resources / tasks / curiosities / **curationProjections**（策展台镜像记录）/ dailyFocus / tagTree（3 级）/ fieldConfig / stats / activityLogs；旧版残留的 `airtableSync` / `airtableMap` 只在载入时清理，不再作为现役配置
+- **AppData**：compass（vision/mission + directions→projects→metrics）/ workspaces（含资源卡池真身 hub，对外 getter 排除）/ categories（parentId ≤4 级树）/ resources / tasks / topics / topicStatuses / topicResourceLinks / curiosities / argCards / **curationProjections**（策展节点镜像记录）/ supportLinks / resourceFolderMirrors / dailyFocus / tagTree（3 级）/ fieldConfig / stats / activityLogs；旧版残留的 `airtableSync` / `airtableMap` 只在载入时清理，不再作为现役配置
 - **UIPrefs**：主题、密度（compact/cozy）、sortPrefs（三视图排序）、**cardCols**（R72 列数偏好）、**wsViewMode**（R84 台视图记忆）、快捷键自定义、抽屉宽度/文本框高度记忆等，存 `zy_ui_v2`
 - **双标记体系**：`pinned`（置顶）+ `starred`（星标），排序统一走 `utils/marksort.ts`，权重 置顶 > 星标 > 命中度
-- **卡间零挂载红线**（R162→R165→R166 全量收口）：三卡互不持有对方 id——R162 退任务↔资源、R165 退任务↔好奇与好奇↔资源、R166 退卡→好奇溯源引用 `fromCuriosityId`（溯源由 `link=sourceUrl` 与描述文字承担）；明文豁免独立记录表的 `CurationProjection`（策展镜像）、资源常用夹成员镜像与 `SupportLink`（任务→资源支持记录）；愿景/使命 `linked*`、任务父子软层级与六层归属（projectId/metricId）不受限
+- **卡间零挂载红线**（R162→R165→R166 全量收口）：四类卡片本体互不持有对方 id——R162 退任务↔资源、R165 退任务↔好奇与好奇↔资源、R166 退卡→好奇溯源引用 `fromCuriosityId`（溯源由 `link=sourceUrl` 与描述文字承担）；明文豁免独立记录表：`SupportLink`（任务→资源）、`CurationProjection`（策展节点→资源）、资源常用夹成员镜像与 `topicResourceLinks`（选题→资源，带快照）；愿景/使命 `linked*`、任务父子字段（仅历史兼容）与六层归属（projectId/metricId）不受限
 - **软删除体系**：删除一律 `deletedAt`，回收站单条恢复，可清空
 - **数据自愈**：loadData 对非数组 tags 等脏数据统一归一化；渲染层过滤残缺节点 + 全局错误边界双防线
 
@@ -264,8 +266,8 @@ node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项�
 | `Ctrl+Shift+I` | 好奇心采集（选中文本自动填入并附带来源） | 系统级 |
 | `Ctrl+K` | 全局搜索（分组/高亮/拼音首字母/快捷操作；`#标签` 交集直筛、`@项目` 收窄——与应用内同口径，R97） | 系统级 |
 | `（可分配）` | 打开全局设置（第卅五轮新增命令项，默认未绑定键，在 `chrome://extensions/shortcuts` 手动分配） | 系统级（chrome.commands） |
-| 修饰键+1 | 方向台（修饰键五选：Alt 默认/Ctrl/Ctrl+Shift/Alt+Shift/纯数字；R68 改造后 1=方向台 / 2=资源台 / 3…=各策展台） | 新标签页内 |
-| 修饰键+4 / 可分配 | 任务 / 好奇心 / 资源卡池直达、立即同步云端、方向树策展等（设置→快捷键设置逐个自定义，冲突自动清除） | 新标签页内 |
+| `Alt+1` / `Alt+2` | 切台：1 = 调度台，2 = 方向台（应用内固定 Alt；旧修饰键偏好仅兼容存量数据） | 新标签页内 |
+| `Alt+3…9` / 可分配 | 按台签顺序进入各策展台；任务 / 选题 / 好奇心 / 资源卡池直达与立即同步云端等走浏览器命令，可在设置或 `chrome://extensions/shortcuts` 自定义 | 新标签页内 / 系统级 |
 | `Ctrl+Enter` | 保存并关闭（所有编辑弹窗/抽屉，document 级监听） | 新标签页内 |
 | `Esc` | 逐层关闭（浮层→抽屉→展板）；浮层内两段式：有内容先清空，空再关闭；**document 级兜底——焦点任意处 Esc 生效（R97），采集/好奇/任务采集表单浮层同样响应** | 全局 |
 | `?` | 快捷键速查面板 | 新标签页内 |
@@ -309,7 +311,8 @@ node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项�
 
 ## 十、开发规范与回归基线
 
-- **交付前置**：`npm run build` 全绿（vue-tsc 0 错误）+ `node scripts/regression.cjs` **全绿**（当前 2,591 项 / 114 分片，每轮只增不减），缺一不可（回归是字符串断言，代替不了编译检查）
+- **交付前置**：`npm run build` 全绿（vue-tsc 0 错误）+ `node scripts/regression.cjs` **全绿**（V4.8.0 为 **2,612 通过 / 0 失败 / 116 分片**，每轮只增不减），缺一不可（回归是字符串断言，代替不了编译检查）；交互 / 路由 / 存储 / 云同步改动另跑 E2E（当前 **81 / 0**）
+- **V4.8.0 已确认读数**：构建 **634 modules / 类型 0 错误** · 静态回归 **2,612 / 0 / 116 分片** · E2E **81 / 0** · 四主题 **128 图 / 0 失败 / 1,465 token** · 死样式 **6,440 / 0 / 0** · 性能 SLO **11 / 11 PASS** · M6 **12 / 12 无横向溢出** · 导入兼容 **7 / 0** · 孤儿 **0 / 359 / 1,976** · 入口矩阵 **23 ↔ 25** · 入口字面量 **15 项全 0** · 循环依赖 **SCC 0** · 对比度 **4 主题 × 14 项全绿** · a11y **0** · 代码索引 **360 文件 / 88,973 行 / 16 项债务候选**。生产包 **118 文件 / 3,001,559 B**，ZIP **945,491 B**，最大单文件 **349,718 B**，无 `.map`；`probe-f` **7 / 0**，预算无告警。
 - **性能门禁**：以 `scripts/perf-slo.cjs` 的分路径 SLO 表为准；新功能默认须过性能走查，历史 R71 的“视图切换 <40ms”仅作阶段存档
 - **数据红线**：Resource/Curiosity/TagNode 禁止 taskId；删除一律软删；stats.lastVisits 只走 recordResourceOpen
 - **标记排序**：一律走 `utils/marksort.ts`（置顶 > 星标 > 命中度），拖拽排序列表的渲染 computed 禁止 `.sort()`
@@ -323,6 +326,8 @@ node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项�
 
 | 版本 | 轮次 | 要点 |
 |------|------|------|
+| V4.8.0 | 四页 UI 质感精雕、排版字距校准与策展沉浸画布 | **全局基线（U1–U4）**：`--page-gutter` 桌面基线校准至 `36px`、顶距基线 `20px`（调度台 `24px`），新增 `--tracking-tight/body/meta/kicker` 中英文分轨字距令牌，重点可读中文元信息从 `9px` 抬升至 `11px`（微角标保留 9px），校准同心圆角并收敛高频 `transition: all` 为定向属性。**四页减噪与精雕（U5–U12）**：调度台三件事卡片渐进披露 + 无框工具轨 + 今日格顶部 2px 眉线；方向台侧栏 `196px` + 轻主角面 + 全景泳道列头常驻；策展台控制台可折叠并持久化至 `UIPrefs.wsConsoleFolded` + `?` / `Shift+/` 快捷键浮层 + 去除双层渐变 + 加宽阅读节点（248/260px）与令牌化轻量点阵；画像页「知源指数」`36–44px`、在库总数 `32–40px` 双锚点 + 纯净左侧 2px 语义色轨指标卡。V4.7.9 已并入本版，只创建 `v4.8.0` tag。 |
+| V4.7.9 | 性能瘦身、Shadow DOM 隔离与知源指数 | **性能与架构**：资源镜像快照按白名单字段瘦身（剔除大字段与派生属性）；网页全局浮层迁入 Shadow DOM 并实时同步四主题表面与强调色；拆分 `useCompassHome` 任务工作面与 `shared/cloud/sync` 三模块，收敛 `Workspace` 四处手写弹窗至共享 `Modal.vue`。**画像洞察**：热力图今日得分收进紧凑点击图标弹层；全库卡片总览推出百分制「知源指数」（采集沉淀 20 / 调出复用 25 / 策展转化 20 / 任务闭环 20 / 持续活跃 15）及五维小字备注；卡片分析统一 4×2 对称网格并校准底栏留白。**任务与日历**：彻底退役任务子任务界面与计分残留；月视图每日三件事按单行胶囊完整罗列并修复日详情弹窗标题截断；任务与选题详情去重「安排历程」，保留「进入今日三件事」并展示卡片创建时间。本版已并入 V4.8.0，不单独发版。 |
 | V4.7.8 | 画像四卡分析与卡片池收口 | **画像**：年度热力下新增全库卡片总览与今日得分解释；任务 / 资源 / 好奇心 / 选题四页签统一「首层读数 → 项目指标分布 → 行动与质量 → 明细」，任务与选题详情补安排历程、三件事时间轴、关联资源与项目指标。**状态**：进入今日三件事自动切进行中，列表 / 详情 / 看板读同一状态定义；移出或取消不回滚，显式撤销才恢复。**卡池**：任务月视图 830–860px、周视图 660–730px，选题与好奇心日历同步放大；月视图优先放今日三件事，普通任务收进 +N。**时间轴**：同一张卡仅最新记录保留类型色，更早记录全部虚线灰阶。 |
 | V4.7.7 | 画像提纯与完成态降噪 | **画像**：页头压缩到 30px，年度热力先于指标；时间轴完成任务 / 选题灰阶删除线。**资源**：任务 / 选题详情改为资源卡池多选弹窗，可检索、已关联禁选，只写独立关联表。**分析**：移除「你的方向状态」，重排卡片构成、三件事与生命周期。**日历**：任务历史虚线、完成灰阶，当天推进保持亮色；选题日历 / 时间线只呈现选题自身。**卡池**：时间线补左侧轴线与留白，完成卡降噪。**同步**：今日三件事槽位内容、顺序与完成态随主快照跨设备同步。 |
 | V4.7.6 | 卡片节奏与每日三件事 | **卡池**：任务 / 选题 / 好奇心新增卡片流时间线，按日展示新增 / 修改 / 改状态，单击开完整详情、双击打开各自链接；任务列表与看板支持按项目分组。**画像**：年度卡片热力前置，新增三件事视图与卡片分析。**日历**：过往三件事以虚线卡留存，可看详情、可取消该日落图但不清原始槽位；当下卡保持实线。**调度台**：最多展示三个主攻项目，点击右侧打开项目详情。 |
@@ -385,7 +390,7 @@ node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项�
 | V3.8.1 | W1（需求 6 项立项·第 1 批） | **第一批体验修复与改造（4 项交付）**：**① 调度台三张卡改名改序**——「资源卡池（默认）/ 任务调度 / 好奇心培育」改为「任务卡（默认）/ 好奇心卡 / 资源卡」（CuriosityPanel 面板标题同步改「好奇心卡」；旧默认 'pool' 与 R117「默认任务调度」拍板矛盾，此轮对齐为 'task'）；**② 修方向台「收起后点展开没反应」真 Bug**——根因：`collapseAllNodes` 把每个项目显式写 `projFoldOverride=false` 落 sessionStorage（显式值压过主攻默认），而 `expandAllNodes` 只补指标层、不复位项目层且带 `projOpen` 守卫 ⇒ 点展开循环零执行。修复与收起对称（展开写 override=true 并全摊指标）；数据变化补齐展开的原语义拆出 `expandMetricsOfOpenProjects`，不与工具栏按钮混用；**③ 方向树攻坚项目区新增通用「📄 项目详情」按钮**（节头右侧）——此前只有项目卡 ▾ 折叠菜单里有「进入项目详情页」；**④ 项目详情默认项目改口径**：优先主攻（`isFocused`），无主攻取第一个未完成（status 非 done/archived），兜底第一个——旧口径 `projects[0]` 可能落在已完成/已归档项目。手册与两处 README 同步随迁。**门禁**：回归 1,653 / 0 · E2E 44 / 0 · typecheck 0 |
 | V3.8.0 | R4-a → R4-Fg（46 轮）+ R5 收口 | **旧世界清账 + 让门禁能当证据（架构轮）**：**① 界面按新世界收口**：方向树整条接替主航线与项目总览、调度台三张卡（资源卡池 / 任务调度 / 好奇心培育）与批量栏·控制行·详情版式合一、「🗺 资源台全景」整页退役、手册按新世界重写并把用户可见退役名清账；**② 撤掉一个从未进过构建的运行入口**：`src/popup/` 三文件删除，不可注入页（`chrome://` 等）的降级出口从"打开一个空白窗口"改成"进应用打开同一块面板"（复用已开新标签页发消息，没有才新建带 `?zy-panel=`）；**③ ⌘K 检索链路瘦身**：唤起 69.5→48.9ms（跨验证），并新增 M5c/M5d 两把尺子；面板与两个网页浮层进视觉门禁；**④ 门禁升级成能交付的证据**：像素 A/B 三档（0 差 / 抖动 / 变化）成为可当门禁的尺子 + `--why` 归因（位移抵消 / 色偏分档 / 要人看）+ 每张截图记 DOM 态（`scene-state.json`，据此把 #127 那 1px 追到"滚动没落定就截图"并修掉）；孤儿 CSS 四票扫描器 + 两桶棘轮；代码索引反漂闸、断言分片增长闸、`codeOnly` 字符串感知修复（负锚被吞是静默永久绿那一族）；**⑤ 数据口径**：推给 Airtable 的「所属工作台」列值统一为剥图标的台名文字（★外向影响：升级后第一次同步会覆盖远端带前缀旧值，手册已明写）；池的显示名单源、导出 Markdown 漏池卡修复、书签导入/附件卫生/软删回收站等一批微缺陷清账。**门禁**：回归 1,650 / 0 · E2E 44 / 0 · 视觉走查 104 图 0 ✗ + 类名普查 831 token + DOM 态 104/104 · 对比度 4×14 全绿 · typecheck 0 |
 | V3.7.1 | R1.5 → R3 收尾（6 轮） | **池语义落地 + 调度台重构 + 度量口径修复（补丁发版）**：**① 调度台**——底部改「资源卡池 / 任务调度 / 好奇心培育」三张卡（池卡默认档，管理面唯一居所），项目调度卡退役（−589 行，能力去向方向台展板），三件事槽内子任务视口（固定 5 行 + 渐隐 + 还有 N 项随滚动收敛）；**② 池语义收尾**——`/workspace/zy-curation` 死链族全站改靶（⌘K 定位 / 网页浮层 / AI 面板 ×4 / 仪表盘归因），池面板成为 `?hl&hk=res` 真消费者（清过滤→滚动→高亮，守「hk 让路」纪律），池管理面收编（新建单卡 / 本地文件导入入口重落 / 批量打标签与软删 / 一屏 60 增量渲染，真库实测首屏 DOM 3,050→1,264）；**③ 数据可信**——论证卡进回收站族（R1.5 硬删旁路退役）、App 级抽屉与内联宿主「打开详情即一次调出」口径合一、★修全站 `persistHot()` 空转两层病根（裸调 set 丢接收者 + reactive stats 过不了结构化克隆）；**④ R3 收尾**——F38「👁 高亮可交互」开关（UIPrefs 持久化 + outline 零硬编码 + theme-audit 硬核覆盖判据 313/313）。回归 1530/0 · E2E 27/0 · 视觉 68 图 · 入口字面量双向 15 项全 0 |
-| V3.7.0 | 第 179 轮（当前） | **架构简化轮：资源台退役 + 池语义迁移 + 第 4 种卡（纯代码轮）**：**① 数据地基**——`poolMigration.ts` 两个原子迁移（hub 分类树 → 两级标签树：一级→父标签 / 二级→子标签 / 三·四级拍平为「父/子」路径标签、「待分类」子树不迁；台内新资源卡一次性收编入池 + 原位生成 `CurationProjection` 引用式镜像，主题卡不收编），幂等落戳 + 迁移前全量备份（`zy_migrate_backup_v1`）+ 回退原语；**② 资源台退役**——`/curation` redirect 回首页、页签删、Workspace 删 isHub 整支（+64/−173）、镜像推送/拉取域退役（只余引用侧「🎯 定位到源卡」）、采集单形态「🗂 资源卡池」、ResourceEditForm 删分类控件（标签独任组织）、数字槽顺延 1=调度台 2=方向台 3+ 各策展台（n-3）；**③ 第 4 种卡 `ArgumentCard`**（`AppData.argCards` + 字段组 + 合并随迁）。**迁移真库演练**（真备份注入、esbuild 现打包真 TS 零 mock）：cats 240→147 · hubCats 93→0 · tagRoots 7→19 · tagChildren 20→43 · 卡面打标 257 / 标签新增 257 · ①3ms ②1ms · 幂等二跑零变更 + 回退逐字节 + 合成样本段补 ② 分支实证（真库 boardNative=0 空跑）。断言 1522→1513（REMOVED 9 / ADDED 0 / 改锚 58，退役逐条留注释）。门禁：typecheck 0 · 回归 **1518/0** · E2E **25/0** · theme-contrast 全绿 · 视觉 **68 图** · 代码索引一致（174 文件 / 42,954 行 / 195 项）· probe-f 7/0。UI 八条拍板只在原型落地（生产 UI 未动）。 |
+| V3.7.0 | 第 179 轮 | **架构简化轮：资源台退役 + 池语义迁移 + 第 4 种卡（纯代码轮）**：**① 数据地基**——`poolMigration.ts` 两个原子迁移（hub 分类树 → 两级标签树：一级→父标签 / 二级→子标签 / 三·四级拍平为「父/子」路径标签、「待分类」子树不迁；台内新资源卡一次性收编入池 + 原位生成 `CurationProjection` 引用式镜像，主题卡不收编），幂等落戳 + 迁移前全量备份（`zy_migrate_backup_v1`）+ 回退原语；**② 资源台退役**——`/curation` redirect 回首页、页签删、Workspace 删 isHub 整支（+64/−173）、镜像推送/拉取域退役（只余引用侧「🎯 定位到源卡」）、采集单形态「🗂 资源卡池」、ResourceEditForm 删分类控件（标签独任组织）、数字槽顺延 1=调度台 2=方向台 3+ 各策展台（n-3）；**③ 第 4 种卡 `ArgumentCard`**（`AppData.argCards` + 字段组 + 合并随迁）。**迁移真库演练**（真备份注入、esbuild 现打包真 TS 零 mock）：cats 240→147 · hubCats 93→0 · tagRoots 7→19 · tagChildren 20→43 · 卡面打标 257 / 标签新增 257 · ①3ms ②1ms · 幂等二跑零变更 + 回退逐字节 + 合成样本段补 ② 分支实证（真库 boardNative=0 空跑）。断言 1522→1513（REMOVED 9 / ADDED 0 / 改锚 58，退役逐条留注释）。门禁：typecheck 0 · 回归 **1518/0** · E2E **25/0** · theme-contrast 全绿 · 视觉 **68 图** · 代码索引一致（174 文件 / 42,954 行 / 195 项）· probe-f 7/0。UI 八条拍板只在原型落地（生产 UI 未动）。 |
 | V3.6.8 | 第 175 轮 | **调度台首页原型 1:1 视觉还原（纯 UI 轮）**：**① 顶栏**——tab 5×11/sm 对齐原型 nav-tab-item（左缘对齐由 align-page 既有口径保证）；**② 页头行并入合流状态条**——存储/同步 chip 移入 MetricBar 右槽（点击语义不变）、crumb 退役、主攻改强调胶囊、条体 radius-md + 磨砂浓度 88%；**③ 三件事 hero 卡**——槽距 12px、槽位 subtle 底中性边、全完成态 saturate .5→.65 + 完成底色 color-mix 令牌化 + 沉静文案带虚线分隔（卡头操作区不褪色）；**④ 项目调度**——「行动来处」链路胶囊（R169-T4 整行入口与 R67-2 判据串原样）+ 4 指标「标签+数值」同行 chip + 下半部 **152px = 24 栏头 + 4×32 变量定高**（R169-14 哲学不破）左右分栏（描述 subtle / 子任务白底，把手 hover 整列，25–70% 夹界+双击复位+持久化不动）；**⑤ 双 Tab**——选中态深色实心胶囊（text 前景反转 bg）+ 任务调度 macOS 分段工具条（类名/交互零改动）。硬编码 #2EA043/#F85149 归位 --success/--danger（color-mix 光晕）。**功能与交互 100% 保持**；断言 **13 条重指带备案零退役**；有意偏离 7 项记因（原型「周报」映射既有「📈 复盘」、cur-progress 保留、默认列表视图保持等，见交付说明）。门禁：typecheck 0 · 回归 **1527/0** · E2E **25/0** · theme-contrast 全绿 · 视觉 **68 图** + 真实备份注入补拍调度台四主题+全完成态 5 图全绿 · 代码索引一致 · perf 量具本机 SW 上下文不可达如实记账留真机（R170 不盲修先例） |
 | V3.6.7 | 第 174 轮 | **仪表盘焦点化 + 按日快照落盘 + 回归分片**（04-69，四项拍板）：**① 概览带压缩**——五张大卡压单行矮 chip + 药丸行紧随，段高 188→94px 恰 50%（信息一项不删）；**② 热力图焦点化**——摘要四卡压单行指标条（说明收 tooltip，导出件数据源不动），条高 91→29px、段起点上移 94px；**③ 六档色阶低两档拉距**——亮主题 l0↔l1 原本 ΔL*≈3.3 肉眼不可辨（用户主诉「颜色过淡」实据），四主题重校后 ΔL*≥5 落成 Lab 实算断言；档位阈值/语义名不动（跨年可比）；**④ zy_daily_stats 落盘**——事件日志 5000 条滚动淘汰致热力图褪色的病根收口（快照合并：边界日事件段取快照/字段段取重建，时间闸 45s 小载荷 + 页隐藏跳闸补写），E2E-25 两端到端；**⑤ regression.cjs 分片**——5,499 行单文件 → helpers + 11 时代分片 + 编排 runner，1522 条断言原样回绿（与分片前 stdout 逐字一致）+ 假红 3/3 活性验证，行数门禁随迁「单片 ≤900」；**⑥ ZIP 减重**——641,489→619,347B（.vite 元数据剥离 + logo 单源化），超预算 4,947B 按证据挂账 + **挖出 popup 降级弹窗构建断链真缺陷**（QC_PREFILL 仅坏页消费，待产品拍板）；**⑦ 撤销承诺补账**——saveReportCard 刷新分支进恢复型撤销栈。门禁：typecheck 0 · 回归 1528/0 · E2E 25/0 · 视觉 68 图 · theme-contrast 全绿 · probe-f 7/0；本轮零性能层改动，实测留真机。|
 | V3.6.6 | 第 173 轮 | **仪表盘微调 + 运行错误留痕**（真机截图三连触发的微调轮，口径同 R172）：**① 运行错误留痕真断链（★真缺陷）**——`App.vue` 的 `onErrorCaptured` 里 `return false` 后 **Vue 不再触发 `window.error`**，R48-A1 装的监听接不住渲染崩溃、`zy_error_log` 恒空；`runtimeError.ts` 的 `source` 三态补 `'render'` + 导出 `recordRuntimeError()` 由边界显式落盘，徽章改 `v-if="errorCount>0"`（0 不现），新增 `subscribeErrorLog` 让计数跟落盘实时走（同文档 hash 切换不触发 `watch`，只在换页重读会漏本会话新崩）⇒ `window.error` / `unhandledrejection` / 渲染崩溃**三路都进日志**（探针 A1~A4，A4 为缺懒 chunk 真注入而非造脏数据——数据层全字段 `Array.isArray` 归一，旧构造证明空转）。**② 复盘弹框补「选角色 + 一次性提示词」**——`narrateReview(rep,cfg,opts)` 新增 `NarrateOpts`：`personaId` 走 `chainPersonaText()` 进系统消息「【执笔视角】」、`directive` 进用户消息「【用户本轮指令】」，角色下拉复用 `allPersonas()` 与全站同源；**红线不变**：AI 只续写洞察/建议，数字白名单越界整段弃用（探针 B1~B3 抓真实请求体）。**③ 零动作判词失真**——`acts===0` 先分流，唯一主张 `CLAIM.zero`，结论与论据 `rel` 同源闭环，「0 个活跃日…有在推进」不再可能生成（探针 C1~C2）。**④ 年度热力图一行 12 月**——`.dz-months` 改 `repeat(12,minmax(0,1fr))`、月块头只留「N 月」、格间距 3→2px、悬停放大 1.6 倍；**★溢出复测**：星期行需「7×9px 汉字 + 6×2px 缝」=75px，1100 档实测热区 +15px ⇒ 月块 <75px 时整行隐去（`@media (max-width:1279px)`，1280 档月块 75.5px 是能装下的最小档）。**⑤ 概览带只留指标、说明悬停才现**（不做折叠）——人话总结进 `.dz-ov-tip`（`ⓘ 说明` 悬停/键盘聚焦才现），长括注挪 `title`；**两条版式坑**：人话块出流后 `.dz-ov-meta` 会抢整行把 5 张 chip 挤成竖列 ⇒ `flex:1 1 100%` 独占第二行（386→190px）；浮层锚**药丸**上时窄屏会把 460px 浮层顶出左边界 388px ⇒ 改锚 `.dz-ov-meta` + 悬停期放开 `.dz-sec` 圆角裁切（`.dz-tip-open`）。断言 6 条**就地扩写**（R48-2/R48-3/R172-5/R172-15/R172-16/R172-21，不新增行，cap 5,500 内 5,499）。门禁：typecheck 0 · 回归 **1522/0** · E2E 24/0 · 视觉 **68 图全绿**（概览带判据升双侧实测 `默认藏/hover现且不被裁/错误徽章0不现/chip 同排`，热力图 `月块同行 溢出=0px`）+ **反向对照**（装回 `overflow:hidden` 立即报「被裁」⇒ 判据非空转）· 探针 **12/12** · probe-f 7/0 · code index 一致（172 文件 / 42,514 行 / 193 行索引项）· 版本六处按锚点升 3.6.6 |
@@ -444,7 +449,7 @@ node scripts/regression.cjs   # 静态回归：必须全绿（当前 2,591 项�
 | `../docs/开发指南与回归验证.md` | 历史踩坑、开发约定、回归流程 |
 | `../docs/交付说明_R*.md` | 逐轮交付明细（编号最大者为最新一轮） |
 | `../docs/产品功能手册_V*.md` / `../docs/产品白皮书_V*_对外版.md` | 与产品版本同步升版的对外手册/白皮书 |
-| `../知源调度台_产品认知基线_V2.40.0.md` | 接手认知入口（基线快照，细节以母版与最新交付说明为准） |
+| `../知源调度台_产品认知基线_V3.8.24.md` | 接手认知入口（基线快照，细节以母版与最新交付说明为准） |
 | `../docs/设计规范_Linear.md` | 视觉设计令牌（Linear 风格） |
 
 ---

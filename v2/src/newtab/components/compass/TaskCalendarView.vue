@@ -860,6 +860,7 @@ onUnmounted(() => {
           <div
             v-for="cell in calendarDays"
             :key="cell.key"
+            data-a11y-container="true"
             class="cal-day"
             :class="{ outside: !cell.inMonth, today: cell.isToday, over: dragOverDay === cell.key }"
             :data-day="cell.key"
@@ -868,12 +869,13 @@ onUnmounted(() => {
             @dragenter.prevent="dragOverDay = cell.key"
             @dragleave.self="dragOverDay = ''"
             @drop="dropOnDay($event, cell.key)"
+            @click="openDay(cell.key)"
           >
             <button
               class="cal-day-head"
               type="button"
               :aria-label="`${cell.day} 日，共 ${cell.entries.length} 项${hiddenCalendarEntryCount(cell.entries) ? '，还有更多' : ''}，点击查看详情`"
-              @click="openDay(cell.key)"
+              @click.stop="openDay(cell.key)"
             >
               <span>{{ cell.day }}</span>
               <small
@@ -896,7 +898,7 @@ onUnmounted(() => {
                   :title="entry.mirror ? `${entry.task.title} · 历史三件事，单击查看详情` : entry.task.title"
                   @dragstart="!entry.mirror && onDragStart($event, entry.task)"
                   @dragend="draggingId = ''; dragOverDay = ''"
-                  @click="emit('open-task', entry.task)"
+                  @click.stop="emit('open-task', entry.task)"
                   @keydown.enter.prevent="emit('open-task', entry.task)"
                 >
                   <button
@@ -938,7 +940,7 @@ onUnmounted(() => {
                   :title="entry.mirror ? `${entry.topic.title} · 历史三件事，单击查看详情` : entry.topic.title"
                   @dragstart="!entry.mirror && onTopicDragStart($event, entry.topic)"
                   @dragend="draggingId = ''; dragOverDay = ''"
-                  @click="emit('open-topic', entry.topic)"
+                  @click.stop="emit('open-topic', entry.topic)"
                   @dblclick.stop.prevent="entry.mirror ? undefined : emit('open-topic-link', entry.topic)"
                   @keydown.enter.prevent="emit('open-topic', entry.topic)"
                 >

@@ -203,8 +203,8 @@ function topicDone(topicId: string): boolean {
 /* 单指标宽度同样由父级轨道规则承担；保留类名作为语义钩子。 */
 .lane.single { max-width: none; }
 .lane-h {
-  position: relative; padding: 10px 11px 9px 13px;
-  border-bottom: 1px solid var(--border); background: transparent; flex: none;
+  position: sticky; top: 0; z-index: 2; padding: 10px 11px 9px 13px;
+  border-bottom: 1px solid var(--border); background: var(--surface); flex: none;
 }
 .lane-h::before {
   content: ''; position: absolute; left: 0; top: 12px; bottom: 11px;
@@ -232,7 +232,8 @@ function topicDone(topicId: string): boolean {
 .lo-more {
   display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
   font-size: var(--fs-micro); color: var(--text-3); opacity: 1;
-  border-radius: 5px; cursor: pointer; transition: all var(--dur);
+  border-radius: 5px; cursor: pointer;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
   border: 1px solid transparent; background: transparent;
 }
 .lo-more:hover { color: var(--accent-ink); background: var(--accent-light); }
@@ -273,7 +274,7 @@ function topicDone(topicId: string): boolean {
 .ltask::after { top: -5px; bottom: -5px; width: 1px; }
 .ltask:first-child::after { top: -8px; }
 .ltask:last-child::after { bottom: 50%; }
-.ltask:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.ltask:hover { background: color-mix(in srgb, var(--surface) 68%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
 /* ★V3.9.17 任务账本：完成 / 标题与线索 / 优先级、成熟度、删除固定三列。
    标题和线索占同一可读列，操作固定在行尾，扫读不再在每一行里寻找按钮。 */
 .ltask-main { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
@@ -297,7 +298,7 @@ function topicDone(topicId: string): boolean {
 }
 .ltask-box::before {
   content: ''; position: absolute; inset: 7px; border-radius: 4px;
-  box-shadow: inset 0 0 0 1.5px var(--border-strong); transition: all var(--dur);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong); transition: box-shadow var(--dur-fast);
 }
 .ltask-box:hover::before { box-shadow: inset 0 0 0 2px var(--hue); }
 .ltask-box.doing::before { box-shadow: inset 0 0 0 2px var(--warning); }
@@ -355,7 +356,8 @@ function topicDone(topicId: string): boolean {
   min-height: 28px;
   font-size: var(--fs-micro); color: var(--text-2); cursor: pointer;
   padding: 5px 7px; border: 0; background: transparent; font-family: inherit;
-  border-radius: var(--radius-xs); transition: all var(--dur); text-align: left;
+  border-radius: var(--radius-xs);
+  transition: background-color var(--dur-fast), color var(--dur-fast); text-align: left;
 }
 .lane-add:hover { background: var(--surface-3); color: var(--accent-ink); }
 </style>

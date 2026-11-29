@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="ws-page" v-if="workspace">
     <!-- R84（W1）：台身份页头——图标 + 台名 + 台描述 + 右端结构摘要（一行 ≤40px）。
          改前：仅资源台有一段 R73-S5a 写死的 .ws-hub-head（无图标、非台名剥图标/description），
@@ -34,8 +34,13 @@
           <b>{{ categories.length }}</b> 个分类
           <span class="wsh-upd" v-pressable title="查看最近更新流水" @click.stop="openDrill('recent')"> · 更新于 <b>{{ lastUpdateText }}</b></span>
         </span>
+        <button class="wsh-fold-btn" type="button" :aria-expanded="!wsConsoleFolded"
+          :title="wsConsoleFolded ? '展开论点与全局功能控制台' : '收起控制台，释放更多画布空间'"
+          @click="toggleWsConsoleFold">
+          {{ wsConsoleFolded ? '展开控制台 ▾' : '收起控制台 ▴' }}
+        </button>
       </div>
-      <div ref="consoleRef" class="ws-curation-console" :style="consoleSplitStyle">
+      <div id="ws-curation-console" ref="consoleRef" class="ws-curation-console" v-show="!wsConsoleFolded" :style="consoleSplitStyle">
       <!-- 中心论点卡是信息主舞台：有论点时整卡可打开详情，内部控件各自阻止冒泡；
            空态仍由原生按钮承担创建动作。 -->
       <div class="thesis-banner" :class="{ empty: !thesisCard }"
@@ -114,6 +119,14 @@
           </div>
         </div>
       </div>
+      </div>
+      <div v-if="wsConsoleFolded" class="ws-console-folded-bar">
+        <span class="tb-badge"><Icon name="landmark" :size="11"/> L1</span>
+        <button class="ws-folded-title" type="button" @click="openThesisCard">
+          {{ thesisCard ? thesisCard.title : '点击确立本策展台的 L1 中心论点' }}
+        </button>
+        <button class="wsh-fold-btn" type="button" aria-controls="ws-curation-console" aria-expanded="false"
+          @click="toggleWsConsoleFold">展开控制台 ▾</button>
       </div>
     </div>
 
@@ -333,39 +346,19 @@
     <!-- R73-S2（R16 收敛）：导入弹窗改为 **mode-aware**
          · hub（资源台）→ 书签 HTML 导入 + 本地文件导入（自 CurationCenter 迁入）
          · 策展台 → 只收策展数据包 JSON -->
-    <div v-if="importModalOpen" class="modal-overlay open" @click.self="importModalOpen=false">
-      <div class="modal">
-        <div class="modal-header">
-          <span class="mh-ico"><Icon name="download" :size="13"/></span>
-          <span class="mh-title">导入策展台数据包</span>
-          <button class="modal-close" type="button" aria-label="关闭" @click="importModalOpen=false">×</button>
-        </div>
-        <div class="modal-body">
-          <!-- 旧 JSON 备份降级为高级恢复通道；一级工具条的「导入成果 HTML」才是策展成果回导主场。 -->
-          <!-- V3.7.0（R179）：hub 导入分支（书签/本地文件）随资源台退役——
-               书签导入唯一路线收敛到 设置→导入数据（文件夹→标签）；
-               ★R2-⑧：本地文件导入入口已按 R179 的既定去向重落到 调度台「资源卡池」控制行
-               （PoolCardsPanel 复用 useWorkspaceImport 同一条链路，workspaceId 钉成池 id），
-               本页不再保留 fileImportInput。★R4-Db：parked 的 bookmarkInput 与其文件夹弹窗已删除（书签导入唯一路线在设置页）。 -->
-          <div class="modal-option" v-pressable @click="boardImportInput?.click()">
-            <span class="mo-icon"><Icon name="puzzle" :size="13"/></span>
-            <div>
-              <div class="mo-name">导入策展台数据包（JSON）</div>
-              <div class="mo-desc">选择本台「<Icon name="database" :size="13"/> 台数据 → 导出 JSON 备份」生成的文件：论点分类树 + 论证节点卡 + 镜像投射按 ID 并集合并，现有数据不受影响</div>
-            </div>
-          </div>
+    <!-- V4.7.9（T4）：手写 .modal-overlay 统一收口到共享 Modal.vue 壳（Esc 分层 + 焦点陷阱 + 全屏宿主同源） -->
+    <Modal :open="importModalOpen" title="导入策展台数据包" width="min(520px, 92vw)" @close="importModalOpen = false">
+      <template #title><Icon name="download" :size="14"/> 导入策展台数据包</template>
+      <div class="modal-option" v-pressable @click="boardImportInput?.click()">
+        <span class="mo-icon"><Icon name="puzzle" :size="13"/></span>
+        <div>
+          <div class="mo-name">导入策展台数据包（JSON）</div>
+          <div class="mo-desc">选择本台「<Icon name="database" :size="13"/> 台数据 → 导出 JSON 备份」生成的文件：论点分类树 + 论证节点卡 + 镜像投射按 ID 并集合并，现有数据不受影响</div>
         </div>
       </div>
-    </div>
+    </Modal>
     <input ref="boardImportInput" type="file" accept=".json,application/json" class="file-hidden" @change="handleBoardImport" />
 
-    <!-- R4-Db：书签导入「文件夹勾选 → 建池内分类」弹窗随死链一并删除——
-         书签唯一路线在 设置→导入数据（目标台 + 文件夹转标签），本页不再有第二个入口 -->
-
-    <!-- R65-F3：节点关联资源卡（资源台全量卡选择器：关键词过滤 + 多选 + 镜像到节点）
-         R161-④：① 加「AI 检索」——与全局检索面板同一个 semanticSearch，按语义把**可镜像的卡**顶到最前
-                    ② 弹窗本体抽成 LinkCardsModal.vue 并换到 R161 的新壳 Modal.vue
-                       （宿主回到 ≤1500 行验收线 + 少一套私有 modal 实现的消费方） -->
     <LinkCardsModal
       :open="!!linkCardsModal" :cat-name="linkCardsModal?.catName || ''" :picked="linkCardsModal?.picked"
       :q="linkCardsQ" :filter="linkCardsFilter" :list="linkShowList"
@@ -374,84 +367,63 @@
       @update:q="linkCardsQ = $event" @update:filter="linkCardsFilter = $event" @toggle-pick="toggleLinkPick"
       @confirm="onConfirmLinkCards" @close="linkCardsModal = null" @ai-run="linkAiRun" />
 
-    <!-- N8（V3.8.18）镜像到策展台——推送方向的选台弹窗（与上面的「移动分类」同款 modal 形态）。
-         只选台、不选分类：targetCatId 只是"镜像时刻源卡所在分类"的历史快照，不参与任何业务判定
-         （hub.ts:62 已写明），为一个陈旧快照多让用户选一次是白付的成本。 -->
-    <div v-if="mirrorOpen" class="modal-overlay open" @click.self="mirrorOpen=false">
-      <div class="modal modal-sm">
-        <div class="modal-header">
-          <span class="mh-ico"><Icon name="satellite" :size="13"/></span>
-          <span class="mh-title">镜像「{{ mirrorTarget?.title.slice(0, 20) }}…」到策展台</span>
-          <button class="modal-close" type="button" aria-label="关闭" @click="mirrorOpen=false">×</button>
-        </div>
-        <div class="modal-body">
-          <div class="dr-section">
-            <div class="dr-label">目标策展台</div>
-            <select class="dr-category-select" v-model="mirrorWsId">
-              <option v-for="w in mirrorBoards" :key="w.id" :value="w.id">{{ w.icon }} {{ w.name }}</option>
-            </select>
-            <div class="dr-hint">引用投射——源卡仍留在资源卡池，投错了在目标台「移出镜像」即可。</div>
-          </div>
-        </div>
+    <Modal :open="mirrorOpen" :title="`镜像「${mirrorTarget?.title.slice(0, 20) || ''}…」到策展台`" width="min(460px, 92vw)" @close="mirrorOpen = false">
+      <template #title><Icon name="satellite" :size="14"/> 镜像「{{ mirrorTarget?.title.slice(0, 20) }}…」到策展台</template>
+      <div class="dr-section">
+        <div class="dr-label">目标策展台</div>
+        <select class="dr-category-select" v-model="mirrorWsId">
+          <option v-for="w in mirrorBoards" :key="w.id" :value="w.id">{{ w.icon }} {{ w.name }}</option>
+        </select>
+        <div class="dr-hint">引用投射——源卡仍留在资源卡池，投错了在目标台「移出镜像」即可。</div>
+      </div>
+      <template #footer>
         <div class="modal-footer-row">
-          <button class="dr-footer-btn" @click="mirrorOpen=false">取消</button>
+          <button class="dr-footer-btn" @click="mirrorOpen = false">取消</button>
           <button class="dr-footer-btn primary" :disabled="!mirrorWsId" @click="confirmMirrorToBoard"><Icon name="check" :size="13"/> 确认镜像</button>
         </div>
-      </div>
-    </div>
+      </template>
+    </Modal>
 
-    <!-- 成果 HTML 回导：新建或合并由用户当场选；先预览节点/资源规模再落库。 -->
-    <div v-if="shareImportPending" class="modal-overlay open" @click.self="closeShareHtmlImport">
-      <div class="modal modal-sm">
-        <div class="modal-header">
-          <span class="mh-ico"><Icon name="upload" :size="13"/></span>
-          <span class="mh-title">导入策展成果 HTML</span>
-          <button class="modal-close" type="button" aria-label="关闭" @click="closeShareHtmlImport">×</button>
+    <Modal :open="!!shareImportPending" title="导入策展成果 HTML" width="min(480px, 92vw)" @close="closeShareHtmlImport">
+      <template #title><Icon name="upload" :size="14"/> 导入策展成果 HTML</template>
+      <template v-if="shareImportPending">
+        <div>
+          <div class="mb-label">成果名称</div>
+          <div class="share-import-name">{{ shareImportPending.snapshot.thesis.title }}</div>
+          <div class="dr-hint">{{ shareImportPending.filename }} · {{ shareImportPending.nodeCount }} 个论证节点 · {{ shareImportPending.cardCount }} 张资源卡</div>
         </div>
-        <div class="modal-body">
-          <div>
-            <div class="mb-label">成果名称</div>
-            <div class="share-import-name">{{ shareImportPending.snapshot.thesis.title }}</div>
-            <div class="dr-hint">{{ shareImportPending.filename }} · {{ shareImportPending.nodeCount }} 个论证节点 · {{ shareImportPending.cardCount }} 张资源卡</div>
+        <div class="share-import-mode">
+          <div class="mb-label">导入方式</div>
+          <div class="share-import-option" v-pressable @click="importShareAsNew">
+            <span class="mo-icon"><Icon name="folderopen" :size="13"/></span>
+            <span><b>新建一个策展台</b><small>保留成果的 L1–L4 结构，并切换到新台。</small></span>
           </div>
-          <div class="share-import-mode">
-            <div class="mb-label">导入方式</div>
-            <div class="share-import-option" v-pressable @click="importShareAsNew">
-              <span class="mo-icon"><Icon name="folderopen" :size="13"/></span>
-              <span><b>新建一个策展台</b><small>保留成果的 L1–L4 结构，并切换到新台。</small></span>
-            </div>
-            <div class="share-import-option" v-pressable @click="importShareAsMerge">
-              <span class="mo-icon"><Icon name="branch" :size="13"/></span>
-              <span><b>合并到当前策展台</b><small>同路径同标题的节点更新，不同则追加；重名自动加序号。</small></span>
-            </div>
+          <div class="share-import-option" v-pressable @click="importShareAsMerge">
+            <span class="mo-icon"><Icon name="branch" :size="13"/></span>
+            <span><b>合并到当前策展台</b><small>同路径同标题的节点更新，不同则追加；重名自动加序号。</small></span>
           </div>
-          <div v-if="shareImportError" class="share-import-error">{{ shareImportError }}</div>
         </div>
+        <div v-if="shareImportError" class="share-import-error">{{ shareImportError }}</div>
+      </template>
+      <template #footer>
         <div class="modal-footer-row">
           <button class="dr-footer-btn" @click="closeShareHtmlImport">取消</button>
         </div>
-      </div>
-    </div>
+      </template>
+    </Modal>
     <input ref="shareImportInput" type="file" accept=".html,.htm,text/html" class="file-hidden" @change="handleShareHtmlFile" />
 
-    <!-- 第八轮：通用输入弹窗（策展台重命名/描述） -->
-    <div v-if="inputModal.open" class="modal-overlay open" @click.self="inputModal.open=false">
-      <div class="modal modal-sm">
-        <div class="modal-header">
-          <span class="mh-ico"><Icon name="edit" :size="13"/></span>
-          <span class="mh-title">{{ inputModal.title }}</span>
-          <button class="modal-close" type="button" aria-label="关闭" @click="inputModal.open=false">×</button>
-        </div>
-        <div class="modal-body">
-          <input type="text" class="ws-modal-input" v-model="inputModal.value" placeholder="输入内容…"
-            @keydown.enter.prevent="confirmInputModal" @keydown.esc="inputModal.open=false" />
-        </div>
+    <Modal :open="inputModal.open" :title="inputModal.title" width="min(440px, 92vw)" @close="inputModal.open = false">
+      <template #title><Icon name="edit" :size="14"/> {{ inputModal.title }}</template>
+      <input type="text" class="ws-modal-input" v-model="inputModal.value" placeholder="输入内容…"
+        @keydown.enter.prevent="confirmInputModal" />
+      <template #footer>
         <div class="modal-footer-row">
-          <button class="dr-footer-btn" @click="inputModal.open=false">取消</button>
+          <button class="dr-footer-btn" @click="inputModal.open = false">取消</button>
           <button class="dr-footer-btn primary" @click="confirmInputModal"><Icon name="check" :size="13"/> 保存</button>
         </div>
-      </div>
-    </div>
+      </template>
+    </Modal>
 
     <!-- B5：右键菜单（R62 接线：组件此前已导入但未渲染，卡片/镜像菜单自此生效） -->
     <ContextMenu :state="resCtx" :items="resCtxItems" @close="resCtx.open = false" />
@@ -489,8 +461,9 @@ import CurationNodeAssetDrawer from '@/newtab/components/curation/CurationNodeAs
 import CurationAssetStrip from '@/newtab/components/curation/CurationAssetStrip.vue'
 import CurationAssetPreviewModal from '@/newtab/components/curation/CurationAssetPreviewModal.vue'
 import CurationHistoryDrawer from '@/newtab/components/curation/CurationHistoryDrawer.vue'
-// R169-老账③：两代抽屉容器合并——资源详情抽屉改走共享壳（Esc/遮罩/Teleport/进出场单源）
+// R169-老账③：两代抽屉容器合并——资源详情抽屉改走共享壳；V4.7.9 T4：策展台弹窗统一收口到共享 Modal.vue
 import Drawer from '@/shared/components/Drawer.vue'
+import Modal from '@/shared/components/Modal.vue'
 import { useConfirm } from '@/shared/components/confirm'
 import { buildCatIndex, buildBucketIndex } from '@/shared/utils/catIndex'
 import { toOpenableUrl } from '@/shared/utils/link'
@@ -1382,6 +1355,7 @@ function openImport() {
 // 实现迁至 composables/useWsConsoleSplit.ts；标识符经解构保留原绑定，模板零改动。
 const {
   WS_CONSOLE_SPLIT_MIN, WS_CONSOLE_SPLIT_MAX, consoleRef, wsConsoleSplit, consoleSplitStyle,
+  wsConsoleFolded, toggleWsConsoleFold,
   startConsoleSplitDrag, moveConsoleSplitDrag, endConsoleSplitDrag, resetConsoleSplit, onConsoleSplitKeydown,
 } = useWsConsoleSplit({ store })
 

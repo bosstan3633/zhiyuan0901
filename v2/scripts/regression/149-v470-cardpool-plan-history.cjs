@@ -94,10 +94,12 @@ check('PLAN470-1 ★计划执行日期唯一写入口：详情/日历/今日重�
     && HOME_TS.includes("scheduleCardDate(d.value, task, undefined, { source: 'calendar' })")
 })
 
-check('PLAN470-2 ★任务/选题/好奇心三处详情都展示安排历程，且删除只写墓碑、不改当前计划', () => {
-  return TASK_DETAIL.includes('<PlanScheduleHistory')
+check('PLAN470-2（★V4.7.9 F4 随迁备案）好奇心详情保留安排历程，任务/选题详情去重安排历程并统一由 CardFocusHistory 承接三件事与创建时间；安排历史删除仍只写墓碑、不改当前计划', () => {
+  return !codeOnly(TASK_DETAIL).includes('<PlanScheduleHistory')
+    && TASK_DETAIL.includes('<CardFocusHistory')
     && TASK_DETAIL.includes('card-kind="task"')
-    && TOPIC_DETAIL.includes('<PlanScheduleHistory')
+    && !codeOnly(TOPIC_DETAIL).includes('<PlanScheduleHistory')
+    && TOPIC_DETAIL.includes('<CardFocusHistory')
     && TOPIC_DETAIL.includes('card-kind="topic"')
     && CURIO.includes('<PlanScheduleHistory')
     && CURIO.includes('card-kind="curiosity"')

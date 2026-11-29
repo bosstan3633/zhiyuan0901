@@ -54,10 +54,10 @@ check('R77-8 applyThemeAccent 存在且在 openOverlay 内被调用（强调色�
   return o.includes('async function applyThemeAccent()') && o.includes('void applyThemeAccent()')
     && o.indexOf('void applyThemeAccent()') > o.indexOf('function openOverlay');
 });
-check('R77-9（V4.4.0 重指）主题读取失败回落默认光速黑 raycast（try/catch + Logo 蓝兜底）', () => {
+check('R77-9（V4.4.0 重指 · ★V4.7.9 T2 随迁）主题读取失败回落默认光速黑 raycast（try/catch + Logo 蓝兜底，令牌写入 Shadow 内容器）', () => {
   const o = read('/content/overlay-impl.ts');
   return o.includes("let theme = 'raycast'") && o.includes('THEME_ACCENT[theme] || THEME_ACCENT.raycast!')
-    && o.includes('catch {') && o.includes("root.style.setProperty('--zy-accent', c.accent)");
+    && o.includes('catch {') && o.includes("el.style.setProperty('--zy-accent', c.accent)");
 });
 
 console.log('【第七十八轮 · V2.47.0：浮层回执轻量化与三件事闭环（A3 + A7）】');

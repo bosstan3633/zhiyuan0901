@@ -1,4 +1,5 @@
 .mindmap-shell {
+  position: relative;
   margin-top: 13px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -62,7 +63,7 @@
   color: var(--accent-ink);
 }
 .mindmap-title b { display: block; font-size: var(--fs-sub); line-height: 1.35; }
-.mindmap-title small { display: block; margin-top: 1px; color: var(--text-3); font-size: var(--fs-micro); }
+.mindmap-title small { display: block; margin-top: 1px; color: var(--text-3); font-size: var(--fs-caption); letter-spacing: var(--tracking-meta); }
 .mindmap-bar-spacer { flex: 1; min-width: 6px; }
 .mindmap-layout { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
 .mindmap-layout button {
@@ -108,40 +109,49 @@
   gap: 4px;
   padding: 5px 9px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   background: var(--surface);
   color: var(--text-2);
   cursor: pointer;
   font: inherit;
   font-size: var(--fs-caption);
+  transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .mindmap-action:hover { border-color: var(--accent); color: var(--accent); }
 .mindmap-action.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
 .mindmap-action.primary:hover { background: var(--accent-hover); color: #fff; }
 .mindmap-action:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+/* V4.8.0（U7）：快捷键收口为浮层卡片，不挤压画布高度 */
 .mindmap-help {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: var(--z-popover);
+  width: min(480px, calc(100% - 24px));
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px 14px;
   flex-wrap: wrap;
-  padding: 7px 13px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-2) 45%, var(--surface));
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
 }
 .mindmap-help-trigger { color: var(--text-3); }
 .mindmap-help span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .mindmap-help kbd {
   min-width: 22px;
-  padding: 1px 4px;
+  padding: 1px 5px;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--text-2);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   text-align: center;
 }
 .mindmap-help-spacer { flex: 1; }
@@ -156,31 +166,58 @@
   color: var(--accent-ink);
   font-size: var(--fs-caption);
 }
+/* V4.8.0（U7/U10）：画布可视高度提至 calc(100vh - 220px) + 轻量 SVG 点阵降低滚动重绘 */
 .mindmap-canvas {
   position: relative;
-  min-height: 590px;
-  max-height: calc(100vh - 265px);
+  min-height: 600px;
+  max-height: calc(100vh - 220px);
   overflow: auto;
-  padding: 30px 34px 70px;
-  background:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border) 50%, transparent) 1px, transparent 0) 0 0 / 20px 20px,
-    linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 22%, var(--surface)), var(--surface));
+  padding: 28px 34px 70px;
+  background-color: var(--surface);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--border) 68%, transparent) 1px,
+    transparent 1.6px
+  );
+  background-size: 20px 20px;
 }
 .mindmap-canvas::-webkit-scrollbar { width: 9px; height: 9px; }
 .mindmap-canvas::-webkit-scrollbar-thumb { border-radius: 9px; background: var(--surface-3); }
 .mind-stage { position: relative; width: max-content; min-width: 100%; display: flex; justify-content: center; align-items: flex-start; }
 .mind-branch { position: relative; }
+/* V4.8.0（U10）：节点拓宽至 248px + 非悬停态辅助图标静默化（0.35 → 1） */
 .mind-node {
   position: relative;
   z-index: 2;
-  width: 232px;
-  padding: 10px 11px 9px;
+  width: 248px;
+  padding: 11px 12px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 4%, transparent);
   cursor: default;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.mind-node .mind-head-action,
+.mind-node .mind-order,
+.mind-node .mind-drag:not(.root-lock),
+.mind-node .mind-node-foot .mind-add {
+  opacity: .35;
+  transition: opacity var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.mind-node:hover .mind-head-action,
+.mind-node:hover .mind-order,
+.mind-node:hover .mind-drag:not(.root-lock),
+.mind-node:hover .mind-node-foot .mind-add,
+.mind-node.selected .mind-head-action,
+.mind-node.selected .mind-order,
+.mind-node.selected .mind-drag:not(.root-lock),
+.mind-node.selected .mind-node-foot .mind-add,
+.mind-node:focus-within .mind-head-action,
+.mind-node:focus-within .mind-order,
+.mind-node:focus-within .mind-drag:not(.root-lock),
+.mind-node:focus-within .mind-node-foot .mind-add {
+  opacity: 1;
 }
 .mind-node:hover { border-color: var(--border-strong); }
 .mind-node.selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent); }
@@ -295,15 +332,16 @@
   min-height: 28px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
+  gap: 5px;
+  padding: 4px 7px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--surface-2);
   color: var(--text-2);
   cursor: pointer;
   font: inherit;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
 }
 .mind-resource {
   position: relative;
@@ -335,11 +373,11 @@
   border-radius: 99px;
   background: var(--topic-status);
   color: #fff;
-  font-size: 9px;
+  font-size: var(--fs-micro);
   font-weight: 800;
-  letter-spacing: .04em;
+  letter-spacing: var(--tracking-meta);
 }
-.mind-topic-status { flex: none; color: var(--topic-status); font-size: 9px; font-weight: 700; }
+.mind-topic-status { flex: none; color: var(--topic-status); font-size: var(--fs-micro); font-weight: 700; }
 .mind-topic .mind-resource-remove { opacity: 0; }
 .mind-topic:hover .mind-resource-remove,
 .mind-topic:focus-within .mind-resource-remove,
@@ -385,18 +423,18 @@
   min-height: 28px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   flex: none;
-  padding: 3px 6px;
+  padding: 3px 7px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
   font: inherit;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   white-space: nowrap;
-  transition: opacity var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+  transition: opacity var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
 }
 .mind-add:hover { background: var(--surface-2); color: var(--accent); }
 .mind-add.danger { color: var(--danger); }
@@ -522,7 +560,7 @@
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.mindmap-canvas[data-layout="tree"] .mind-node { width: 242px; }
+.mindmap-canvas[data-layout="tree"] .mind-node { width: 260px; }
 .mindmap-canvas[data-layout="tree"] .mind-root { width: 320px; }
 .mindmap-status {
   min-height: 30px;
@@ -533,7 +571,8 @@
   border-top: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface-2) 48%, var(--surface));
   color: var(--text-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
 }
 .mindmap-status b { color: var(--text-2); }
 .mindmap-status-spacer { flex: 1; }
@@ -543,7 +582,7 @@
   .mindmap-title { min-width: 0; flex: 1; }
   .mindmap-bar-spacer { display: none; }
   .mindmap-selection { order: 5; width: 100%; max-width: none; }
-  .mindmap-help { gap: 8px; padding: 7px 9px; }
+  .mindmap-help { gap: 8px; padding: 10px 12px; }
   .mindmap-help-spacer { display: none; }
   .mindmap-canvas { min-height: 520px; padding: 22px 14px 58px; }
   .mindmap-canvas[data-layout="pyramid"] .mind-stage { justify-content: flex-start; }
@@ -553,7 +592,7 @@
 .mind-order { display: inline-flex; gap: 1px; flex: none; }
 .mind-order-btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
   border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text-3);
-  cursor: pointer; padding: 0; transition: all var(--dur-fast, 120ms); }
+  cursor: pointer; padding: 0; transition: border-color var(--dur-fast), color var(--dur-fast), opacity var(--dur-fast); }
 .mind-order-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .mind-order-btn:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .mind-order-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

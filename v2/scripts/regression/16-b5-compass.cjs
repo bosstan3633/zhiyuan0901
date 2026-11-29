@@ -19,31 +19,31 @@ const LIST = read('/newtab/components/compass/CompassLayerList.vue');
 console.log('【B5-a · V3.8.31：方向台（C2 / C3 / C4）】');
 
 /* ============ C2 · 树画布主角 ============ */
-check('C2-1 树区是「主角面」：canvas-inner 有大板底色 + xl 圆角 + 发丝边（不再是裸排版浮在页面底色上）', () => {
+check('C2-1（V4.8.0 选项 A 重指备案）树区是「轻主角面」：canvas-inner 有轻底色 + xl 圆角 + 柔化发丝边（不再是裸排版浮在页面底色上）', () => {
   const rule = (CT.match(/^\.canvas-inner \{[^}]*\}/m) || [''])[0];
   if (!rule) { console.log('     规则缺失'); return false; }
   return rule.includes('background: color-mix(')
-    && rule.includes('border: 1px solid var(--border)')
+    && /border:\s*1px solid (?:var\(--border\)|color-mix\()/.test(rule)
     && rule.includes('border-radius: var(--radius-xl)')
     && rule.includes('padding:');
 });
 
-check('C2-2 左栏退为支撑：navside 收窄到 ≤180px，且吸顶三件套（sticky + align-self + max-height）一件都没丢', () => {
+check('C2-2（V4.8.0 U6 重指备案）左栏定宽支撑（196px ≤ 200px），且吸顶三件套（sticky + align-self + max-height）一件都没丢', () => {
   const rule = (CT.match(/^\.navside \{[^}]*\}/m) || [''])[0];
   if (!rule) { console.log('     规则缺失'); return false; }
   const m = rule.match(/width:\s*(\d+)px/);
   const w = m ? Number(m[1]) : 999;
-  if (w > 180) console.log('     当前宽度 ' + w + 'px');
-  return w <= 180
+  if (w > 200) console.log('     当前宽度 ' + w + 'px');
+  return w <= 200
     && rule.includes('position: sticky')
     && rule.includes('align-self: flex-start')
     && rule.includes('max-height:');
 });
 
-check('C2-3 骨架条与树区之间有一条全宽发丝线：spine-bar 带 border-bottom，且不再是"两块之间纯靠留白"', () => {
+check('C2-3（V4.8.0 U11 重指备案）骨架条与树区之间有一条全宽发丝线：spine-bar 带 border-bottom，下间距收紧至 12px', () => {
   const rule = (CT.match(/^\.spine-bar \{[^}]*\}/m) || [''])[0];
   return !!rule && rule.includes('border-bottom: 1px solid var(--border)') && rule.includes('padding-bottom')
-    && rule.includes('margin-bottom: 16px'); /* V3.9.15：顶部压缩后仍保留分节线与呼吸 */
+    && rule.includes('margin-bottom: 12px');
 });
 
 /* ★B5-c（V3.8.33）：C2 的最后一件 —— 过滤条并入 hero 工具行。

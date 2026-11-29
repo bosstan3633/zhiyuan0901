@@ -14,7 +14,9 @@ export function overlayStyleText(ROOT_ID: string): string {
   return `    /* R77（A1）：浮层变量体系——底色/文字跟随宿主 prefers-color-scheme，强调色由 JS 按知源主题注入。
        浮层运行在宿主文档，取不到新标签页的 tokens.css，故在此自建 --zy-* 变量；
        色值取自 shared/styles/tokens.css（linear 主题的明暗两套），回归断言 R77-3 锁定主题色不漂移。 */
-    #${ROOT_ID}{position:fixed;inset:0;z-index:2147483647;display:none;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;
+    :host{all:initial;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;}
+    *,*::before,*::after{box-sizing:border-box;}
+    #${ROOT_ID}{position:fixed;inset:0;z-index:2147483647;display:none;pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;
       --zy-bg:#FFFFFF;--zy-bg-2:#F7F7F8;--zy-bg-3:#EFEFF1;
       --zy-border:#E3E4E8;--zy-border-strong:#D5D6DB;
       --zy-text:#17181C;--zy-text-2:#3C3F45;--zy-text-3:#8A8F98;--zy-text-4:#B4B8BF;
@@ -36,7 +38,7 @@ export function overlayStyleText(ROOT_ID: string): string {
         /* R93（A6）：暗色档——warn 用 linear --warning(#D9A03C)，ok 用 linear --tag-ok-text(#6FCE8B) */
         --zy-warn:#D9A03C;--zy-ok:#6FCE8B;}
     }
-    #${ROOT_ID}.open{display:block;}
+    #${ROOT_ID}.open{display:block;pointer-events:auto;}
     /* R77（A2）：轻 scrim——rgba(0,0,0,.18) + blur 6px，页面内容仍可辨 */
     #${ROOT_ID} .zy-scrim{position:absolute;inset:0;background:rgba(0,0,0,.18);}
     #${ROOT_ID}.center{display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;background:rgba(0,0,0,.18);backdrop-filter:blur(6px);}

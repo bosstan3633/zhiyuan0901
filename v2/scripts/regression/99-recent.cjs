@@ -14,13 +14,11 @@ check('R168-1 ★AI 徽标图形只挂一份：形状本体在 AiMarkSymbol（�
     && (app.match(/<AiMarkSymbol/g) || []).length === 1 && app.includes("import AiMarkSymbol from '@/shared/components/AiMarkSymbol.vue'")
     && read('/shared/components/AiEntryButton.vue').includes("from '@/shared/components/AiMark.vue'")
 });
-check('R168-2（V3.9.8 随迁）台面零“常驻浮层”：Workspace 原生 modal 一律 v-if，点开才进 DOM；资源详情走共享 Drawer 壳内 v-if，关联资源走共享 Modal 壳内 v-if；旧书签/批量移动浮层不得回流', () => {
+check('R168-2（V3.9.8 随迁 · ★V4.7.9 T4 随迁）台面零“常驻浮层”：Workspace 四处弹窗收敛至共享 Modal.vue（内部 v-if="open"），零手写 modal-overlay；资源详情走共享 Drawer 壳内 v-if，旧书签/批量移动浮层不得回流', () => {
   const w = fs.readFileSync(base + '/newtab/views/Workspace.vue', 'utf8'); const css = read('/newtab/views/workspace.css'); const d = read('/shared/components/Drawer.vue'); const m = read('/shared/components/Modal.vue')
-  const overlays = [...w.matchAll(/<div\s+v-if="([^"]+)"\s+class="modal-overlay open"/g)].map(x => x[1])
-  return overlays.length === 4
-    && overlays.includes('importModalOpen') && overlays.includes('mirrorOpen') && overlays.includes('shareImportPending')
-    && overlays.includes('inputModal.open')
-    && !w.includes('class="modal-overlay" :class="{open:')
+  return w.includes('<Modal :open="importModalOpen"') && w.includes('<Modal :open="mirrorOpen"')
+    && w.includes('<Modal :open="!!shareImportPending"') && w.includes('<Modal :open="inputModal.open"')
+    && !w.includes('class="modal-overlay')
     && !w.includes('bookmarkModalOpen') && !w.includes('moveModalOpen') && !w.includes('moveOneOpen')
     && w.includes('<Drawer :open="drawerOpen" width="520px"') && !w.includes('class="drawer" :class="{open: drawerOpen}"')
     && w.includes('<LinkCardsModal') && m.includes('<section v-if="open"')
@@ -84,12 +82,12 @@ check('R169-7 ★空槽 ≠ 断链：当前槽空走 .ds-slot-empty 中性说明
     && f.includes('v-if="slotEmpty" class="ds-slot-empty"') && f.includes('v-if="linkIncomplete" class="ref-warn"')
     && f.includes("linkStateOf(props.model.linkType, props.model.link) === 'incomplete'")
 });
-check('R169-8（V4.2.3 重指 · ★V4.7.8 再重指备案）★linkSlots 字段只活在七个明确边界：数据模型、link.ts 单一真源、云快照透传、同步展示字段名、资源卡全字段 AI 投料、重复资源合并，以及画像「链接可用」纯聚合（link 或三槽任一非空）；详情表单仍经 slotFillOf/switchLinkSlot/setLinkSlot 间接使用，其余打开/筛选/导出/AI 抓正文只认 linkType+link', () => {
+check('R169-8（V4.2.3 重指 · ★V4.7.8/V4.7.9 再重指备案）★linkSlots 字段只活在八个明确边界：数据模型、link.ts 单一真源、云快照清单（T5 拆至 syncManifest.ts）、镜像快照白名单（T1 显式收敛 resourceMirrors.ts）、同步展示字段名、资源卡全字段 AI 投料、重复资源合并，以及画像「链接可用」纯聚合', () => {
   const fs2 = require('fs'); const path2 = require('path'); const root = path2.resolve(SCRIPTS_DIR, '..', 'src'); const hits = []
   const walk = (d) => { for (const f of fs2.readdirSync(d)) { const p = path2.join(d, f); const st = fs2.statSync(p); if (st.isDirectory()) walk(p); else if (/\.(ts|vue)$/.test(f)) { if (codeOnly(fs2.readFileSync(p, 'utf8')).includes('linkSlots')) hits.push(p.replace(/\\/g, '/')) } } }
   walk(root)
   const ref = codeOnly(read('/newtab/components/ResourceEditForm.vue'))
-  return hits.length === 7 && ['shared/models/index.ts', 'shared/utils/link.ts', 'shared/cloud/sync.ts', 'shared/cloud/syncDisplay.ts', 'shared/ai/select.ts', 'shared/storage/captureDedupe.ts', 'shared/analytics/cardInventory.ts'].every(a => hits.some(h => h.endsWith(a)))
+  return hits.length === 8 && ['shared/models/index.ts', 'shared/utils/link.ts', 'shared/cloud/syncManifest.ts', 'shared/storage/resourceMirrors.ts', 'shared/cloud/syncDisplay.ts', 'shared/ai/select.ts', 'shared/storage/captureDedupe.ts', 'shared/analytics/cardInventory.ts'].every(a => hits.some(h => h.endsWith(a)))
     && ref.includes('switchLinkSlot(model,') && ref.includes('setLinkSlot(props.model,') && !ref.includes('linkSlots')
 });
 check('R169-9 ★自动写入的三条边界都在：一天只写一次（focusAutoDate）/ 可"今天别推荐"（focusMutedDate）/ 用户手工选过与已完成的格子永不覆盖。落笔口只有 utils 里的 applyFocusOrder 一处（本地与 AI 共用），判据 `s.auto !== true || s.done` 分两处写就会出现"本地守了、AI 那条忘了"：', () => {
@@ -642,12 +640,11 @@ check('R172-12 ★T9 调度台入口整合（04-67 F33~F36）：删 5 个旧入�
     && tbh.includes('onOpenLog') && tbh.includes('logOpen') && tbh.includes(':preset="logPreset"');
 });
 
-check('R172-13 ★规格张力收口（R166 定案 3 优先于 04-67 §7.2 初值）：子任务完成计分 `W.subtask = 0`（不进加权分 ⇒ 不影响热力图档位），分数口径表第 10 行标注「不计分」；件数口径**不动**（`DayRec.sub` 仍计入推进与有效动作件数，R3/R5 仍以它作"完成项"凭据）—— 边界已在 dailyStats 文件头登记，未外延。★2026-09-27 用户拍板：子任务完成不计分（本条即终态，非临时）', () => {
+check('R172-13（★V4.7.9 F1 退役随迁）子任务功能彻底退役：W.subtask = 0 与历史数据只读兼容（r.sub++）保留，但 W_ROWS 与现役 UI 不再展示子任务计分文案', () => {
   const ds = read('/shared/utils/dailyStats.ts');
   return ds.includes('subtask: 0, focus: 2.5, link: 1.0')
-    && ds.includes('R166 定案 3')
-    && ds.includes('子任务勾选完成（R166 定案 3：不计分）')
     && ds.includes('r.sub++; r.d++; r.w += W.subtask')
+    && !ds.includes('子任务勾选完成')
     && !ds.includes('subtask: 0.8');
 });
 

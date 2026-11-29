@@ -290,7 +290,8 @@ const laneCount = computed(() => {
   font-size: var(--fs-micro); font-weight: 600; color: var(--text-2);
   background: var(--surface-2); border: 1px solid var(--border);
   padding: 4px 10px; border-radius: var(--radius-sm); cursor: pointer;
-  transition: all var(--dur); white-space: nowrap; font-family: inherit;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+  white-space: nowrap; font-family: inherit;
 }
 .ph-act:hover { color: var(--accent-ink); border-color: var(--accent-light); background: var(--accent-light); }
 
@@ -352,7 +353,8 @@ const laneCount = computed(() => {
 .lo-body { padding: 9px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; min-height: 74px; }
 .lo-task {
   position: relative; padding: 9px 10px 9px 11px; border-radius: 0; background: transparent;
-  transition: all var(--dur); border-left: 2px solid var(--danger);
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
+  border-left: 2px solid var(--danger);
   border-bottom: 1px solid var(--border);
 }
 .lo-task-t {
@@ -366,7 +368,8 @@ const laneCount = computed(() => {
 .lo-unbind-task {
   display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
   border: 1px solid transparent; border-radius: 4px; background: transparent;
-  color: var(--text-2); cursor: pointer; flex: none; opacity: .55; transition: all var(--dur);
+  color: var(--text-2); cursor: pointer; flex: none; opacity: .55;
+  transition: opacity var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .lo-unbind-task:hover, .lo-unbind-task:focus-visible { opacity: 1; color: var(--danger); background: var(--danger-bg-soft); }
 

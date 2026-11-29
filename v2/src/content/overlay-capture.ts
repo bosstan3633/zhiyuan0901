@@ -8,7 +8,7 @@ import { CURATION_WS_ID, type LinkType, type ResourceCard } from '@/shared/model
 import { POOL_DISPLAY_NAME } from '@/shared/utils/wsName'
 import { getSelCache, clearSelCache, getSelectionText, resolveSelection } from './selection'
 import {
-  uid, safeSend, ensureRoot, focusWhenReady, openOverlay, closeOverlay, showToast,
+  uid, safeSend, ensureRoot, byId, qsa, focusWhenReady, openOverlay, closeOverlay, showToast,
   showSaved, setActiveTcSave, resetSavedReceipt
 } from './overlay-impl'
 import { getData, saveData } from './overlay-search'
@@ -86,8 +86,8 @@ async function openCapture() {
   root.appendChild(panel)
 
   let linkType: LinkType = 'url'
-  const titleInput = document.getElementById('__zy_cap_title__') as HTMLInputElement
-  const linkInput = document.getElementById('__zy_cap_link__') as HTMLInputElement
+  const titleInput = byId<HTMLInputElement>('__zy_cap_title__')!
+  const linkInput = byId<HTMLInputElement>('__zy_cap_link__')!
 
   // 通过 DOM 属性设置值，避免模板字面量注入问题
   titleInput.value = document.title || ''
@@ -96,12 +96,12 @@ async function openCapture() {
   // R92（D1）：同上；标题预填了 document.title，聚焦后全选便于直接改写
   focusWhenReady(titleInput, { select: true })
 
-  document.getElementById('__zy_cap_close__')?.addEventListener('click', closeOverlay)
-  document.getElementById('__zy_cap_cancel__')?.addEventListener('click', closeOverlay)
+  byId('__zy_cap_close__')?.addEventListener('click', closeOverlay)
+  byId('__zy_cap_cancel__')?.addEventListener('click', closeOverlay)
 
-  document.querySelectorAll('#__zy_seg__ .zy-seg-btn').forEach(btn => {
+  qsa('#__zy_seg__ .zy-seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#__zy_seg__ .zy-seg-btn').forEach(b => b.classList.remove('active'))
+      qsa('#__zy_seg__ .zy-seg-btn').forEach(b => b.classList.remove('active'))
       btn.classList.add('active')
       linkType = ((btn as HTMLElement).dataset.ltype || 'url') as LinkType
       linkInput.placeholder = linkType === 'url' ? 'https://…' : linkType === 'file' ? 'D:\\folder\\file.pdf' : 'obsidian://open?vault=…'
@@ -109,7 +109,7 @@ async function openCapture() {
   })
 
   const onCapEnter = (e: KeyboardEvent) => {
-    if (!document.getElementById('__zy_cap_title__')) return
+    if (!byId('__zy_cap_title__')) return
     if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
       const target = e.target as HTMLElement
       if (target.tagName === 'TEXTAREA') return // 描述框内 Enter 换行
@@ -119,7 +119,7 @@ async function openCapture() {
     }
   }
   panel.addEventListener('keydown', onCapEnter)
-  document.getElementById('__zy_cap_save__')?.addEventListener('click', () => { void saveCapture() })
+  byId('__zy_cap_save__')?.addEventListener('click', () => { void saveCapture() })
 
   async function saveCapture() {
     const title = titleInput.value.trim()
@@ -145,7 +145,7 @@ async function openCapture() {
         return
       }
     }
-    const descInput = document.getElementById('__zy_cap_desc__') as HTMLTextAreaElement
+    const descInput = byId<HTMLTextAreaElement>('__zy_cap_desc__')!
     const resource: ResourceCard = {
       id: uid('rc'), kind: 'resource', title,
       linkType, link: linkInput.value.trim(),
@@ -188,8 +188,8 @@ function showDupConfirm(dupTitle: string, onJump: () => void) {
       </div>
     </div>
   `
-  document.getElementById('__zy_dup_cancel__')?.addEventListener('click', closeOverlay)
-  document.getElementById('__zy_dup_jump__')?.addEventListener('click', onJump)
+  byId('__zy_dup_cancel__')?.addEventListener('click', closeOverlay)
+  byId('__zy_dup_jump__')?.addEventListener('click', onJump)
 }
 // ============ 采集好奇心（居中，选中文本预填 + O24 自动附带页面来源） ============
 /** R55-C：快速采集任务（任意网页快捷键触发；四字段全非必填，直存全域任务）
@@ -240,11 +240,11 @@ async function openTaskCapture() {
     </div>
   `
   root.appendChild(panel)
-  const titleInput = document.getElementById('__zy_tc_title__') as HTMLInputElement
-  const descInput = document.getElementById('__zy_tc_desc__') as HTMLTextAreaElement
-  const linkInput = document.getElementById('__zy_tc_link__') as HTMLInputElement
-  const projSel = document.getElementById('__zy_tc_proj__') as HTMLSelectElement
-  const metSel = document.getElementById('__zy_tc_met__') as HTMLSelectElement
+  const titleInput = byId<HTMLInputElement>('__zy_tc_title__')!
+  const descInput = byId<HTMLTextAreaElement>('__zy_tc_desc__')!
+  const linkInput = byId<HTMLInputElement>('__zy_tc_link__')!
+  const projSel = byId<HTMLSelectElement>('__zy_tc_proj__')!
+  const metSel = byId<HTMLSelectElement>('__zy_tc_met__')!
   // R92（D1）：同上；有选区时焦点落在描述（内容已预填），否则落在标题
   focusWhenReady(hasSel ? descInput : titleInput)
   projSel.addEventListener('change', () => {
@@ -252,8 +252,8 @@ async function openTaskCapture() {
     metSel.disabled = !prj
     metSel.innerHTML = '<option value="">暂不归属</option>' + (prj ? prj.metrics.map((m: any) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.title)}</option>`).join('') : '')
   })
-  document.getElementById('__zy_tc_close__')?.addEventListener('click', closeOverlay)
-  document.getElementById('__zy_tc_cancel__')?.addEventListener('click', closeOverlay)
+  byId('__zy_tc_close__')?.addEventListener('click', closeOverlay)
+  byId('__zy_tc_cancel__')?.addEventListener('click', closeOverlay)
   const saveTc = async () => {
     const d2 = await getData()
     if (!d2) { showToast('数据加载失败'); return }
@@ -283,7 +283,7 @@ async function openTaskCapture() {
       chrome.runtime.sendMessage({ type: 'zy-open-route', route: tcRoute })
     })
   }
-  document.getElementById('__zy_tc_save__')?.addEventListener('click', saveTc)
+  byId('__zy_tc_save__')?.addEventListener('click', saveTc)
   // R70：注册到模块级单例（见 onTcKeydown）——不再在此处新建 keydown 闭包
   setActiveTcSave(saveTc)
 }
@@ -339,20 +339,20 @@ async function openTopicCapture() {
     </div>
   `
   root.appendChild(panel)
-  const titleInput = document.getElementById('__zy_topic_title__') as HTMLInputElement
-  const descInput = document.getElementById('__zy_topic_desc__') as HTMLTextAreaElement
-  const projSel = document.getElementById('__zy_topic_proj__') as HTMLSelectElement
-  const metSel = document.getElementById('__zy_topic_met__') as HTMLSelectElement
-  const statusSel = document.getElementById('__zy_topic_status__') as HTMLSelectElement
-  const linkInput = document.getElementById('__zy_topic_link__') as HTMLInputElement | null
+  const titleInput = byId<HTMLInputElement>('__zy_topic_title__')!
+  const descInput = byId<HTMLTextAreaElement>('__zy_topic_desc__')!
+  const projSel = byId<HTMLSelectElement>('__zy_topic_proj__')!
+  const metSel = byId<HTMLSelectElement>('__zy_topic_met__')!
+  const statusSel = byId<HTMLSelectElement>('__zy_topic_status__')!
+  const linkInput = byId<HTMLInputElement>('__zy_topic_link__')
   focusWhenReady(hasSel ? titleInput : titleInput, { select: hasSel })
   projSel.addEventListener('change', () => {
     const prj = projects.find(x => x.id === projSel.value)
     metSel.disabled = !prj
     metSel.innerHTML = '<option value="">暂不归属指标</option>' + (prj ? prj.metrics.map((m: any) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.title)}</option>`).join('') : '')
   })
-  document.getElementById('__zy_topic_close__')?.addEventListener('click', closeOverlay)
-  document.getElementById('__zy_topic_cancel__')?.addEventListener('click', closeOverlay)
+  byId('__zy_topic_close__')?.addEventListener('click', closeOverlay)
+  byId('__zy_topic_cancel__')?.addEventListener('click', closeOverlay)
   const saveTopic = async () => {
     const title = titleInput.value.trim()
     if (!title) { showToast('请输入选题标题'); return }
@@ -376,7 +376,7 @@ async function openTopicCapture() {
     closeOverlay()
     showToast('选题卡+1')
   }
-  document.getElementById('__zy_topic_save__')?.addEventListener('click', saveTopic)
+  byId('__zy_topic_save__')?.addEventListener('click', saveTopic)
   titleInput.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void saveTopic() }
   })
@@ -425,12 +425,12 @@ async function openCuriosity() {
     </div>
   `
   root.appendChild(panel)
-  const textarea = document.getElementById('__zy_cur_text__') as HTMLTextAreaElement
+  const textarea = byId<HTMLTextAreaElement>('__zy_cur_text__')!
   // R92（D1）：同上。⚠ toEnd 条件**必须保留** —— 有选区时文本已预填，光标应停在开头供检查，不能无脑推到末尾
   focusWhenReady(textarea, { toEnd: !selection })
 
-  document.getElementById('__zy_cur_close__')?.addEventListener('click', closeOverlay)
-  document.getElementById('__zy_cur_cancel__')?.addEventListener('click', closeOverlay)
+  byId('__zy_cur_close__')?.addEventListener('click', closeOverlay)
+  byId('__zy_cur_cancel__')?.addEventListener('click', closeOverlay)
 
   textarea.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -444,8 +444,8 @@ async function openCuriosity() {
     if (!text) { showToast('请输入内容'); return }
     const d = await getData()
     if (!d) { showToast('数据加载失败'); return }
-    const srcUrlInput = (document.getElementById('__zy_cur_url__') as HTMLInputElement | null)?.value.trim() || ''
-    const srcTitleInput = (document.getElementById('__zy_cur_srctitle__') as HTMLInputElement | null)?.value.trim() || ''
+    const srcUrlInput = byId<HTMLInputElement>('__zy_cur_url__')?.value.trim() || ''
+    const srcTitleInput = byId<HTMLInputElement>('__zy_cur_srctitle__')?.value.trim() || ''
     d.curiosities?.unshift({
       id: uid('cz'), kind: 'curiosity', question: text,
       sourceUrl: srcUrlInput || undefined, sourceTitle: srcTitleInput || undefined,
@@ -458,7 +458,7 @@ async function openCuriosity() {
     showToast('好奇心+1')
   }
 
-  document.getElementById('__zy_cur_save__')?.addEventListener('click', saveCuriosity)
+  byId('__zy_cur_save__')?.addEventListener('click', saveCuriosity)
 }
 
 export { openCapture, openCuriosity, openTaskCapture, openTopicCapture }

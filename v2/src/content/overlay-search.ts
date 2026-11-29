@@ -17,7 +17,7 @@ import { activeFocusSlots, clearedFocusSlot, normalizedFocusSlots } from '@/shar
 import { scheduleCardDate } from '@/shared/storage/planSchedule'
 import { enterFocusTaskStatus, isTaskDone, taskStatusOf } from '@/shared/utils/taskStatus'
 import {
-  safeSend, uid, ensureRoot, focusWhenReady, openOverlay, closeOverlay, showToast, ROOT_ID
+  safeSend, uid, ensureRoot, byId, qs, qsa, focusWhenReady, openOverlay, closeOverlay, showToast, ROOT_ID
 } from './overlay-impl'
 import { typeLabel, query0, buildSearchMaps, parseOverlayQuery, linkShort, escapeHtml, openSearchLocator, openSearchResult } from './overlay-query'
 import type { SearchMaps } from './overlay-query'
@@ -131,7 +131,7 @@ async function openSearch() {
     </div>
   `
   root.appendChild(panel)
-  const input = document.getElementById('__zy_si__') as HTMLInputElement
+  const input = byId<HTMLInputElement>('__zy_si__')!
   // R92（D1）：改走 focusWhenReady —— 原 50ms 延迟会让"唤起后立刻打字"的前几个字符丢失
   focusWhenReady(input)
   let searchTimer: ReturnType<typeof setTimeout> | null = null
@@ -140,8 +140,8 @@ async function openSearch() {
     searchTimer = setTimeout(() => runSearch(input.value), 60) // REQ-046：输入防抖 90→60ms（速度第一）
   })
   input.addEventListener('keydown', onSearchKeydown)
-  document.getElementById('__zy_esc__')?.addEventListener('click', closeOverlay)
-  document.getElementById('__zy_chip_x__')?.addEventListener('click', () => {
+  byId('__zy_esc__')?.addEventListener('click', closeOverlay)
+  byId('__zy_chip_x__')?.addEventListener('click', () => {
     searchType = 'all'
     searchSelIndex = 0
     renderTypeTabs()
@@ -163,9 +163,9 @@ async function openSearch() {
  * （空态只有四个「打开 X 页面」快捷操作 + 近期最常用，没有类型入口）。详见任务书 §2.1。
  */
 function updateChip() {
-  const chip = document.getElementById('__zy_chip__')
+  const chip = byId('__zy_chip__')
   if (!chip) return
-  const label = document.getElementById('__zy_chip_label__')
+  const label = byId('__zy_chip_label__')
   chip.style.display = (searchType === 'all' || !lastQuery) ? 'none' : 'inline-flex'
   if (label) label.textContent = typeLabel(searchType)
 }
@@ -193,7 +193,7 @@ function countByType(type: string): number {
 }
 
 function renderTypeTabs() {
-  const tabs = document.getElementById('__zy_tabs__')
+  const tabs = byId('__zy_tabs__')
   if (!tabs) return
   // REQ-031 P-031-3：仅 searchType 变化才重建 tab DOM；纯输入只更新计数
   const current = tabs.getAttribute('data-search-type')
@@ -287,9 +287,9 @@ function armPinyinRefresh(): void {
   pinyinRefreshArmed = true
   onPinyinReady(() => {
     pinyinRefreshArmed = false
-    const root = document.getElementById(ROOT_ID)
+    const root = byId(ROOT_ID)
     if (!root || !root.classList.contains('open')) return
-    const input = document.getElementById('__zy_si__') as HTMLInputElement | null
+    const input = byId<HTMLInputElement>('__zy_si__')
     if (!input) return
     // R48-A2：mergeAppend —— 补跑只追加拼音新命中，冻结既有顺序，杜绝点击瞬间行序错位
     void runSearch(input.value, { mergeAppend: true })
@@ -497,7 +497,7 @@ function bindResultEvents(el: HTMLElement) {
       searchSelIndex = parseInt(e.dataset.idx || '0')
       // R60-3：同步 id 锚点——hover 之后即便结果集因拼音补跑而重排，Enter 打开的仍是这一张
       searchSelId = e.dataset.id || ''
-      document.querySelectorAll('.zy-result-item').forEach((e2, j) => e2.classList.toggle('sel', j === searchSelIndex))
+      qsa('.zy-result-item').forEach((e2, j) => e2.classList.toggle('sel', j === searchSelIndex))
     })
   })
 }
@@ -517,7 +517,7 @@ function refreshTodayFocus() {
 }
 /** A7-b：就地刷新所有「→ 三件事」按钮的置灰与文案（不整表重渲染，避免打断输入焦点与选中行） */
 function refreshFocusButtons() {
-  document.querySelectorAll<HTMLElement>('.zy-ri-focus').forEach(b => {
+  qsa<HTMLElement>('.zy-ri-focus').forEach(b => {
     const on = todayFocusSourceIds.has(b.dataset.focusId || '')
     b.classList.toggle('on', on)
     b.textContent = on ? '✓ 已入选' : '→ 三件事'
@@ -629,7 +629,7 @@ async function addTaskToDailyFocus(item: any) {
 }
 
 function renderResults() {
-  const el = document.getElementById('__zy_results__')
+  const el = byId('__zy_results__')
   if (!el) return
   refreshTodayFocus() // R78（A7-a）：每次渲染前对齐一次已入选集合
   // B1：浏览模式（空查询 + 全部）= 快捷操作 + 最近调出（近 7 天，R97-A8）+ 近期最常用（R47-B4：全类型按调用次数降序）
@@ -788,14 +788,14 @@ function onSearchKeydown(e: KeyboardEvent) {
     e.preventDefault()
     searchSelIndex = Math.min(searchSelIndex + 1, searchResults.length - 1)
     searchSelId = String((searchResults[searchSelIndex] || {}).id || '')
-    document.querySelectorAll('.zy-result-item').forEach((el, i) => el.classList.toggle('sel', i === searchSelIndex))
-    document.querySelector('.zy-result-item.sel')?.scrollIntoView({ block: 'nearest' })
+    qsa('.zy-result-item').forEach((el, i) => el.classList.toggle('sel', i === searchSelIndex))
+    qs('.zy-result-item.sel')?.scrollIntoView({ block: 'nearest' })
   } else if (e.key === 'ArrowUp') {
     e.preventDefault()
     searchSelIndex = Math.max(searchSelIndex - 1, 0)
     searchSelId = String((searchResults[searchSelIndex] || {}).id || '')
-    document.querySelectorAll('.zy-result-item').forEach((el, i) => el.classList.toggle('sel', i === searchSelIndex))
-    document.querySelector('.zy-result-item.sel')?.scrollIntoView({ block: 'nearest' })
+    qsa('.zy-result-item').forEach((el, i) => el.classList.toggle('sel', i === searchSelIndex))
+    qs('.zy-result-item.sel')?.scrollIntoView({ block: 'nearest' })
   } else if (e.key === 'Enter') {
     e.preventDefault()
     if (!searchSelIndex && searchSelIndex !== 0) return
@@ -816,7 +816,7 @@ function onSearchKeydown(e: KeyboardEvent) {
     // R78（A7-c）：→ 加入今日三件事（仅任务卡）。两处克制：
     // ① 不动 Ctrl+Enter——它已是「仅定位到卡片所在处」；
     // ② → 在搜索框里本就是「光标右移」，故仅当光标已在末尾（右移本就无意义）时才截获，不抢编辑键位。
-    const inp = document.getElementById('__zy_si__') as HTMLInputElement | null
+    const inp = byId<HTMLInputElement>('__zy_si__')
     const atEnd = !inp || (inp.selectionStart === inp.value.length && inp.selectionEnd === inp.value.length)
     if (!atEnd) return
     const selItem =
@@ -829,7 +829,7 @@ function onSearchKeydown(e: KeyboardEvent) {
     // B29：Tab 过滤类型——输入「任务/资源/好奇/全部」+ Tab 直达对应类型；否则四类循环切换。
     // 关键词被视为指令（消费掉），普通关键词保留；搜索框 chip 与类型 Tab 行同步更新
     e.preventDefault()
-    const input = document.getElementById('__zy_si__') as HTMLInputElement | null
+    const input = byId<HTMLInputElement>('__zy_si__')
     const q = (input?.value || '').trim()
     const kw = ([['任务', 'task'], ['资源', 'res'], ['选题', 'topic'], ['选题卡', 'topic'], ['好奇心', 'curio'], ['好奇', 'curio'], ['策展台', 'ws'], ['工作台', 'ws'], ['项目', 'proj'], ['全部', 'all']] as const).find(([k]) => k === q)
     if (kw) {
@@ -848,7 +848,7 @@ function onSearchKeydown(e: KeyboardEvent) {
     // 原实现直接 closeOverlay()，反射性按一下 Esc 就把整段查询丢掉（再唤起要重打）。
     // ⚠ 键位与右端「Esc」按钮（#__zy_esc__）刻意不同：按钮是**显式点击意图**，保持直接关闭。
     // 二者语义不同是有意的，别当成 bug 统一掉。
-    const input = document.getElementById('__zy_si__') as HTMLInputElement | null
+    const input = byId<HTMLInputElement>('__zy_si__')
     if (input && input.value) {
       e.preventDefault(); e.stopPropagation()
       input.value = ''

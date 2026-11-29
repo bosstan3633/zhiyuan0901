@@ -114,11 +114,11 @@ check('W12-6（V3.9.23 随迁）指标头的操作钮必须让位给读：常驻
     && l.indexOf('class="mc-toggle"') > l.indexOf('class="mc-ops"');
 });
 
-check('W12-7 ★容器内边距属**跨页一致性**纪律，原型的值不许覆盖。★本轮实战：曾把 .compass-layout 的 padding 从 `20px 36px 64px` 改成原型 .page 的 `26px 32px 64px`，结果 R21-3 / R123-3 / R125-1 三条同时红 —— R125「骨架 1440+36」把四页页边距拍成一条纪律，方向台侧的内缩就落在这条规则上。★所以本条把这条纪律显式钉住：容器 padding 必须保持原值，HERO 区的呼吸由 .hero 自身的 margin 承担，不许拿原型的数值去动它。★V3.9.15 值同步（用户 2026-10-23 拍板「顶部更紧凑，焦点给项目塔」）：HERO 与骨架间距收至 14/16px，容器 padding 仍一字不动', () => {
+check('W12-7 ★容器内边距属**跨页一致性**纪律，原型的值不许覆盖。★V4.8.0（U11）重指备案：骨架条下间距收紧至 12px，容器 padding 20px 36px 64px 仍一字不动', () => {
   const t = codeOnly(CT_W11);
   return t.includes('.compass-layout { display: block; min-height: 100%; padding: 20px 36px 64px; max-width: 1440px; margin: 0 auto; }')
     && /^\.hero \{[^}]*margin-bottom: 14px/m.test(t)
-    && /^\.spine-bar \{[^}]*margin-bottom: 16px/m.test(t);
+    && /^\.spine-bar \{[^}]*margin-bottom: 12px/m.test(t);
 });
 
 check('W12-8 ★拆版式不许顺手删能力：★V3.9.22 重指：＋战略目标改走新建弹窗，其余页头出口逐项保留；历史项目详情入口按既有退役口径单独核', () => {
@@ -712,7 +712,8 @@ check('N8（V3.9.8 随迁）★资源卡镜像到策展台：右键八项按打�
   if (!ws.includes('mirrorWsId')) return false;
   if (!ws.includes('确认镜像')) return false;
   if (!ws.includes(':disabled="!mirrorWsId"')) return false;
-  if (!ws.includes('v-if="mirrorOpen"')) return false;
+  // V4.7.9 T4 随迁备案：Workspace 四处手写弹窗收敛至共享 Modal.vue（内部 v-if="open"）
+  if (!ws.includes('<Modal :open="mirrorOpen"')) return false;
 // ★宿主二：App 级抽屉 —— ★W17-C06（2026-10-20 用户拍板）重指：
   //   行内「选台下拉」随镜像改判为**中央多选弹窗**而退役（勾选=镜像 / 取消勾选=移出 / 可多选），
   //   所守意图不变：抽屉仍有镜像入口、仍走 projectCardToBoard 引用投射、仍不物理搬卡。

@@ -43,7 +43,7 @@ check('V476-FC-6（V4.7.7 重指）任务日历的历史镜像可打开完整详
   return TASK.includes('entry.mirror ? undefined : true')
     && TASK.includes(':tabindex="0"')
     && TASK.includes(":role=\"entry.mirror ? 'button' : undefined\"")
-    && TASK.includes("@click=\"emit('open-task', entry.task)\"")
+    && TASK.includes("@click.stop=\"emit('open-task', entry.task)\"")
     && TASK.includes('aria-label="取消该日历史三件事落图"')
     && TASK.includes('class="cal-modal-copy" type="button"')
     && TASK.includes('is-history-mirror')

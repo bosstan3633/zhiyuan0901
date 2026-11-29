@@ -735,7 +735,7 @@ async function overlayOpen(page) {
  * 而 R4-Dm 刚在采集下拉里量出一枚本该不可达的退役台面——"资源台"三个字印在选项里且是默认项，
  * 这种形状在源码文本断言里表现为什么都没变。判据里的数都是 2026-10-01 用
  * /tmp/zy_en_probe.cjs 实测出来的（面板 402×521、越界 -10/-189、控件底色 5 枚 1 种、输入框透明随面板）。
- * 浮层注入在宿主页普通 DOM（A4 的 Shadow DOM 隔离仍挂账），主题靠它自己读 `zy_ui_v2` 判一次，
+ * 浮层注入在宿主页 Shadow DOM（V4.7.9 T2 已隔离），主题靠它自己读 `zy_ui_v2` 判一次，
  * 所以这里同时核一件事：**浮层强调色必须与应用内 `--accent` 同值**（两端各写一份映射，早晚会漂）。
  */
 const OVERLAY_SCENES = [
@@ -747,12 +747,14 @@ const OVERLAY_SCENES = [
        像素 A/B 因此一直"看不出问题"）。端口该保持现取（写死会撞本机其它服务，见 R4-Ew②），
        所以消噪在取景侧做，不动产品代码。 */
     pin: async (pg) => pg.evaluate(() => {
-      const i = document.getElementById('__zy_cap_link__')
+      const sr = document.getElementById('__zy_global_overlay_host__')?.shadowRoot || document
+      const i = sr.getElementById('__zy_cap_link__')
       if (i) i.value = 'https://zy-visual-baseline.invalid/doc'
     }),
     judge: async (page, expectAccent) => page.evaluate((exp) => {
-      const panel = document.querySelector('.zy-panel')
-      const root = document.getElementById('__zy_global_overlay__') || (panel && panel.closest('div[id^="__zy"]')) || document.body
+      const sr = document.getElementById('__zy_global_overlay_host__')?.shadowRoot || document
+      const panel = sr.querySelector('.zy-panel')
+      const root = sr.getElementById('__zy_global_overlay__') || (panel && panel.closest('div[id^="__zy"]')) || document.body
       const toRgb = (v) => { const sp = document.createElement('span'); sp.style.color = v; document.body.appendChild(sp); const c = getComputedStyle(sp).color; sp.remove(); return c }
       if (!panel) return { ok: false, txt: '面板没渲染' }
       const pr = panel.getBoundingClientRect()
@@ -760,15 +762,15 @@ const OVERLAY_SCENES = [
       // 判据翻转：正向钉池提示行在、文本对；负向钉两枚下拉（#__zy_cap_ws__ / #__zy_cap_cat__）不许回流。
       const poolRow = panel.querySelector('.zy-cap-pool')
       const poolText = poolRow ? (poolRow.textContent || '').trim() : ''
-      const wsGone = !document.getElementById('__zy_cap_ws__')
-      const catGone = !document.getElementById('__zy_cap_cat__')
+      const wsGone = !sr.getElementById('__zy_cap_ws__')
+      const catGone = !sr.getElementById('__zy_cap_cat__')
       const ctrls = [...panel.querySelectorAll('input, select, textarea')]
       const bgs = [...new Set(ctrls.map(c => getComputedStyle(c).backgroundColor))]
       const accent = toRgb((getComputedStyle(root).getPropertyValue('--zy-accent') || '').trim() || '#000')
       const ok = Number(getComputedStyle(panel).opacity) > 0.9 && pr.width > 320 && pr.right <= window.innerWidth + 1 && pr.left >= 0
         && !!poolRow && poolText.includes('资源卡池')
         && wsGone && catGone && bgs.length === 1
-        && !!document.getElementById('__zy_cap_save__') && accent === exp
+        && !!sr.getElementById('__zy_cap_save__') && accent === exp
       return { ok, txt: `宽=${Math.round(pr.width)} 越界=${Math.round(pr.right - window.innerWidth)}px 池行=${poolRow ? '有' : '无'} 池文本=${JSON.stringify(poolText.slice(0, 40))} 台下拉已删=${wsGone} 分类下拉已删=${catGone} 控件底色=${bgs.length}种/${bgs[0] || '无'} 浮层accent==应用accent=${accent === exp}(${accent})` }
     }, expectAccent)
   },
@@ -779,14 +781,15 @@ const OVERLAY_SCENES = [
       await page.waitForTimeout(900)
     },
     judge: async (page, expectAccent) => page.evaluate((exp) => {
-      const inp = document.getElementById('__zy_si__')
+      const sr = document.getElementById('__zy_global_overlay_host__')?.shadowRoot || document
+      const inp = sr.getElementById('__zy_si__')
       const panel = inp && inp.closest('.zy-panel')
       if (!panel) return { ok: false, txt: '浮层面板没找到' }
       const pr = panel.getBoundingClientRect()
-      const rows = [...document.querySelectorAll('.zy-result-item')]
-      const mark = document.querySelector('.zy-hl, mark')
+      const rows = [...sr.querySelectorAll('.zy-result-item')]
+      const mark = sr.querySelector('.zy-hl, mark')
       const toRgb = (v) => { const sp = document.createElement('span'); sp.style.color = v; document.body.appendChild(sp); const c = getComputedStyle(sp).color; sp.remove(); return c }
-      const root = document.getElementById('__zy_global_overlay__') || panel.closest('div[id^="__zy"]') || document.body
+      const root = sr.getElementById('__zy_global_overlay__') || panel.closest('div[id^="__zy"]') || document.body
       const accent = toRgb((getComputedStyle(root).getPropertyValue('--zy-accent') || '').trim() || '#000')
       const inputBg = getComputedStyle(inp).backgroundColor
       const ok = pr.width > 320 && pr.right <= window.innerWidth + 1 && rows.length >= 1
@@ -1940,7 +1943,7 @@ if (argv.scenes) {
       await closeOverlays(page)
     }
     /* ===== R4-En：content 浮层两场景（采集面板 / 网页 ⌘K）===== */
-    // 浮层自己读 zy_ui_v2 判主题（普通 DOM，不共享扩展页的 data-theme），故上面刚写回的 storage 主题对它生效。
+    // 浮层自己读 zy_ui_v2 判主题（Shadow DOM，不共享扩展页的 data-theme），故上面刚写回的 storage 主题对它生效。
     let appAccent = ''
     try {
       appAccent = await within(page.evaluate(() => {

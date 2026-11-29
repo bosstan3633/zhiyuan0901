@@ -487,7 +487,7 @@ check('V478-CA-11 四页签统一「首层读数 → 结构与分布 → 行动�
   && ANALYSIS.includes('问题状态构成')
   && ANALYSIS.includes('行动与成果路径'))
 
-check('V478-CA-12 三件事持续推进与 LifecyclePanel 保留，但整体位于四卡分析之后；好奇心不伪造项目/指标分组，三件事显示为不适用', () => {
+check('V478-CA-12（★V4.7.9 F5 随迁）三件事持续推进与 LifecyclePanel 保留并位于四卡分析之后；好奇心不伪造项目/指标分组，且收敛为 4×2 对称 8 格（移除置灰占位格）', () => {
   const tabsAt = ANALYSIS.indexOf('pi-kind-tabs')
   const focusAt = ANALYSIS.indexOf('pi-focus-analysis')
   const lifecycleAt = ANALYSIS.indexOf('id="lc-sec"')
@@ -496,28 +496,26 @@ check('V478-CA-12 三件事持续推进与 LifecyclePanel 保留，但整体位�
     && ANALYSIS.includes('资源生命周期与高价值沉睡证据唤醒')
     && ANALYSIS.includes('<LifecyclePanel')
     && ANALYSIS.includes('好奇心卡没有项目 / 指标字段，不做伪分组')
-    && ANALYSIS.includes("label: '进入三件事', note: '历史频次仅任务 / 选题', filter: '', disabled: true")
+    && ANALYSIS.includes('grid-template-columns: repeat(4, minmax(0, 1fr))')
 })
 
 /* ============ ③ 详情抽屉与模板编译 ============ */
 
-check('V478-CA-13 任务 / 选题详情抽屉：四枚可点击汇总 + 安排历程 + 三件事时间轴 + 关联资源 + 项目指标；有效资源按活资源且有可用链接统计', () =>
+check('V478-CA-13（★V4.7.9 F4 随迁）任务 / 选题详情抽屉：三枚可点击汇总（三件事/有效资源/项目指标）+ 三件事时间轴（含创建时间，去重安排历程）+ 关联资源 + 项目指标', () =>
   TASK_DRAWER.includes('class="ts-drawer-summary"')
-  && TASK_DRAWER.includes('data-detail-filter="plan"')
   && TASK_DRAWER.includes('data-detail-filter="focus"')
   && TASK_DRAWER.includes('data-detail-filter="resources"')
   && TASK_DRAWER.includes('data-detail-filter="owner"')
-  && TASK_DRAWER.includes('<PlanScheduleHistory')
   && TASK_DRAWER.includes('<CardFocusHistory')
   && TASK_DRAWER.includes('hasUsableResourceLink')
   && TASK_DRAWER.includes('selProjectId || selMetricId')
   && TOPIC_DRAWER.includes('class="topic-detail-summary"')
-  && TOPIC_DRAWER.includes('data-detail-filter="plan"')
-  && TOPIC_DRAWER.includes('<PlanScheduleHistory')
+  && TOPIC_DRAWER.includes('data-detail-filter="focus"')
   && TOPIC_DRAWER.includes('<CardFocusHistory')
   && TOPIC_DRAWER.includes('hasUsableResourceLink')
   && TOPIC_DRAWER.includes('projectId || metricId')
   && FOCUS_HISTORY.includes('buildFocusUsage')
+  && FOCUS_HISTORY.includes('创建于')
   && FOCUS_HISTORY.includes('同一卡同一天只计一次')
   && FOCUS_HISTORY.includes('计划事件不算三件事'))
 
@@ -604,7 +602,7 @@ check('V478-CA-19 最高进入不是“曾进入”泛筛选：任务与选题�
   && (ANALYSIS.match(/filter: 'focus-max'/g) || []).length === 2
   && ANALYSIS.includes("counts['focus-max'] += 1"))
 
-check('V478-CA-20 选题指标聚合与自然月 / 滚动 30 天双口径：metricDistribution 可筛选 metric:xxx 并渲染 chips，本月 +N 只读自然月', () =>
+check('V478-CA-20（★V4.7.9 F5 随迁）选题指标聚合与自然月口径：metricDistribution 可筛选 metric:xxx 并渲染 chips，本月 +N 只读自然月（首层收敛 4×2 对称网格，滚动 30 天保留筛选与 AI 口径）', () =>
   USE.includes('metricDistribution: AnalysisBar[]')
   && USE.includes('const metricCount = new Map<string, number>()')
   && USE.includes("const metricKey = metric?.id || '__unassigned'")
@@ -613,8 +611,9 @@ check('V478-CA-20 选题指标聚合与自然月 / 滚动 30 天双口径：metr
   && ANALYSIS.includes('analysis.topic.metricDistribution')
   && ANALYSIS.includes("setFilter('topic', `metric:${item.key}`, item.label)")
   && ANALYSIS.includes('note: `本月 +${block.monthAddedCount}`')
-  && ANALYSIS.includes("{ value: block.monthAddedCount, suffix: '张', label: '本月新增', note: '自然月 1 日起', filter: 'month-added' }")
-  && ANALYSIS.includes("{ value: block.recent30AddedCount, suffix: '张', label: '近 30 天新增', note: '滚动 30 天', filter: 'recent30-added' }")
+  && ANALYSIS.includes("label: '本月新增'")
+  && ANALYSIS.includes('近 30 天 +${block.recent30AddedCount}')
+  && ANALYSIS.includes("filter: 'month-added'")
   && ANALYSIS.includes("if (key === 'month-added') return row.monthAdded")
   && ANALYSIS.includes("if (key === 'recent30-added') return row.recent30Added")
   && PROFILE.includes('本月新增 ${block.monthAddedCount} 张；近 30 天新增 ${block.recent30AddedCount} 张'))

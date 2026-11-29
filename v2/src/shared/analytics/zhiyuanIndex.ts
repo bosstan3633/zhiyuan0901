@@ -1,0 +1,141 @@
+/**
+ * V4.7.9（F2）：知源指数（百分制核心价值指标）
+ *
+ * 定位：从全库真实使用事实出发，综合衡量用户“采集沉淀 → 调出复用 → 策展转化 → 任务闭环 → 持续活跃”的整体复利水平。
+ * 约束：纯函数、全本地确定性计算、零网络请求、不虚构指标；所有分项加总严格等于总分（0–100）。
+ *
+ * 权重分配（合计 100 分）：
+ *   1. 采集沉淀（20 分）：在库活卡规模（对数饱和，满分 14）+ 本月新增活水（满分 6）
+ *   2. 调出复用（25 分）：资源卡历史有效调用覆盖率（满分 13）+ 近 30 天调出活跃度（满分 12）
+ *   3. 策展转化（20 分）：任务/选题有效资源支撑率（满分 12）+ 好奇心推进/转化率（满分 8）
+ *   4. 任务闭环（20 分）：任务完成率（满分 10）+ 今日三件事近 30 天完成率（满分 10）
+ *   5. 持续活跃（15 分）：近 30 天活跃天数（满分 9）+ 本年最长连续活跃天数（满分 6）
+ */
+import type { DailyStats } from '@/shared/utils/dailyStats'
+import { aggregateRange } from '@/shared/utils/dailyStats'
+import { dateKey } from '@/shared/utils'
+import { longestStreak } from '@/shared/utils/reviewReport'
+import { focusWindowSummary } from '@/shared/analytics/focusUsage'
+import type { CardAnalysisModel } from '@/newtab/views/useCardAnalysis'
+
+export interface ZhiyuanIndexDimension {
+  key: 'capture' | 'recall' | 'curation' | 'closure' | 'rhythm'
+  label: string
+  score: number
+  max: number
+  detail: string
+}
+
+export interface ZhiyuanIndexResult {
+  score: number
+  grade: string
+  dimensions: ZhiyuanIndexDimension[]
+  formulaNote: string
+}
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
+
+function roundInt(v: number, max: number): number {
+  return clamp(Math.round(v), 0, max)
+}
+
+function gradeOf(score: number): string {
+  if (score >= 90) return '复利飞轮'
+  if (score >= 75) return '高效运转'
+  if (score >= 60) return '稳步积累'
+  if (score >= 40) return '起步构建'
+  return '蓄势待发'
+}
+
+export function computeZhiyuanIndex(
+  analysis: CardAnalysisModel,
+  stats: DailyStats,
+  year: number,
+  nowTs = Date.now(),
+): ZhiyuanIndexResult {
+  // 1. 采集沉淀（20 分）：规模对数饱和（300 张趋近满分 14）+ 本月新增（30 张满分 6）
+  const totalCards = analysis.inventory.total
+  const monthAdded = analysis.inventory.monthAdded
+  const scalePts = totalCards > 0 ? clamp((Math.log10(totalCards + 1) / Math.log10(301)) * 14, 0, 14) : 0
+  const freshPts = clamp((monthAdded / 30) * 6, 0, 6)
+  const captureScore = roundInt(scalePts + freshPts, 20)
+
+  // 2. 调出复用（25 分）：资源卡历史调用覆盖率（满分 13）+ 近 30 天调出活跃占比（满分 12）
+  const resTotal = analysis.resource.liveCount
+  const resCalled = Math.max(0, resTotal - analysis.resource.neverCalledCount)
+  const calledRate = resTotal > 0 ? resCalled / resTotal : 0
+  const recent30Called = analysis.resource.recentCalledCount
+  const recentCallPts = resTotal > 0
+    ? clamp((recent30Called / Math.min(resTotal, 40)) * 12, 0, 12)
+    : 0
+  const recallScore = roundInt(clamp(calledRate / 0.65, 0, 1) * 13 + recentCallPts, 25)
+
+  // 3. 策展转化（20 分）：任务/选题资源支撑覆盖（满分 12）+ 好奇心求证/探索/转化推进率（满分 8）
+  const supportRate = analysis.evidence.effectiveTaskSupportRate / 100
+  const topicTotal = analysis.topic.liveCount
+  const topicSupRate = topicTotal > 0 ? analysis.topic.supportedCount / topicTotal : supportRate
+  const combinedSupport = topicTotal > 0 ? (supportRate * 0.6 + topicSupRate * 0.4) : supportRate
+  const curioTotal = analysis.curiosity.liveCount
+  const curioAdvanced = analysis.curiosity.doingCount + analysis.curiosity.doneCount + analysis.curiosity.convertedCount
+  const curioRate = curioTotal > 0 ? clamp(curioAdvanced / curioTotal, 0, 1) : (totalCards > 0 ? 0.5 : 0)
+  const curationScore = roundInt(clamp(combinedSupport / 0.6, 0, 1) * 12 + curioRate * 8, 20)
+
+  // 4. 任务闭环（20 分）：任务完成率（满分 10）+ 今日三件事近 30 天完成率（满分 10）
+  const taskDoneRate = analysis.task.liveCount > 0 ? analysis.task.doneRate / 100 : 0
+  const focus30 = focusWindowSummary(analysis.focus, nowTs, 30)
+  const focusDoneRate = focus30.planned > 0 ? focus30.done / focus30.planned : taskDoneRate
+  const closureScore = roundInt(clamp(taskDoneRate / 0.7, 0, 1) * 10 + clamp(focusDoneRate / 0.75, 0, 1) * 10, 20)
+
+  // 5. 持续活跃（15 分）：近 30 天活跃天数（20 天满分 9）+ 本年最长连续天数（14 天满分 6）
+  const endDay = dateKey(new Date(nowTs))
+  const startDay = dateKey(new Date(nowTs - 29 * 86_400_000))
+  const recent30 = aggregateRange(stats, startDay, endDay)
+  const streak = longestStreak(stats, year)
+  const rhythmScore = roundInt(clamp(recent30.act / 20, 0, 1) * 9 + clamp(streak / 14, 0, 1) * 6, 15)
+
+  const dimensions: ZhiyuanIndexDimension[] = [
+    {
+      key: 'capture',
+      label: '采集沉淀',
+      score: captureScore,
+      max: 20,
+      detail: `在库 ${totalCards} 张 · 本月 +${monthAdded}`,
+    },
+    {
+      key: 'recall',
+      label: '调出复用',
+      score: recallScore,
+      max: 25,
+      detail: `资源调用 ${Math.round(calledRate * 100)}% · 近30天调出 ${recent30Called} 张`,
+    },
+    {
+      key: 'curation',
+      label: '策展转化',
+      score: curationScore,
+      max: 20,
+      detail: `任务资源支撑 ${analysis.evidence.effectiveTaskSupportRate}% · 好奇推进 ${Math.round(curioRate * 100)}%`,
+    },
+    {
+      key: 'closure',
+      label: '任务闭环',
+      score: closureScore,
+      max: 20,
+      detail: `任务完成 ${analysis.task.doneRate}% · 三件事 ${focus30.planned ? Math.round(focusDoneRate * 100) : 0}%`,
+    },
+    {
+      key: 'rhythm',
+      label: '持续活跃',
+      score: rhythmScore,
+      max: 15,
+      detail: `近30天活跃 ${recent30.act} 天 · 最长连续 ${streak} 天`,
+    },
+  ]
+
+  const score = clamp(dimensions.reduce((sum, d) => sum + d.score, 0), 0, 100)
+  return {
+    score,
+    grade: gradeOf(score),
+    dimensions,
+    formulaNote: '百分制 = 采集沉淀(20) + 调出复用(25) + 策展转化(20) + 任务闭环(20) + 持续活跃(15)',
+  }
+}

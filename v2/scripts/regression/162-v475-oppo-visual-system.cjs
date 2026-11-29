@@ -15,12 +15,12 @@ const SPINE = read('/newtab/components/compass/CompassSpine.vue')
 const MINDMAP = read('/newtab/components/curation/CurationMindMap.vue')
 const CURATION = read('/newtab/components/curation/curation.css')
 
-check('V475-1 全局表面、圆角和页边距有共享语义令牌，四主题继续共用同一结构语言', () => {
+check('V475-1（V4.8.0 U1 重指备案）全局表面、圆角和页边距有共享语义令牌，四页边距统一 36px，四主题继续共用同一结构语言', () => {
   return TOKENS.includes('--surface-panel: var(--surface)')
     && TOKENS.includes('--shadow-panel: none')
     && TOKENS.includes('--radius-panel: var(--radius-lg)')
     && TOKENS.includes('--radius-control: var(--radius-xs)')
-    && TOKENS.includes('--page-gutter: var(--sp-6)')
+    && TOKENS.includes('--page-gutter: 36px')
 })
 
 check('V475-2 页面与顶栏移除氛围渐变和大面积模糊，不新增持续重绘装饰', () => {
@@ -32,10 +32,10 @@ check('V475-2 页面与顶栏移除氛围渐变和大面积模糊，不新增持
     && !HOME.includes('.work-board::before')
 })
 
-check('V475-3（V4.7.7 重指）画像页头压缩、年度热力前置，时间轴保持首屏可达；方向状态模块退役后视觉焦点落在热力图而非指标数字。', () => {
-  return PROFILE.includes('padding: 12px var(--page-gutter) 48px')
+check('V475-3（V4.8.0 U1 重指备案）画像页顶距校准 20px 与四页对齐、年度热力前置，时间轴保持首屏可达；方向状态模块退役后视觉焦点落在热力图而非指标数字。', () => {
+  return PROFILE.includes('padding: 20px var(--page-gutter) 64px')
     && PI.includes('background: var(--surface-panel)')
-    && PI.includes('gap: 12px')
+    && PROFILE.includes('gap: 18px')
     && !PI.includes('.pi-dir-')
 })
 

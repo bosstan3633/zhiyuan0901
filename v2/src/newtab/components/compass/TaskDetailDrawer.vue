@@ -25,10 +25,9 @@ import ArmDeleteButton from '@/shared/components/ArmDeleteButton.vue'
 import AiTouchedChip from '@/shared/components/AiTouchedChip.vue'
 import AiEntryButton from '@/shared/components/AiEntryButton.vue'
 import { isTaskDone, setTaskStatusById, sortedTaskStatuses, taskStatusOf, toggleTaskDone } from '@/shared/utils/taskStatus'
-import { planEventsOf, scheduleCardDate } from '@/shared/storage/planSchedule'
+import { scheduleCardDate } from '@/shared/storage/planSchedule'
 import { buildFocusUsage, focusUsageOfCard } from '@/shared/analytics/focusUsage'
 import { hasUsableResourceLink } from '@/shared/analytics/cardInventory'
-import PlanScheduleHistory from './PlanScheduleHistory.vue'
 import CardFocusHistory from './CardFocusHistory.vue'
 
 const router = useRouter()
@@ -42,7 +41,7 @@ const selectedTask = ref<TaskCard | null>(null)
 const taskTitleDraft = ref('')
 const selProjectId = ref('')
 const selMetricId = ref('')
-type DetailFocus = 'all' | 'plan' | 'focus' | 'owner' | 'resources'
+type DetailFocus = 'all' | 'focus' | 'owner' | 'resources'
 const detailFocus = ref<DetailFocus>('all')
 
 function open(task: TaskCard) {
@@ -150,8 +149,7 @@ const focusUsage = computed(() => {
   if (!selectedTask.value) return { count: 0, doneCount: 0, lastDate: '' }
   return focusUsageOfCard(buildFocusUsage(d.value), 'task', selectedTask.value.id)
 })
-const planChanges = computed(() =>
-  selectedTask.value ? planEventsOf(d.value, selectedTask.value.id, 'task').length : 0)
+
 /** 本任务的关联行；资源查不到的一律不显（软删过滤已在索引里做过） */
 const supportRows = computed(() => {
   const t = selectedTask.value
@@ -393,9 +391,6 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
     <template v-if="selectedTask">
       <div class="ts-body">
         <div class="ts-drawer-summary" aria-label="任务详情汇总">
-          <button type="button" data-detail-filter="plan" :class="{ on: detailFocus === 'plan' }" @click="detailFocus = detailFocus === 'plan' ? 'all' : 'plan'">
-            <strong>{{ planChanges }}</strong><span>计划变更</span>
-          </button>
           <button type="button" data-detail-filter="focus" :class="{ on: detailFocus === 'focus' }" @click="detailFocus = detailFocus === 'focus' ? 'all' : 'focus'">
             <strong>{{ focusUsage.count }}</strong><span>进入三件事</span>
           </button>
@@ -411,10 +406,9 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
           <button type="button" @click="detailFocus = 'all'">显示全部</button>
         </div>
 
-        <!-- V4.7.1：安排历程是任务的首屏主信息——先回答“这张卡被安排到哪天、改过几次”，
-             再进入项目/指标与资源上下文；设为今日重点降为模块内次级动作。 -->
-        <section v-show="detailFocus === 'all' || detailFocus === 'plan'" class="ts-section ts-plan-hero">
-          <PlanScheduleHistory :card-id="selectedTask.id" card-kind="task" :current-date="selectedTask.dueDate" />
+        <!-- V4.7.9（F4）：去重「安排历程」，仅保留「进入今日三件事」模块（内含卡片创建时间与计划日期调整）。 -->
+        <section v-show="detailFocus === 'all' || detailFocus === 'focus'" class="ts-section ts-focus-section ts-plan-hero">
+          <CardFocusHistory :card-id="selectedTask.id" card-kind="task" :created-at="selectedTask.createdAt" />
           <div class="ts-plan-edit">
             <label class="ts-plan-field">
               <span><Icon name="calendar" :size="12" /> 调整计划</span>
@@ -428,10 +422,6 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
             </button>
           </div>
           <p class="ts-plan-note">没有“截止日期”字段；留空即未落图，拖入今日日历会同步进入今日三件事。</p>
-        </section>
-
-        <section v-show="detailFocus === 'all' || detailFocus === 'focus'" class="ts-section ts-focus-section">
-          <CardFocusHistory :card-id="selectedTask.id" card-kind="task" />
         </section>
 
         <!-- 归属是任务的首屏上下文：项目 / 指标紧跟标题与状态读数，压缩为两枚轻量字段。 -->
@@ -550,7 +540,7 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
 
 .ts-drawer-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   margin-bottom: 10px;
   overflow: hidden;

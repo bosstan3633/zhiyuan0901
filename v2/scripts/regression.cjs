@@ -121,6 +121,8 @@ const SHARDS = [
   '169-v478-focus-status-sync',
   '170-v478-pool-calendar-timeline',
   '171-v478-today-score',
+  '172-v479-perf-polish',
+  '173-v480-ui-polish',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

@@ -23,10 +23,9 @@ import { addManualTopicFocus } from '@/shared/utils/focusSuggest'
 import { clearedFocusSlot, detachFocusTopicFromDate, normalizedFocusSlots } from '@/shared/utils/focusSlots'
 import type { AiJob } from '@/shared/ai/job'
 import type { AssetMeta, ResourceCard, TopicCard } from '@/shared/models'
-import { planEventsOf, scheduleCardDate } from '@/shared/storage/planSchedule'
+import { scheduleCardDate } from '@/shared/storage/planSchedule'
 import { buildFocusUsage, focusUsageOfCard } from '@/shared/analytics/focusUsage'
 import { hasUsableResourceLink } from '@/shared/analytics/cardInventory'
-import PlanScheduleHistory from './PlanScheduleHistory.vue'
 import CardResourcePickerModal from './CardResourcePickerModal.vue'
 import CardFocusHistory from './CardFocusHistory.vue'
 
@@ -43,7 +42,7 @@ const metricId = ref('')
 const resourcePickerOpen = ref(false)
 const aiJob = shallowRef<AiJob | null>(null)
 const aiBusy = ref(false)
-type DetailFocus = 'all' | 'plan' | 'focus' | 'owner' | 'resources'
+type DetailFocus = 'all' | 'focus' | 'owner' | 'resources'
 const detailFocus = ref<DetailFocus>('all')
 
 function openFromId(id: string): void {
@@ -104,8 +103,7 @@ const focusUsage = computed(() => {
   if (!topic.value) return { count: 0, doneCount: 0, lastDate: '' }
   return focusUsageOfCard(buildFocusUsage(d.value), 'topic', topic.value.id)
 })
-const planChanges = computed(() =>
-  topic.value ? planEventsOf(d.value, topic.value.id, 'topic').length : 0)
+
 
 function touch(): void {
   if (!topic.value) return
@@ -358,9 +356,6 @@ function fmt(ts?: number): string {
 
     <div v-if="topic" class="topic-body">
       <div class="topic-detail-summary" aria-label="选题详情汇总">
-        <button type="button" data-detail-filter="plan" :class="{ on: detailFocus === 'plan' }" @click="detailFocus = detailFocus === 'plan' ? 'all' : 'plan'">
-          <strong>{{ planChanges }}</strong><span>计划变更</span>
-        </button>
         <button type="button" data-detail-filter="focus" :class="{ on: detailFocus === 'focus' }" @click="detailFocus = detailFocus === 'focus' ? 'all' : 'focus'">
           <strong>{{ focusUsage.count }}</strong><span>进入三件事</span>
         </button>
@@ -376,9 +371,9 @@ function fmt(ts?: number): string {
         <button type="button" @click="detailFocus = 'all'">显示全部</button>
       </div>
 
-      <!-- V4.7.1：选题与任务同构——安排历程是首屏主模块，日期/状态与今日重点收进同一条编辑行。 -->
-      <section v-show="detailFocus === 'all' || detailFocus === 'plan'" class="topic-plan topic-plan-hero">
-        <PlanScheduleHistory :card-id="topic.id" card-kind="topic" :current-date="topic.dueDate" />
+      <!-- V4.7.9（F4）：选题与任务同构——去重安排历程，保留「进入今日三件事」（含创建时间与计划/状态调整）。 -->
+      <section v-show="detailFocus === 'all' || detailFocus === 'focus'" class="topic-plan topic-plan-hero topic-focus-section">
+        <CardFocusHistory :card-id="topic.id" card-kind="topic" :created-at="topic.createdAt" />
         <div class="topic-plan-edit">
           <label class="topic-field">
             <span><Icon name="calendar" :size="12" /> 调整计划</span>
@@ -397,10 +392,6 @@ function fmt(ts?: number): string {
             <Icon name="target" :size="12" /> 设为今日重点
           </button>
         </div>
-      </section>
-
-      <section v-show="detailFocus === 'all' || detailFocus === 'focus'" class="topic-focus-section">
-        <CardFocusHistory :card-id="topic.id" card-kind="topic" />
       </section>
 
       <section v-show="detailFocus === 'all'" class="topic-outcome" :class="{ empty: !outcome }">
@@ -537,7 +528,7 @@ function fmt(ts?: number): string {
 .topic-kind { padding: 2px 7px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 700; }
 .topic-status-pill { padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--topic-color) 48%, var(--border)); border-radius: var(--radius-full); background: color-mix(in srgb, var(--topic-color) 12%, var(--surface)); color: var(--topic-color); font-size: var(--fs-micro); font-weight: 650; }
 .topic-body { display: flex; flex-direction: column; gap: 16px; }
-.topic-detail-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--border); }
+.topic-detail-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--border); }
 .topic-detail-summary button { min-width: 0; min-height: 54px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; padding: 7px 9px; border: 0; background: var(--surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .topic-detail-summary button:hover { background: color-mix(in srgb, var(--accent-light) 32%, var(--surface)); }
 .topic-detail-summary button.on { background: var(--accent-light); box-shadow: inset 0 -2px 0 var(--accent); }

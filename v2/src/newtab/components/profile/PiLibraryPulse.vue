@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import type { DailyStats } from '@/shared/utils/dailyStats'
 import { longestStreak, yearAgg } from '@/shared/utils/reviewReport'
+import { computeZhiyuanIndex } from '@/shared/analytics/zhiyuanIndex'
 import type { CardAnalysisModel } from '@/newtab/views/useCardAnalysis'
 
 const props = defineProps<{
@@ -24,6 +25,7 @@ const streak = computed(() => longestStreak(props.stats, props.year))
 const total = computed(() => props.analysis.inventory.total)
 const kinds = computed(() => props.analysis.inventory.counts)
 const topTags = computed(() => props.analysis.inventory.tagDistribution.slice(0, 4))
+const zhiyuanIndex = computed(() => computeZhiyuanIndex(props.analysis, props.stats, props.year))
 
 const composition = computed(() => {
   const sum = Math.max(1, total.value)
@@ -102,27 +104,54 @@ function emitMetric(key: string): void {
         <span class="pi-pulse-scope">当前快照 · 排除回收站</span>
       </div>
 
-      <div class="pi-pulse-total">
-        <button type="button" title="打开全库卡片明细" @click="emit('drill', 'all')">
-          <strong>{{ total.toLocaleString() }}</strong><small>张在库</small>
-        </button>
-        <button type="button" class="pi-pulse-month" title="打开本月新增卡片明细" @click="emit('month-added', 'month')">
-          本月 +{{ analysis.inventory.monthAdded }}
-        </button>
-        <button v-if="todayImport > 0" type="button" class="pi-imp-badge pi-pulse-import"
-          :title="`今日导入 ${todayImport} 张卡；导入继承原创建时间，不计入今天新建`"
-          @click="emit('month-added', 'import')">
-          <Icon name="upload" :size="12" /> 导 {{ todayImport }}
-        </button>
+      <!-- V4.7.9（F2）：核心价值指标「知源指数」（百分制）+ 小号规则与五维实时拆解 -->
+      <div class="pi-zy-index" aria-label="知源指数">
+        <div class="pi-zy-score-col">
+          <span class="pi-zy-kicker">知源指数 <small>{{ zhiyuanIndex.grade }}</small></span>
+          <div class="pi-zy-num">
+            <strong>{{ zhiyuanIndex.score }}</strong>
+            <span>/ 100</span>
+          </div>
+        </div>
+        <div class="pi-zy-explain">
+          <div class="pi-zy-dims">
+            <span
+              v-for="dim in zhiyuanIndex.dimensions"
+              :key="dim.key"
+              class="pi-zy-dim"
+              :title="`${dim.label}：${dim.score}/${dim.max} 分（${dim.detail}）`"
+            >
+              <em>{{ dim.label }}</em>
+              <b>{{ dim.score }}</b><small>/{{ dim.max }}</small>
+            </span>
+          </div>
+          <p class="pi-zy-rule">{{ zhiyuanIndex.formulaNote }}</p>
+        </div>
       </div>
 
-      <div class="pi-pulse-track" aria-hidden="true">
-        <i v-for="item in composition" :key="item.key" :class="`is-${item.key}`" :style="{ width: item.pct + '%' }" />
-      </div>
-      <div class="pi-pulse-legend">
-        <span v-for="item in composition" :key="item.key">
-          <i :class="`is-${item.key}`" />{{ item.label }} <b>{{ item.count }}</b>
-        </span>
+      <div class="pi-pulse-stock">
+        <div class="pi-pulse-total">
+          <button type="button" title="打开全库卡片明细" @click="emit('drill', 'all')">
+            <strong>{{ total.toLocaleString() }}</strong><small>张在库</small>
+          </button>
+          <button type="button" class="pi-pulse-month" title="打开本月新增卡片明细" @click="emit('month-added', 'month')">
+            本月 +{{ analysis.inventory.monthAdded }}
+          </button>
+          <button v-if="todayImport > 0" type="button" class="pi-imp-badge pi-pulse-import"
+            :title="`今日导入 ${todayImport} 张卡；导入继承原创建时间，不计入今天新建`"
+            @click="emit('month-added', 'import')">
+            <Icon name="upload" :size="12" /> 导 {{ todayImport }}
+          </button>
+        </div>
+
+        <div class="pi-pulse-track" aria-hidden="true">
+          <i v-for="item in composition" :key="item.key" :class="`is-${item.key}`" :style="{ width: item.pct + '%' }" />
+        </div>
+        <div class="pi-pulse-legend">
+          <span v-for="item in composition" :key="item.key">
+            <i :class="`is-${item.key}`" />{{ item.label }} <b>{{ item.count }}</b>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -155,6 +184,7 @@ function emitMetric(key: string): void {
       </template>
     </div>
 
+    <!-- V4.7.9（F5）：统一底栏留白、基线与背景层级，与上方 4 列指标卡左右严格齐平。 -->
     <div class="pi-pulse-foot">
       <button type="button" class="pi-pulse-tags" :title="topTags.length ? `高频标签：${topTags.map(tag => tag.tag).join(' · ')}` : '暂无标签'" @click="emit('tag')">
         <span>标签分布</span>
@@ -162,18 +192,20 @@ function emitMetric(key: string): void {
         <small v-if="topTags.length">{{ topTags.map(tag => tag.tag).join(' / ') }}</small>
         <small v-else>暂无标签</small>
       </button>
-      <button type="button" class="pi-pulse-fact" title="有卡片行动的天数" @click="emit('drill', 'yr-active')">
-        <span>本年活跃</span><b>{{ ya.act }} 天</b>
-      </button>
-      <button type="button" class="pi-pulse-fact" title="连续有卡片行动的最长跨度" @click="emit('drill', 'yr-streak')">
-        <span>最长连续</span><b>{{ streak }} 天</b>
-      </button>
-      <span class="pi-pulse-fact"><span>有效动作</span><b>{{ ya.acts }} 件</b></span>
-      <span class="pi-pulse-fact"><span>单日峰值</span><b>{{ ya.peak ? `${ya.peak[1]} 分` : '—' }}</b></span>
-      <span class="pi-pulse-fact"><span>P90</span><b>{{ ya.p90 }} 分</b></span>
-      <span class="pi-pulse-fact" title="调出维度从该日期起具备完整事件记录">
-        <span>调出完整起始日</span><b>{{ stats.fullSince || '—' }}</b>
-      </span>
+      <div class="pi-pulse-facts">
+        <button type="button" class="pi-pulse-fact" title="有卡片行动的天数" @click="emit('drill', 'yr-active')">
+          <span>本年活跃</span><b>{{ ya.act }} 天</b>
+        </button>
+        <button type="button" class="pi-pulse-fact" title="连续有卡片行动的最长跨度" @click="emit('drill', 'yr-streak')">
+          <span>最长连续</span><b>{{ streak }} 天</b>
+        </button>
+        <span class="pi-pulse-fact"><span>有效动作</span><b>{{ ya.acts }} 件</b></span>
+        <span class="pi-pulse-fact"><span>单日峰值</span><b>{{ ya.peak ? `${ya.peak[1]} 分` : '—' }}</b></span>
+        <span class="pi-pulse-fact"><span>P90</span><b>{{ ya.p90 }} 分</b></span>
+        <span class="pi-pulse-fact" title="调出维度从该日期起具备完整事件记录">
+          <span>调出完整起始日</span><b>{{ stats.fullSince || '—' }}</b>
+        </span>
+      </div>
     </div>
   </section>
 </template>
@@ -185,20 +217,20 @@ function emitMetric(key: string): void {
 
 .pi-pulse-intro {
   display: grid;
-  grid-template-columns: minmax(240px, 1.15fr) minmax(180px, .68fr);
-  gap: 10px 20px;
-  align-items: end;
-  padding: 16px 20px 12px;
+  grid-template-columns: minmax(320px, 1.15fr) minmax(280px, 1fr);
+  gap: 14px 20px;
+  align-items: stretch;
+  padding: 18px 20px 16px;
   border-bottom: 1px solid var(--border);
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 44%, transparent), transparent 62%),
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 40%, transparent), transparent 60%),
     var(--surface);
 }
 
 .pi-pulse-heading {
   grid-column: 1 / -1;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -207,9 +239,9 @@ function emitMetric(key: string): void {
   display: block;
   margin-bottom: 3px;
   color: var(--accent-ink);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-tiny);
   font-weight: 750;
-  letter-spacing: .15em;
+  letter-spacing: var(--tracking-kicker);
 }
 
 .pi-pulse-heading h2 {
@@ -221,7 +253,7 @@ function emitMetric(key: string): void {
 
 .pi-pulse-scope {
   flex: none;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   background: var(--surface-2);
@@ -229,9 +261,133 @@ function emitMetric(key: string): void {
   font-size: var(--fs-micro);
 }
 
+/* ===== V4.7.9（F2）：知源指数主视觉卡 ===== */
+.pi-zy-index {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 55%, var(--surface)), var(--surface));
+}
+
+.pi-zy-score-col {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 16px;
+  border-right: 1px solid var(--border);
+}
+
+.pi-zy-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+}
+
+.pi-zy-kicker small {
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 650;
+}
+
+.pi-zy-num {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.pi-zy-num strong {
+  color: var(--accent-ink);
+  font-size: clamp(36px, 3.8vw, 44px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pi-zy-num span {
+  color: var(--text-4);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.pi-zy-explain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pi-zy-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.pi-zy-dim {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.pi-zy-dim em {
+  color: var(--text-3);
+  font-style: normal;
+}
+
+.pi-zy-dim b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.pi-zy-dim small {
+  color: var(--text-4);
+  font-size: var(--fs-micro);
+}
+
+.pi-zy-rule {
+  margin: 2px 0 0;
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--tracking-meta);
+  line-height: 1.6;
+}
+
+/* ===== 右侧：在库总量与构成 ===== */
+.pi-pulse-stock {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
 .pi-pulse-total {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 10px;
   min-width: 0;
 }
@@ -253,9 +409,9 @@ function emitMetric(key: string): void {
 
 .pi-pulse-total strong {
   color: var(--text);
-  font-size: clamp(30px, 4vw, 46px);
-  line-height: .96;
-  letter-spacing: -.045em;
+  font-size: clamp(32px, 3.4vw, 40px);
+  line-height: 1;
+  letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -265,12 +421,12 @@ function emitMetric(key: string): void {
 }
 
 .pi-pulse-month {
-  padding: 4px 8px !important;
+  padding: 3px 8px !important;
   border: 1px solid color-mix(in srgb, var(--success) 32%, var(--border)) !important;
   border-radius: var(--radius-full);
   background: var(--success-bg-soft) !important;
   color: var(--success) !important;
-  font-size: var(--fs-caption) !important;
+  font-size: var(--fs-micro) !important;
   font-weight: 700;
 }
 
@@ -284,9 +440,8 @@ function emitMetric(key: string): void {
 }
 
 .pi-pulse-track {
-  align-self: center;
   display: flex;
-  height: 10px;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--radius-full);
   background: var(--surface-3);
@@ -303,7 +458,6 @@ function emitMetric(key: string): void {
 }
 
 .pi-pulse-legend {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
@@ -336,30 +490,34 @@ function emitMetric(key: string): void {
 .pi-pulse-main {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding: 12px 20px;
+  gap: 10px;
+  padding: 14px 20px;
 }
 
+/* V4.8.0（U8）：纯净卡面 + 左侧 2px 语义色轨，悬停显现浅底与下钻感 */
 .pi-pulse-metric {
   display: flex;
-  min-height: 104px;
+  min-height: 106px;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 12px 13px 10px;
+  gap: 3px;
+  padding: 13px 15px 12px;
   border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
   border-radius: var(--radius-md);
-  background: var(--surface-2);
+  background: var(--surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: default;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
 
 .pi-pulse-metric.clickable { cursor: pointer; }
 .pi-pulse-metric.clickable:hover {
   border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-  background: color-mix(in srgb, var(--accent-light) 34%, var(--surface));
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-light) 32%, var(--surface));
 }
 
 .pi-pulse-metric:focus-visible,
@@ -414,49 +572,72 @@ function emitMetric(key: string): void {
   background: var(--accent);
 }
 
+.tone-warn { border-left-color: var(--warning); }
 .tone-warn .pi-pulse-value { color: var(--warning); }
 .tone-warn .pi-pulse-bar i { background: var(--warning); }
+.tone-success { border-left-color: var(--success); }
 .tone-success .pi-pulse-value { color: var(--success); }
 .tone-success .pi-pulse-bar i { background: var(--success); }
+.tone-info { border-left-color: var(--info-blue); }
 .tone-info .pi-pulse-value { color: var(--info-blue); }
 .tone-info .pi-pulse-bar i { background: var(--info-blue); }
 
+/* ===== V4.7.9（F5）：底栏严格左右对齐（与上方 20px 内边距一致、背景统一） ===== */
 .pi-pulse-foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 1px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 20px;
   border-top: 1px solid var(--border);
   background: var(--surface-2);
 }
 
-.pi-pulse-tags,
-.pi-pulse-fact {
+.pi-pulse-tags {
+  flex: 1 1 260px;
   min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pi-pulse-facts {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.pi-pulse-fact {
+  display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  padding: 8px 12px;
+  padding: 4px 6px;
   border: 0;
-  border-right: 1px solid var(--border);
+  border-radius: var(--radius-xs);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
 }
 
-button.pi-pulse-tags,
 button.pi-pulse-fact {
   cursor: pointer;
 }
 
-button.pi-pulse-tags:hover,
+.pi-pulse-tags:hover,
 button.pi-pulse-fact:hover {
   background: var(--surface);
-}
-
-.pi-pulse-tags {
-  flex: 1 1 250px;
 }
 
 .pi-pulse-tags span,
@@ -482,16 +663,20 @@ button.pi-pulse-fact:hover {
   white-space: nowrap;
 }
 
+@media (max-width: 1080px) {
+  .pi-pulse-intro { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 980px) {
   .pi-pulse-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 680px) {
-  .pi-pulse-intro { grid-template-columns: 1fr; padding-inline: 15px; }
+  .pi-pulse-intro { padding-inline: 15px; }
+  .pi-zy-index { flex-direction: column; align-items: flex-start; }
+  .pi-zy-score-col { padding-right: 0; padding-bottom: 10px; border-right: 0; border-bottom: 1px solid var(--border); width: 100%; }
   .pi-pulse-main { grid-template-columns: 1fr; padding-inline: 15px; }
-  .pi-pulse-heading { flex-direction: column; }
-  .pi-pulse-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pi-pulse-tags { grid-column: 1 / -1; }
-  .pi-pulse-tags small { margin-left: auto; }
+  .pi-pulse-heading { flex-direction: column; align-items: flex-start; }
+  .pi-pulse-foot { padding-inline: 15px; }
 }
 </style>

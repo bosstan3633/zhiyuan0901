@@ -115,13 +115,13 @@ check('W1-2（V4.4.0 重指）中轴与层级连接线随内容走：总线、�
     && rule(MIND_CSS, '.mindmap-canvas').includes('overflow: auto');
 });
 
-check('W1-3（V4.4.0 重指）圆角层级三档：分支节点 md / 资源 chip 5px / 画布根节点基准圆角，层级逐级可辨', () => {
+check('W1-3（V4.8.0 U3 重指备案）圆角层级三档：分支节点 md / 资源 chip xs(4px) / 画布根节点基准圆角，同心层级逐级可辨', () => {
   const node = rule(MIND_CSS, '.mind-node');
   const root = rule(MIND_CSS, '.mind-node.mind-root');
   const resources = MIND_CSS.slice(MIND_CSS.indexOf('.mind-resource {'), MIND_CSS.indexOf('.mind-resource-title'));
   if (!node || !resources || !root) { console.log('     规则缺失'); return false; }
   return node.includes('border-radius: var(--radius-md)')
-    && resources.includes('border-radius: 5px')
+    && resources.includes('border-radius: var(--radius-xs)')
     && root.includes('border-radius: var(--radius)');
 });
 

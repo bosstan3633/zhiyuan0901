@@ -78,7 +78,7 @@ check('H1 策展台快捷键映射+五修饰键', () => read('/newtab/views/Glob
 
 console.log('【第五轮】');
 check('B17 方向树目录入 tree-layout 左栏 ★W12(V3.8.12)随迁备案：.tree-page-head 密排页头被 HERO 区（.hero）取代，承重锚改钉 .hero 在 .tree-layout 之前 —— 本条守的是"页头在左栏之前、不在内容流里"这条布局关系，不是某个类名', () => { const heroAt = CT_ALL.search(/<section class="hero"(?:\s|>)/); const layoutAt = CT_ALL.indexOf('class="tree-layout"'); return heroAt >= 0 && layoutAt > heroAt; });
-check('B17 目录与策展目录样式统一(200px sticky) ★W12 随迁备案：左栏宽度由 200px 调整为 210px（对齐原型 .split 的 grid-template-columns:210px 1fr）· ★C2（V3.8.31）二次备案：方向台树区升为主角面后，左栏 210 → 176px（大板接管视觉重量，目录退为支撑层）。本条守的仍是「左栏定宽 + sticky」这两条布局纪律，宽度值随设计决策走并留痕', () => CT_ALL.includes('width: 176px; flex-shrink: 0;') && CT_ALL.includes('position: sticky'));
+check('B17 目录与策展目录样式统一(200px sticky) ★V4.8.0 U6 重指备案：左栏拓宽至 196px 以完整展示中文方向名，保持定宽 + sticky', () => CT_ALL.includes('width: 196px; flex-shrink: 0;') && CT_ALL.includes('position: sticky'));
 check('B18 字段行样式迁入子组件', () => count('/newtab/views/FieldEditor.vue', 'gs-fr-action') >= 2);
 check('B22 状态 chip + 菜单 · ★V4.7.1 随迁备案：固定三档 STATUS_UI/st-* 退役，详情改单枚 ds-status-chip2 显示 TaskStatusDef 名称与颜色，点开菜单遍历 sortedTaskStatuses 并写 statusId；旧 STATUS_UI 与 ts-status-chip 零回流', () => {
   const f = read('/newtab/components/compass/TaskDetailDrawer.vue');

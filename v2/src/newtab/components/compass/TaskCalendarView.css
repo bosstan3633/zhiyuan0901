@@ -897,7 +897,8 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
 }
 
 .cal-day.today {
-  background: color-mix(in srgb, var(--accent-light) 55%, var(--surface));
+  background: color-mix(in srgb, var(--accent-light) 36%, var(--surface));
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 
 .cal-day-head {
@@ -1231,24 +1232,25 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
 }
 
 .cal-modal-copy b {
-  display: block;
+  display: -webkit-box;
   width: 100%;
   overflow: hidden;
   color: var(--text);
   font-size: var(--fs-sub);
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .cal-modal-copy small {
   display: block;
   width: 100%;
-  margin-top: 2px;
+  margin-top: 3px;
   overflow: hidden;
   color: var(--text-3);
   font-size: var(--fs-micro);
-  line-height: 1.35;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1258,7 +1260,7 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .cal-picker-search {
@@ -1513,11 +1515,18 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
 .cal-modal-task.is-history-mirror,
 .topic-cal-modal-row.is-history-mirror {
   border: 1px dashed color-mix(in srgb, var(--task-status, var(--topic-status, var(--accent))) 48%, var(--border-strong));
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--surface);
   box-shadow: none;
   cursor: pointer;
-  opacity: .72;
+  opacity: .84;
+}
+/* V4.7.9（F3）：历史三件事弹窗行无左侧复选框，必须使用 3 列网格，避免标题掉进 22px 首列被截成单字。 */
+.cal-modal-task.is-history-mirror {
+  grid-template-columns: minmax(0, 1fr) auto 26px;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  opacity: 1;
 }
 .cal-task-chip.is-history-mirror.is-done,
 .cal-task-chip.is-history-mirror.tone-done,
@@ -1529,11 +1538,16 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
   color: var(--text-3);
   opacity: .58;
 }
-.cal-task-chip.is-history-mirror,
+/* V4.7.9（F3）：月视图格子内历史三件事与“今日”格子保持一致的 24px 单行紧凑胶囊，确保每日 3 件完整平铺不裁切。 */
+.cal-task-chip.is-history-mirror {
+  grid-template-columns: minmax(0, 1fr) 16px;
+  min-height: var(--cal-day-chip-height);
+  padding: 3px 4px 3px 6px;
+}
 .cal-grid.is-week .cal-task-chip.is-history-mirror {
   grid-template-columns: minmax(0, 1fr) 16px;
-  min-height: 34px;
-  padding: 6px;
+  min-height: 58px;
+  padding: 7px 6px;
 }
 .cal-task-chip.is-history-mirror:hover,
 .cal-modal-task.is-history-mirror:hover { transform: none; }
@@ -1542,7 +1556,7 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
   background: var(--surface-2);
   border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
 }
-.cal-task-chip.is-history-mirror .cal-chip-title,
+.cal-grid.is-week .cal-task-chip.is-history-mirror .cal-chip-title,
 .topic-cal-chip.is-history-mirror .topic-cal-title {
   display: -webkit-box;
   overflow: hidden;
@@ -1555,6 +1569,9 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
   opacity: .62;
 }
 .cal-history-label {
+  display: none;
+}
+.cal-grid.is-week .cal-history-label {
   display: inline-flex;
   width: fit-content;
   margin-top: 3px;

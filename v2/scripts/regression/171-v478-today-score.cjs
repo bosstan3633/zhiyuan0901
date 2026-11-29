@@ -135,11 +135,11 @@ check('V478-TS-5 ★画像热力模块有今日行、档位、零分动作准确
     && !/100\s*分封顶|Math\.min\(100/.test(src)
 })
 
-check('V478-TS-6 ★任务 / 好奇心最终回到 todo 的 0 分状态、选题状态与子任务勾选全部计入零分动作数，且零分分项不产生残差', () => {
+check('V478-TS-6（★V4.7.9 F1 随迁）★任务 / 好奇心最终回到 todo 的 0 分状态与选题状态全部计入零分动作数，子任务已彻底退役不再输出 subtask-zero 分项，且不产生残差', () => {
   if (!ds) {
     const src = read('/shared/utils/dailyStats.ts')
     return src.includes('zeroScoreCount') && src.includes('status-${kind}-zero')
-      && src.includes('status-topic-zero') && src.includes('subtask-zero')
+      && src.includes('status-topic-zero') && !src.includes('subtask-zero')
   }
   const data = {
     resources: [],
@@ -165,10 +165,10 @@ check('V478-TS-6 ★任务 / 好奇心最终回到 todo 的 0 分状态、选题
   const b = ds.explainDayScore(rec, events, today)
   const sum = Math.round(b.items.reduce((n, x) => n + x.points, 0) * 10) / 10
   const zeroKeys = new Set(b.items.filter(x => x.points === 0).map(x => x.key))
-  return !!rec && rec.w === 0 && b.total === 0 && b.zeroScoreCount === 4
-    && rec.s.task === 1 && rec.s.curio === 1 && rec.s.topic === 1 && rec.sub === 1
+  return !!rec && rec.w === 0 && b.total === 0 && b.zeroScoreCount === 3
+    && rec.s.task === 1 && rec.s.curio === 1 && rec.s.topic === 1
     && zeroKeys.has('status-task-zero') && zeroKeys.has('status-curiosity-zero')
-    && zeroKeys.has('status-topic-zero') && zeroKeys.has('subtask-zero')
+    && zeroKeys.has('status-topic-zero') && !zeroKeys.has('subtask-zero')
     && sum === 0 && b.residual === 0
 })
 

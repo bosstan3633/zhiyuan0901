@@ -148,7 +148,7 @@ check('R4-En ★两个 content 浮层终于有像素门禁：theme-audit 必须�
     && t.includes('if (overlayFail.length)') && /overlayFail\.length\) \{\s*console\.log\(`❌ content 浮层判据未过/.test(t)
     && t.includes('dashScenes.length + OVERLAY_SCENES.length');
 });
-check('R4-En ★采集面板的判据钉的是形状不是条数：真实库里可见台可能只剩一枚（改前实测台选项=["资源卡池"]，其它台已归档），所以条数从来不是判据。★W4（V3.8.4）随迁：两枚下拉退役，判据从「选项文本非空 + 无退役名 + 池项显示单源名」翻面成「静态池提示行 .zy-cap-pool 在且含资源卡池 + 两个下拉 id 负锚不在」；同类控件底色只能有一种 + 浮层强调色与应用内 --accent 同值两条腿不动（它们守的是主题映射会漂这件事，与下拉存废无关）', () => {
+check('R4-En ★采集面板的判据钉的是形状不是条数：真实库里可见台可能只剩一枚（改前实测台选项=["资源卡池"]，其它台已归档），所以条数从来不是判据。★W4（V3.8.4）随迁：两枚下拉退役，判据从「选项文本非空 + 无退役名 + 池项显示单源名」翻面成「静态池提示行 .zy-cap-pool 在且含资源卡池 + 两个下拉 id 负锚不在」；同类控件底色只能有一种 + 浮层强调色与应用内 --accent 同值两条腿不动（它们守的是主题映射会漂这件事，与下拉存废无关）★V4.7.9 T2 重指备案：浮层已迁入 Shadow DOM，根节点查询从 document.getElementById 改为 sr.getElementById，判据意图不变', () => {
   const t = stripComments(fs.readFileSync(path.resolve(SCRIPTS_DIR, 'theme-audit.cjs'), 'utf8'));
   const i = t.indexOf("id: 'ov-capture'");
   const seg = t.slice(i, t.indexOf("id: 'ov-search'"));
@@ -161,7 +161,7 @@ check('R4-En ★采集面板的判据钉的是形状不是条数：真实库里�
     && okExpr.includes('!!poolRow') && okExpr.includes('wsGone') && okExpr.includes('catGone')
     && okExpr.includes('bgs.length === 1') && okExpr.includes('accent === exp')
     && !okExpr.includes('opts.length >= 2')
-    && seg.includes("document.getElementById('__zy_global_overlay__')");
+    && seg.includes("sr.getElementById('__zy_global_overlay__')");
 });
 check('R4-En ★网页 ⌘K 浮层的三条像素事实必须在位：真开 + 结果行 ≥1 + 高亮节点存在 + 输入框不吃白底（透明随面板或等于面板底色）+ 不越视口；检索词面从注入库里第一张卡的标题现取前 4 字——写死词会随库变化而搜不到，那一屏就退化成空态图而判据还会绿（R4-Dl 同一条纪律在浮层上的落地）', () => {
   const t = stripComments(fs.readFileSync(path.resolve(SCRIPTS_DIR, 'theme-audit.cjs'), 'utf8'));

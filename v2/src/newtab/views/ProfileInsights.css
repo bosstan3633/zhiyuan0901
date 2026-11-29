@@ -1,5 +1,5 @@
-/* ===== 页面容器 ===== */
-.pi-page { max-width: 1440px; margin: 0 auto; padding: 12px var(--page-gutter) 48px; display: flex; flex-direction: column; gap: 12px; }
+/* ===== 页面容器（V4.8.0 U1：与调度台/方向台/策展台统一 20px 顶距与 36px 页边距） ===== */
+.pi-page { max-width: 1440px; margin: 0 auto; padding: 20px var(--page-gutter) 64px; display: flex; flex-direction: column; gap: 18px; }
 
 /* ===== 周期控制 + 模块级 AI 洞察 ===== */
 /* V4.7.3: 画像洞察以时间轴为主舞台，控制条与内容只保留必要间距。 */
@@ -7,21 +7,21 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .pi-view-panel { min-width: 0; }
 .pi-rmods-single > .pi-range-toolbar { margin-bottom: 0; }
 .pi-range-toolbar {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   margin-bottom: 8px; padding: 8px 10px 8px 13px;
-  border: 1px solid var(--border); border-radius: var(--radius-card);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface) 86%, var(--surface-2));
   box-shadow: var(--shadow-panel);
 }
 .pi-range-control { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .pi-range-kicker {
-  flex: none; color: var(--text-3); font-size: var(--fs-micro); font-weight: 700;
-  letter-spacing: .12em; text-transform: uppercase;
+  flex: none; color: var(--text-3); font-size: var(--fs-tiny); font-weight: 700;
+  letter-spacing: var(--tracking-kicker); text-transform: uppercase;
 }
 .pi-view-tabs {
   display: inline-flex; align-items: center; gap: 3px; padding: 3px;

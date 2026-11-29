@@ -94,7 +94,7 @@ check('R91-1（V3.9.1 重指）调度台消费 focusedProjects：首页主攻胶
 check('R91-2（V4.3.1 重指）主攻摘要不占独立模块：所有主攻项目进入任务工作面的“主攻项目”快捷筛选与项目筛选，不再藏进 +1 弹层', () => { const h = read('/newtab/views/CompassHome.vue'); return h.includes('taskWorkFocusIds') && h.includes('主攻项目') && h.includes('taskWorkProjectOptions') && !h.includes('class="stat-focus-links"') && !h.includes('class="extra-pill"') && !h.includes('class="extra-focus-pop"'); });
 check('R91-3 ★ 性能红线：进度/停滞/待办走预计算索引 focusMeta，模板内不逐项调用遍历型函数', () => {
   const focusRow = segOf(CH91, 'const focusMeta = computed(', '\n})')
-  const taskFocus = segOf(CH91, 'const taskWorkFocusIds = computed(', '\n)')
+  const taskFocus = segOf(CH91, 'const taskWorkFocusIds = computed(', '\n  )')
   return CH91.includes('const focusMeta = computed(')
     && !STRIP91_C.includes('projectProgress(') && !STRIP91_C.includes('isProjectStalled(')
     && !STRIP91_C.includes('projectTasksOf(')
@@ -158,20 +158,20 @@ check('R92-2 D1：focusWhenReady 一个口径、四处调用（搜索 / 资源�
   const calls = (OV92_C.match(/focusWhenReady\(/g) || []).length;
   return OV92_C.includes('function focusWhenReady(') && calls >= 5; // 1 处定义 + 4 处调用
 });
-check('R92-3 D1：兜底是「下一帧仅在失焦时才重聚焦」，不是无条件重复 focus', () => {
+check('R92-3（★V4.7.9 T2 随迁）D1：兜底是「下一帧仅在失焦时才重聚焦」（Shadow DOM 焦点查 overlayShadow?.activeElement）', () => {
   const s = stripComments(FOCUS_FN92);
-  return s.includes('requestAnimationFrame(') && s.includes('document.activeElement !== el');
+  return s.includes('requestAnimationFrame(') && s.includes('overlayShadow?.activeElement') && s.includes('if (active !== el) doFocus()');
 });
-check('R92-4 ★ D2：搜索框 Esc 两段式——有内容先清空并重跑搜索，空才关闭', () => {
-  return ESC92.includes("document.getElementById('__zy_si__')")
+check('R92-4（★V4.7.9 T2 随迁）★ D2：搜索框 Esc 两段式——有内容先清空并重跑搜索，空才关闭（Shadow DOM 经 byId 查询）', () => {
+  return ESC92.includes("byId<HTMLInputElement>('__zy_si__')")
     && ESC92.includes('if (input && input.value)')
     && ESC92.includes("input.value = ''")
     && ESC92.includes("runSearch('')")
     && ESC92.includes('closeOverlay()');
 });
-check('R92-5 D2 边界：右端「Esc」按钮仍直接 closeOverlay()（显式点击 ≠ 反射性按键，语义不同是有意的）', () => {
+check('R92-5（★V4.7.9 T2 随迁）D2 边界：右端「Esc」按钮仍直接 closeOverlay()（Shadow DOM 经 byId 绑定）', () => {
   return OV92_C.includes('id="__zy_esc__"')
-    && OV92_C.includes("document.getElementById('__zy_esc__')?.addEventListener('click', closeOverlay)")
+    && OV92_C.includes("byId('__zy_esc__')?.addEventListener('click', closeOverlay)")
     && OV92_C.includes('title="关闭浮层（键盘 Esc 会先清空搜索框，空了才关闭）"');
 });
 check('R92-6 E1 ★W4（V3.8.4）随迁：采集回执不再有「未归档 · 去归位」一支——两枚下拉退役后统一入资源卡池，未分类/未归档这个分支随之消失。回执只剩「✓ 已入 资源卡池 · Enter 打开看板」一条，池名走 POOL_DISPLAY_NAME 单源', () => {
@@ -351,12 +351,13 @@ check('R97-3 D4 资源采集边界说明：表单文案 + .zy-cap-boundary 令�
     && OV97.includes('.zy-cap-boundary{font-size:var(--zy-fs-xs);line-height:1.5;color:var(--zy-text-3);padding:8px 20px 0;}')
     && !OV97.includes('__zy_cap_proj__');
 });
-check('R97-4 D5 document 级 Esc 收口：openOverlay 注册（capture）/ closeOverlay 移除 + savedState 让位 + 焦点在输入框让位两段式', () => {
+check('R97-4（★V4.7.9 T2 随迁）D5 document 级 Esc 收口：openOverlay 注册（capture）/ closeOverlay 移除 + savedState 让位 + Shadow DOM 下经 composedPath 判断焦点在输入框让位两段式', () => {
   return OV97.includes('function onDocEsc')
     && OV97.includes("document.addEventListener('keydown', onDocEsc, true)")
     && OV97.includes("document.removeEventListener('keydown', onDocEsc, true)")
     && OV97.includes('if (savedState) return // 回执态有自己的 document 级监听，让位')
-    && OV97.includes('if (e.target === input) return // 输入框自己的两段式 handler 管（target 阶段），避免双重处理');
+    && OV97.includes('e.composedPath()[0]')
+    && OV97.includes('if (path0 === input) return');
 });
 
 console.log('【第九十八轮 · V2.67.0：策展台组三件（W7 + W8 + W9）】');

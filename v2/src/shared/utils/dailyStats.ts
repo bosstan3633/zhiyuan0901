@@ -55,8 +55,8 @@ export const W_ROWS: readonly (readonly [string, number])[] = [
   ['状态 · 好奇 → 探索中', W.sCurioDoing], ['状态 · 好奇 → 已求证', W.sCurioDone],
   ['状态 · 好奇 → 已搁置', W.sCurioShelf],
   ['状态 · 任务 → 进行中', W.sTaskDoing], ['状态 · 任务 → 已完成', W.sTaskDone],
-  ['子任务勾选完成（R166 定案 3：不计分）', W.subtask], ['今日三件事完成', W.focus], ['任务↔资源关联采纳', W.link]
-  , ['卡片内容修改', W.edit], ['选题发布 / 策展成果导出', W.outcome]
+  ['今日三件事完成', W.focus], ['任务↔资源关联采纳', W.link],
+  ['卡片内容修改', W.edit], ['选题发布 / 策展成果导出', W.outcome]
 ] as const
 
 /** V4.7.6 起同卡同类当日只计首次；常量仅保留给历史口径判据对照。 */
@@ -328,7 +328,7 @@ export interface DayScoreBreakdown {
   levelName: string
   levelRange: string
   items: DayScoreItem[]
-  /** “有动作但不计分”的件数：子任务勾选 + 0 分最终状态（任务/好奇心回待办、选题状态）。 */
+  /** “有动作但不计分”的件数：0 分最终状态（任务/好奇心回待办、选题状态）；历史子任务仅保留只读完成计数。 */
   zeroScoreCount: number
   residual: number
 }
@@ -415,7 +415,7 @@ export function explainDayScore(rec: DayRec, events: CardEvent[], day: string): 
     })
   }
 
-  let zeroScoreCount = r.sub + r.s.topic
+  let zeroScoreCount = r.s.topic
   for (const kind of ['task', 'curiosity'] as const) {
     const count = zeroStatusGroups.get(kind) || 0
     if (!count) continue
@@ -435,14 +435,7 @@ export function explainDayScore(rec: DayRec, events: CardEvent[], day: string): 
       points: 0,
     })
   }
-  if (r.sub > 0) {
-    items.push({
-      key: 'subtask-zero',
-      label: '子任务勾选（不计分）',
-      count: r.sub,
-      points: 0,
-    })
-  }
+
 
   if (r.u > 0) items.push({ key: 'call', label: '调出卡片', count: r.u, points: round1(r.u * W.call) })
   if (r.edit > 0) items.push({ key: 'edit', label: '卡片修改', count: r.edit, points: round1(r.edit * W.edit) })

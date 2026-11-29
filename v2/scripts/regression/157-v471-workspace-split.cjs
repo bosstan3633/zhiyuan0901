@@ -24,9 +24,10 @@ check('WSPLIT157-1 ★UIPrefs 新增 wsConsoleSplit 百分比字段，注释锁�
     && ui.includes('默认 62')
 })
 
-check('WSPLIT157-2 ★分隔条位于中心论点与全局功能之间，role/方向/三值/tabindex 齐全且容器绑定 CSS 变量', () => {
-  const tpl = segOf(WS, '<div ref="consoleRef" class="ws-curation-console"', '<!-- ③ 行动条')
-  const start = WS.indexOf('<div ref="consoleRef" class="ws-curation-console"')
+check('WSPLIT157-2（★随迁备案：V4.8.0 控制台补 id/aria）★分隔条位于中心论点与全局功能之间，role/方向/三值/tabindex 齐全且容器绑定 CSS 变量', () => {
+  const consoleTag = '<div id="ws-curation-console" ref="consoleRef" class="ws-curation-console"'
+  const tpl = segOf(WS, consoleTag, '<!-- ③ 行动条')
+  const start = WS.indexOf(consoleTag)
   const banner = WS.indexOf('class="thesis-banner"', start)
   const split = WS.indexOf('class="ws-console-split"', start)
   const panel = WS.indexOf('<div class="cur-global-panel"', split)

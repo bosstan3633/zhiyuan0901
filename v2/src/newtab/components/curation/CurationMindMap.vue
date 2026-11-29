@@ -265,6 +265,11 @@ function onCanvasKeydown(e: KeyboardEvent): void {
   // 节点已处理 Tab/Enter/剪切/粘贴时不再冒泡到画布执行第二遍。
   if (e.defaultPrevented) return
   if (e.key === 'Escape') {
+    if (helpOpen.value) {
+      e.preventDefault()
+      helpOpen.value = false
+      return
+    }
     if (dragSource.value) {
       e.preventDefault()
       clearDrag()
@@ -278,6 +283,11 @@ function onCanvasKeydown(e: KeyboardEvent): void {
   }
   const target = e.target as HTMLElement | null
   if (target?.closest('input,textarea,select,[contenteditable="true"]')) return
+  if ((e.key === '?' || (e.key === '/' && e.shiftKey)) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault()
+    helpOpen.value = !helpOpen.value
+    return
+  }
   if (!(e.metaKey || e.ctrlKey)) return
   if (e.key.toLowerCase() === 'z') {
     e.preventDefault()

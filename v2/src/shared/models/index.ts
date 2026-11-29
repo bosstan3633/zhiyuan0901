@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 知源调度台 V2.0 · 核心数据模型
  *
  * 设计原则：
@@ -770,6 +770,8 @@ export interface UIPrefs {
      老库里残留的这个键不影响读取（UIPrefs 是宽松对象，多余键随写盘原样带回，无人读它）。 */
   /** 应用内切台快捷键修饰键（O18：五种可选，默认 Alt） */
   wsSwitchMod?: 'ctrl' | 'alt' | 'ctrl-shift' | 'alt-shift' | 'none'
+  /** V4.8.0（U9）：策展台顶部控制台是否折叠为专注画布态 */
+  wsConsoleFolded?: boolean
   // R3-B1：`compassTab`（方向台上次停留的二级页）退役——树即方向台一级后只剩「一级 + 项目详情」，
   // 该字段在源码里本就零读写（老库残留键不影响读取），随 CompassShell 一并清。
   /** B7：抽屉宽度记忆（task/resource/curiosity） */
