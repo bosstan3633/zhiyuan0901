@@ -212,19 +212,23 @@ check('W12-12 ★方向台四个组件里所有 button 都必须显式压掉浏�
   return btnOk && panelOk && foldOk && expandOk && !ln.includes('.tk-grade')
 });
 
-check('W12-13 ★theme-audit 的场景宿主每迁一次，判据与 act 就必须跟着搬一次；「关浮层」要认当届弹窗壳。★这一族是补跑真机抓出来的红，已迁五次：① 概览带宿主 DashboardOverview 退役 → PiHero ② 日详情搬进 Heatmap 的 Teleport 弹窗 ③ ReviewPanel 迁入画像页中央弹窗 ④ overlayOpen 壳名失配导致残留 ⑤ ★V3.9.3 四格核心读数从 PiHero 归位 PiOverview（`.pi-ov-kpis > .pi-ov-kpi`）。热力图宿主仍是画像页 PiYear，点热力格现为当日战报直接入口；ReviewPanel 四条场景已产品侧退役并留复活指引。★判据随迁只换承重锚，不换所守行为。', () => {
+check('W12-13 ★theme-audit 的场景宿主每迁一次，判据与 act 就必须跟着搬一次；「关浮层」要认当届弹窗壳。★这一族是补跑真机抓出来的红，已迁六次：① 概览带宿主 DashboardOverview 退役 → PiHero ② 日详情搬进 Heatmap 的 Teleport 弹窗 ③ ReviewPanel 迁入画像页中央弹窗 ④ overlayOpen 壳名失配导致残留 ⑤ ★V3.9.3 四格核心读数从 PiHero 归位 PiOverview（`.pi-ov-kpis > .pi-ov-kpi`）⑥ ★V4.8.1 四张健康白盒收口为 `.pi-pulse-strip` 的「资产活水 ↔ 行动对齐」2+2 语义分组。热力图宿主仍是画像页 PiYear，点热力格现为当日战报直接入口；ReviewPanel 四条场景已产品侧退役并留复活指引。★判据随迁只换承重锚，不换所守行为。', () => {
   const audit = codeOnly(fs.readFileSync(path.join(SCRIPTS_DIR, 'theme-audit.cjs'), 'utf8'))
   // ① closeOverlays 必须认画像页两个新弹窗壳，否则前一场的弹窗会残留到下一场
   const shellsOk = /\.dz-day-modal-overlay, \.pi-rev-overlay/.test(audit)
     && /\.pi-rev-close/.test(audit)
-  // ② ★V4.7.8 第六次重指：四格读数从 PiOverview 迁入热力图下方的「全库卡片总览」，
-  //    承重锚改为 `.pi-pulse .pi-pulse-metric`。换的是宿主，守的仍是同一批行为：
-  //    四枚都在 / 同排一行 / 每枚带 title 口径 / 卡片分析页签真实挂载 / 无错误徽章。
-  //    旧 `.pi-ov-kpis > .pi-ov-kpi` 已退役，不许借判据回流。
+  // ② ★V4.7.8 第六次重指：四格读数从 PiOverview 迁入热力图下方的「全库卡片总览」。
+  //    ★V4.8.1 第七次重指：V4.8.0 的四张独立白盒收口为 `.pi-pulse-strip` 的 2+2 语义分组带。
+  //    守的仍是同一批行为：四枚都在 / 分成两组各两枚 / 组题可识别 / 每枚带 title 口径 /
+  //    卡片分析页签真实挂载 / 无错误徽章。旧 `.pi-ov-kpis > .pi-ov-kpi` 与 `.pi-pulse .pi-pulse-metric`
+  //    均已退役，不许借判据回流。
   const ovOk = /id: 'dz-overview', name: '全库总览四读数'/.test(audit)
     && /data-profile-view="analysis"/.test(audit)
-    && /\.pi-pulse \.pi-pulse-metric/.test(audit)
-    && /base\.rows === 1/.test(audit)
+    && /\.pi-pulse-strip \.pulse-kpi/.test(audit)
+    && /base\.groupCount === 2/.test(audit)
+    && /base\.pairCounts\.every\(n => n === 2\)/.test(audit)
+    && /base\.groupTitles\.some\(t => t\.includes\('资产活水'\)\)/.test(audit)
+    && /base\.groupTitles\.some\(t => t\.includes\('行动对齐'\)\)/.test(audit)
     && /base\.titled === N/.test(audit)
     && /base\.n === N/.test(audit)
   // ③ 负锚：已退役的 DashboardOverview 三件套不得复活。

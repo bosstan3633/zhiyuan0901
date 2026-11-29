@@ -80,9 +80,18 @@ check('V479-F4 任务与选题详情去重安排历程，保留进入今日三�
     && cfh.includes('创建于')
 })
 
-check('V479-F5 洞察页对齐与对称网格：好奇心与选题指标区收敛为对称 4 列网格，移除无意义灰色占位格', () => {
+check('V479-F5（V4.8.1 重指）洞察页推进链对齐：好奇心与选题区由 4×2 指标大表改为生命推进链，仍须无灰色占位格且可点击下钻', () => {
   const ca = codeOnly(read('/newtab/components/profile/PiCardAnalysis.vue'))
-  return ca.includes('.pi-ca-summary.is-curiosity { grid-template-columns: repeat(4, minmax(0, 1fr)); }')
-    && ca.includes('.pi-ca-summary.is-topic { grid-template-columns: repeat(4, minmax(0, 1fr)); }')
+  return ca.includes('const funnelSteps = computed<FunnelStep[]>(() => {')
+    && ca.includes("if (props.kind === 'curiosity') {")
+    && ca.includes('const b = props.analysis.topic')
+    && ca.includes('v-for="(step, idx) in funnelSteps"')
+    && ca.includes('class="pi-funnel-step"')
+    && ca.includes('@click="setFilter(kind, step.filter, step.label)"')
+    && ca.includes("label: '探索中 / 已求证'")
+    && ca.includes("label: '完成 / 发布态'")
+    && ca.includes('.pi-ca-funnel { display: flex; flex-direction: column;')
+    && ca.includes('.pi-funnel-step { display: grid; grid-template-columns: minmax(140px, 190px) minmax(0, 1fr) 76px;')
+    && !ca.includes('pi-ca-summary')
     && !ca.includes("label: '进入三件事', note: '历史频次仅任务 / 选题'")
 })

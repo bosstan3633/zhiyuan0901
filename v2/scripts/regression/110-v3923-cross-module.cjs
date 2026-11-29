@@ -77,7 +77,7 @@ check('XM-02（V4.4.0 重指 · ★V4.7.1/V4.7.8 再重指备案 · V4.7.9 F4 �
     ].every(file => read(file).includes('TaskDetailDrawer'));
 });
 
-check('XM-03（V3.9.30 重指）★画像年度段：只撤年度诊断提示条；四格指标均可下钻；热力图按 12 自然月紧密分组、编号并入模块头、全年单行且窄屏横滚', () => {
+check('XM-03（V4.8.1 重指）★画像年度段：只撤年度诊断提示条；四格指标均可下钻；热力图按 12 自然月紧密分组、编号并入模块头、全年单行且窄屏横滚。V4.8.1 双栏下年度轨道校准到 1000px，守住 10px/格可读性', () => {
   const py = read('/newtab/components/profile/PiYear.vue');
   const hm = read('/newtab/components/dashboard/Heatmap.vue');
   const css = read('/newtab/components/dashboard/dashboard.css');
@@ -98,7 +98,7 @@ check('XM-03（V3.9.30 重指）★画像年度段：只撤年度诊断提示条
     && hm.includes('gridRowStart: c.week + 1')
     && hm.includes('class="dz-month-grid"')
     && hm.includes('12 个自然月分组')
-    && css.includes('.dz-year-scroll') && css.includes('min-width: 920px')
+    && css.includes('.dz-year-scroll') && css.includes('min-width: 1000px')
     && css.includes('grid-template-columns: repeat(7, minmax(5px, 1fr))');
 });
 

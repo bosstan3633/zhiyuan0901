@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-29T00:56:16.490Z",
+  "generatedAt": "2026-11-29T04:44:55.975Z",
   "source": "real-local-browser",
   "dist": "/Users/beantan/Downloads/zhiyuan0904/v2/dist",
-  "manifestVersion": "4.8.0",
+  "manifestVersion": "4.8.1",
   "chrome": "/Users/beantan/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
   "platform": "darwin-arm64",
   "node": "v26.0.0",
@@ -26,15 +26,15 @@
       "label": "网页浮层唤起",
       "unit": "ms",
       "samples": [
-        72,
+        71,
         12,
-        12,
-        12,
-        8
+        8,
+        11,
+        13
       ],
       "sampleCount": 5,
       "p50": 12,
-      "p95": 72,
+      "p95": 71,
       "budgetP95": 800,
       "pass": true,
       "notes": [
@@ -54,15 +54,15 @@
       "label": "⌘K / Ctrl+K 首屏",
       "unit": "ms",
       "samples": [
-        133,
-        49,
-        25,
-        18,
-        19
+        175,
+        41,
+        33,
+        31,
+        32
       ],
       "sampleCount": 5,
-      "p50": 25,
-      "p95": 133,
+      "p50": 33,
+      "p95": 175,
       "budgetP95": 1500,
       "pass": true,
       "notes": [
@@ -82,15 +82,15 @@
       "label": "搜索键入到结果更新",
       "unit": "ms",
       "samples": [
+        97,
+        97,
+        97,
         98,
-        96,
-        98,
-        96,
-        100
+        98
       ],
       "sampleCount": 5,
-      "p50": 98,
-      "p95": 100,
+      "p50": 97,
+      "p95": 98,
       "budgetP95": 400,
       "pass": true,
       "notes": [
@@ -110,20 +110,20 @@
       "label": "调度台 / 方向台切换",
       "unit": "ms",
       "samples": [
+        79,
+        71,
+        70,
+        70,
+        36,
+        63,
+        34,
         74,
-        58,
-        43,
-        57,
-        39,
-        50,
-        49,
-        51,
-        46,
-        51
+        55,
+        101
       ],
       "sampleCount": 10,
-      "p50": 50,
-      "p95": 74,
+      "p50": 70,
+      "p95": 101,
       "budgetP95": 800,
       "pass": true,
       "notes": [
@@ -143,25 +143,25 @@
       "label": "任务 / 好奇心 / 资源卡池切换",
       "unit": "ms",
       "samples": [
-        73,
-        50,
-        73,
-        57,
-        45,
-        78,
-        49,
-        47,
+        70,
         62,
-        65,
-        40,
-        83,
+        92,
         63,
-        48,
-        66
+        73,
+        87,
+        54,
+        37,
+        93,
+        62,
+        42,
+        80,
+        68,
+        44,
+        85
       ],
       "sampleCount": 15,
-      "p50": 62,
-      "p95": 83,
+      "p50": 68,
+      "p95": 93,
       "budgetP95": 800,
       "pass": true,
       "notes": [
@@ -181,25 +181,25 @@
       "label": "卡池状态 / 标签筛选",
       "unit": "ms",
       "samples": [
-        8,
-        12,
-        45,
-        6,
-        7,
-        41,
-        8,
+        10,
         9,
-        31,
-        7,
-        7,
-        34,
-        11,
-        24,
-        36
+        51,
+        12,
+        5,
+        37,
+        12,
+        9,
+        38,
+        10,
+        5,
+        37,
+        9,
+        10,
+        40
       ],
       "sampleCount": 15,
-      "p50": 11,
-      "p95": 45,
+      "p50": 10,
+      "p95": 51,
       "budgetP95": 500,
       "pass": true,
       "notes": [
@@ -219,15 +219,15 @@
       "label": "资源常用夹抽屉打开",
       "unit": "ms",
       "samples": [
-        83,
-        62,
-        62,
-        77,
-        69
+        75,
+        76,
+        87,
+        93,
+        99
       ],
       "sampleCount": 5,
-      "p50": 69,
-      "p95": 83,
+      "p50": 87,
+      "p95": 99,
       "budgetP95": 800,
       "pass": true,
       "notes": [
@@ -247,25 +247,25 @@
       "label": "三卡池详情打开",
       "unit": "ms",
       "samples": [
-        67,
+        69,
+        63,
+        708,
+        49,
+        38,
+        657,
+        61,
+        35,
+        721,
         42,
-        693,
-        40,
-        40,
-        683,
-        42,
-        40,
-        362,
+        69,
+        721,
+        66,
         41,
-        39,
-        677,
-        41,
-        34,
-        688
+        696
       ],
       "sampleCount": 15,
-      "p50": 42,
-      "p95": 693,
+      "p50": 66,
+      "p95": 721,
       "budgetP95": 1200,
       "pass": true,
       "notes": [
@@ -285,15 +285,15 @@
       "label": "同步内容明细抽屉",
       "unit": "ms",
       "samples": [
-        22,
-        11,
-        14,
-        33,
+        30,
+        36,
+        36,
+        37,
         29
       ],
       "sampleCount": 5,
-      "p50": 22,
-      "p95": 33,
+      "p50": 36,
+      "p95": 37,
       "budgetP95": 1200,
       "pass": true,
       "notes": [
@@ -313,15 +313,15 @@
       "label": "分享抽屉打开",
       "unit": "ms",
       "samples": [
-        102,
-        94,
-        62,
-        69,
-        56
+        180,
+        153,
+        93,
+        122,
+        119
       ],
       "sampleCount": 5,
-      "p50": 69,
-      "p95": 102,
+      "p50": 122,
+      "p95": 180,
       "budgetP95": 1000,
       "pass": true,
       "notes": [
@@ -330,11 +330,15 @@
       "error": null,
       "longTasks": {
         "supported": true,
-        "sampleCount": 1,
-        "p95": 66,
-        "max": 66,
+        "sampleCount": 5,
+        "p95": 141,
+        "max": 141,
         "samples": [
-          66
+          141,
+          84,
+          75,
+          83,
+          98
         ]
       }
     },
@@ -343,13 +347,13 @@
       "label": "高清长图生成完成",
       "unit": "ms",
       "samples": [
-        341,
-        116,
-        328
+        328,
+        386,
+        344
       ],
       "sampleCount": 3,
-      "p50": 328,
-      "p95": 341,
+      "p50": 344,
+      "p95": 386,
       "budgetP95": 4000,
       "pass": true,
       "notes": [
@@ -358,10 +362,14 @@
       "error": null,
       "longTasks": {
         "supported": true,
-        "sampleCount": 0,
-        "p95": null,
-        "max": 0,
-        "samples": []
+        "sampleCount": 3,
+        "p95": 97,
+        "max": 97,
+        "samples": [
+          69,
+          97,
+          78
+        ]
       }
     }
   },
@@ -378,39 +386,39 @@
             "left": 36,
             "right": 1404,
             "top": 68,
-            "bottom": 256.8,
+            "bottom": 254.8,
             "width": 1368,
-            "height": 188.8
+            "height": 186.8
           },
           "console": {
             "left": 36,
             "right": 1404,
             "top": 110,
-            "bottom": 256.8,
+            "bottom": 254.8,
             "width": 1368,
-            "height": 146.8
+            "height": 144.8
           },
           "thesis": {
             "left": 45,
             "right": 882,
             "top": 119,
-            "bottom": 247.8,
+            "bottom": 245.8,
             "width": 837,
-            "height": 128.8
+            "height": 126.8
           },
           "global": {
             "left": 894,
             "right": 1395,
             "top": 119,
-            "bottom": 247.8,
+            "bottom": 245.8,
             "width": 501,
-            "height": 128.8
+            "height": 126.8
           },
           "canvas": {
             "left": 36,
             "right": 1404,
-            "top": 269.8,
-            "bottom": 1034.2,
+            "top": 267.8,
+            "bottom": 1032.2,
             "width": 1368,
             "height": 764.4
           }
@@ -434,39 +442,39 @@
             "left": 36,
             "right": 1244,
             "top": 68,
-            "bottom": 256.8,
+            "bottom": 254.8,
             "width": 1208,
-            "height": 188.8
+            "height": 186.8
           },
           "console": {
             "left": 36,
             "right": 1244,
             "top": 110,
-            "bottom": 256.8,
+            "bottom": 254.8,
             "width": 1208,
-            "height": 146.8
+            "height": 144.8
           },
           "thesis": {
             "left": 45,
             "right": 782.8,
             "top": 119,
-            "bottom": 247.8,
+            "bottom": 245.8,
             "width": 737.8,
-            "height": 128.8
+            "height": 126.8
           },
           "global": {
             "left": 794.8,
             "right": 1235,
             "top": 119,
-            "bottom": 247.8,
+            "bottom": 245.8,
             "width": 440.2,
-            "height": 128.8
+            "height": 126.8
           },
           "canvas": {
             "left": 36,
             "right": 1244,
-            "top": 269.8,
-            "bottom": 1034.2,
+            "top": 267.8,
+            "bottom": 1032.2,
             "width": 1208,
             "height": 764.4
           }
@@ -490,39 +498,39 @@
             "left": 36,
             "right": 988,
             "top": 68,
-            "bottom": 291.8,
+            "bottom": 289.8,
             "width": 952,
-            "height": 223.8
+            "height": 221.8
           },
           "console": {
             "left": 36,
             "right": 988,
             "top": 110,
-            "bottom": 291.8,
+            "bottom": 289.8,
             "width": 952,
-            "height": 181.8
+            "height": 179.8
           },
           "thesis": {
             "left": 45,
             "right": 624.1,
             "top": 119,
-            "bottom": 282.8,
+            "bottom": 280.8,
             "width": 579.1,
-            "height": 163.8
+            "height": 161.8
           },
           "global": {
             "left": 636.1,
             "right": 979,
             "top": 119,
-            "bottom": 282.8,
+            "bottom": 280.8,
             "width": 342.9,
-            "height": 163.8
+            "height": 161.8
           },
           "canvas": {
             "left": 36,
             "right": 988,
-            "top": 304.8,
-            "bottom": 1086.8,
+            "top": 302.8,
+            "bottom": 1084.8,
             "width": 952,
             "height": 782
           }
@@ -546,17 +554,17 @@
             "left": 18,
             "right": 882,
             "top": 64,
-            "bottom": 395.4,
+            "bottom": 393.4,
             "width": 864,
-            "height": 331.4
+            "height": 329.4
           },
           "console": {
             "left": 18,
             "right": 882,
             "top": 108,
-            "bottom": 395.4,
+            "bottom": 393.4,
             "width": 864,
-            "height": 287.4
+            "height": 285.4
           },
           "thesis": {
             "left": 26,
@@ -570,15 +578,15 @@
             "left": 26,
             "right": 874,
             "top": 258.6,
-            "bottom": 387.4,
+            "bottom": 385.4,
             "width": 848,
-            "height": 128.8
+            "height": 126.8
           },
           "canvas": {
             "left": 18,
             "right": 882,
-            "top": 408.4,
-            "bottom": 1198.3,
+            "top": 406.4,
+            "bottom": 1196.3,
             "width": 864,
             "height": 790
           }
@@ -602,39 +610,39 @@
             "left": 18,
             "right": 372,
             "top": 64,
-            "bottom": 454.8,
+            "bottom": 484.8,
             "width": 354,
-            "height": 390.8
+            "height": 420.8
           },
           "console": {
             "left": 18,
             "right": 372,
-            "top": 108,
-            "bottom": 454.8,
+            "top": 140,
+            "bottom": 484.8,
             "width": 354,
-            "height": 346.8
+            "height": 344.8
           },
           "thesis": {
             "left": 26,
             "right": 364,
-            "top": 116,
-            "bottom": 274,
+            "top": 148,
+            "bottom": 306,
             "width": 338,
             "height": 158
           },
           "global": {
             "left": 26,
             "right": 364,
-            "top": 283,
-            "bottom": 446.8,
+            "top": 315,
+            "bottom": 476.8,
             "width": 338,
-            "height": 163.8
+            "height": 161.8
           },
           "canvas": {
             "left": 18,
             "right": 372,
-            "top": 467.8,
-            "bottom": 1372.9,
+            "top": 497.8,
+            "bottom": 1402.9,
             "width": 354,
             "height": 905.2
           }

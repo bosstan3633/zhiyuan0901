@@ -319,7 +319,9 @@
 .pi-hmbox .dz-sec { border: 0; background: transparent; }
 .pi-hmbox .dz-sec-h { padding: 0 0 7px; }
 .pi-hmbox .dz-sec-b { padding: 0; }
-.pi-hmbox .dz-year { min-width: 900px; gap: 7px; }
+/* V4.8.1：画像页双栏宿主必须覆盖基础样式的最小宽度；900px 会把格块压到 9px，
+   与 dashboard.css 的 10px 可读性保底冲突。12 月 + 7 列下 1000px 才能兑现。 */
+.pi-hmbox .dz-year { min-width: 1000px; gap: 7px; }
 .pi-hm-meta {
   display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap;
   margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border);

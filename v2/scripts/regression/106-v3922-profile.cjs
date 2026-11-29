@@ -5,7 +5,7 @@ const { check, read, codeOnly, segOf, fs, base } = require('./helpers.cjs');
 
 console.log('【V3.9.22 · 画像洞察】');
 
-check('R180-A1（V3.9.30 重指）★热力图随宽度铺满且保留月份分组：12 个自然月共用全年轨道，月间独立间隔；画像年度紧收到 900px，窄屏容器横滚且页面不溢出', () => {
+check('R180-A1（V4.8.1 重指）★热力图随宽度铺满且保留月份分组：12 个自然月共用全年轨道，月间独立间隔；画像双栏宿主把年度轨道校准到 1000px，兑现 10px/格保底，窄屏容器横滚且页面不溢出', () => {
   const hm = codeOnly(read('/newtab/components/dashboard/Heatmap.vue'))
   const css = read('/newtab/components/dashboard/dashboard.css')
   return hm.includes('v-for="mo in yearLayout.months"')
@@ -17,7 +17,7 @@ check('R180-A1（V3.9.30 重指）★热力图随宽度铺满且保留月份分�
     && css.includes('.dz-year {')
     && css.includes('grid-template-columns: repeat(12, minmax(72px, 1fr))')
     && css.includes('width: 100%')
-    && css.includes('min-width: 920px')
+    && css.includes('min-width: 1000px')
     && css.includes('.dz-month-grid {')
     && css.includes('grid-template-columns: repeat(7, minmax(5px, 1fr))')
     && css.includes('aspect-ratio: 1')

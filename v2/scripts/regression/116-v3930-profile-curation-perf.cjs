@@ -82,16 +82,16 @@ check('R187-3 ★今日高亮不再是静默失效：状态类以空格分隔，
     && DASH_CSS.includes('.dz-month-today')
 })
 
-check('R187-4 ★画像年度段更紧凑且不再重复标题：编号并入热力图页头，外层第二标题与第二套色阶图例已移除', () => {
+check('R187-4 ★画像年度段更紧凑且不再重复标题：编号并入热力图页头，外层第二标题与第二套色阶图例已移除。V4.8.1 双栏宿主把年度轨道校准到 1000px，守住 10px/格可读性', () => {
   const yearShell = PI_YEAR.slice(PI_YEAR.indexOf('<div class="pi-hmbox">'), PI_YEAR.indexOf('<div id="lc-sec">'))
   const yearCss = (PI_CSS.match(/#mod-year \.pi-mod-b\s*\{([^}]*)\}/) || [])[1] || ''
   return PI_YEAR.includes(':show-legend-note="false"')
     && PI_YEAR.includes(':section-number="1"')
     && !yearShell.includes('class="pi-sect"')
     && !yearShell.includes('class="pi-hm-legend"')
-    && PI_CSS.includes('.pi-hmbox .dz-year { min-width: 900px; gap: 7px; }')
+    && PI_CSS.includes('.pi-hmbox .dz-year { min-width: 1000px; gap: 7px; }')
     && /gap:\s*12px/.test(yearCss)
-    && DASH_CSS.includes('min-width: 920px')
+    && DASH_CSS.includes('min-width: 1000px')
     && DASH_CSS.includes('grid-template-columns: repeat(12, minmax(72px, 1fr))')
 })
 

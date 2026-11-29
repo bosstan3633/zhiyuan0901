@@ -67,7 +67,10 @@
   align-items: start;
   gap: 8px;
   width: 100%;
-  min-width: 920px;
+  /* V4.8.1：热力图进入画像页双栏左栏后，920px 只够约 9px/格，兑现不了下方
+     「窄屏保底 10px 并允许容器横滚」的承诺。12 月 × 7 列 × 10px + 月/列间距
+     = 1000px；宁可让 .dz-year-scroll 横滚，也不把日期色块压到不可读。 */
+  min-width: 1000px;
 }
 .dz-month { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .dz-month-head { display: flex; align-items: center; gap: 4px; min-height: 12px; }

@@ -761,7 +761,7 @@ async function main() {
     .evaluate(el => el.classList.contains('l2') ? 1 : 0).catch(() => 0)
   /* ★V4.7.8 重指：年度热力下方改为今日得分说明，fullSince 迁入同页「全库卡片总览」页脚。
      守的行为不变：种下的老日快照必须让「调出完整起始日」显示 2026-08-15。 */
-  const dsBadge = await page.locator('.pi-pulse-foot').first().innerText().catch(() => '')
+  const dsBadge = await page.locator('.pi-pulse-strip .pulse-mini-note').first().innerText().catch(() => '')
   // 写链路：进资源卡池 → 单击开 App 级详情 → 改标题 → 保存 → pagehide → 读回
   await page.goto(base + '#/deck/resource', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(2200)
@@ -1249,6 +1249,7 @@ async function main() {
     const iframes = document.querySelectorAll('.drawer iframe').length
     const banner = document.querySelector('.thesis-banner')
     const toolbar = document.querySelector('.ws-toolbar.cur-toolbar')
+    const identityHead = document.querySelector('.ws-id-head')
     const globalPanel = document.querySelector('.cur-global-panel')
     const metrics = [...document.querySelectorAll('.cur-metric')]
     const shareAction = document.querySelector('.share-action')
@@ -1262,6 +1263,8 @@ async function main() {
       shareInToolbar: !!toolbar && !!shareAction && shareAction.closest('.ws-toolbar.cur-toolbar') === toolbar,
       settingsRetired: !document.querySelector('button.hero-btn.settings[title="策展台设置"]'),
       shareInGlobalHead: !!globalPanel && !!shareAction && shareAction.closest('.cur-global-head') === globalPanel.querySelector('.cur-global-head'),
+      shareInIdentityHead: !!identityHead && !!shareAction && shareAction.closest('.ws-id-head') === identityHead,
+      shareIsPrimary: !!shareAction && shareAction.classList.contains('wsh-share-btn') && shareAction.classList.contains('primary'),
       metricsOutOfBanner: metrics.every(metric => !banner || metric.closest('.thesis-banner') !== banner),
       shareHasBox: !!share && share.width > 0 && share.height > 0,
     }
@@ -1269,8 +1272,9 @@ async function main() {
   report('E2E-46 V4.7 分享预览原生可读且递归呈现 L2–L4；读数归全局功能模块，设置齿轮退役，分享为右栏顶部主行动',
     sharePreview.visible && sharePreview.levels.length === 3 && sharePreview.hasNodes
       && sharePreview.iframes === 0 && sharePreview.metricsInGlobal && sharePreview.metricsOutOfBanner
-      && sharePreview.shareInToolbar && sharePreview.settingsRetired
-      && sharePreview.shareHasBox && sharePreview.shareInGlobalHead,
+      && !sharePreview.shareInToolbar && sharePreview.settingsRetired
+      && sharePreview.shareHasBox && !sharePreview.shareInGlobalHead
+      && sharePreview.shareInIdentityHead && sharePreview.shareIsPrimary,
     JSON.stringify(sharePreview))
   await page.keyboard.press('Escape').catch(() => {})
   await page.waitForTimeout(500)
@@ -2748,15 +2752,16 @@ await paOpen()
      迁入「全库卡片总览」——总卡数为大号入口、标签分布为页脚按钮、支撑率与主攻占比为可点指标块。
      守的判据不变：四个读数都有真实下钻出口。 */
   await page.goto(base + '#/profile?view=analysis', { waitUntil: 'domcontentloaded' })
-  await waitForLocator(page, '.pi-pulse', { visible: true, timeout: 10000 })
+  await waitForLocator(page, '.pi-index-card', { visible: true, timeout: 10000 })
+  await waitForLocator(page, '.pi-pulse-strip', { visible: true, timeout: 10000 })
   await page.waitForTimeout(600)
-  const pulseMetricCount = await page.locator('.pi-pulse-metric').count()
+  const pulseMetricCount = await page.locator('.pi-pulse-strip .pulse-kpi').count()
   const heroDrillRes = []
   for (const dr of [
-    { sel: '.pi-pulse-total button', 名: '在库卡片', 型: 'drawer', 题: '全部卡片明细' },
-    { sel: '.pi-pulse-tags', 名: '标签分布', 型: 'explain', 题: '标签分布 · 知识熵' },
-    { sel: '.pi-pulse-metric', hasText: '任务有有效资源支撑', 名: '任务有有效资源支撑', 型: 'drawer', 题: '任务有有效资源支撑明细' },
-    { sel: '.pi-pulse-metric', hasText: '近 30 天精力落主攻', 名: '近 30 天精力落主攻', 型: 'log', 题: '全部记录' },
+    { sel: '.zy-stock-total-btn', 名: '在库卡片', 型: 'drawer', 题: '全部卡片明细' },
+    { sel: '.zy-tag-btn', 名: '标签分布', 型: 'explain', 题: '标签分布 · 知识熵' },
+    { sel: '.pulse-kpi', hasText: '任务有有效资源支撑', 名: '任务有有效资源支撑', 型: 'drawer', 题: '任务有有效资源支撑明细' },
+    { sel: '.pulse-kpi', hasText: '近 30 天精力落主攻', 名: '近 30 天精力落主攻', 型: 'log', 题: '全部记录' },
   ]) {
     let target = page.locator(dr.sel).first()
     if (dr.hasText) target = page.locator(dr.sel).filter({ hasText: dr.hasText }).first()
@@ -4276,7 +4281,7 @@ await paOpen()
   const v474NoLinkCard = page.locator('.pit-card').filter({ hasText: v474NoLinkTitle }).first()
   await pollUntil(async () => (await v474LinkedCard.count()) > 0 && (await v474NoLinkCard.count()) > 0, { timeout: 10000 })
   const v474ProfileBox = await page.locator('.pi-annual-heatmap').boundingBox()
-  const v474PulseBox = await page.locator('.pi-pulse').boundingBox().catch(() => null)
+  const v474PulseBox = await page.locator('.pi-index-card').boundingBox().catch(() => null)
   // V4.7.8：热力图下新增全库卡片总览，首屏契约改为「热力 + 总览先到位」；
   // 时间轴移到总览之后，只要求真实存在于页面流并经滚动可见，不再要求首卡硬挤进 900px。
   const v474Compact = !!v474ProfileBox && v474ProfileBox.y >= 0 && v474ProfileBox.y + v474ProfileBox.height < 900
@@ -4419,7 +4424,9 @@ await paOpen()
   // ══════════ E2E-73（V4.7.6）三类卡池时间线与任务项目分组 ══════════
   await page.locator('.hand-tab').filter({ hasText: '任务' }).first().click()
   const taskViews = page.locator('.task-work-view-switch')
+  await page.locator('.twt-opts-btn').click()
   await page.locator('select[aria-label="任务分组"]').selectOption('project')
+  await page.locator('.twt-opts-btn').click()
   const listGroupButton = taskViews.locator('button').filter({ hasText: '列表' })
   await listGroupButton.click()
   const listGrouped = (await page.locator('.twl-group').count()) > 0
@@ -4767,6 +4774,7 @@ await paOpen()
   await waitForLocator(page, '.hand-tab', { visible: true, timeout: 10000 })
   await page.locator('.hand-tab').filter({ hasText: '任务' }).first().click()
   await waitForLocator(page, '.task-work-view-switch', { visible: true, timeout: 8000 })
+  await page.locator('.twt-opts-btn').click()
   await page.locator('.task-work-clear').click()
   await page.locator('.task-work-view-switch button').filter({ hasText: '列表' }).click()
   const v477MountRow = page.locator('.task-work-list .twl-row').filter({ hasText: v477TaskMountTitle }).first()

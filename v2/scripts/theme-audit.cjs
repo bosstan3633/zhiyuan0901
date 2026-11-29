@@ -243,28 +243,38 @@ const DASH_SCENES = [
   },
   {
     id: 'dz-overview', name: '全库总览四读数',
-    /* ★V4.7.8 重指（用户拍板「热力图下指标与卡片分析指标整合」）：旧的 PiOverview KPI 带已退役，
-       四格读数迁入热力图下方的 PiLibraryPulse。换的是承重锚，守的仍是：
-       ① 四枚核心读数都在 ② 同排一行 ③ 每枚带口径说明 ④ 卡片分析页签真实挂载 ⑤ 不冒错误徽章。 */
+    /* ★V4.8.1 重指（★随迁备案）：四张独立健康白盒已收口为「资产活水 ↔ 行动对齐」2+2
+       语义分组带。换的是现役 DOM 结构，守的仍是：① 四枚核心读数都在；② 两组各两枚；
+       ③ 每枚带口径说明；④ 卡片分析页签真实挂载；⑤ 不冒错误徽章。 */
     judge: async (page) => {
       await page.locator('.pi-view-tab[data-profile-view="analysis"]').click()
-      await page.waitForSelector('.pi-pulse .pi-pulse-metric', { state: 'visible', timeout: 8000 })
+      await page.waitForSelector('.pi-pulse-strip .pulse-kpi', { state: 'visible', timeout: 8000 })
       await page.waitForSelector('#pi-view-panel-analysis .pi-card-analysis', { state: 'visible', timeout: 8000 })
       const base = await page.evaluate(() => {
-        const chips = [...document.querySelectorAll('.pi-pulse .pi-pulse-metric')]
-        const rows = new Set(chips.map(c => Math.round(c.getBoundingClientRect().top))).size
+        const strip = document.querySelector('.pi-pulse-strip')
+        const groups = [...document.querySelectorAll('.pi-pulse-strip .pulse-group')]
+        const chips = [...document.querySelectorAll('.pi-pulse-strip .pulse-kpi')]
+        const pairCounts = groups.map(group => group.querySelectorAll('.pulse-kpi').length)
         const titled = chips.filter(c => (c.getAttribute('title') || '').trim().length > 0).length
         const errPill = !!document.querySelector('.pi-btn-warn')
         return {
-          sec: !!document.querySelector('.pi-pulse'),
+          sec: !!strip,
+          groupCount: groups.length,
+          pairCounts,
+          groupTitles: groups.map(group => (group.querySelector('.pulse-group-title')?.textContent || '').trim()),
           analysis: !!document.querySelector('#pi-view-panel-analysis .pi-card-analysis'),
-          n: chips.length, rows, titled, errPill,
+          n: chips.length, titled, errPill,
         }
       })
       const N = 4
+      const grouped = base.groupCount === 2
+        && base.pairCounts.length === 2
+        && base.pairCounts.every(n => n === 2)
+        && base.groupTitles.some(t => t.includes('资产活水'))
+        && base.groupTitles.some(t => t.includes('行动对齐'))
       return {
-        ok: base.sec && base.analysis && base.n === N && base.rows === 1 && base.titled === N && !base.errPill,
-        txt: `总览=${base.sec} 分析=${base.analysis} 读数=${base.n}/${N} 同排=${base.rows === 1 ? '是' : base.rows + '行'} 带口径=${base.titled}/${N} 错误徽章0不现=${!base.errPill}`
+        ok: base.sec && base.analysis && base.n === N && grouped && base.titled === N && !base.errPill,
+        txt: `总览=${base.sec} 分析=${base.analysis} 读数=${base.n}/${N} 分组=${base.pairCounts.join('+') || '无'} 组题=${base.groupTitles.join(' / ') || '无'} 带口径=${base.titled}/${N} 错误徽章0不现=${!base.errPill}`
       }
     }
   },
