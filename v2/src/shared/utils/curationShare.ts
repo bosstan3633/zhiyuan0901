@@ -70,6 +70,10 @@ function sourceClass(source?: string): string {
   return ({ official: 'official', academic: 'academic', media: 'media', personal: 'personal', 'ai-tool': 'ai', 'own-work': 'own' } as Record<string, string>)[source || ''] || 'personal'
 }
 
+function cardKindLabel(kind?: string): string {
+  return kind === 'topic' ? '选题卡' : kind === 'task' ? '任务卡' : kind === 'curiosity' ? '好奇心卡' : '资源卡'
+}
+
 interface ShareAsset {
   id: string
   name: string
@@ -80,6 +84,41 @@ interface ShareAsset {
 interface GalleryImage {
   asset: ShareAsset
   dataUrl: string
+}
+
+interface AppendixGroup {
+  id: string
+  title: string
+  html: string
+}
+
+function assetRefsHtml(assets: ShareAsset[], dataUrls: Record<string, string>, appendixId: string, label = '附件'): string {
+  if (!assets.length) return ''
+  const rows = assets.map(asset => {
+    const missing = !dataUrls[asset.id]
+    return `<span class="asset-ref-name${missing ? ' missing' : ''}">${esc(asset.name || kindLabel(asset.kind))}<small>${kindLabel(asset.kind)} · ${fmtSize(asset.size)}${missing ? ' · 本体缺失' : ''}</small></span>`
+  }).join('')
+  const available = assets.some(asset => !!dataUrls[asset.id])
+  return `<div class="asset-refs">
+    <span class="asset-ref-kicker">${esc(label)} · ${assets.length}</span>
+    <div class="asset-ref-list">${rows}</div>
+    ${available ? `<a class="asset-ref-link" href="#${esc(appendixId)}">查看附件正文 ↓</a>` : ''}
+  </div>`
+}
+
+function appendixHtml(groups: AppendixGroup[]): string {
+  if (!groups.length) return ''
+  return `<section class="asset-appendix" id="asset-appendix">
+    <header class="asset-appendix-head">
+      <div class="kicker">附件与图片</div>
+      <h2>证据附件</h2>
+      <p>正文与资源链接已全部前置；图片与文件本体集中在此，避免大图阻断阅读与 Agent 抽取。</p>
+    </header>
+    ${groups.map(group => `<section class="asset-appendix-group" id="${esc(group.id)}">
+      <h3>${esc(group.title)}</h3>
+      ${group.html}
+    </section>`).join('')}
+  </section>`
 }
 
 function missingAssetHtml(asset: ShareAsset): string {
@@ -196,18 +235,33 @@ function cardHtml(
   options: CurationShareOptions,
   dataUrls: Record<string, string>,
   galleryId: string,
+  appendix: AppendixGroup[],
 ): string {
   const url = options.links ? safeUrl(card.url) : ''
   const title = url
     ? `<a class="res-title" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(card.title)}<span class="open">打开原文 ↗</span></a>`
     : `<span class="res-title">${esc(card.title)}</span>`
   const tags = (card.tags || []).slice(0, 5).map(tag => `<span class="tag">#${esc(tag)}</span>`).join('')
+  const cardMeta = [
+    card.kind && card.kind !== 'resource' ? cardKindLabel(card.kind) : '',
+    card.status || '',
+    card.dueDate ? `计划 ${card.dueDate}` : '',
+  ].filter(Boolean).map(value => `<span class="tag">${esc(value)}</span>`).join('')
+  const appendixId = `asset-${galleryId}`
   const assets = options.attachments && card.assets.length
-    ? `<div class="card-assets">${nodeAssetsHtml(card.assets, dataUrls, true, galleryId)}</div>`
+    ? assetRefsHtml(card.assets, dataUrls, appendixId, '资源附件')
     : ''
+  if (options.attachments && card.assets.length) {
+    appendix.push({
+      id: appendixId,
+      title: `${card.title} · 资源附件`,
+      html: nodeAssetsHtml(card.assets, dataUrls, true, galleryId),
+    })
+  }
   return `<article class="resource">
     <div class="resource-head">
       ${options.sources ? `<span class="source ${sourceClass(card.sourceType)}">${esc(sourceLabel(card.sourceType))}</span>` : ''}
+      ${cardMeta}
       ${card.assets.length && options.attachments ? `<span class="type">${card.assets.length} 个附件</span>` : ''}
       ${tags}
     </div>
@@ -217,15 +271,32 @@ function cardHtml(
   </article>`
 }
 
-function nodeReadingHtml(node: CurationRenderNode, options: CurationShareOptions, index: string, dataUrls: Record<string, string>): string {
+function nodeReadingHtml(
+  node: CurationRenderNode,
+  options: CurationShareOptions,
+  index: string,
+  dataUrls: Record<string, string>,
+  appendix: AppendixGroup[],
+): string {
   const depth = Math.max(0, node.level - 2)
+  const appendixId = `asset-node-${index}`
+  const assets = options.attachments && node.assets.length
+    ? assetRefsHtml(node.assets, dataUrls, appendixId, '节点附件')
+    : ''
+  if (options.attachments && node.assets.length) {
+    appendix.push({
+      id: appendixId,
+      title: `${node.title} · 节点附件`,
+      html: nodeAssetsHtml(node.assets, dataUrls, false, `cur-reading-${index}`),
+    })
+  }
   return `<section class="node depth-${Math.min(depth, 3)}" id="node-${index}">
     <div class="node-kicker">L${node.level} · 论证节点</div>
     <h2>${esc(node.title)}</h2>
     ${node.description ? `<p class="node-desc">${esc(node.description)}</p>` : ''}
-    ${node.assets.length && options.attachments ? `<div class="node-assets">${nodeAssetsHtml(node.assets, dataUrls, false, `cur-reading-${index}`)}</div>` : ''}
-    <div class="resources">${node.cards.length ? node.cards.map((card, i) => cardHtml(card, options, dataUrls, `cur-reading-${index}-card-${i + 1}`)).join('') : '<div class="empty">这个节点暂未挂资源卡。</div>'}</div>
-    ${node.children.map((child, i) => nodeReadingHtml(child, options, `${index}-${i + 1}`, dataUrls)).join('')}
+    ${assets}
+    <div class="resources">${node.cards.length ? node.cards.map((card, i) => cardHtml(card, options, dataUrls, `cur-reading-${index}-card-${i + 1}`, appendix)).join('') : '<div class="empty">这个节点暂未挂资源卡。</div>'}</div>
+    ${node.children.map((child, i) => nodeReadingHtml(child, options, `${index}-${i + 1}`, dataUrls, appendix)).join('')}
   </section>`
 }
 
@@ -234,16 +305,28 @@ function nodeTreeHtml(
   options: CurationShareOptions,
   dataUrls: Record<string, string>,
   index: string,
+  appendix: AppendixGroup[],
 ): string {
+  const appendixId = `asset-tree-node-${index}`
+  const assets = options.attachments && node.assets.length
+    ? assetRefsHtml(node.assets, dataUrls, appendixId, '节点附件')
+    : ''
+  if (options.attachments && node.assets.length) {
+    appendix.push({
+      id: appendixId,
+      title: `${node.title} · 节点附件`,
+      html: nodeAssetsHtml(node.assets, dataUrls, true, `cur-tree-${index}`),
+    })
+  }
   return `<li class="tree-branch">
     <div class="tree-node">
       <div class="node-kicker">L${node.level} · 论证节点</div>
       <h3>${esc(node.title)}</h3>
       ${node.description ? `<p>${esc(node.description)}</p>` : ''}
-      ${node.assets.length && options.attachments ? `<div class="node-assets">${nodeAssetsHtml(node.assets, dataUrls, true, `cur-tree-${index}`)}</div>` : ''}
-      ${node.cards.length ? `<div class="resources">${node.cards.map((card, i) => cardHtml(card, options, dataUrls, `cur-tree-${index}-card-${i + 1}`)).join('')}</div>` : '<div class="empty">暂未挂资源卡。</div>'}
+      ${assets}
+      ${node.cards.length ? `<div class="resources">${node.cards.map((card, i) => cardHtml(card, options, dataUrls, `cur-tree-${index}-card-${i + 1}`, appendix)).join('')}</div>` : '<div class="empty">暂未挂资源卡。</div>'}
     </div>
-    ${node.children.length ? `<ul>${node.children.map((child, i) => nodeTreeHtml(child, options, dataUrls, `${index}-${i + 1}`)).join('')}</ul>` : ''}
+    ${node.children.length ? `<ul>${node.children.map((child, i) => nodeTreeHtml(child, options, dataUrls, `${index}-${i + 1}`, appendix)).join('')}</ul>` : ''}
   </li>`
 }
 
@@ -253,11 +336,23 @@ function thesisEvidenceHtml(
   options: CurationShareOptions,
   dataUrls: Record<string, string>,
   galleryId: string,
+  appendix: AppendixGroup[],
 ): string {
   if ((!assets.length || !options.attachments) && !cards.length) return ''
+  const appendixId = `asset-${galleryId}`
+  const assetRefs = assets.length && options.attachments
+    ? assetRefsHtml(assets, dataUrls, appendixId, '中心论点附件')
+    : ''
+  if (assets.length && options.attachments) {
+    appendix.push({
+      id: appendixId,
+      title: '中心论点 · 附件',
+      html: nodeAssetsHtml(assets, dataUrls, true, galleryId),
+    })
+  }
   return `<div class="thesis-evidence">
-    ${assets.length && options.attachments ? `<div class="node-assets">${nodeAssetsHtml(assets, dataUrls, true, galleryId)}</div>` : ''}
-    ${cards.length ? `<div class="thesis-resources"><div class="thesis-evidence-label">论点关联卡 · ${cards.length} 张</div>${cards.map((card, i) => cardHtml(card, options, dataUrls, `${galleryId}-card-${i + 1}`)).join('')}</div>` : ''}
+    ${assetRefs}
+    ${cards.length ? `<div class="thesis-resources"><div class="thesis-evidence-label">论点关联卡 · ${cards.length} 张</div>${cards.map((card, i) => cardHtml(card, options, dataUrls, `${galleryId}-card-${i + 1}`, appendix)).join('')}</div>` : ''}
   </div>`
 }
 
@@ -278,8 +373,10 @@ export function buildCurationShareHtml(input: CurationShareInput): string {
   const roots = renderTree.roots
   const thesisTitle = thesis?.title || `${workspaceName} · 策展成果`
   const thesisDesc = thesis?.description || '这份策展成果尚未补充中心论点说明。'
-  const thesisEvidenceReading = thesisEvidenceHtml(renderTree.thesisAssets, renderTree.thesisCards, options, nodeAssetDataUrls, 'cur-thesis')
-  const thesisEvidenceTree = thesisEvidenceHtml(renderTree.thesisAssets, renderTree.thesisCards, options, nodeAssetDataUrls, 'cur-thesis')
+  const readingAppendix: AppendixGroup[] = []
+  const treeAppendix: AppendixGroup[] = []
+  const thesisEvidenceReading = thesisEvidenceHtml(renderTree.thesisAssets, renderTree.thesisCards, options, nodeAssetDataUrls, 'cur-thesis', readingAppendix)
+  const thesisEvidenceTree = thesisEvidenceHtml(renderTree.thesisAssets, renderTree.thesisCards, options, nodeAssetDataUrls, 'cur-thesis', treeAppendix)
   const treeTheme = options.theme === 'ink'
     ? { bg: '#17181c', surface: '#202126', surface2: '#26272d', ink: '#f4f0e8', ink2: '#d8d2c8', ink3: '#aaa397', line: 'rgba(255,255,255,.20)', accent: '#c3d0dd', accentSoft: 'rgba(195,208,221,.18)', shadow: 'rgba(0,0,0,.32)' }
     : { bg: '#f7f4ed', surface: '#fffdf8', surface2: '#efeade', ink: '#25221c', ink2: '#4d483f', ink3: '#71695d', line: 'rgba(40,34,24,.18)', accent: '#2f5955', accentSoft: '#e7f0ed', shadow: 'rgba(54,44,30,.12)' }
@@ -298,7 +395,8 @@ export function buildCurationShareHtml(input: CurationShareInput): string {
         <div class="metrics"><span><b>${renderTree.cardCount}</b> 张资源</span><span><b>${renderTree.nodeCount}</b> 个节点</span><span><b>${roots.length}</b> 个一级分支</span><span><b>${renderTree.attachmentCount}</b> 个附件</span></div>
         ${thesisEvidenceReading}
       </header>
-      ${roots.length ? roots.map((n, i) => nodeReadingHtml(n, options, String(i + 1), nodeAssetDataUrls)).join('') : '<div class="empty-page">这份成果还没有论证分支。</div>'}
+      ${roots.length ? roots.map((n, i) => nodeReadingHtml(n, options, String(i + 1), nodeAssetDataUrls, readingAppendix)).join('') : '<div class="empty-page">这份成果还没有论证分支。</div>'}
+      ${appendixHtml(readingAppendix)}
       <footer class="footer">由知源生成${options.date ? ` · ${fmtDate(generatedAt)}` : ''}<br>本文件为自包含 HTML，不含账号、密钥、内部标识或本地绝对路径。</footer>
     </main>
   </div>`
@@ -311,8 +409,9 @@ export function buildCurationShareHtml(input: CurationShareInput): string {
     </header>
     <div class="tree-scroll"><div class="share-tree">
       <div class="share-root"><div class="node-kicker">L1 · 中心论点</div><h2>${esc(thesisTitle)}</h2><p>${esc(thesisDesc)}</p>${thesisEvidenceTree}</div>
-      <ul class="tree-root">${roots.length ? roots.map((n, i) => nodeTreeHtml(n, options, nodeAssetDataUrls, String(i + 1))).join('') : '<li class="empty-page">暂无论证分支。</li>'}</ul>
+      <ul class="tree-root">${roots.length ? roots.map((n, i) => nodeTreeHtml(n, options, nodeAssetDataUrls, String(i + 1), treeAppendix)).join('') : '<li class="empty-page">暂无论证分支。</li>'}</ul>
     </div></div>
+    ${appendixHtml(treeAppendix)}
     <footer class="footer">由知源生成${options.date ? ` · ${fmtDate(generatedAt)}` : ''}<br>资源链接可点击；分享文件不依赖知源扩展。</footer>
   </main>`
   const imageLink = input.imageDataUrl
@@ -321,6 +420,7 @@ export function buildCurationShareHtml(input: CurationShareInput): string {
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(thesisTitle)}</title>
+<script type="application/json" id="zy-curation-share-data">${snapshotJson}</script>
 <style>
 :root{--bg:${treeTheme.bg};--surface:${treeTheme.surface};--surface-2:${treeTheme.surface2};--ink:${treeTheme.ink};--ink-2:${treeTheme.ink2};--ink-3:${treeTheme.ink3};--line:${treeTheme.line};--accent:${treeTheme.accent};--accent-soft:${treeTheme.accentSoft};--shadow:${treeTheme.shadow}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.72}
@@ -345,6 +445,21 @@ a{color:inherit;text-decoration:none}.doc-shell{max-width:1220px;margin:0 auto;p
 .gallery-full-btn{padding:4px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--ink-2);font-weight:700;white-space:nowrap}.gallery-full-btn:hover{border-color:var(--accent);color:var(--accent)}
 .gallery-full:checked~.gallery-dialog{width:calc(100vw - 2px);max-width:calc(100vw - 2px);height:calc(100vh - 2px);max-height:calc(100vh - 2px);border-radius:0}
 .gallery-full:checked~.gallery-dialog .gallery-image-wrap img{max-height:calc(100vh - 126px)}
+.asset-refs{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border:1px dashed color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--accent-soft) 46%,var(--surface))}
+.asset-ref-kicker{flex:none;color:var(--accent);font-size:11px;font-weight:800}
+.asset-ref-list{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:0;flex:1}
+.asset-ref-name{display:inline-flex;align-items:baseline;gap:5px;min-width:0;color:var(--ink-2);font-size:11px}
+.asset-ref-name small{color:var(--ink-3);font-size:10px}
+.asset-ref-name.missing{color:var(--ink-3)}
+.asset-ref-link{flex:none;color:var(--accent);font-size:11px;font-weight:750;text-decoration:underline;text-underline-offset:2px}
+.asset-appendix{margin-top:38px;padding-top:24px;border-top:2px solid var(--line)}
+.asset-appendix-head{max-width:760px;margin-bottom:20px}
+.asset-appendix-head h2{margin:6px 0 6px;font-size:23px;line-height:1.3}
+.asset-appendix-head p{margin:0;color:var(--ink-2);font-size:13px}
+.asset-appendix-group{padding:18px 0;border-top:1px solid var(--line);scroll-margin-top:24px}
+.asset-appendix-group h3{margin:0 0 10px;font-size:16px}
+.asset-appendix .node-assets{margin:0}
+@media print{.asset-appendix{break-before:auto}.asset-ref-link{display:none}}
 </style></head><body>${options.format === 'reading' ? reading : treeHtml}${imageLink}
 <script>
 document.addEventListener('click',function(event){
@@ -354,5 +469,5 @@ document.addEventListener('click',function(event){
   if(href)window.open(href,'_blank','noopener,noreferrer');
 });
 </script>
-<script type="application/json" id="zy-curation-share-data">${snapshotJson}</script></body></html>`
+</body></html>`
 }

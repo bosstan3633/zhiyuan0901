@@ -15,6 +15,10 @@ export interface CurationShareCard {
   title: string
   description?: string
   url?: string
+  kind?: string
+  linkType?: string
+  status?: string
+  dueDate?: string
   sourceType?: string
   tags?: string[]
 }
@@ -52,6 +56,10 @@ export interface CurationRenderCard {
   title: string
   description?: string
   url?: string
+  kind?: string
+  linkType?: string
+  status?: string
+  dueDate?: string
   sourceType?: string
   tags: string[]
   assets: Array<{
@@ -151,6 +159,15 @@ export function buildCurationRenderTree(input: {
     title: card.title || '（无标题资源）',
     description: card.description || undefined,
     url: safeUrl(card.link) || undefined,
+    kind: card.kind,
+    linkType: card.linkType,
+    /* 只透传用户可读状态与计划日期；statusId / topicStatusId 等内部标识永不进入分享。 */
+    status: String((card as ResourceCard & { statusName?: string }).statusName
+      || String((card as ResourceCard & { status?: string }).status || '')
+      || String(card.customFields?.status || '')).trim() || undefined,
+    dueDate: String((card as ResourceCard & { dueDate?: string }).dueDate
+      || card.customFields?.dueDate
+      || '').trim() || undefined,
     sourceType: card.sourceType,
     tags: (card.tags || []).slice(0, 8),
     assets: (card.assets || []).map(asset => ({
@@ -227,6 +244,10 @@ export function buildCurationSnapshot(input: {
       title: c.title,
       description: c.description,
       url: c.url,
+      kind: c.kind,
+      linkType: c.linkType,
+      status: c.status,
+      dueDate: c.dueDate,
       sourceType: c.sourceType,
       tags: c.tags,
     })),
@@ -260,6 +281,10 @@ function normalizeNode(raw: unknown): CurationImportNode | null {
         title,
         description: String(c.description || '').trim() || undefined,
         url: safeUrl(String(c.url || '')),
+        kind: String(c.kind || '').trim() || undefined,
+        linkType: String(c.linkType || '').trim() || undefined,
+        status: String(c.status || '').trim() || undefined,
+        dueDate: String(c.dueDate || '').trim() || undefined,
         sourceType: String(c.sourceType || '').trim() || undefined,
         tags: Array.isArray(c.tags) ? c.tags.map(t => String(t).trim()).filter(Boolean).slice(0, 8) : [],
       } as CurationShareCard

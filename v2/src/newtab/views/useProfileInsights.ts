@@ -61,6 +61,7 @@ export type StatDrawerType = '' | 'all' | 'support' | 'effective-support' | 'goa
   | 'curated' | 'mo-support' | 'topic'
   | 'topic-all' | 'topic-published' | 'topic-supported' | 'topic-month'
   | 'ammo' | 'cooling' | 'today-in' | 'today-call'
+  | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'
 export type StatRow = PiStatRow
 export type TagOptimizeJob = import('@/shared/ai/job').AiJob
 
@@ -368,6 +369,34 @@ const statList = computed<StatRow[]>(() => {
     case 'today-in': return todayInCards.value
     case 'today-call': return todayCalledCards.value
     case 'all': return gFlat.value.filter(x => !x.deletedAt).map(x => ({ kind: x.kind, id: x.id, title: x.title, ts: x.createdAt }))
+    case 'kind-resource': return gResLive.value
+      .slice()
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .map(r => ({
+        kind: 'resource' as const, id: r.id, title: r.title || '（无标题）', ts: r.createdAt || 0,
+        owner: (r.link || '').trim() ? '有链接' : '无链接',
+      }))
+    case 'kind-task': return gTaskLive.value
+      .slice()
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .map(t => ({
+        kind: 'task' as const, id: t.id, title: t.title || '（无标题）', ts: t.createdAt || 0,
+        owner: t.projectId ? (projNameById.value.get(t.projectId) || '已挂项目') : '未挂项目',
+      }))
+    case 'kind-curiosity': return gCurioLive.value
+      .slice()
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .map(c => ({
+        kind: 'curiosity' as const, id: c.id, title: c.question || '（无标题好奇心）', ts: c.createdAt || 0,
+        owner: (c.sourceUrl || '').trim() ? '有来源' : '无来源',
+      }))
+    case 'kind-topic': return gTopicLive.value
+      .slice()
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .map(topic => ({
+        kind: 'topic' as const, id: topic.id, title: topic.title || '（无标题）', ts: topic.createdAt || 0,
+        owner: (gd.value.topicStatuses || []).find(status => status.id === topic.statusId)?.name || '选题卡',
+      }))
     /* F15：该方向在本周窗口内新建 ∪ 完成的任务（与 objectivesOf 同口径 tasksOfDirection） */
     case 'goal-week': return goalDirId.value
       ? tasksOfDirection(dashTasks.value, dashDirections.value, goalDirId.value, windowOf('week', {}))

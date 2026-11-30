@@ -700,9 +700,10 @@ const funnelSteps = computed<FunnelStep[]>(() => {
             </div>
             <div class="pi-table-wrap">
               <table>
-                <thead><tr><th>任务</th><th>项目 · 指标</th><th>状态</th><th>三件事</th><th>有效资源</th></tr></thead>
+                <thead><tr><th class="pi-seq-col">序号</th><th>任务</th><th>项目 · 指标</th><th>状态</th><th>三件事</th><th>有效资源</th></tr></thead>
                 <tbody>
-                  <tr v-for="row in taskRows" :key="row.id">
+                  <tr v-for="(row, idx) in taskRows" :key="row.id">
+                    <td class="pi-seq">{{ idx + 1 }}</td>
                     <td>
                       <button type="button" class="pi-row-task" @click.stop="emit('open-card', { kind: 'task', id: row.id })">
                         <strong>{{ row.title }}</strong>
@@ -788,9 +789,10 @@ const funnelSteps = computed<FunnelStep[]>(() => {
             </div>
             <div class="pi-table-wrap">
               <table>
-                <thead><tr><th>资源</th><th>链接类型</th><th>调用</th><th>支撑</th><th>最近使用</th></tr></thead>
+                <thead><tr><th class="pi-seq-col">序号</th><th>资源</th><th>链接类型</th><th>调用</th><th>支撑</th><th>最近使用</th></tr></thead>
                 <tbody>
-                  <tr v-for="row in resourceRows" :key="row.id">
+                  <tr v-for="(row, idx) in resourceRows" :key="row.id">
+                    <td class="pi-seq">{{ idx + 1 }}</td>
                     <td>
                       <button type="button" class="pi-row-task" @click.stop="emit('open-card', { kind: 'resource', id: row.id })">
                         <strong>{{ row.title }}</strong>
@@ -858,9 +860,10 @@ const funnelSteps = computed<FunnelStep[]>(() => {
             </div>
             <div class="pi-table-wrap">
               <table>
-                <thead><tr><th>好奇心</th><th>状态</th><th>来源</th><th>支撑资源</th><th>附件</th><th>停留</th></tr></thead>
+                <thead><tr><th class="pi-seq-col">序号</th><th>好奇心</th><th>状态</th><th>来源</th><th>支撑资源</th><th>附件</th><th>停留</th></tr></thead>
                 <tbody>
-                  <tr v-for="row in curiosityRows" :key="row.id">
+                  <tr v-for="(row, idx) in curiosityRows" :key="row.id">
+                    <td class="pi-seq">{{ idx + 1 }}</td>
                     <td>
                       <button type="button" class="pi-row-task" @click.stop="emit('open-card', { kind: 'curiosity', id: row.id })">
                         <strong>{{ row.question }}</strong>
@@ -943,9 +946,10 @@ const funnelSteps = computed<FunnelStep[]>(() => {
             </div>
             <div class="pi-table-wrap">
               <table>
-                <thead><tr><th>选题</th><th>状态</th><th>项目 · 指标</th><th>三件事</th><th>资源</th><th>成果</th></tr></thead>
+                <thead><tr><th class="pi-seq-col">序号</th><th>选题</th><th>状态</th><th>项目 · 指标</th><th>三件事</th><th>资源</th><th>成果</th></tr></thead>
                 <tbody>
-                  <tr v-for="row in topicRows" :key="row.id">
+                  <tr v-for="(row, idx) in topicRows" :key="row.id">
+                    <td class="pi-seq">{{ idx + 1 }}</td>
                     <td>
                       <button type="button" class="pi-row-task" @click.stop="emit('open-card', { kind: 'topic', id: row.id })">
                         <strong>{{ row.title }}</strong>
@@ -1162,6 +1166,8 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-table-wrap tbody tr:focus-visible { position: relative; outline: 2px solid var(--accent); outline-offset: -2px; }
 .pi-table-wrap tbody tr:last-child td { border-bottom: 0; }
 .pi-table-wrap td.num { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pi-table-wrap th.pi-seq-col { width: 44px; text-align: right; }
+.pi-table-wrap td.pi-seq { width: 44px; color: var(--text-2); font-size: var(--fs-micro); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .pi-table-wrap td > small { display: block; margin-top: 1px; color: var(--text-2); font-size: var(--fs-micro); }
 .pi-row-task { max-width: 310px; display: flex; flex-direction: column; gap: 1px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pi-row-task strong { overflow: hidden; color: var(--text); font-size: var(--fs-caption); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }

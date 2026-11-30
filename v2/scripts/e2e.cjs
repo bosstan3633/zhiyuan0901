@@ -4476,7 +4476,11 @@ await paOpen()
   await page.goto(base, { waitUntil: 'domcontentloaded' })
   await page.reload({ waitUntil: 'domcontentloaded' })
   await waitForLocator(page, '.task-calendar', { visible: true, timeout: 10000 })
-  const mirrorCell = page.locator(`.task-calendar .cal-day[data-day="${yesterdayKey}"]`)
+  const mirrorCalendar = page.locator('.task-calendar:visible').first()
+  /* 默认周视图只渲染今天所在周；周一运行时“昨天”属于上一周，必须先切实测月视图。 */
+  await mirrorCalendar.locator('.cal-view-switch button').filter({ hasText: '月视图' }).click()
+  await waitForLocator(mirrorCalendar, '.cal-grid:not(.is-week)', { visible: true, timeout: 5000 })
+  const mirrorCell = mirrorCalendar.locator(`.cal-day[data-day="${yesterdayKey}"]`)
   await mirrorCell.scrollIntoViewIfNeeded()
   const mirror = mirrorCell.locator('.cal-task-chip.is-history-mirror').filter({ hasText: mirrorTaskTitle })
   const mirrorCount = await mirror.count()
@@ -4819,7 +4823,10 @@ await paOpen()
 
   await page.locator('.task-work-view-switch button').filter({ hasText: '月历' }).click()
   await waitForLocator(page, '.task-calendar', { visible: true, timeout: 5000 })
-  const v477MirrorCell = page.locator(`.task-calendar .cal-day[data-day="${v477YesterdayKey}"]`)
+  const v477Calendar = page.locator('.task-calendar:visible').first()
+  await v477Calendar.locator('.cal-view-switch button').filter({ hasText: '月视图' }).click()
+  await waitForLocator(v477Calendar, '.cal-grid:not(.is-week)', { visible: true, timeout: 5000 })
+  const v477MirrorCell = v477Calendar.locator(`.cal-day[data-day="${v477YesterdayKey}"]`)
   await v477MirrorCell.scrollIntoViewIfNeeded()
   const v477Mirror = v477MirrorCell.locator('.cal-task-chip.is-history-mirror').filter({ hasText: v477TaskMirrorTitle })
   await pollUntil(async () => (await v477Mirror.count()) === 1, { timeout: 5000 })
@@ -4954,6 +4961,50 @@ await paOpen()
       && !!restoredFoldState
       && !!helpOpened && helpExpanded && !!helpClosed,
     `初始展开=${initialExpanded} 持久化=${!!persistedToggle} 面板可见=${consoleAfterToggle} 折叠条=${foldedBarAfterToggle} 重载后折叠=${foldedAfterReload} 恢复=${!!restoredFoldState} 快捷键=${!!helpOpened}/${helpExpanded}/${!!helpClosed}`)
+
+  // ══════════ E2E-82（V4.8.2）画像明细序号、知源指数计算明细与卡型下钻 ══════════
+  await page.goto(base + '#/profile?view=analysis', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.pi-index-card', { visible: true, timeout: 12000 })
+  await waitForLocator(page, '.pi-card-analysis', { visible: true, timeout: 8000 })
+
+  const v482TaskSeq = await page.locator('.pi-card-analysis .pi-evidence-panel tbody td.pi-seq').allTextContents()
+  const v482TaskSeqHeader = await page.locator('.pi-card-analysis .pi-evidence-panel thead th').first().innerText()
+  const v482TaskSeqOk = v482TaskSeqHeader.includes('序号')
+    && v482TaskSeq.length > 0
+    && v482TaskSeq[0].trim() === '1'
+    && v482TaskSeq.every((value, index) => Number(value) === index + 1)
+
+  await page.locator('.pi-index-card .zy-help-btn').click()
+  const v482IndexDrawer = page.locator('.drawer').filter({ hasText: '知源指数 · 计算明细' }).first()
+  const v482IndexDrawerOpen = await pollUntil(async () => (await v482IndexDrawer.count()) === 1
+    && await v482IndexDrawer.isVisible().catch(() => false), { timeout: 5000 })
+  const v482IndexDims = await v482IndexDrawer.locator('.zyx-dim').count()
+  const v482IndexComponents = await v482IndexDrawer.locator('.zyx-component').count()
+  const v482IndexText = await v482IndexDrawer.innerText().catch(() => '')
+  const v482IndexFormula = v482IndexText.includes('log10')
+    && v482IndexText.includes('分项原始分')
+    && v482IndexText.includes('采集沉淀')
+  await page.keyboard.press('Escape')
+  const v482IndexDrawerClosed = await pollUntil(async () =>
+    !(await v482IndexDrawer.isVisible().catch(() => false)), { timeout: 5000 })
+
+  const v482LegendButtons = page.locator('.pi-index-card .pi-pulse-legend button')
+  const v482LegendCount = await v482LegendButtons.count()
+  await v482LegendButtons.first().click()
+  const v482KindDrawer = page.locator('.drawer').filter({ hasText: '资源卡明细' }).first()
+  const v482KindDrawerOpen = await pollUntil(async () => (await v482KindDrawer.count()) === 1
+    && await v482KindDrawer.isVisible().catch(() => false), { timeout: 5000 })
+  const v482KindSeq = await v482KindDrawer.locator('.row-seq').allTextContents()
+  const v482KindSeqOk = v482KindSeq.length > 0
+    && v482KindSeq[0].trim() === '1'
+    && v482KindSeq.every((value, index) => Number(value) === index + 1)
+  await page.keyboard.press('Escape')
+
+  report('E2E-82 ★V4.8.2 画像四类明细带连续序号；知源指数信息图标打开五维/十分项公式明细；在库构成四个卡型可点击并滑出带序号的卡片清单',
+    v482TaskSeqOk
+      && v482IndexDrawerOpen && v482IndexDims === 5 && v482IndexComponents === 10 && v482IndexFormula && v482IndexDrawerClosed
+      && v482LegendCount === 4 && v482KindDrawerOpen && v482KindSeqOk,
+    `任务序号=${v482TaskSeqOk}/${v482TaskSeq.length} 指数抽屉=${v482IndexDrawerOpen}/${v482IndexDims}维/${v482IndexComponents}分项/公式=${v482IndexFormula}/关闭=${v482IndexDrawerClosed} 卡型入口=${v482LegendCount} 资源清单=${v482KindDrawerOpen}/${v482KindSeqOk}/${v482KindSeq.length}`)
 
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。

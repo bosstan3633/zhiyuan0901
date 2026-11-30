@@ -241,17 +241,23 @@ check('C101-14（V4.2.3 重指）分享 HTML 安全边界与真实层级：自�
   /* 内部 ID 用于在内存中按节点归属筛选资源，不等于写进分享产物。
      这里守的是输出边界：论证树层级按真实 L1–L4 输出，JSON 快照必须 inert，同时仍钉住自包含与转义。 */
   const scripts = [...SHARE.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
-  const localAttachmentScript = scripts.length === 2
-    && !/\bsrc=/i.test(scripts[0][1])
-    && scripts[0][2].includes("closest('[data-download-open]')")
-    && scripts[0][2].includes("window.open(href,'_blank'")
-  const onlyInertSnapshot = scripts.length === 2
-    && /type=["']application\/json["']/i.test(scripts[1][1])
-    && /id=["']zy-curation-share-data["']/i.test(scripts[1][1])
+  /* ★V4.8.2 重指：快照前置到 head 首个 script，附件点击脚本仍在末尾；
+     旧判据把「文字 → 图片 → 快照」的旧顺序当成安全边界，现改为按内容定位并钉住快照先于正文。 */
+  const snapshotIdx = scripts.findIndex(([, attrs]) =>
+    /type=["']application\/json["']/i.test(attrs) && /id=["']zy-curation-share-data["']/i.test(attrs))
+  const localIdx = scripts.findIndex(([, attrs, body]) =>
+    !/\bsrc=/i.test(attrs)
+    && body.includes("closest('[data-download-open]')")
+    && body.includes("window.open(href,'_blank'"))
+  const localAttachmentScript = scripts.length === 2 && localIdx === 1
+  const onlyInertSnapshot = scripts.length === 2 && snapshotIdx === 0
+  const snapshotBeforeBody = SHARE.indexOf('id="zy-curation-share-data"') > 0
+    && SHARE.indexOf('id="zy-curation-share-data"') < SHARE.indexOf('<body>')
   return SHARE.includes('<!doctype html>')
     && SHARE.includes('<style>')
     && localAttachmentScript
     && onlyInertSnapshot
+    && snapshotBeforeBody
     && !SHARE.includes('http://')
     && SHARE.includes('/^https?:\\/\\//i.test(url)')
     && SHARE.includes('const esc =')
@@ -270,8 +276,10 @@ check('C101-14（V4.2.3 重指）分享 HTML 安全边界与真实层级：自�
 check('C101-15 分享两种版式都按节点挂卡：阅读长文与论证树都消费同一规范树、保留真实 L1–L4，空证据有明确文案', () => {
   return SHARE.includes('function nodeReadingHtml')
     && SHARE.includes('function nodeTreeHtml')
-    && SHARE.includes('${node.children.map((child, i) => nodeReadingHtml(child, options, `${index}-${i + 1}`, dataUrls)).join(\'\')}')
-    && SHARE.includes('${node.children.map((child, i) => nodeTreeHtml(child, options, dataUrls, `${index}-${i + 1}`)).join(\'\')}')
+    /* ★V4.8.2 重指：附件图集移入文末附录后，两种递归都多传一个 appendix；
+       判据仍守“同一规范树、真实 L1–L4、两种版式同源”，只随现役签名迁移。 */
+    && SHARE.includes('${node.children.map((child, i) => nodeReadingHtml(child, options, `${index}-${i + 1}`, dataUrls, appendix)).join(\'\')}')
+    && SHARE.includes('${node.children.map((child, i) => nodeTreeHtml(child, options, dataUrls, `${index}-${i + 1}`, appendix)).join(\'\')}')
     && SHARE.includes('const renderTree = buildCurationRenderTree({ nodes, cards, thesis })')
     && !SHARE.includes('const byParent = new Map<string, Category[]>')
     && SHARE.includes('这个节点暂未挂资源卡')

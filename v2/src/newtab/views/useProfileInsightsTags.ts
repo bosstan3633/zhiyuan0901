@@ -42,6 +42,10 @@ const statDrawerTitle = computed(() => ({
   'topic-published': `已发布选题卡明细（${statList.value.length}）`,
   'topic-supported': `已关联资源的选题卡（${statList.value.length}）`,
   'topic-month': `本月新增选题卡（${statList.value.length}）`,
+  'kind-resource': `资源卡明细（${statList.value.length} 张）`,
+  'kind-task': `任务卡明细（${statList.value.length} 张）`,
+  'kind-curiosity': `好奇心卡明细（${statList.value.length} 张）`,
+  'kind-topic': `选题卡明细（${statList.value.length} 张）`,
   '': ''
 }[statDrawer.value]))
 
@@ -78,6 +82,16 @@ const statReconcile = computed<PiReconCell[] | null>(() => {
       return [cell('存活卡片', totalCards.value, '张'), cell('资源', gResLive.value.length, '张'),
         cell('任务', gTaskLive.value.length, '张'), cell('好奇', gCurioLive.value.length, '张'),
         cell('选题', gTopicLive.value.length, '张')]
+    case 'kind-resource':
+      return [cell('资源卡', statList.value.length, '张'), cell('有链接', statList.value.filter(row => row.owner === '有链接').length, '张'),
+        cell('无链接', statList.value.filter(row => row.owner === '无链接').length, '张')]
+    case 'kind-task':
+      return [cell('任务卡', statList.value.length, '张'), cell('已挂项目', statList.value.filter(row => row.owner !== '未挂项目').length, '张'),
+        cell('未挂项目', statList.value.filter(row => row.owner === '未挂项目').length, '张')]
+    case 'kind-curiosity':
+      return [cell('好奇心卡', statList.value.length, '张'), cell('有来源', statList.value.filter(row => row.owner === '有来源').length, '张')]
+    case 'kind-topic':
+      return [cell('选题卡', statList.value.length, '张')]
     default: return null
   }
 })
@@ -92,6 +106,7 @@ const statReconcileNote = computed(() => {
   if (S === 'support' || S === 'effective-support') {
     return '有效支撑 = 活任务 × 活资源 × 资源当前有可用链接；同一任务多资源去重，资源软删或链接清空即回落。清单只列达到该口径的任务。'
   }
+  if (S.startsWith('kind-')) return '卡型清单只统计存活卡片，按创建时间倒序；左侧序号为当前清单顺序，点击任一行打开完整卡片详情。'
   if (S.startsWith('topic-')) return '选题明细只统计存活选题卡；已发布按当前完成态状态判定，关联资源按独立关系表去重核对。'
   if (S === 'all') return '本清单是卡片维度；想看"谁在什么时候做了什么"，去页头「全部记录」。'
   return ''

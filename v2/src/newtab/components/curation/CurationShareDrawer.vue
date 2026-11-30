@@ -9,6 +9,7 @@ import { useConfirm } from '@/shared/components/confirm'
 import { buildCurationShareHtml, type CurationShareOptions } from '@/shared/utils/curationShare'
 import { renderCurationImage } from '@/shared/utils/curationImage'
 import { buildCurationRenderTree, type CurationRenderTree } from '@/shared/utils/curationShareData'
+import { buildCurationAgentDocs, type CurationAgentAsset, type CurationAgentMissingAsset } from '@/shared/utils/curationAgentExport'
 import { buildZipFromBlobs } from '@/shared/utils/zip'
 import { getAssetBlob } from '@/shared/storage/assets'
 import { downloadCurationAsset } from '@/shared/cloud/sync'
@@ -33,6 +34,16 @@ const options = reactive<CurationShareOptions>({
   date: true,
   theme: 'paper',
 })
+const exportKind = ref<'human' | 'agent'>('human')
+const isAgentExport = computed(() => exportKind.value === 'agent')
+
+function chooseExportKind(kind: 'human' | 'agent'): void {
+  exportKind.value = kind
+  if (kind === 'agent') {
+    options.attachments = true
+    options.links = true
+  }
+}
 
 const EMPTY_RENDER_TREE: CurationRenderTree = {
   roots: [],
@@ -113,10 +124,14 @@ const exportMode = computed<'single' | 'large' | 'zip'>(() => {
   if (nodeAssetBytes.value <= 300 * 1024 * 1024) return 'large'
   return 'zip'
 })
-const exportModeLabel = computed(() => exportMode.value === 'single'
-  ? '单文件 HTML'
-  : exportMode.value === 'large' ? '大文件提醒后单文件 HTML' : 'HTML + attachments ZIP')
-const exportButtonLabel = computed(() => exportMode.value === 'zip' ? '下载 HTML + 附件 ZIP' : '下载 HTML')
+const exportModeLabel = computed(() => isAgentExport.value
+  ? 'ZIP · content.md + content.json + 附件'
+  : exportMode.value === 'single'
+    ? '单文件 HTML'
+    : exportMode.value === 'large' ? '大文件提醒后单文件 HTML' : 'HTML + attachments ZIP')
+const exportButtonLabel = computed(() => isAgentExport.value
+  ? '下载 Agent 可读包 ZIP'
+  : exportMode.value === 'zip' ? '下载 HTML + 附件 ZIP' : '下载 HTML')
 
 const filename = computed(() => {
   const title = (props.thesis?.title || props.workspaceName || '策展成果').replace(/[\\/:*?"<>|]/g, '_').slice(0, 48)
@@ -132,23 +147,24 @@ function fmtBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`
 }
 
-function buildShareHtml(nodeAssetDataUrlsForExport: Record<string, string>): string {
+function buildShareHtml(nodeAssetDataUrlsForExport: Record<string, string>, agent = false): string {
   return buildCurationShareHtml({
     workspaceName: props.workspaceName,
     thesis: props.thesis,
     nodes: props.nodes,
     cards: props.cards,
-    options: { ...options },
+    options: { ...options, attachments: agent ? true : options.attachments },
     nodeAssetDataUrls: nodeAssetDataUrlsForExport,
-    imageDataUrl: imageDataUrl.value || undefined,
+    imageDataUrl: agent ? undefined : imageDataUrl.value || undefined,
   })
 }
 
 function safeAttachmentName(asset: { id: string; name: string; kind: string }, index: number): string {
-  const original = (asset.name || `${asset.kind}-${asset.id}`).replace(/[\\/:*?"<>|]/g, '_').trim()
+  const basename = String(asset.name || '').split(/[\\/]/).pop() || asset.kind || 'attachment'
+  const original = basename.replace(/[\s\\/:*?"<>|]+/g, '_').replace(/[\u0000-\u001f\u007f]/g, '').trim()
   const extMatch = original.match(/\.[a-z0-9]{1,8}$/i)
   const ext = extMatch?.[0] || (asset.kind === 'image' ? '.png' : asset.kind === 'pdf' ? '.pdf' : '.html')
-  const base = (extMatch ? original.slice(0, -ext.length) : original).slice(0, 72) || `${asset.kind}-${asset.id}`
+  const base = (extMatch ? original.slice(0, -ext.length) : original).slice(0, 72) || asset.kind || 'attachment'
   return `${String(index + 1).padStart(3, '0')}_${base}${ext}`
 }
 
@@ -229,9 +245,9 @@ async function loadNodeAssetData(): Promise<void> {
       }
       if (!blob) continue
       nextBlobs[asset.id] = blob
-      // ZIP mode keeps only Blob references; converting every attachment to a data URL
-      // would duplicate the whole package in memory before the browser downloads it.
-      if (exportMode.value !== 'zip') nextUrls[asset.id] = await blobToDataUrl(blob)
+      // ZIP / Agent mode keeps only Blob references; converting every attachment to a
+      // data URL would duplicate the whole package in memory before download.
+      if (exportMode.value !== 'zip' && !isAgentExport.value) nextUrls[asset.id] = await blobToDataUrl(blob)
     }
     if (seq === assetSeq) {
       nodeAssetBlobs.value = nextBlobs
@@ -252,6 +268,63 @@ async function ensureNodeAssetBlobs(): Promise<void> {
 async function downloadSingleHtml(): Promise<void> {
   await ensureNodeAssetBlobs()
   downloadText(filename.value, buildShareHtml(nodeAssetDataUrls.value), 'html')
+}
+
+function agentMime(asset: AssetMeta, blob: Blob): string {
+  if (blob.type) return blob.type
+  if (asset.kind === 'image') return 'image/png'
+  if (asset.kind === 'pdf') return 'application/pdf'
+  if (asset.kind === 'html') return 'text/html'
+  return 'application/octet-stream'
+}
+
+async function downloadAgentZip(): Promise<void> {
+  await ensureNodeAssetBlobs()
+  const assets = nodeAssets()
+  const paths: Record<string, string> = {}
+  const entries: { name: string; data: Blob }[] = []
+  const agentAssets: CurationAgentAsset[] = []
+  const missing: CurationAgentMissingAsset[] = []
+  assets.forEach((asset, index) => {
+    const blob = nodeAssetBlobs.value[asset.id]
+    if (!blob) {
+      missing.push({ name: asset.name || '', kind: asset.kind || 'attachment', size: asset.size || 0 })
+      return
+    }
+    const path = `attachments/${safeAttachmentName(asset, index)}`
+    paths[asset.id] = path
+    entries.push({ name: path, data: blob })
+    agentAssets.push({
+      id: asset.id,
+      name: asset.name || '',
+      kind: asset.kind || 'attachment',
+      size: blob.size || asset.size || 0,
+      path,
+      mime: agentMime(asset, blob),
+    })
+  })
+  const generatedAt = Date.now()
+  const docs = buildCurationAgentDocs({
+    workspaceName: props.workspaceName,
+    thesis: props.thesis,
+    nodes: props.nodes,
+    cards: props.cards,
+    generatedAt,
+    assets: agentAssets,
+    missingAssets: missing,
+  })
+  const enc = new TextEncoder()
+  const title = (props.thesis?.title || props.workspaceName || '策展成果').replace(/[\\/:*?"<>|]/g, '_').slice(0, 48)
+  const zip = await buildZipFromBlobs([
+    { name: 'README_FOR_AGENT.md', data: new Blob([enc.encode(docs.readme)], { type: 'text/markdown;charset=utf-8' }) },
+    { name: 'content.md', data: new Blob([enc.encode(docs.contentMd)], { type: 'text/markdown;charset=utf-8' }) },
+    { name: 'content.json', data: new Blob([enc.encode(docs.contentJson)], { type: 'application/json;charset=utf-8' }) },
+    { name: 'index.html', data: new Blob([buildShareHtml(paths, true)], { type: 'text/html;charset=utf-8' }) },
+    { name: 'manifest.json', data: new Blob([enc.encode(docs.manifestJson)], { type: 'application/json;charset=utf-8' }) },
+    ...entries,
+  ])
+  downloadBlob(`${title}_Agent可读包_${stampDay()}.zip`, zip)
+  if (missing.length) showToast(`Agent 包已生成；${missing.length} 个附件本体缺失，已在 content.md / manifest.json 标注`)
 }
 
 async function downloadAttachmentZip(): Promise<void> {
@@ -278,9 +351,15 @@ async function download(): Promise<void> {
     showToast(renderError.value)
     return
   }
-  if (downloadBusy.value || imageBusy.value || assetBusy.value) return
+  if (downloadBusy.value || assetBusy.value || (!isAgentExport.value && imageBusy.value)) return
   downloadBusy.value = true
   try {
+    if (isAgentExport.value) {
+      await downloadAgentZip()
+      recordOutcomeEvent('resource', props.thesis?.title || `${props.workspaceName} · 策展成果`, props.thesis?.id || `curation:${props.workspaceName}`)
+      showToast('已下载 Agent 可读包 ZIP')
+      return
+    }
     if (exportMode.value === 'large') {
       const ok = await useConfirm({
         title: '导出大文件提醒',
@@ -310,13 +389,13 @@ watch(
       return
     }
     imageDataUrl.value = ''
-    void buildImage()
+    if (!isAgentExport.value) void buildImage()
   },
   { immediate: true },
 )
 
 watch(
-  () => [props.open, options.attachments, nodeAssetList.value.map(asset => asset.id).join('|')] as const,
+  () => [props.open, options.attachments, exportKind.value, nodeAssetList.value.map(asset => asset.id).join('|')] as const,
   () => { void loadNodeAssetData() },
   { immediate: true },
 )
@@ -325,7 +404,21 @@ watch(
 <template>
   <Drawer :open="open" width="640px" @close="emit('close')">
     <template #title><Icon name="share" :size="15"/> 分享这份策展</template>
-    <div class="cs-kicker">{{ exportMode === 'zip' ? '离线 HTML + 附件包' : '自包含单文件 HTML' }} · 接收方无需安装知源 · 不托管、不统计访问</div>
+    <div class="cs-kicker">{{ isAgentExport ? 'Agent 可读包 ZIP · 文本、链接、图片与结构各就各位' : (exportMode === 'zip' ? '离线 HTML + 附件包' : '自包含单文件 HTML') }} · 接收方无需安装知源 · 不托管、不统计访问</div>
+    <div class="cs-section">
+      <div class="cs-label">导出对象</div>
+      <div class="cs-export-kinds">
+        <button type="button" class="cs-export-kind" :class="{ on: !isAgentExport }" @click="chooseExportKind('human')">
+          <Icon name="book" :size="18"/>
+          <span><b>分享给人</b><small>自包含 HTML，图片可直接打开，适合阅读与转发。</small></span>
+        </button>
+        <button type="button" class="cs-export-kind" :class="{ on: isAgentExport }" @click="chooseExportKind('agent')">
+          <Icon name="sparkle" :size="18"/>
+          <span><b>交给 Agent</b><small>ZIP 内含 MD / JSON / 无 Base64 的 HTML 与独立附件，推荐用于 AI 读取。</small></span>
+        </button>
+      </div>
+      <p v-if="isAgentExport" class="cs-export-note">Agent 包固定包含全部附件；阅读顺序：<b>content.md → content.json → attachments → index.html</b>。</p>
+    </div>
     <div class="cs-section">
       <div class="cs-label">分享版式</div>
       <div class="cs-format-grid">
@@ -341,8 +434,8 @@ watch(
     </div>
     <div class="cs-section">
       <div class="cs-label">分享内容</div>
-      <label class="cs-toggle"><input v-model="options.links" type="checkbox"><span><b>资源原文链接</b><small>只输出 http(s) 链接，不输出本地路径。</small></span></label>
-      <label class="cs-toggle"><input v-model="options.attachments" type="checkbox"><span><b>策展附件图集</b><small>中心论点与分支附件随 HTML 一起打开；图片可点开大图并左右切换；普通资源卡附件只输出名称、类型和大小。</small></span></label>
+      <label class="cs-toggle" :class="{ fixed: isAgentExport }"><input v-model="options.links" type="checkbox" :disabled="isAgentExport"><span><b>资源原文链接</b><small>{{ isAgentExport ? 'Agent 包固定保留全部 http(s) 链接，便于沿证据链回源。' : '只输出 http(s) 链接，不输出本地路径。' }}</small></span></label>
+      <label class="cs-toggle" :class="{ fixed: isAgentExport }"><input v-model="options.attachments" type="checkbox" :disabled="isAgentExport"><span><b>策展附件图集</b><small>{{ isAgentExport ? 'Agent 包固定携带全部可用附件；缺失本体在文档与清单中明示。' : '中心论点与分支附件随 HTML 一起打开；图片可点开大图并左右切换；普通资源卡附件只输出名称、类型和大小。' }}</small></span></label>
       <label class="cs-toggle"><input v-model="options.sources" type="checkbox"><span><b>来源徽标</b><small>官方 / 学术 / 媒体 / 个人成果。</small></span></label>
       <label class="cs-toggle"><input v-model="options.date" type="checkbox"><span><b>生成日期</b><small>页脚保留版本与日期，便于追溯。</small></span></label>
     </div>
@@ -354,7 +447,7 @@ watch(
       </div>
     </div>
     <div class="cs-summary">
-      将导出 <b>{{ options.format === 'reading' ? '阅读长文' : '论证树' }}</b> · {{ cards.length }} 张资源卡 · {{ roots }} 个一级节点 · {{ attachmentCount }} 个附件（{{ fmtBytes(nodeAssetBytes) }}） · {{ exportModeLabel }} · {{ options.links ? '资源链接可点击' : '不含资源链接' }}
+      将导出 <b>{{ isAgentExport ? 'Agent 可读包' : (options.format === 'reading' ? '阅读长文' : '论证树') }}</b> · {{ cards.length }} 张资源卡 · {{ roots }} 个一级节点 · {{ attachmentCount }} 个附件（{{ fmtBytes(nodeAssetBytes) }}） · {{ exportModeLabel }} · {{ options.links ? '资源链接可点击' : '不含资源链接' }}
       <span v-if="assetBusy"> · 正在嵌入策展附件…</span>
     </div>
     <div v-if="renderError" class="cs-limit-error" role="alert">
@@ -411,7 +504,7 @@ watch(
     </div>
     <template #footer>
       <button type="button" class="cs-btn" @click="emit('close')">取消</button>
-      <button type="button" class="cs-btn primary" :disabled="imageBusy || assetBusy || downloadBusy || !!renderError" @click="download"><Icon name="download" :size="13"/> {{ downloadBusy ? '正在导出…' : exportButtonLabel }}</button>
+      <button type="button" class="cs-btn primary" :disabled="(!isAgentExport && imageBusy) || assetBusy || downloadBusy || !!renderError" @click="download"><Icon name="download" :size="13"/> {{ downloadBusy ? '正在导出…' : exportButtonLabel }}</button>
     </template>
   </Drawer>
 </template>
@@ -420,6 +513,15 @@ watch(
 .cs-kicker { margin-bottom: 14px; padding: 8px 10px; border-radius: 8px; background: var(--accent-light); color: var(--accent-ink); font-size: var(--fs-caption); line-height: 1.55; }
 .cs-section { margin-top: 16px; }
 .cs-label { margin-bottom: 8px; font-size: var(--fs-caption); font-weight: 700; color: var(--text-2); }
+.cs-export-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cs-export-kind { min-height: 76px; display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text-2); text-align: left; cursor: pointer; font: inherit; transition: border-color var(--dur-fast), background-color var(--dur-fast); }
+.cs-export-kind:hover { border-color: var(--accent); }
+.cs-export-kind.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.cs-export-kind span { display: flex; flex-direction: column; gap: 4px; }
+.cs-export-kind b { font-size: var(--fs-sub); }
+.cs-export-kind small { color: var(--text-3); font-size: var(--fs-tiny); line-height: 1.5; }
+.cs-export-note { margin: 8px 0 0; padding: 7px 9px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-3); font-size: var(--fs-tiny); line-height: 1.6; }
+.cs-export-note b { color: var(--text-2); }
 .cs-format-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cs-format { min-height: 88px; display: flex; align-items: flex-start; gap: 9px; padding: 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text-2); text-align: left; cursor: pointer; font: inherit; transition: all var(--dur); }
 .cs-format:hover { border-color: var(--accent); }
@@ -429,6 +531,7 @@ watch(
 .cs-format small { color: var(--text-3); font-size: var(--fs-tiny); line-height: 1.5; }
 .cs-toggle { min-height: 44px; display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
 .cs-toggle:last-child { border-bottom: none; }
+.cs-toggle.fixed { cursor: default; opacity: .82; }
 .cs-toggle input { margin-top: 4px; accent-color: var(--accent); }
 .cs-toggle span { display: flex; flex-direction: column; gap: 2px; }
 .cs-toggle b { color: var(--text-2); font-size: var(--fs-sub); font-weight: 600; }
@@ -477,5 +580,5 @@ watch(
 .cs-btn:disabled { opacity: var(--opacity-disabled); cursor: wait; }
 .cs-btn.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
 .cs-btn.primary:hover { background: var(--accent-hover); color: #fff; }
-@media (max-width: 640px) { .cs-format-grid { grid-template-columns: 1fr; } .cs-paper { height: 300px; padding: 18px 16px 22px; } .cs-preview-heading { flex-direction: column; gap: 6px; } .cs-image-row { align-items: stretch; flex-direction: column; } }
+@media (max-width: 640px) { .cs-format-grid, .cs-export-kinds { grid-template-columns: 1fr; } .cs-paper { height: 300px; padding: 18px 16px 22px; } .cs-preview-heading { flex-direction: column; gap: 6px; } .cs-image-row { align-items: stretch; flex-direction: column; } }
 </style>

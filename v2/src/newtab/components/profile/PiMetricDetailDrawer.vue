@@ -50,7 +50,8 @@ const statKindLabel = (kind: PiStatRow['kind']) => kind === 'task' ? '任务' : 
         <span class="count">{{ filteredCount }} 条</span>
       </div>
       <div class="list">
-        <button v-for="row in rows" :key="row.id" class="row" @click="emit('open-card', row)">
+        <button v-for="(row, idx) in rows" :key="row.id" class="row" @click="emit('open-card', row)">
+          <span class="row-seq">{{ (page - 1) * pageSize + idx + 1 }}</span>
           <span class="kind"><Icon :name="statKindIcon(row.kind)" :size="13"/></span>
           <span class="badge">{{ statKindLabel(row.kind) }}</span>
           <span class="title">{{ row.title }}</span>
@@ -87,6 +88,7 @@ const statKindLabel = (kind: PiStatRow['kind']) => kind === 'task' ? '任务' : 
 .list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
 .row { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit; font-family: inherit; font-size: var(--fs-sub); text-align: left; cursor: pointer; }
 .row:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.row-seq { flex: none; width: 24px; color: var(--text-2); font-size: var(--fs-tiny); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .kind { flex: none; }
 .badge { flex: none; padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-3); font-size: var(--fs-tiny); }
 .title { flex: 1; min-width: 0; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }

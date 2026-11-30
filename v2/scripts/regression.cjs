@@ -124,6 +124,8 @@ const SHARDS = [
   '172-v479-perf-polish',
   '173-v480-ui-polish',
   '174-v481-skeleton-refactor',
+  '175-v482-profile-index',
+  '176-v482-curation-agent-export',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import type { DailyStats } from '@/shared/utils/dailyStats'
 import { longestStreak, yearAgg } from '@/shared/utils/reviewReport'
-import { computeZhiyuanIndex } from '@/shared/analytics/zhiyuanIndex'
+import { computeZhiyuanIndex, type ZhiyuanIndexResult } from '@/shared/analytics/zhiyuanIndex'
 import type { CardAnalysisModel } from '@/newtab/views/useCardAnalysis'
 
 const props = withDefaults(defineProps<{
@@ -18,9 +18,10 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  (e: 'drill', key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high'): void
+  (e: 'drill', key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high' | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'): void
   (e: 'tag'): void
   (e: 'month-added', scope: 'month' | 'import'): void
+  (e: 'index-help', index: ZhiyuanIndexResult): void
 }>()
 
 const ya = computed(() => yearAgg(props.stats, props.year))
@@ -33,10 +34,10 @@ const zhiyuanIndex = computed(() => computeZhiyuanIndex(props.analysis, props.st
 const composition = computed(() => {
   const sum = Math.max(1, total.value)
   return [
-    { key: 'resource', label: '资源', count: kinds.value.resource, pct: Math.round(kinds.value.resource / sum * 100) },
-    { key: 'task', label: '任务', count: kinds.value.task, pct: Math.round(kinds.value.task / sum * 100) },
-    { key: 'curiosity', label: '好奇心', count: kinds.value.curiosity, pct: Math.round(kinds.value.curiosity / sum * 100) },
-    { key: 'topic', label: '选题', count: kinds.value.topic, pct: Math.round(kinds.value.topic / sum * 100) },
+    { key: 'resource', label: '资源', count: kinds.value.resource, pct: Math.round(kinds.value.resource / sum * 100), drill: 'kind-resource' as const },
+    { key: 'task', label: '任务', count: kinds.value.task, pct: Math.round(kinds.value.task / sum * 100), drill: 'kind-task' as const },
+    { key: 'curiosity', label: '好奇心', count: kinds.value.curiosity, pct: Math.round(kinds.value.curiosity / sum * 100), drill: 'kind-curiosity' as const },
+    { key: 'topic', label: '选题', count: kinds.value.topic, pct: Math.round(kinds.value.topic / sum * 100), drill: 'kind-topic' as const },
   ]
 })
 
@@ -99,7 +100,13 @@ function emitMetric(key: string): void {
   <section v-if="section === 'index' || section === 'full'" class="pi-mod pi-index-card" aria-label="知源指数与全库卡片总览">
     <div class="zy-head-row">
       <div>
-        <span class="zy-kicker">知源指数 · 综合价值</span>
+        <span class="zy-kicker-row">
+          <span class="zy-kicker">知源指数 · 综合价值</span>
+          <button type="button" class="zy-help-btn" title="查看知源指数计算明细" aria-label="查看知源指数计算明细"
+            @click="emit('index-help', zhiyuanIndex)">
+            <Icon name="info" :size="13" />
+          </button>
+        </span>
         <div class="zy-score-big">
           <strong>{{ zhiyuanIndex.score }}</strong>
           <span>/ 100 · {{ zhiyuanIndex.grade }}</span>
@@ -144,9 +151,10 @@ function emitMetric(key: string): void {
       </div>
       <div class="zy-stock-legend">
         <div class="pi-pulse-legend">
-          <span v-for="item in composition" :key="item.key">
+          <button v-for="item in composition" :key="item.key" type="button" :title="`打开${item.label}卡明细（${item.count} 张）`"
+            @click="emit('drill', item.drill)">
             <i :class="`is-${item.key}`" />{{ item.label }} <b>{{ item.count }}</b>
-          </span>
+          </button>
         </div>
         <button type="button" class="zy-tag-btn" :title="topTags.length ? `高频标签：${topTags.map(t => t.tag).join(' · ')}` : '查看标签分布'" @click="emit('tag')">
           标签分布 <b>{{ entropy.toFixed(1) }} bit</b>
@@ -222,6 +230,21 @@ function emitMetric(key: string): void {
   font-weight: 700;
   letter-spacing: var(--tracking-kicker);
 }
+.zy-kicker-row { display: inline-flex; align-items: center; gap: 5px; }
+.zy-kicker-row .zy-kicker { margin-bottom: 0; }
+.zy-help-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-3);
+  cursor: pointer;
+}
+.zy-help-btn:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
 .zy-score-big {
   display: flex;
   align-items: baseline;
@@ -365,7 +388,20 @@ function emitMetric(key: string): void {
   color: var(--text-3);
   font-size: var(--fs-micro);
 }
-.pi-pulse-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.pi-pulse-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 3px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.pi-pulse-legend button:hover { background: var(--surface-2); color: var(--accent-ink); }
 .pi-pulse-legend i { display: block; width: 6px; height: 6px; border-radius: 2px; }
 .pi-pulse-legend b { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .zy-tag-btn {

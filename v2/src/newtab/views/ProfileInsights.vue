@@ -71,8 +71,10 @@ import { useResourceOpen } from '@/newtab/composables/useResourceOpen'
 import { emitOpenDrawer } from '@/shared/utils/bus'
 import PiTagDistributionDrawer from '@/newtab/components/profile/PiTagDistributionDrawer.vue'
 import PiMetricDetailDrawer, { type PiStatRow, type PiReconCell } from '@/newtab/components/profile/PiMetricDetailDrawer.vue'
+import PiZhiyuanIndexDrawer from '@/newtab/components/profile/PiZhiyuanIndexDrawer.vue'
 import PiLifecycleSettingsModal from '@/newtab/components/profile/PiLifecycleSettingsModal.vue'
 import { monthStartAt, type AnyLiveCard } from '@/shared/analytics/cardInventory'
+import type { ZhiyuanIndexResult } from '@/shared/analytics/zhiyuanIndex'
 import { useProfileInsights, type GFlat, type StatDrawerType, type StatRow, type TagOptimizeJob } from './useProfileInsights'
 import { useCardAnalysis } from './useCardAnalysis'
 import type { CardAnalysisKind } from './useCardAnalysis'
@@ -285,11 +287,20 @@ function openLibraryAddedCard(row: PiStatRow): void {
   openAnalysisCard({ kind: row.kind, id: row.id })
 }
 
-function onLibraryPulseDrill(key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high'): void {
+const zhiyuanIndexHelpOpen = ref(false)
+const zhiyuanIndexHelp = shallowRef<ZhiyuanIndexResult | null>(null)
+function openZhiyuanIndexHelp(index: ZhiyuanIndexResult): void {
+  zhiyuanIndexHelp.value = index
+  zhiyuanIndexHelpOpen.value = true
+}
+
+function onLibraryPulseDrill(key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high'
+  | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'): void {
   if (key === 'all') { openStatDrawer('all'); return }
   if (key === 'effective-support') { openStatDrawer('effective-support'); return }
   if (key === 'focus') { openLogFocus(); return }
-  onYearDrill(key)
+  if (key.startsWith('kind-')) { openStatDrawer(key as StatDrawerType); return }
+  if (key === 'yr-active' || key === 'yr-streak' || key === 'yr-high') onYearDrill(key)
 }
 
 /* V4.4.0：周期控制与模块级 AI 洞察放在同一个控制条里。
@@ -483,13 +494,15 @@ watch(() => route.query.view, value => {
 
       <PiLibraryPulse section="index" :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
         :today-import="todayImportCount"
-        @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded" />
+        @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded"
+        @index-help="openZhiyuanIndexHelp" />
     </div>
 
     <!-- ===== V4.8.1 §2 2+2 语义分组健康带（资产活水 ↔ 行动对齐） ===== -->
     <PiLibraryPulse section="health" :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
       :today-import="todayImportCount"
-      @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded" />
+      @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded"
+      @index-help="openZhiyuanIndexHelp" />
 
     <!-- ===== V4.8.1 §3 合一分析工作区：观察视图 + 四卡型胶囊 + AI 洞察合一顶栏 ===== -->
     <div class="pi-rmods pi-rmods-single pi-work-card">
@@ -628,6 +641,10 @@ watch(() => route.query.view, value => {
       @close="libraryAddedOpen = false"
       @update:search="libraryAddedSearch = $event; libraryAddedPage = 1"
       @page="pageLibraryAdded" @open-card="openLibraryAddedCard" />
+
+    <PiZhiyuanIndexDrawer
+      :open="zhiyuanIndexHelpOpen" :index="zhiyuanIndexHelp"
+      @close="zhiyuanIndexHelpOpen = false" />
 
     <PiYearMetricDrawer
       :open="!!yearMetricDrawer" :mode="yearMetricMode" :title="yearMetricTitle" :note="yearMetricNote"

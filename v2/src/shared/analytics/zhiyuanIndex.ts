@@ -24,6 +24,14 @@ export interface ZhiyuanIndexDimension {
   score: number
   max: number
   detail: string
+  components: ZhiyuanIndexComponent[]
+}
+
+export interface ZhiyuanIndexComponent {
+  label: string
+  formula: string
+  points: number
+  max: number
 }
 
 export interface ZhiyuanIndexResult {
@@ -59,6 +67,20 @@ export function computeZhiyuanIndex(
   const scalePts = totalCards > 0 ? clamp((Math.log10(totalCards + 1) / Math.log10(301)) * 14, 0, 14) : 0
   const freshPts = clamp((monthAdded / 30) * 6, 0, 6)
   const captureScore = roundInt(scalePts + freshPts, 20)
+  const captureComponents: ZhiyuanIndexComponent[] = [
+    {
+      label: '在库规模 · 对数饱和',
+      formula: `log10(${totalCards}+1) ÷ log10(301) × 14`,
+      points: scalePts,
+      max: 14,
+    },
+    {
+      label: '本月新增活水',
+      formula: `min(本月新增 ${monthAdded} ÷ 30, 1) × 6`,
+      points: freshPts,
+      max: 6,
+    },
+  ]
 
   // 2. 调出复用（25 分）：资源卡历史调用覆盖率（满分 13）+ 近 30 天调出活跃占比（满分 12）
   const resTotal = analysis.resource.liveCount
@@ -69,6 +91,22 @@ export function computeZhiyuanIndex(
     ? clamp((recent30Called / Math.min(resTotal, 40)) * 12, 0, 12)
     : 0
   const recallScore = roundInt(clamp(calledRate / 0.65, 0, 1) * 13 + recentCallPts, 25)
+  const recallComponents: ZhiyuanIndexComponent[] = [
+    {
+      label: '资源历史调用覆盖率',
+      formula: `min(调用 ${Math.round(calledRate * 100)}% ÷ 65%, 1) × 13`,
+      points: clamp(calledRate / 0.65, 0, 1) * 13,
+      max: 13,
+    },
+    {
+      label: '近 30 天调出活跃',
+      formula: resTotal > 0
+        ? `min(${recent30Called} ÷ ${Math.min(resTotal, 40)}, 1) × 12`
+        : '暂无在库资源 · 0 × 12',
+      points: recentCallPts,
+      max: 12,
+    },
+  ]
 
   // 3. 策展转化（20 分）：任务/选题资源支撑覆盖（满分 12）+ 好奇心求证/探索/转化推进率（满分 8）
   const supportRate = analysis.evidence.effectiveTaskSupportRate / 100
@@ -79,12 +117,44 @@ export function computeZhiyuanIndex(
   const curioAdvanced = analysis.curiosity.doingCount + analysis.curiosity.doneCount + analysis.curiosity.convertedCount
   const curioRate = curioTotal > 0 ? clamp(curioAdvanced / curioTotal, 0, 1) : (totalCards > 0 ? 0.5 : 0)
   const curationScore = roundInt(clamp(combinedSupport / 0.6, 0, 1) * 12 + curioRate * 8, 20)
+  const curationComponents: ZhiyuanIndexComponent[] = [
+    {
+      label: '任务 / 选题有效支撑',
+      formula: `min(${Math.round(combinedSupport * 100)}% ÷ 60%, 1) × 12`,
+      points: clamp(combinedSupport / 0.6, 0, 1) * 12,
+      max: 12,
+    },
+    {
+      label: '好奇心推进 / 转化',
+      formula: curioTotal > 0
+        ? `${curioAdvanced} 已推进 ÷ ${curioTotal} 在库 × 8`
+        : `无在库好奇心 · ${Math.round(curioRate * 100)}% × 8`,
+      points: curioRate * 8,
+      max: 8,
+    },
+  ]
 
   // 4. 任务闭环（20 分）：任务完成率（满分 10）+ 今日三件事近 30 天完成率（满分 10）
   const taskDoneRate = analysis.task.liveCount > 0 ? analysis.task.doneRate / 100 : 0
   const focus30 = focusWindowSummary(analysis.focus, nowTs, 30)
   const focusDoneRate = focus30.planned > 0 ? focus30.done / focus30.planned : taskDoneRate
   const closureScore = roundInt(clamp(taskDoneRate / 0.7, 0, 1) * 10 + clamp(focusDoneRate / 0.75, 0, 1) * 10, 20)
+  const closureComponents: ZhiyuanIndexComponent[] = [
+    {
+      label: '任务完成率',
+      formula: `min(${analysis.task.doneRate}% ÷ 70%, 1) × 10`,
+      points: clamp(taskDoneRate / 0.7, 0, 1) * 10,
+      max: 10,
+    },
+    {
+      label: '今日三件事近 30 天完成率',
+      formula: focus30.planned > 0
+        ? `min(${focus30.done} 完成 ÷ ${focus30.planned} 安排 ÷ 75%, 1) × 10`
+        : `近 30 天无安排 · 回退任务完成率 ${analysis.task.doneRate}% × 10`,
+      points: clamp(focusDoneRate / 0.75, 0, 1) * 10,
+      max: 10,
+    },
+  ]
 
   // 5. 持续活跃（15 分）：近 30 天活跃天数（20 天满分 9）+ 本年最长连续天数（14 天满分 6）
   const endDay = dateKey(new Date(nowTs))
@@ -92,6 +162,20 @@ export function computeZhiyuanIndex(
   const recent30 = aggregateRange(stats, startDay, endDay)
   const streak = longestStreak(stats, year)
   const rhythmScore = roundInt(clamp(recent30.act / 20, 0, 1) * 9 + clamp(streak / 14, 0, 1) * 6, 15)
+  const rhythmComponents: ZhiyuanIndexComponent[] = [
+    {
+      label: '近 30 天活跃天数',
+      formula: `min(${recent30.act} ÷ 20, 1) × 9`,
+      points: clamp(recent30.act / 20, 0, 1) * 9,
+      max: 9,
+    },
+    {
+      label: '本年最长连续活跃',
+      formula: `min(${streak} ÷ 14, 1) × 6`,
+      points: clamp(streak / 14, 0, 1) * 6,
+      max: 6,
+    },
+  ]
 
   const dimensions: ZhiyuanIndexDimension[] = [
     {
@@ -100,6 +184,7 @@ export function computeZhiyuanIndex(
       score: captureScore,
       max: 20,
       detail: `在库 ${totalCards} 张 · 本月 +${monthAdded}`,
+      components: captureComponents,
     },
     {
       key: 'recall',
@@ -107,6 +192,7 @@ export function computeZhiyuanIndex(
       score: recallScore,
       max: 25,
       detail: `资源调用 ${Math.round(calledRate * 100)}% · 近30天调出 ${recent30Called} 张`,
+      components: recallComponents,
     },
     {
       key: 'curation',
@@ -114,6 +200,7 @@ export function computeZhiyuanIndex(
       score: curationScore,
       max: 20,
       detail: `任务资源支撑 ${analysis.evidence.effectiveTaskSupportRate}% · 好奇推进 ${Math.round(curioRate * 100)}%`,
+      components: curationComponents,
     },
     {
       key: 'closure',
@@ -121,6 +208,7 @@ export function computeZhiyuanIndex(
       score: closureScore,
       max: 20,
       detail: `任务完成 ${analysis.task.doneRate}% · 三件事 ${focus30.planned ? Math.round(focusDoneRate * 100) : 0}%`,
+      components: closureComponents,
     },
     {
       key: 'rhythm',
@@ -128,6 +216,7 @@ export function computeZhiyuanIndex(
       score: rhythmScore,
       max: 15,
       detail: `近30天活跃 ${recent30.act} 天 · 最长连续 ${streak} 天`,
+      components: rhythmComponents,
     },
   ]
 

@@ -185,11 +185,15 @@ check('V421-12 ★ZIP 图库使用相对附件路径且 HTML 仍只含一份惰�
     },
   })
   const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
+  /* ★V4.8.2 重指：惰性快照前置到 head，附件点击脚本留在末尾；按内容识别，不再绑定旧下标。 */
+  const snapshotIdx = scripts.findIndex(([, attrs]) =>
+    /type="application\/json"/i.test(attrs) && /id="zy-curation-share-data"/i.test(attrs))
+  const localIdx = scripts.findIndex(([, attrs, body]) =>
+    !/\bsrc=/i.test(attrs)
+    && body.includes("closest('[data-download-open]')"))
   return scripts.length === 2
-    && !/\bsrc=/i.test(scripts[0][1])
-    && scripts[0][2].includes("closest('[data-download-open]')")
-    && /type="application\/json"/i.test(scripts[1][1])
-    && /id="zy-curation-share-data"/i.test(scripts[1][1])
+    && snapshotIdx === 0
+    && localIdx === 1
     && html.includes('src="attachments/001_图.png"')
     && html.includes('&lt;script&gt;alert(1)&lt;/script&gt;')
     && !html.includes('href="javascript:')
