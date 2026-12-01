@@ -10,10 +10,15 @@ console.log('【第一百零七轮 · V2.76.0：卡片内容自适应修复 + �
  *  撑破轨道致列宽不一（变形）——三套卡片根补 min-width:0 + overflow:hidden（标题已有钳制）。
  *  F9a = 安装包瘦身：发布包剥离 sourcemap（70 文件 5.3M → 46 文件 ~1.5M）。
  *  另：两个 Markdown 模板导入（方向树/金字塔）已出设计与交互原型（04-55），待评审，未实装。 */
-check('R107-1 ★ F8 卡片内容自适应：三套卡片根 min-width:0 + overflow:hidden（防长内容撑破轨道致列宽不一）· R155-③：资源富卡 min-height 86 → 120', () => {
+check('R107-1（V4.8.4 随迁备案）★ F8 卡片内容自适应：资源富卡 / 任务卡 / 好奇心列表卡与看板卡仍以 min-width:0 + overflow:hidden（或 minmax(0,1fr) 文本槽）钳住长内容，防撑破轨道致列宽不一 · R155-③：资源富卡 min-height 86 → 120', () => {
+  const CWB = read('/newtab/components/compass/CuriosityWorkbench.vue');
   return WSP107.includes('min-height: 120px; min-width: 0; overflow: hidden;')
     && TM107.includes('gap: 6px; min-width: 0; overflow: hidden;')
-    && CZ107.includes('position: relative; overflow: hidden; min-width: 0;');
+    && CZ107.includes('.cz-list-text { min-width: 0; overflow: hidden;')
+    && /\.cw-list-item \{[^}]*min-width: 0[^}]*grid-template-columns: 18px minmax\(0, 1fr\) 16px[^}]*overflow: hidden/.test(CWB)
+    && /\.cw-board-card \{[^}]*min-width: 0[^}]*overflow: hidden/.test(CWB)
+    && CWB.includes('.cw-copy { display: flex; min-width: 0;')
+    && CWB.includes('.cw-copy b { display: flex; gap: 4px; overflow: hidden;');
 });
 
 console.log('【第一百零六轮 · V2.75.0：生产反馈首批（F1 乱码 + F2 顶栏对齐 + F3 精确列数 + F4 镜像三键 + F5 性能 + F7 清理镜像）】');
@@ -326,7 +331,7 @@ check('R109-5 ★ F12-b 分类软删：Category.deletedAt + 删除分类/合并�
     && WSP109.includes('const wsCats = computed(() => d.value.categories.filter(c => c.workspaceId === workspaceId.value && !c.deletedAt))')
     && GS109.includes('dd.categories.some(c => c.id === s.categoryId && !c.deletedAt)')
     && !codeOnly(GS109).includes('!c.parentId && !c.deletedAt')
-    && RB109.includes("const tab = ref<'res' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')") // V4.5：选题卡独立分区，论证卡继续保留
+    && RB109.includes("const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')") // V4.8.4：常用夹软删回收随迁
     && RB109.includes('function restoreCat(c: RestoreSnapSource)')
     && RB109.includes('deletionBatchId')
     && RB109.includes('分类分区');

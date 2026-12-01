@@ -21,6 +21,8 @@ const props = defineProps<{
   collapsed: Set<string>
   /** V4.3.6：项目筛选聚焦态——愿景/使命与目标层降级为背景 */
   focused?: boolean
+  /** V4.8.4：嵌入方向台第三视图（不再独立成页） */
+  embedded?: boolean
   /** V3.9.34（需求拍板）：任务拖拽归位的落盘回调由宿主传入——本组件不直调 store 落盘，
    *  与「策展页零直写」红线（R189-4 重指口径）保持一致：所有写库只经 useTaskRelocationDnd。 */
   onTaskPersist: () => void
@@ -58,7 +60,7 @@ function onMetricDrop(e: DragEvent, m: CurationMetricNode) {
 </script>
 
 <template>
-  <div class="cpl" :class="{ focused }">
+  <div class="cpl" :class="{ focused, embedded }">
     <!-- V4.3.6：根脉带（与树状布局同一形态，愿景/使命压缩为一条横带） -->
     <div class="cpl-rootband">
       <div class="cpl-rootcell" role="button" tabindex="0" @click="emit('open', { kind: 'vision' })" @keydown.enter="emit('open', { kind: 'vision' })">
@@ -152,6 +154,7 @@ function onMetricDrop(e: DragEvent, m: CurationMetricNode) {
   overflow-x: auto; overflow-y: hidden;
   overscroll-behavior-inline: contain;
 }
+.cpl.embedded { padding-top: 0; }
 .tier { display: flex; justify-content: center; margin: 0 0 6px; }
 /* V4.3.6 根脉带 */
 .cpl-rootband { position: relative; display: flex; max-width: 100%; margin: 0 auto;

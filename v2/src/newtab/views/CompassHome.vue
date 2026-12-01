@@ -78,12 +78,13 @@ const {
   onStorageClick, cloudState, cloudStatusText, cloudStatusDetail, onCloudStatusClick, focusMeta,
   readonlyProjectOpen, readonlyProjectId, openFocusProject, handTab, todayInCount,
   todayOutCount, todayOutOps, battleHost, openReview, focusDoneCount,
-  mainFocus, extraFocus, recentLimit,
-  recentResources, workBoardRef, handBoardRef, deskLayoutRef,
+  mainFocus, extraFocus,
+  resourceTimeTab, resourceTimeTabs, resourceTimeCards, resourceTimeEmpty,
+  workBoardRef, handBoardRef, deskLayoutRef,
   liveTasks, liveTopics,
   previewTasks, previewTopics, liveCuriosities, previewCuriosities, liveResources, handNewCounts,
   hasAnyPreview, weeklyReuse, archivedCount, openTaskPreview, openTopicPreview, scheduleTopicPreview, openTopicPreviewDirect, openCurioPreview,
-  openResourcePreview, openRecentResource, statusDetail, closeStatusDetail,
+  openResourcePreview, openResourceLink, statusDetail, closeStatusDetail,
   statusDetailTitle, statusDetailItems, statusDetailNote, statusDetailEmpty, weekStartKeyOf,
   openStatusDetail, onStatusItemAction, curioStatusLabel, resourceKindLabel, taskDueLabel,
   focusSlotSourceLabel,
@@ -109,6 +110,115 @@ const taskWorkOptsOpen = ref(false)
 function openAllResources(): void {
   resourceFolderGridRef.value?.openAll()
 }
+
+const RESOURCE_SPLIT_KEY = 'zy.compassHome.resourceSplit'
+const RESOURCE_SPLIT_DEFAULT = 42
+function clampResourceSplit(value: number): number {
+  return Math.min(70, Math.max(30, Math.round(value)))
+}
+function readResourceSplit(): number {
+  if (typeof localStorage === 'undefined') return RESOURCE_SPLIT_DEFAULT
+  const raw = localStorage.getItem(RESOURCE_SPLIT_KEY)
+  // Number(null) === 0 且有限，直接 clamp 会把首次进入压成 30%；
+  // 只有确实存过非空值时才采用本地宽度。
+  if (raw == null || raw.trim() === '') return RESOURCE_SPLIT_DEFAULT
+  const saved = Number(raw)
+  return Number.isFinite(saved) ? clampResourceSplit(saved) : RESOURCE_SPLIT_DEFAULT
+}
+const resourceSplitRatio = ref(readResourceSplit())
+const resourceSplitGridRef = ref<HTMLElement | null>(null)
+let resourceSplitDrag: { startX: number; startRatio: number; width: number } | null = null
+const resourceSplitStyle = computed<Record<string, string>>(() => ({
+  '--res-left': `calc((100% - 9px) * ${resourceSplitRatio.value / 100})`,
+}))
+function saveResourceSplit(): void {
+  if (typeof localStorage !== 'undefined') localStorage.setItem(RESOURCE_SPLIT_KEY, String(resourceSplitRatio.value))
+}
+function onResourceSplitMove(event: PointerEvent): void {
+  if (!resourceSplitDrag) return
+  if (window.innerWidth < 1100) {
+    stopResourceSplitDrag(false)
+    return
+  }
+  const ratio = resourceSplitDrag.startRatio + ((event.clientX - resourceSplitDrag.startX) / resourceSplitDrag.width) * 100
+  resourceSplitRatio.value = clampResourceSplit(ratio)
+}
+function stopResourceSplitDrag(save = true): void {
+  if (!resourceSplitDrag) return
+  resourceSplitDrag = null
+  document.body.classList.remove('res-splitting')
+  window.removeEventListener('pointermove', onResourceSplitMove)
+  window.removeEventListener('pointerup', finishResourceSplitDrag)
+  if (save) saveResourceSplit()
+}
+function finishResourceSplitDrag(): void {
+  stopResourceSplitDrag(true)
+}
+function startResourceSplitDrag(event: PointerEvent): void {
+  if (event.button !== 0 || window.innerWidth < 1100) return
+  const rect = resourceSplitGridRef.value?.getBoundingClientRect()
+  if (!rect || rect.width <= 0) return
+  event.preventDefault()
+  resourceSplitDrag = {
+    startX: event.clientX,
+    startRatio: resourceSplitRatio.value,
+    width: Math.max(1, rect.width - 9),
+  }
+  document.body.classList.add('res-splitting')
+  window.addEventListener('pointermove', onResourceSplitMove)
+  window.addEventListener('pointerup', finishResourceSplitDrag)
+}
+function resetResourceSplit(): void {
+  resourceSplitRatio.value = RESOURCE_SPLIT_DEFAULT
+  saveResourceSplit()
+}
+function nudgeResourceSplit(delta: number): void {
+  resourceSplitRatio.value = clampResourceSplit(resourceSplitRatio.value + delta)
+  saveResourceSplit()
+}
+function onResourceSplitKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  event.preventDefault()
+  nudgeResourceSplit(event.key === 'ArrowLeft' ? -2 : 2)
+}
+
+/** 资源时间行单击延迟：给双击留出比旧 260ms 更宽的识别窗口。 */
+const RESOURCE_TIME_CLICK_DELAY = 320
+let resourceTimeClickTimer: ReturnType<typeof setTimeout> | null = null
+let resourceTimePendingId: string | null = null
+function clearResourceTimeClick(): void {
+  if (resourceTimeClickTimer) clearTimeout(resourceTimeClickTimer)
+  resourceTimeClickTimer = null
+  resourceTimePendingId = null
+}
+function openResourceTimeCard(card: ResourceCard): void {
+  // 同一张卡的第二次 click 交给浏览器 dblclick：不清 timer，双击才不会先弹详情。
+  if (resourceTimeClickTimer && resourceTimePendingId === card.id) return
+  // 快速改点另一张卡：撤销前一张的待处理详情，改为最后点击的这张，
+  // 否则第二张卡的单击会被“已有 timer”分支直接吞掉。
+  if (resourceTimeClickTimer) {
+    clearResourceTimeClick()
+  }
+  resourceTimePendingId = card.id
+  resourceTimeClickTimer = setTimeout(() => {
+    resourceTimeClickTimer = null
+    resourceTimePendingId = null
+    openResourcePreview(card)
+  }, RESOURCE_TIME_CLICK_DELAY)
+}
+function openResourceTimeLink(card: ResourceCard): void {
+  clearResourceTimeClick()
+  openResourceLink(card)
+}
+watch([resourceTimeTab, handTab], () => clearResourceTimeClick())
+onDeactivated(() => {
+  clearResourceTimeClick()
+  stopResourceSplitDrag(false)
+})
+onUnmounted(() => {
+  clearResourceTimeClick()
+  stopResourceSplitDrag(false)
+})
 
 /** V4.7.0：/deck/* 退役后，一级卡片池接管 tab 与 hl/hk 深链。 */
 const TAB_ALIAS: Record<string, HandKind> = {
@@ -537,7 +647,12 @@ watch(
             <CuriosityWorkbench />
           </div>
 
-          <div v-else class="hand-grid hand-grid-aux resource-tab-grid">
+          <div
+            v-else
+            ref="resourceSplitGridRef"
+            class="hand-grid hand-grid-aux resource-tab-grid resource-split-grid"
+            :style="resourceSplitStyle"
+          >
             <section class="hand-col" aria-labelledby="resColTitle">
               <header class="hand-col-head">
                 <Icon name="filetext" :size="14" />
@@ -545,22 +660,62 @@ watch(
                 <span class="hand-count">{{ liveResources.length }}</span>
                 <button class="hand-link" type="button" @click="openAllResources">查看全部 <Icon name="arrowright" :size="12" /></button>
               </header>
-              <HomeResourceFolderGrid ref="resourceFolderGridRef" :today-start="todayStart" />
+              <HomeResourceFolderGrid ref="resourceFolderGridRef" />
             </section>
 
-            <section class="hand-col recent-resource-panel" aria-labelledby="recentResTitle">
+            <div
+              class="resource-splitter"
+              role="separator"
+              aria-label="调整资源文件夹与采集时间列表宽度"
+              aria-orientation="vertical"
+              :aria-valuenow="resourceSplitRatio"
+              aria-valuemin="30"
+              aria-valuemax="70"
+              tabindex="0"
+              title="拖拽调整宽度，双击复位"
+              @pointerdown="startResourceSplitDrag"
+              @dblclick.prevent="resetResourceSplit"
+              @keydown="onResourceSplitKeydown"
+            />
+
+            <section class="hand-col recent-resource-panel resource-timeline-panel" aria-labelledby="recentResTitle">
               <header class="hand-col-head">
-                <Icon name="trendup" :size="14" />
-                <b id="recentResTitle">常调 Top 10</b>
-                <span class="hand-count">本周 {{ weeklyReuse }} 次</span>
-                <button class="hand-link" type="button" @click="openAllResources">全部 <Icon name="arrowright" :size="12" /></button>
+                <Icon name="clock" :size="14" />
+                <b id="recentResTitle">采集时间</b>
+                <span class="hand-count">{{ resourceTimeCards.length }} 张</span>
+                <span class="resource-weekly-reuse">本周复用 {{ weeklyReuse }} 次</span>
+                <button class="hand-link" type="button" @click="openAllResources">查看全部 <Icon name="arrowright" :size="12" /></button>
               </header>
-              <div class="recent-list resource-recent-list">
-                <button v-for="r in recentResources" :key="r.id" class="recent-item" type="button" title="查看资源卡详情" @click="openRecentResource(r)">
-                  <Icon :name="r.linkType === 'file' ? 'filetext' : r.link ? 'link' : 'package'" :size="13" />
-                  <span class="recent-copy"><span class="recent-title">{{ r.title }}</span><span class="recent-meta">{{ fmtRecentTime(r.lastCalledAt) }} · 打开 {{ r.callCount || 0 }} 次</span></span>
+              <div class="resource-time-tabs" role="tablist" aria-label="按采集时间浏览资源卡">
+                <button
+                  v-for="tab in resourceTimeTabs"
+                  :key="tab.id"
+                  type="button"
+                  role="tab"
+                  :aria-selected="resourceTimeTab === tab.id"
+                  :class="{ on: resourceTimeTab === tab.id }"
+                  @click="resourceTimeTab = tab.id"
+                >
+                  {{ tab.label }} <em>{{ tab.count }}</em>
                 </button>
-                <div v-if="!recentResources.length" class="rail-empty">还没有调出记录。打开一张资源卡后，会出现在这里。</div>
+              </div>
+              <div class="recent-list resource-recent-list resource-time-list">
+                <button
+                  v-for="r in resourceTimeCards"
+                  :key="r.id"
+                  class="recent-item"
+                  type="button"
+                  title="单击查看详情 · 双击打开链接"
+                  @click="openResourceTimeCard(r)"
+                  @dblclick.prevent="openResourceTimeLink(r)"
+                >
+                  <Icon :name="r.linkType === 'file' ? 'filetext' : r.link ? 'link' : 'package'" :size="13" />
+                  <span class="recent-copy">
+                    <span class="recent-title">{{ r.title }}</span>
+                    <span class="recent-meta">{{ fmtRecentTime(r.importedAt || r.createdAt || 0) }}</span>
+                  </span>
+                </button>
+                <div v-if="!resourceTimeCards.length" class="rail-empty">{{ resourceTimeEmpty }}</div>
               </div>
             </section>
           </div>

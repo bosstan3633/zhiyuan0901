@@ -35,6 +35,7 @@ import type { ProjectMeta } from './compassMeta'
 import ImportTemplateModal from '../components/ImportTemplateModal.vue'
 import DirectionFormModal from '../components/compass/DirectionFormModal.vue'
 import CompassRiskModal, { type RiskProjectGroup } from '../components/compass/CompassRiskModal.vue'
+import ExportMenu, { type ExportFmt } from '../components/dashboard/ExportMenu.vue'
 import type { GoalParseResult } from '@/shared/utils/mdImport'
 import { useProjectDiag } from '../composables/useProjectDiag'
 import { emitOpenDrawer, onOpenDrawer } from '@/shared/utils/bus'
@@ -52,7 +53,7 @@ const {
   allExpanded, toggleAllNodes, projMenu, toggleProjMenu, closeProjMenu,
   onDocClickCloseProjMenu, dragProj, dropTargetId, onProjDragStart, onProjDragOver,
   onProjDragLeave, onProjDragEnd, onProjDrop, toggleProjectPin, visibleProjectsOf,
-  treeStats, projMeta, compassMeta, viewMode, panoId, exportProjectPanorama,
+  treeStats, projMeta, compassMeta, viewMode, panoId, curationProjectFilter, curationLayout, exportProjectPanorama,
   openPano, panoEffectiveId, backToTower, dirFilter, layerOpen,
   layerView, riskOnly, dirFilterName, clearFilters, HUES,
   hueAt, towerGroups, focusTower, gotoFocusTower, findProject,
@@ -73,6 +74,147 @@ const {
   scrollParent,
 } = useCompassTree()
 
+/* ══ V4.8.4（E）：策展模式 = 方向台第三视图 ══
+   目标筛选用既有的 dirFilter（骨架条 / 目标头 / 策展下拉同一份），项目筛选与布局独立保存；
+   三个视图共用这些 ref，所以来回切换不会丢筛选。 */
+const CurationWorkspace = defineAsyncComponent(() =>
+  import('../components/compass/curation/CurationWorkspace.vue'))
+type CurationWorkspaceExposed = {
+  expandAll(): void
+  collapseToGoal(): void
+  exportTree(fmt: ExportFmt): void
+}
+const curationRef = ref<CurationWorkspaceExposed | null>(null)
+const curationGoalOptions = computed(() => d.value.compass.directions.map(dir => ({
+  id: dir.id,
+  name: dir.name || '未命名战略目标',
+  count: dir.projects.length,
+})))
+const curationProjectOptions = computed(() => d.value.compass.directions
+  .filter(dir => !dirFilter.value || dir.id === dirFilter.value)
+  .flatMap(dir => dir.projects.map(project => ({
+    id: project.id,
+    name: project.name || '未命名项目',
+    goalId: dir.id,
+  }))))
+const curationProjectName = computed(() => {
+  if (!curationProjectFilter.value) return ''
+  for (const dir of d.value.compass.directions) {
+    const hit = dir.projects.find(project => project.id === curationProjectFilter.value)
+    if (hit) return hit.name || '未命名项目'
+  }
+  return curationProjectFilter.value
+})
+const hasCurationFilter = computed(() => !!dirFilter.value || !!curationProjectFilter.value)
+
+function setCurationGoal(value: string) {
+  dirFilter.value = value
+  if (!curationProjectFilter.value) return
+  const inGoal = !value || d.value.compass.directions
+    .some(dir => dir.id === value && dir.projects.some(project => project.id === curationProjectFilter.value))
+  if (!inGoal) curationProjectFilter.value = ''
+}
+
+function setCurationProject(value: string) {
+  curationProjectFilter.value = value
+  if (!value || dirFilter.value) return
+  const owner = d.value.compass.directions.find(dir => dir.projects.some(project => project.id === value))
+  if (owner) dirFilter.value = owner.id
+}
+
+function clearCurationFilters() {
+  dirFilter.value = ''
+  curationProjectFilter.value = ''
+}
+
+/** 只保留方向台既有 query（hl/from/...），去掉策展四件套后交给调用方重新装配。 */
+function baseCompassQuery(): Record<string, string | string[]> {
+  const out: Record<string, string | string[]> = {}
+  for (const [key, value] of Object.entries(route.query)) {
+    // 视图专属参数不跨视图续命：策展参数 + 全景/任务列表的定位参数都在切视图时清掉。
+    if (['view', 'layout', 'goal', 'project', 'pano', 'proj', 'm', 'task', 'layer'].includes(key)) continue
+    if (typeof value === 'string') out[key] = value
+    else if (Array.isArray(value)) out[key] = value.filter((item): item is string => typeof item === 'string')
+  }
+  return out
+}
+
+function syncCurationUrlNow() {
+  if (viewMode.value !== 'curation') return
+  const query = baseCompassQuery()
+  query.view = 'curation'
+  query.layout = curationLayout.value
+  if (dirFilter.value) query.goal = dirFilter.value
+  if (curationProjectFilter.value) query.project = curationProjectFilter.value
+  void router.replace({ path: '/compass', query })
+}
+
+function applyCurationDeepLink() {
+  if (route.query.view !== 'curation') return
+  viewMode.value = 'curation'
+  layerOpen.value = null
+  layerView.value = null
+  if (route.query.layout === 'tree' || route.query.layout === 'pyramid') {
+    curationLayout.value = route.query.layout
+  }
+  const projectId = typeof route.query.project === 'string' ? route.query.project : ''
+  const goalId = typeof route.query.goal === 'string' ? route.query.goal : ''
+  const goalExists = !!goalId && d.value.compass.directions.some(dir => dir.id === goalId)
+  const owner = projectId
+    ? d.value.compass.directions.find(dir => dir.projects.some(project => project.id === projectId))
+    : undefined
+  curationProjectFilter.value = projectId && owner && (!goalExists || owner.id === goalId) ? projectId : ''
+  dirFilter.value = goalExists ? goalId : ''
+}
+
+function switchView(next: 'tower' | 'pano' | 'curation') {
+  if (next === 'curation' && dirFilter.value && curationProjectFilter.value) {
+    const inGoal = d.value.compass.directions
+      .some(dir => dir.id === dirFilter.value && dir.projects.some(project => project.id === curationProjectFilter.value))
+    if (!inGoal) curationProjectFilter.value = ''
+  }
+  if (next === 'pano' && curationProjectFilter.value) panoId.value = curationProjectFilter.value
+  viewMode.value = next
+  layerOpen.value = null
+  layerView.value = null
+  if (next !== 'curation') return
+  nextTick(() => canvasEl.value?.scrollTo({ top: 0, behavior: 'smooth' }))
+}
+
+function openCurationForProject(projectId: string) {
+  curationProjectFilter.value = projectId
+  const owner = d.value.compass.directions.find(dir => dir.projects.some(project => project.id === projectId))
+  if (owner) dirFilter.value = owner.id
+  curationLayout.value = 'pyramid'
+  switchView('curation')
+}
+
+function onCurationExport(fmt: ExportFmt) {
+  curationRef.value?.exportTree(fmt)
+}
+
+function onCurationEdit() {
+  switchView('tower')
+  showToast('已回到项目塔 · 结构编辑在这里完成')
+}
+
+watch(viewMode, next => {
+  if (next === 'curation') {
+    if (route.query.view !== 'curation') syncCurationUrlNow()
+    return
+  }
+  if (route.query.view === 'curation') {
+    void router.replace({ path: '/compass', query: baseCompassQuery() })
+  }
+})
+watch([dirFilter, curationProjectFilter, curationLayout], () => {
+  if (viewMode.value === 'curation') syncCurationUrlNow()
+})
+watch(() => route.query, () => {
+  if (route.query.view === 'curation') applyCurationDeepLink()
+})
+onMounted(applyCurationDeepLink)
+
 function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' | 'b') {
   for (const dir of d.value.compass.directions) {
     for (const proj of dir.projects) {
@@ -91,7 +233,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
 </script>
 
 <template>
-  <div class="compass-layout" :class="{ 'is-pano': viewMode === 'pano' }">
+  <div class="compass-layout" :class="{ 'is-pano': viewMode === 'pano', 'is-curation': viewMode === 'curation' }">
     <!-- ══ W12 HERO 区（V3.8.22 F6 收口）：上=动作行（视图切换主焦点 + 两枚常驻开关），下=读数行（左对齐） ══
          ★V3.8.20（用户拍板 2026-10-15）：左上标题文案区（.hero-l：面包屑/眉标/大标题/副标 + N4 就地编辑）
          整块退役 —— 方向台是工作台面不是宣传页，首屏直接给「动作 + 状态」；定调语由骨架条
@@ -110,7 +252,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
              病根＝它原来横在引导条与项目舱之间，把树区从中间拦了一刀；而它本质是"当前视图正被什么收窄"，
              属于页头状态，不属于树内容。移走后树区从引导条到舱列一路连续，主角面才立得住。
              能力一件不少：只要任一筛选开着就常驻（隐形筛选会让人以为项目丢了），命中数照旧，清除出口照旧（W11-9）。 -->
-        <div v-if="dirFilter || riskOnly" class="hero-filter" role="status">
+        <div v-if="viewMode !== 'curation' && (dirFilter || riskOnly)" class="hero-filter" role="status">
           <span class="hf-t">
             <template v-if="dirFilter">只看战略目标「{{ dirFilterName }}」</template>
             <template v-if="dirFilter && riskOnly"> · </template>
@@ -140,17 +282,60 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
         </div>
         <div class="hero-tools">
           <div class="view-seg" role="tablist" aria-label="项目视图形态">
-            <button class="vs-b" :class="{ on: viewMode === 'tower' }" :aria-selected="viewMode === 'tower'" title="纵向项目舱列 · 看我在哪个位置" @click="viewMode = 'tower'; layerView = null">项目塔</button>
-            <button class="vs-b" :class="{ on: viewMode === 'pano' }" :aria-selected="viewMode === 'pano'" title="横向泳道全景 · 看这一个项目的完整链路" @click="viewMode = 'pano'; layerView = null">项目全景</button>
-            <button class="vs-b" title="全屏策展模式：六层方向树只读全景，可折叠、可导出 MD/HTML 分享或投喂 AI" @click="router.push('/compass/curation')">策展模式</button>
+            <button class="vs-b" :class="{ on: viewMode === 'tower' }" :aria-selected="viewMode === 'tower'" title="纵向项目舱列 · 看我在哪个位置" @click="switchView('tower')">项目塔</button>
+            <button class="vs-b" :class="{ on: viewMode === 'pano' }" :aria-selected="viewMode === 'pano'" title="横向泳道全景 · 看这一个项目的完整链路" @click="switchView('pano')">项目全景</button>
+            <button class="vs-b" :class="{ on: viewMode === 'curation' }" :aria-selected="viewMode === 'curation'" title="六层方向树只读全景 · 可折叠、可导出 MD/HTML 分享或投喂 AI" @click="switchView('curation')">策展模式</button>
           </div>
-          <button class="tree-tool"
+          <button v-if="viewMode !== 'curation'" class="tree-tool"
             :title="allExpanded ? '当前：全部展开。点击收起全部战略目标与指标' : '当前：默认收起。点击展开全部层级'" @click="toggleAllNodes"><Icon name="arrowupdown" :size="13"/> {{ allExpanded ? '全部收起' : '全部展开' }}</button>
-          <button class="tree-tool" :class="{ off: !showDone }" @click="toggleShowDone"
+          <button v-if="viewMode !== 'curation'" class="tree-tool" :class="{ off: !showDone }" @click="toggleShowDone"
             title="与方向台页头同一开关（同一偏好，一处切换全台生效）"><Icon name="eye" :size="13"/> 已完成项目：{{ showDone ? '显示' : '隐藏' }}</button>
         </div>
       </div>
     </section>
+
+    <!-- ★V4.8.4（E3）：策展筛选 / 布局 / 折叠 / 导出并入方向台顶卡，不再有独立二级页工具栏与返回按钮。 -->
+    <div v-if="viewMode === 'curation'" class="curation-bar" role="toolbar" aria-label="策展控制">
+      <div class="curation-filters">
+        <label class="curation-select" :class="{ 'has-value': !!dirFilter }" title="按战略目标筛选">
+          <Icon name="target" :size="13" class="curation-select-ico"/>
+          <select :value="dirFilter" aria-label="按战略目标筛选" @change="setCurationGoal(($event.target as HTMLSelectElement).value)">
+            <option value="">全部目标</option>
+            <option v-for="goal in curationGoalOptions" :key="goal.id" :value="goal.id">{{ goal.name }} · {{ goal.count }} 项目</option>
+          </select>
+        </label>
+        <label class="curation-select" :class="{ 'has-value': !!curationProjectFilter }" title="按项目筛选（自动带上所属目标）">
+          <Icon name="folder" :size="13" class="curation-select-ico"/>
+          <select :value="curationProjectFilter" aria-label="按项目筛选" @change="setCurationProject(($event.target as HTMLSelectElement).value)">
+            <option value="">全部项目</option>
+            <option v-for="project in curationProjectOptions" :key="project.id" :value="project.id">{{ project.name }}</option>
+          </select>
+        </label>
+        <div v-if="hasCurationFilter" class="curation-active" role="status" aria-live="polite">
+          <span v-if="dirFilter" class="curation-pill">
+            <span class="curation-pill-k">目标：</span>
+            <span class="curation-pill-v" :title="dirFilterName">{{ dirFilterName || '未命名战略目标' }}</span>
+            <button type="button" class="curation-pill-x" title="退出目标筛选" aria-label="退出目标筛选" @click="setCurationGoal('')"><Icon name="x" :size="10"/></button>
+          </span>
+          <span v-if="curationProjectFilter" class="curation-pill">
+            <span class="curation-pill-k">项目：</span>
+            <span class="curation-pill-v" :title="curationProjectName">{{ curationProjectName }}</span>
+            <button type="button" class="curation-pill-x" title="退出项目筛选" aria-label="退出项目筛选" @click="setCurationProject('')"><Icon name="x" :size="10"/></button>
+          </span>
+          <button type="button" class="curation-clear" title="清除全部筛选" aria-label="清除全部筛选" @click="clearCurationFilters"><Icon name="x" :size="10"/> 清除</button>
+        </div>
+      </div>
+      <div class="curation-actions">
+        <div class="view-seg curation-layout-seg" role="tablist" aria-label="策展布局">
+          <button class="vs-b" role="tab" :class="{ on: curationLayout === 'pyramid' }" :aria-selected="curationLayout === 'pyramid'" @click="curationLayout = 'pyramid'"><Icon name="layers" :size="12"/> 金字塔</button>
+          <button class="vs-b" role="tab" :class="{ on: curationLayout === 'tree' }" :aria-selected="curationLayout === 'tree'" @click="curationLayout = 'tree'"><Icon name="tree" :size="12"/> 树状</button>
+        </div>
+        <span class="curation-divider" aria-hidden="true"></span>
+        <button class="tree-tool" type="button" @click="curationRef?.expandAll()">全部展开</button>
+        <button class="tree-tool" type="button" @click="curationRef?.collapseToGoal()">折叠至目标</button>
+        <ExportMenu :formats="['md', 'html']" align="end" @pick="onCurationExport"/>
+      </div>
+    </div>
 
     <!-- ══ ★V3.8.18（N14）战略骨架条提到全宽 ══
          原型首屏顺序是「战略骨架在上 → 下方才是左右结构」；实际实现把骨架条塞在右列
@@ -187,7 +372,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
     </div>
 
     <!-- 画布：左栏 = 项目导航（原型 .navside，吸顶常驻），右侧 = 项目塔 -->
-    <div class="tree-layout" :class="{ 'is-pano': viewMode === 'pano' }">
+    <div class="tree-layout" :class="{ 'is-pano': viewMode === 'pano', 'is-curation': viewMode === 'curation' }">
       <!-- ★W12：左栏由「六层数字目录」改为「项目导航」。
            病根＝六层目录是 1~6 的纯数字，看不出层级关系；而原型的 .navside 是**项目清单**
            （序号 + 项目名 + 指标/任务数），滚动时自动跟随当前视野所在项目。
@@ -319,7 +504,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
               @pick="panoId = $event"
               @to-tower="backToTower"
               @export-project="fmt => exportProjectPanorama(panoEffectiveId, fmt)"
-              @open-curation="router.push('/compass/curation')"
+              @open-curation="switchView('curation')"
               @toggle-task="toggleTask"
               @open-detail="openTaskDetail"
               @open-topic="(id) => emitOpenDrawer({ kind: 'topic', id })"
@@ -339,6 +524,20 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
               @edit-metric-title="(id, ev) => startEdit('metric-' + id, ev)"
               @save-metric-title="(id, ev) => saveEdit('metric-' + id, ev)"
               @cancel-metric-title="cancelEdit"
+            />
+
+            <!-- ★V4.8.4（E1/E6）：策展模式成为第三视图——与项目塔 / 项目全景同层级切换。
+                 筛选状态由方向台持有，工作区只消费；任务点击在组件内交给完整 TaskDetailDrawer。 -->
+            <CurationWorkspace
+              v-else-if="viewMode === 'curation'"
+              ref="curationRef"
+              key="curation"
+              :goal-filter="dirFilter"
+              :project-filter="curationProjectFilter"
+              :layout="curationLayout"
+              @clear-filters="clearCurationFilters"
+              @create-goal="openDirectionCreate"
+              @edit="onCurationEdit"
             />
 
             <!-- W11（V3.8.11）★纵向项目舱序列 —— 替换原三列并排网格（.tree-columns-grid）
@@ -426,7 +625,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
                   @drop="(dirId, pid) => { const p = findProject(pid); if (p) onProjDrop(dirId, p) }"
                   @pin="(dirId, pid) => { const dir = d.compass.directions.find(x => x.id === dirId); const p = findProject(pid); if (dir && p) toggleProjectPin(dir, p) }"
                   @focus="onToggleFocus"
-                  @curation="(id) => router.push({ path: '/compass/curation', query: { layout: 'pyramid', project: id } })"
+                  @curation="openCurationForProject"
                   @del="(id) => deleteNode('proj', id)"
                   @fold="(id) => { const p = findProject(id); if (p) toggleProjectFold(p) }"
                   @toggle-metric="toggleMetric"

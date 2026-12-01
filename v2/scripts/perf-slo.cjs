@@ -886,8 +886,8 @@ async function main() {
 
       for (let index = 0; index < SAMPLE_COUNT; index++) {
         const transitions = [
-          ['curiosity', '.cw-pool-item'],
-          ['resource', '.hrf-system-folder.is-all'],
+          ['curiosity', '.cw-list-item'],
+          ['resource', '.resource-time-tabs'],
           ['task', '.cal-pool-task'],
         ]
         for (const [tab, rowSelector] of transitions) {
@@ -933,24 +933,25 @@ async function main() {
         if (!taskRestored.ok) throw new Error('任务状态筛选恢复失败')
         await page.waitForSelector('.cal-pool-task', { state: 'visible', timeout: 10000 })
 
-        await clickHandTab(page, 'curiosity', '.cw-pool-item')
+        await clickHandTab(page, 'curiosity', '.cw-list-item')
         const curioStatus = page.locator('.cw-toolbar select[aria-label="按好奇心状态筛选"]').first()
-        previousText = await page.locator('.cw-pool-list').textContent()
+        previousText = await page.locator('.cw-list').textContent()
         measured = await captureAction(page, async () => {
           await curioStatus.selectOption('doing')
-          const changed = await waitForContentChange(page, '.cw-pool-list', previousText || '')
+          const changed = await waitForContentChange(page, '.cw-list', previousText || '')
           if (!changed.ok) throw new Error(`好奇心状态筛选：${changed.reason || '列表未更新'}`)
         })
         poolFilterSamples.push(measured.elapsed)
         recordAction('pool_filter', measured)
-        previousText = await page.locator('.cw-pool-list').textContent()
+        previousText = await page.locator('.cw-list').textContent()
         await curioStatus.selectOption('all')
-        const curioRestored = await waitForContentChange(page, '.cw-pool-list', previousText || '')
+        const curioRestored = await waitForContentChange(page, '.cw-list', previousText || '')
         if (!curioRestored.ok) throw new Error('好奇心状态筛选恢复失败')
-        await page.waitForSelector('.cw-pool-item', { state: 'visible', timeout: 10000 })
+        await page.waitForSelector('.cw-list-item', { state: 'visible', timeout: 10000 })
 
-        await clickHandTab(page, 'resource', '.hrf-system-folder.is-all')
-        await page.locator('.hrf-system-folder.is-all').first().click()
+        /* V4.8.4 重指：资源系统夹退役；批量筛选仍在「查看全部」抽屉内。 */
+        await clickHandTab(page, 'resource', '.resource-time-tabs')
+        await page.locator('.hand-col-head .hand-link').filter({ hasText: '查看全部' }).first().click()
         const poolDrawer = '.drawer[aria-label="全部资源卡"]'
         await page.waitForSelector(`${poolDrawer} .pcp-list`, { state: 'visible', timeout: 10000 })
         const poolFilter = page.locator(`${poolDrawer} .dk-row[data-panel="pool"] .dk-filters.select .dk-select`).first()
@@ -1026,7 +1027,7 @@ async function main() {
         await closeDrawer(page, '.drawer')
 
         await gotoTab(page, base, 'curiosity', `&perf=detail-curio-${index}`)
-        const curioRow = page.locator('.cw-pool-item').filter({ hasText: /性能验收好奇心|知识调度/ }).first()
+        const curioRow = page.locator('.cw-list-item').filter({ hasText: /性能验收好奇心|知识调度/ }).first()
         await curioRow.waitFor({ state: 'visible', timeout: 10000 })
         measured = await captureAction(page, async () => {
           await curioRow.click()
@@ -1037,7 +1038,7 @@ async function main() {
         await closeDrawer(page, '.drawer')
 
         await gotoTab(page, base, 'resource', `&perf=detail-res-${index}`)
-        await page.locator('.hrf-system-folder.is-all').first().click()
+        await page.locator('.hand-col-head .hand-link').filter({ hasText: '查看全部' }).first().click()
         const poolDrawer = '.drawer[aria-label="全部资源卡"]'
         await page.waitForSelector(`${poolDrawer} .pcp-row[data-rid^="perf-slo-pool-"]`, { state: 'visible', timeout: 10000 })
         const resourceRow = page.locator(`${poolDrawer} .pcp-row[data-rid^="perf-slo-pool-"]`).first()

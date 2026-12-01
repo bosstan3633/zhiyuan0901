@@ -42,6 +42,15 @@ check('R192-2（V4.3.0 重指）★只接受 publishable key：构建环境与�
     && !secretAssignment
 })
 
+check('R192-2b ★发布包内置默认 Supabase 项目：无构建 env 时设置页仍自动回填项目地址与 publishable key，且只允许公开 key', () => {
+  const secretAssignment = /(?:VITE_SUPABASE_(?:SERVICE_ROLE|SECRET)|service_role\s*:|secret\s*:)/.test(CLIENT)
+  return CLIENT.includes("url: 'https://fwsbageytqshcchzeezl.supabase.co'")
+    && CLIENT.includes("anonKey: 'sb_publishable_IYY_PFEMA6ES2tMucqgdzQ_0punrc5Q'")
+    && CLIENT.includes('return { ...BUILTIN_CLOUD_ENV }')
+    && CLIENT.includes('return { url: e?.url || \'\', anonKey: e?.anonKey || \'\' }')
+    && !secretAssignment
+})
+
 check('R192-3 ★Auth 与 PostgREST 路径固定：密码 / 刷新 / 登出与快照表都走现行 Supabase 端点', () => {
   return CLIENT.includes("'/auth/v1/token?grant_type=password'")
     && CLIENT.includes("'/auth/v1/token?grant_type=refresh_token'")

@@ -1,7 +1,11 @@
 <script setup lang="ts">
 /** 知源指数计算明细：把五个维度、每个分项的输入、公式、原始分与最终分完整摊开。 */
 import Drawer from '@/shared/components/Drawer.vue'
-import type { ZhiyuanIndexDimension, ZhiyuanIndexResult } from '@/shared/analytics/zhiyuanIndex'
+import {
+  ZHIYUAN_GRADE_BANDS,
+  type ZhiyuanIndexDimension,
+  type ZhiyuanIndexResult,
+} from '@/shared/analytics/zhiyuanIndex'
 
 const props = defineProps<{
   open: boolean
@@ -60,7 +64,7 @@ const widthOf = (score: number, max: number): string =>
         <b>读法</b>
         <p>每个维度先按分项原始分求和，再四舍五入到整数；总分是五个维度最终分之和，范围 0–100。全部数据来自本机卡片、事件、三件事槽位与资源关系表，不联网、不使用账号画像。</p>
         <div class="zyx-grades">
-          <span>≥90 复利飞轮</span><span>75–89 高效运转</span><span>60–74 稳步积累</span><span>40–59 起步构建</span><span>&lt;40 蓄势待发</span>
+          <span v-for="band in ZHIYUAN_GRADE_BANDS" :key="band.key">{{ band.rangeLabel }} {{ band.name }}</span>
         </div>
       </div>
     </div>

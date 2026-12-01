@@ -515,7 +515,9 @@ async function main() {
   // E2E-7 V4.7.0：卡片池二级界面退役——/deck/* 旧深链统一回一级调度台对应页签。
   // 任务/好奇心直接落工作面；资源池旧深链自动展开「全部资源卡」抽屉（保留原“一眼看到全部资源”的到达体验）。
   const deckChecks = []
-  for (const [kind, host] of [['task', '.task-workbench'], ['curiosity', '.cw-pool'], ['resource', '.drawer .pcp']]) {
+  /* V4.8.4 重指：好奇心工作面 V4.8.4 起只保留列表 / 看板，旧 `.cw-pool` 壳退役，
+     改判稳定宿主 `.curio-workbench`；断言守的仍是「旧深链落到一级页签且面板真出现」。 */
+  for (const [kind, host] of [['task', '.task-workbench'], ['curiosity', '.curio-workbench'], ['resource', '.drawer .pcp']]) {
     await page.goto(base + '#/deck/' + kind, { waitUntil: 'domcontentloaded' })
     /* ★R175-补：等面板真出现，而不是死等 2200ms（慢机器上等不够 ⇒ E2E-7 随机假红）。 */
     await waitForLocator(page, host, { visible: true, timeout: 10000 })
@@ -2083,12 +2085,14 @@ async function main() {
   const taskBatchGone = (await page.locator('.mgr-body, .dk-batch').count()) === 0
   await page.goto(base + '#/?tab=curiosity', { waitUntil: 'domcontentloaded' })
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await waitForLocator(page, '.cw-pool-item', { visible: true, timeout: 10000 })
-  const curioPoolRows = await page.locator('.cw-pool-item').count()
+  /* V4.8.4 重指：好奇心列表行随 V4.8.4 由 `.cw-pool-item` 改名为 `.cw-list-item`。 */
+  await waitForLocator(page, '.cw-list-item', { visible: true, timeout: 10000 })
+  const curioPoolRows = await page.locator('.cw-list-item').count()
   const curioBatchGone = (await page.locator('.cz-body, .dk-batch').count()) === 0
   await page.goto(base + '#/?tab=resource', { waitUntil: 'domcontentloaded' })
-  await waitForLocator(page, '.hrf-folder.is-all', { visible: true, timeout: 10000 })
-  if (!(await page.locator('.drawer .pcp').count())) await page.locator('.hrf-folder.is-all').first().click()
+  /* V4.8.4 重指：资源系统夹退役，不再有 `.hrf-folder.is-all`；「查看全部」入口继续直达全部资源卡抽屉。 */
+  await waitForLocator(page, '.hand-col-head .hand-link', { visible: true, timeout: 10000 })
+  if (!(await page.locator('.drawer .pcp').count())) await page.locator('.hand-col-head .hand-link').filter({ hasText: '查看全部' }).first().click()
   await waitForLocator(page, '.drawer .pcp', { visible: true, timeout: 10000 })
   await page.locator('.drawer .dk-batch').click().catch(() => {})
   await page.waitForTimeout(500)
@@ -2512,7 +2516,8 @@ async function main() {
     await page.goto(base + '#/deck/curiosity', { waitUntil: 'domcontentloaded' })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(2400)
-    const row = page.locator('.cw-pool-item, .cz-list-item, .cz-card', { hasText: epQ }).first()
+    /* V4.8.4 重指：好奇心一级工作面只有列表 / 看板，列表行 token 为 `.cw-list-item`。 */
+    const row = page.locator('.cw-list-item, .cz-list-item, .cz-card', { hasText: epQ }).first()
     const rowFound = await row.count()
     await row.click().catch(() => {})
     await waitForLocator(page, '.drawer', { visible: true, timeout: 6000 })
@@ -3925,9 +3930,14 @@ await paOpen()
   await resourceTab.click()
   await waitForLocator(page, '.home-resource-folders', { visible: true, timeout: 6000 })
   const folderModules = await page.locator('.hrf-folder').count()
-  const todayFolder = page.locator('.hrf-folder.is-today').first()
-  const todayFolderVisible = await todayFolder.isVisible().catch(() => false)
-  const todayFolderCount = ((await todayFolder.innerText().catch(() => '')) || '').replace(/\s+/g, ' ')
+  /* V4.8.4 重指：资源系统夹（今日采集 / 全部资源卡）退役，改由右侧「今日采集 / 近三日 / 近七日」tab 承担；
+     常用夹只剩顶置与自建两类，点击仍直接打开明细弹窗。 */
+  const systemFoldersRetired = (await page.locator('.hrf-folder.is-today, .hrf-folder.is-all, .hrf-system-folder').count()) === 0
+  const timeTabs = page.locator('.resource-time-tabs [role="tab"]')
+  const timeTabCount = await timeTabs.count()
+  const firstTimeTabText = ((await timeTabs.first().innerText().catch(() => '')) || '').replace(/\s+/g, ' ')
+  const todayTabDefault = await timeTabs.first().getAttribute('aria-selected').catch(() => null) === 'true'
+    && firstTimeTabText.includes('今日采集')
   const badgeUniform = await page.locator('.hand-new-badge').first().evaluate(el => {
     const tab = el.closest('.hand-tab')
     const badgeStyle = getComputedStyle(el)
@@ -3936,12 +3946,7 @@ await paOpen()
       && badgeStyle.color === tabStyle.color
       && (badgeStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || badgeStyle.backgroundColor === 'transparent')
   }).catch(() => false)
-  await todayFolder.click()
-  await waitForLocator(page, '.md-panel', { visible: true, timeout: 6000 })
-  const todayFolderModal = (await page.locator('.md-panel').innerText().catch(() => '')).includes('今日采集')
-  await page.locator('.md-close').click()
-  await page.waitForTimeout(250)
-  const regularFolders = page.locator('.hrf-folder:not(.is-all):not(.is-today):not(.is-create)')
+  const regularFolders = page.locator('.hrf-folder.hrf-custom-folder')
   const regularFolderCount = await regularFolders.count()
   let regularFolderModal = regularFolderCount === 0
   if (regularFolderCount) {
@@ -3958,11 +3963,11 @@ await paOpen()
   await waitForLocator(page, '.drawer .pcp', { visible: true, timeout: 8000 })
   await page.waitForTimeout(500)
   const deckList = await page.locator('.drawer .pcp-list').isVisible().catch(() => false)
-  const poolOk = folderModules >= 2 && todayFolderVisible && /\d+/.test(todayFolderCount)
-    && badgeUniform && todayFolderModal && regularFolderModal && entryRetired && deckList
-  report('E2E-64 ★V4.7.1 卡片池角标与页签同色、今日采集与常用夹直接打开明细弹窗、页头进入卡片池入口退役、资源「查看全部」直达全部资源抽屉且默认列表态',
+  const poolOk = folderModules >= 1 && systemFoldersRetired && timeTabCount === 3 && todayTabDefault
+    && badgeUniform && regularFolderModal && entryRetired && deckList
+  report('E2E-64 ★V4.8.4 重指：资源系统夹退役、今日 / 近三日 / 近七日 tab 默认今日、常用夹直接打开明细弹窗、页头进入卡片池入口退役、资源「查看全部」直达全部资源抽屉且默认列表态',
     poolOk,
-    `模块=${folderModules} 今日夹=${todayFolderVisible}/${JSON.stringify(todayFolderCount)} 角标同色=${badgeUniform} 今日弹窗=${todayFolderModal} 常用夹弹窗=${regularFolderModal}/${regularFolderCount} 入口退役=${entryRetired} list=${deckList}`)
+    `模块=${folderModules} 系统夹退役=${systemFoldersRetired} 时间tab=${timeTabCount}/${JSON.stringify(firstTimeTabText)}/默认今日=${todayTabDefault} 角标同色=${badgeUniform} 常用夹弹窗=${regularFolderModal}/${regularFolderCount} 入口退役=${entryRetired} list=${deckList}`)
 
   // V4.3.7: test the transition boundary, not just the locator source text.
   await page.goto(base + '#/compass', { waitUntil: 'domcontentloaded' })
@@ -4439,11 +4444,15 @@ await paOpen()
   await page.locator('.topic-view-switch button').filter({ hasText: '时间线' }).click()
   const topicTimeline = await waitForLocator(page, '.cpt[aria-label="选题时间线"]', { visible: true, timeout: 5000 })
   await page.locator('.hand-tab').filter({ hasText: '好奇心' }).first().click()
-  await page.locator('.cw-view-switch button').filter({ hasText: '时间线' }).click()
-  const curiosityTimeline = await waitForLocator(page, '.cpt[aria-label="好奇心时间线"]', { visible: true, timeout: 5000 })
-  report('E2E-73 ★V4.7.6 首页任务列表/看板支持按项目分组并保留未关联项目组，任务/选题/好奇心三池时间线可用',
-    listGrouped && kanbanGrouped && !!taskTimeline && !!topicTimeline && !!curiosityTimeline,
-    `分组=${listGrouped}/${kanbanGrouped} 时间线=${!!taskTimeline}/${!!topicTimeline}/${!!curiosityTimeline}`)
+  await waitForLocator(page, '.cw-view-switch', { visible: true, timeout: 8000 })
+  /* V4.8.4 重指备案：好奇心卡退役日历/时间线，只保留列表与看板（默认列表）。 */
+  const curiosityViewButtons = (await page.locator('.cw-view-switch button').allTextContents()).map(text => text.trim())
+  const curiosityTimelineRetired = !curiosityViewButtons.some(text => text.includes('时间线') || text.includes('日历'))
+  await page.locator('.cw-view-switch button').filter({ hasText: '看板' }).click()
+  const curiosityBoard = await waitForLocator(page, '.cw-board', { visible: true, timeout: 5000 })
+  report('E2E-73 ★V4.7.6（V4.8.4 重指）首页任务列表/看板支持按项目分组并保留未关联项目组，任务/选题时间线可用；好奇心只留列表/看板',
+    listGrouped && kanbanGrouped && !!taskTimeline && !!topicTimeline && curiosityTimelineRetired && !!curiosityBoard,
+    `分组=${listGrouped}/${kanbanGrouped} 时间线=${!!taskTimeline}/${!!topicTimeline} 好奇心视图=${JSON.stringify(curiosityViewButtons)} 退役=${curiosityTimelineRetired} 看板=${!!curiosityBoard}`)
 
   // ══════════ E2E-74 / 75（V4.7.6）历史镜像、隐藏与今日真实槽位 ══════════
   const mirrorTaskId = 'e2e-v476-mirror-task'
@@ -4661,12 +4670,13 @@ await paOpen()
   }
   const topicPoolLink = await openPoolTimelineLink(topicPoolCard, poolTlTopicUrl)
 
+  /* V4.8.4 重指备案：好奇心不再有日历/时间线，改验列表直达完整详情。 */
   await page.locator('.hand-tab').filter({ hasText: '好奇心' }).first().click()
   await waitForLocator(page, '.cw-view-switch', { visible: true, timeout: 8000 })
-  await page.locator('.cw-view-switch button').filter({ hasText: '时间线' }).click()
-  const curioPoolTimeline = await waitForLocator(page, '.cpt[aria-label="好奇心时间线"]', { visible: true, timeout: 5000 })
-  const curioPoolCard = page.locator(`.cpt[aria-label="好奇心时间线"] .cpt-card[data-card-id="${poolTlCurioId}"]`)
-  await pollUntil(async () => (await curioPoolCard.count()) === 1, { timeout: 8000, label: 'curiosity pool timeline card' })
+  const curioViewButtons = (await page.locator('.cw-view-switch button').allTextContents()).map(text => text.trim())
+  const curioTimelineRetired = !curioViewButtons.some(text => text.includes('时间线') || text.includes('日历'))
+  const curioPoolCard = page.locator('.cw-list-item').filter({ hasText: poolTlCurioTitle })
+  await pollUntil(async () => (await curioPoolCard.count()) === 1, { timeout: 8000, label: 'curiosity pool list card' })
   await curioPoolCard.click()
   const curioPoolDrawerOpen = await waitForLocator(page, '.drawer', { visible: true, timeout: 5000 })
   const curioPoolDrawerTitle = curioPoolDrawerOpen
@@ -4676,14 +4686,13 @@ await paOpen()
     await page.keyboard.press('Escape')
     await pollUntil(async () => (await page.locator('.drawer').count()) === 0, { timeout: 4000 })
   }
-  const curioPoolLink = await openPoolTimelineLink(curioPoolCard, poolTlCurioUrl)
-  report('E2E-76 ★V4.7.6 任务 / 选题 / 好奇心时间线均为卡片流；单击开完整详情，双击走各自链接字段且空链只提示',
-    !!taskPoolTimeline && !!topicPoolTimeline && !!curioPoolTimeline
+  report('E2E-76 ★V4.7.6（V4.8.4 重指）任务 / 选题时间线为卡片流；单击开完整详情，双击走链接字段且空链只提示；好奇心列表单击直达完整详情',
+    !!taskPoolTimeline && !!topicPoolTimeline
       && taskPoolCardShape && taskPoolDrawerOpen && taskPoolDrawerTitle
       && taskPoolLink.hit && taskPoolDoubleNoDrawer && noLinkToast && noLinkNoDetail
       && topicPoolDrawerOpen && topicPoolDrawerTitle && topicPoolLink.hit
-      && curioPoolDrawerOpen && curioPoolDrawerTitle && curioPoolLink.hit,
-    `三池卡=${!!taskPoolTimeline}/${!!topicPoolTimeline}/${!!curioPoolTimeline} 任务=${taskPoolCardShape}/${taskPoolDrawerOpen}/${taskPoolDrawerTitle} 链接=${taskPoolLink.url} 无详情=${taskPoolDoubleNoDrawer} 空链=${noLinkToast}/${noLinkNoDetail} 选题=${topicPoolDrawerOpen}/${topicPoolDrawerTitle}/${topicPoolLink.url} 好奇=${curioPoolDrawerOpen}/${curioPoolDrawerTitle}/${curioPoolLink.url}`)
+      && curioTimelineRetired && curioPoolDrawerOpen && curioPoolDrawerTitle,
+    `两池时间线=${!!taskPoolTimeline}/${!!topicPoolTimeline} 任务=${taskPoolCardShape}/${taskPoolDrawerOpen}/${taskPoolDrawerTitle} 链接=${taskPoolLink.url} 无详情=${taskPoolDoubleNoDrawer} 空链=${noLinkToast}/${noLinkNoDetail} 选题=${topicPoolDrawerOpen}/${topicPoolDrawerTitle}/${topicPoolLink.url} 好奇视图=${JSON.stringify(curioViewButtons)} 退役=${curioTimelineRetired} 详情=${curioPoolDrawerOpen}/${curioPoolDrawerTitle}`)
 
   // ══════════ E2E-77~80（V4.7.7）资源卡池挂载、完成态降噪与选题日历隔离 ══════════
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -4966,12 +4975,10 @@ await paOpen()
   await waitForLocator(page, '.pi-index-card', { visible: true, timeout: 12000 })
   await waitForLocator(page, '.pi-card-analysis', { visible: true, timeout: 8000 })
 
-  const v482TaskSeq = await page.locator('.pi-card-analysis .pi-evidence-panel tbody td.pi-seq').allTextContents()
-  const v482TaskSeqHeader = await page.locator('.pi-card-analysis .pi-evidence-panel thead th').first().innerText()
-  const v482TaskSeqOk = v482TaskSeqHeader.includes('序号')
-    && v482TaskSeq.length > 0
-    && v482TaskSeq[0].trim() === '1'
-    && v482TaskSeq.every((value, index) => Number(value) === index + 1)
+  const v484DetailSeq = await page.locator('.pi-card-analysis .pi-evidence-panel .pi-detail-seq').allTextContents()
+  const v484TaskSeqOk = v484DetailSeq.length > 0
+    && v484DetailSeq[0].trim() === '1'
+    && v484DetailSeq.every((value, index) => Number(value) === index + 1)
 
   await page.locator('.pi-index-card .zy-help-btn').click()
   const v482IndexDrawer = page.locator('.drawer').filter({ hasText: '知源指数 · 计算明细' }).first()
@@ -5007,14 +5014,46 @@ await paOpen()
   await page.keyboard.press('Escape')
 
   report('E2E-82 ★V4.8.2 画像四类明细带连续序号；知源指数信息图标打开五维/十分项公式明细；在库构成四个卡型可点击并滑出带序号的卡片清单',
-    v482TaskSeqOk
+    v484TaskSeqOk
       && v482IndexDrawerOpen && v482IndexDims === 5 && v482IndexComponents === 10 && v482IndexFormula && v482IndexDrawerClosed
       && v482LegendCount === 4 && v482KindDrawerOpen && v482KindSeqOk,
-    `任务序号=${v482TaskSeqOk}/${v482TaskSeq.length} 指数抽屉=${v482IndexDrawerOpen}/${v482IndexDims}维/${v482IndexComponents}分项/公式=${v482IndexFormula}/关闭=${v482IndexDrawerClosed} 卡型入口=${v482LegendCount} 资源清单=${v482KindDrawerOpen}/${v482KindSeqOk}/${v482KindSeq.length}`)
+    `任务序号=${v484TaskSeqOk}/${v484DetailSeq.length} 指数抽屉=${v482IndexDrawerOpen}/${v482IndexDims}维/${v482IndexComponents}分项/公式=${v482IndexFormula}/关闭=${v482IndexDrawerClosed} 卡型入口=${v482LegendCount} 资源清单=${v482KindDrawerOpen}/${v482KindSeqOk}/${v482KindSeq.length}`)
 
   report('E2E-83 ★V4.8.3 知源指数调权：调出复用 30、策展转化 10、持续活跃 20，抽屉里的维度上限与总分公式同步',
     v483WeightsOk && v483DimScores.length === 5,
     `权重=${v483WeightsOk} 维度=${JSON.stringify(v483DimScores)}`)
+
+  // ══════════ E2E-84（V4.8.4）指数刷新与卡片分析左右联动 ══════════
+  const v484RefreshBtn = page.locator('.pi-index-card [data-pi-index-refresh]').first()
+  await v484RefreshBtn.click()
+  const v484RefreshDone = await pollUntil(async () =>
+    !(await v484RefreshBtn.isDisabled().catch(() => true)), { timeout: 5000 })
+  const v484Grade = await page.locator('.pi-index-card .zy-grade-panel').innerText().catch(() => '')
+  const v484MasterCols = await page.locator('.pi-card-analysis .pi-ca-master-detail').evaluate(el => {
+    const style = getComputedStyle(el)
+    return style.gridTemplateColumns
+  }).catch(() => '')
+  const v484FilterStep = page.locator('.pi-card-analysis .pi-funnel-step').nth(1)
+  const v484StepName = (await v484FilterStep.innerText().catch(() => '')).split('\n')[0] || ''
+  await v484FilterStep.click()
+  const v484Filtered = (await page.locator('.pi-card-analysis .pi-detail-scope b').innerText().catch(() => '')).trim()
+  await v484FilterStep.click()
+  const v484Reset = (await page.locator('.pi-card-analysis .pi-detail-scope b').innerText().catch(() => '')).trim()
+  await page.setViewportSize({ width: 1000, height: 900 })
+  const v484FilterToggle = page.locator('.pi-card-analysis .pi-filter-drawer-toggle')
+  const v484NarrowToggleVisible = await v484FilterToggle.isVisible().catch(() => false)
+  await v484FilterToggle.click().catch(() => {})
+  const v484NarrowFilterOpen = await page.locator('.pi-card-analysis .pi-ca-master-left').isVisible().catch(() => false)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  report('E2E-84 ★V4.8.4 指数卡刷新与档位模块可用；卡片分析左右联动、再次点击复位、<1100px 折叠筛选区',
+    v484RefreshDone
+      && v484Grade.includes('当前档位')
+      && v484Grade.includes('当前最短板')
+      && /\d/.test(v484MasterCols)
+      && !!v484Filtered && v484Filtered !== '全部卡片'
+      && v484Reset === '全部卡片'
+      && v484NarrowToggleVisible && v484NarrowFilterOpen,
+    `刷新=${v484RefreshDone} 档位=${v484Grade.includes('当前档位')} 列=${v484MasterCols} 筛选=${v484StepName}→${v484Filtered} 复位=${v484Reset} 窄窗=${v484NarrowToggleVisible}/${v484NarrowFilterOpen}`)
 
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。

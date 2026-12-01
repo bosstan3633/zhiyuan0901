@@ -111,7 +111,10 @@ check('V471-8 ★数据包导出/合并与一键回滚包含 taskStatuses', () =
   return DATA_PACKAGE.includes('taskStatuses: Array.isArray(data.taskStatuses)')
     && DATA_PACKAGE.includes('d.taskStatuses = mergeById(')
     && DATA_PACKAGE.includes('imported.taskStatuses || []')
-    && RESET.includes('store.data!.taskStatuses = fresh.taskStatuses')
+    /* V4.8.4 重指备案：一键回滚从逐字段赋值改为 Object.assign(d, createDefaultData()) 完整根覆盖，
+       taskStatuses 仍由 fresh 重置；旧锚点 store.data!.taskStatuses = fresh.taskStatuses 退役。 */
+    && RESET.includes('const fresh = createDefaultData()')
+    && RESET.includes('Object.assign(d, fresh)')
 })
 
 check('V471-9 ★设置页入口为“任务卡字段与状态”并挂载 TaskStatusEditor', () => {

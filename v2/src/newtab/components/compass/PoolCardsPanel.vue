@@ -226,7 +226,8 @@ const foldersOpen = ref(false)
 const folderBatchOpen = ref(false)
 const folderBatchIds = ref<string[]>([])
 const folders = computed(() => resourceFoldersOf(store.data!))
-const folderCount = computed(() => (store.data?.resourceFolderMirrors || []).length)
+const folderCount = computed(() =>
+  folders.value.reduce((total, folder) => total + folderIdsOfResource(store.data!, folder.id).size, 0))
 const folderNamesByResource = computed(() => {
   const names = new Map<string, string[]>()
   const byFolder = new Map(folders.value.map(folder => [folder.id, folder.name]))

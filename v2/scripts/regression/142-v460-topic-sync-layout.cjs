@@ -97,7 +97,7 @@ check('V460-6 ★方向树单项目聚焦后不再贴左：目标层最大宽度
     && focusedGoals.includes('grid-template-columns: minmax(0, 1fr);')
     && focusedGoals.includes('justify-content: center;')
     && TREE.includes('.ctl.focused .ctl-proj-title')
-    && TREE.includes(':class="{ focused }"')
+    && TREE.includes(':class="{ focused, embedded }"')
 })
 
 check('V460-7 ★策展台中心论点与全局功能合并为同一双列控制台；V4.7.1 起两栏比例可拖拽，≤900px 自动单列且左右仍对齐', () => {

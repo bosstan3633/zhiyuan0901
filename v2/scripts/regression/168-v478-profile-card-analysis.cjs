@@ -20,7 +20,8 @@ const PROFILE = read('/newtab/views/ProfileInsights.vue')
 const HEATMAP = read('/newtab/components/profile/PiAnnualHeatmap.vue')
 const PULSE = read('/newtab/components/profile/PiLibraryPulse.vue')
 const ANALYSIS = read('/newtab/components/profile/PiCardAnalysis.vue')
-const TOPIC_MATCHES = segOf(ANALYSIS, 'function topicMatches', 'const taskRows')
+/* V4.8.4 随迁备案：左右联动重构后 taskRows 改为 filters 管线的 taskVisibleRows。 */
+const TOPIC_MATCHES = segOf(ANALYSIS, 'function topicMatches', 'const taskVisibleRows = computed')
 const USE = read('/newtab/views/useCardAnalysis.ts')
 const PROFILE_USE = read('/newtab/views/useProfileInsights.ts')
 const PROFILE_TAGS = read('/newtab/views/useProfileInsightsTags.ts')
@@ -449,7 +450,10 @@ check('V478-CA-9（V4.8.1 骨架重构重指备案）全库卡片总览主读数
   && PULSE.includes('v-for="m in assetPair"')
   && PULSE.includes('v-if="m.drill"')
   && PULSE.includes('v-else')
-  && !PULSE.includes(':disabled=')
+  // V4.8.4 重指备案：指数卡新增刷新按钮，合法使用 :disabled="refreshing"；
+  // 原负锚守的是「下钻 KPI 不得变成禁用死格」，收窄到 pulse-kpi，行为未放宽。
+  && !/class="[^"]*pulse-kpi[^"]*"[^>]*:disabled=/.test(PULSE)
+  && PULSE.includes(':disabled="refreshing"')
   && PROFILE.includes('const libraryTagLists = computed')
   && PROFILE.includes('cardAnalysis.value.inventory.live.curiosities.map(card => card.tags || [])')
   && PROFILE.includes(':entropy="libraryTagEntropy"')
@@ -560,7 +564,7 @@ check('V478-CA-16 任务资源证据校验 subId：只接受仍挂在同一活�
     && index.resourceRefs.get('r1')?.taskIds.size === 1
 })
 
-check('V478-CA-17 审计修复锁：主攻投入只走 ownership.byTask 的有效 projectId；选题本月按自然月、近 30 天独立滚动窗口；选题归属补 metric.topicIds 唯一回退；列表行仅内部按钮可聚焦', () =>
+check('V478-CA-17（V4.8.4 重指备案）审计修复锁：主攻投入只走 ownership.byTask 的有效 projectId；选题本月按自然月、近 30 天独立滚动窗口；选题归属补 metric.topicIds 唯一回退；紧凑明细行仅内部按钮可聚焦', () =>
   USE.includes('const projectId = ownership.value.byTask.get(event.cardId)?.projectId')
   && !USE.includes('computeMainFocusShare(')
   && USE.includes('const monthStart = monthStartAt(now)')
@@ -573,7 +577,7 @@ check('V478-CA-17 审计修复锁：主攻投入只走 ownership.byTask 的有�
   && USE.includes('(topicIds.length === 1 ? metricById.get(topicIds[0]) : undefined)')
   && USE.includes('for (const topicId of metric.topicIds || [])')
   && !/<tr[^>]*@click=/.test(ANALYSIS)
-  && ANALYSIS.includes('@click.stop="emit(\'open-card\', { kind: \'task\', id: row.id })"')
+  && ANALYSIS.includes('@click.stop="emit(\'open-card\', { kind: row.kind, id: row.id })"')
   && ANALYSIS.includes(':data-summary-filter="step.filter"'))
 
 check('V478-CA-18 有效支撑下钻与全库总览同源：活任务 × 活资源 × 可用链接；标题、清单行数、支撑率与对账条共用同一任务证据索引', () =>

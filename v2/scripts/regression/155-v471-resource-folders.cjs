@@ -16,33 +16,38 @@ check('RES471-1 全部资源卡抽屉向 PoolCardsPanel 传 hide-folder-entry，
     && segOf(POOL, '<DeckControls panel="pool"', '</DeckControls>').includes('v-if="!hideFolderEntry"')
 })
 
-check('RES471-2 系统夹固定两枚：全部资源卡 / 今日采集在先，自建夹标题与新建管理入口在后', () => {
+check('RES471-2（V4.8.4 随迁备案）系统夹退役：顶部「顶置」只收 pinned 常用夹，「我的常用夹」只收未置顶夹，两者不重复；新建/管理入口保留', () => {
   const template = GRID.slice(GRID.indexOf('<template>'))
-  return GRID.includes('class="hrf-folder is-all hrf-system-folder"')
-    && GRID.includes('class="hrf-folder is-today hrf-system-folder"')
-    && template.indexOf('全部资源卡') < template.indexOf('今日采集')
-    && template.indexOf('今日采集') < template.indexOf('v-for="item in folderModules"')
-    && GRID.includes('class="hrf-system-grid"')
+  return GRID.includes('class="hrf-section hrf-pinned"')
+    && GRID.includes('class="hrf-section hrf-custom"')
+    && template.indexOf('顶置') < template.indexOf('我的常用夹')
+    && GRID.includes('v-for="item in pinnedModules"')
+    && GRID.includes('v-for="item in regularModules"')
+    && !GRID.includes('hrf-system-grid')
+    && !GRID.includes('hrf-system-folder')
+    && !GRID.includes('class="hrf-folder is-today')
     && GRID.includes('我的常用夹')
     && GRID.includes('class="hrf-section-actions"')
     && GRID.includes('＋ 新建常用夹')
 })
 
-check('RES471-3（V4.7.4 重指）系统夹与常用夹同步瘦身：系统夹 48px、常用夹 54px，仍一行两枚系统夹、强调底色、左色条与更小图标', () => {
-  return /\.hrf-system-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(GRID)
-    && /\.hrf-system-folder \{[^}]*min-height: 48px/.test(GRID)
+check('RES471-3（V4.8.4 随迁备案）系统夹退役后顶置/常用夹仍同步瘦身：常用夹 54px、宽屏三列、置顶夹走 accent 强调边与独立置顶按钮，更小图标保留', () => {
+  return /\.hrf-grid \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(GRID)
     && /\.hrf-folder \{[^}]*min-height: 54px/.test(GRID)
-    && GRID.includes('.hrf-system-folder::before')
-    && /\.hrf-system-folder::before \{[^}]*background: var\(--accent\)/.test(GRID)
-    && GRID.includes('.hrf-system-folder .hrf-icon')
+    && GRID.includes('.hrf-folder.is-pinned {')
+    && /\.hrf-folder\.is-pinned \{[^}]*border-color: color-mix\(in srgb, var\(--accent\) 26%, var\(--border\)\)/.test(GRID)
+    && GRID.includes('.hrf-pin-toggle')
+    && /\.hrf-icon \{[^}]*width: 28px; height: 28px/.test(GRID)
+    && !GRID.includes('.hrf-system-folder')
 })
 
-check('RES471-4 空态只占自建区，不挤占系统夹；无自建夹时系统夹仍完整渲染', () => {
-  const systemEnd = GRID.indexOf('</section>', GRID.indexOf('class="hrf-section hrf-system"'))
-  return systemEnd > 0
-    && GRID.indexOf('v-else class="hrf-empty"') > systemEnd
+check('RES471-4（V4.8.4 随迁备案）空态只占自建区，不挤占顶置区；无置顶夹时顶置区仍完整渲染', () => {
+  const pinnedEnd = GRID.indexOf('</section>', GRID.indexOf('class="hrf-section hrf-pinned"'))
+  return pinnedEnd > 0
+    && GRID.indexOf('v-else class="hrf-empty"') > pinnedEnd
     && GRID.includes('class="hrf-empty"')
-    && !segOf(GRID, 'class="hrf-section hrf-system"', '</section>').includes('hrf-empty')
+    && !segOf(GRID, 'class="hrf-section hrf-pinned"', '</section>').includes('hrf-empty')
+    && !GRID.includes('class="hrf-section hrf-system"')
 })
 
 check('RES471-5 单卡「加入常用夹」与批量 / 镜像 / 右键能力保留，不只靠顶部入口', () => {

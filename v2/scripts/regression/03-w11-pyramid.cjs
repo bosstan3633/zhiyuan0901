@@ -63,12 +63,14 @@ check('W11-3 ★所有展开/切换都必须**双向可达**（开了能回、�
     && TOWER.includes('.tw-fold[aria-expanded="true"]::before')
     && LANE.includes("{{ open ? '收起 ▾' : '展开 ▸' }}")                  /* ③ 指标双向 */
     && CT_W11.includes("viewMode === 'tower'") && CT_W11.includes("viewMode === 'pano'")
-    /* ★V3.9.32 重指备案（批 A）：视图切换入口从两枚变三枚——塔/全景仍带 :class 绑定（模式态），
-       第三枚「策展模式」是全屏二级页的路由按钮（无 on 态），双向可达由页内「← 方向台」回程承担。
-       ★三枚按钮的静态 class 属性都写作 class="vs-b"（Vue 静态+绑定合并），故静态计数=3。 */
-    && (CT_W11.match(/class="vs-b"/g) || []).length === 3                /* ④ 三枚入口都在 */
-    && (CT_W11.match(/:class="\{ on: viewMode ===/g) || []).length === 2  /* ④ 两枚模式绑定都在 */
-    && CT_W11.includes('v-if="dirFilter || riskOnly"') && CT_W11.includes('clearFilters')
+    /* ★V4.8.4 重指备案（用户 2026-12-01 拍板 E1）：策展模式升为方向台第三视图，
+       塔/全景/策展三枚均带 :class 绑定并走 switchView，回程是同一组按钮（无需页内返回）。
+       布局切换另有金字塔/树状两枚绑定 curationLayout，故 vs-b 静态计数不再钉死 3。 */
+    && (CT_W11.match(/:class="\{ on: viewMode ===/g) || []).length === 3  /* ④ 三视图绑定都在 */
+    && CT_W11.includes("switchView('curation')")
+    && (CT_W11.match(/:class="\{ on: curationLayout ===/g) || []).length === 2 /* ④ 策展布局双向 */
+    /* V4.8.4：策展视图有自己的筛选胶囊；塔/全景的筛选提示条仅在非策展视图常驻。 */
+    && CT_W11.includes("v-if=\"viewMode !== 'curation' && (dirFilter || riskOnly)\"") && CT_W11.includes('clearFilters')
     && CT_W11.includes('class="hf-clear"') && CT_W11.includes('清除筛选');   /* ⑤ 筛选有出口（★B5-c：并入 hero 后类名随迁，只钉出口与文案，不钉图标尺寸） */
 });
 
@@ -150,7 +152,8 @@ check('W11-8 ★全景视图的三态必须都在：① 零任务泳道占位可
 check('W11-9 ★全景视图必须真的是**同一份数据的第二种投影**，不是第二个实体世界：数据只来自 compassMeta 的 props，不得自行再聚合一次。形态切换不得丢筛选态。★V3.9.25：第 5/6 层列表行内定位改为直接在项目全景落点并高亮，不先回项目塔；项目导航、骨架第 4 层与断链定位仍走原定位链', () => {
   return PANO.includes('meta: CompassMeta')
     && !/buildCompassMeta\(/.test(PANO)                                 /* 组件内不重复聚合 */
-    && CT_W11.includes("const viewMode = ref<'tower' | 'pano'>('tower')")
+    /* V4.8.4：第三视图 curation 并入同一 viewMode；守的「同一份数据、切换不丢筛选」不变。 */
+    && CT_W11.includes("const viewMode = ref<'tower' | 'pano' | 'curation'>('tower')")
     /* 形态切换本身不清筛选；定位动作按 V3.9.22 口径允许先收窄筛选再落点。 */
     && !/function setViewMode\([\s\S]{0,200}dirFilter\.value = ''/.test(CT_W11)
     /* ★定位必须先 ensureTower：项目导航 / 骨架条 / 层级列表 / 断链弹窗都走同一条定位链 */

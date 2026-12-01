@@ -6,7 +6,7 @@ import EmptyState from '@/shared/components/EmptyState.vue'
 import { showToast } from '@/shared/components/toast'
 import { useConfirm } from '@/shared/components/confirm'
 import { useAppStore } from '@/newtab/stores/app'
-import { toOpenableUrl, openExternalLink } from '@/shared/utils/link'
+import { toOpenableUrl } from '@/shared/utils/link'
 import { useResourceOpen } from '@/newtab/composables/useResourceOpen'
 import {
   createResourceFolder,
@@ -16,6 +16,7 @@ import {
   renameResourceFolder,
   resourceFolderMirrorsOf,
   resourceFoldersOf,
+  toggleResourceFolderPinned,
 } from '@/shared/storage/resourceFolders'
 import type { ResourceCard, ResourceFolder, ResourceFolderMirror } from '@/shared/models'
 import ResourceFolderPicker from './ResourceFolderPicker.vue'
@@ -28,7 +29,10 @@ const resourceData = computed(() => store.data!)
 const { openResourceLink } = useResourceOpen({ store, d: resourceData })
 
 const folders = computed(() => resourceFoldersOf(store.data!))
-const mirrorTotal = computed(() => (store.data?.resourceFolderMirrors || []).length)
+const mirrorTotal = computed(() => {
+  if (!store.data) return 0
+  return folders.value.reduce((total, folder) => total + resourceFolderMirrorsOf(store.data!, folder.id).length, 0)
+})
 const newName = ref('')
 const renamingId = ref('')
 const renameDraft = ref('')
@@ -66,6 +70,23 @@ function openableCards(folder: ResourceFolder): ResourceCard[] {
   return out
 }
 
+function isSourceLive(card: ResourceCard): boolean {
+  return (store.data?.resources || []).some(resource => resource.id === card.id && !resource.deletedAt)
+}
+
+/** 打开镜像保存时的链接，而不是源卡当前链接；源卡仍存在时只把热度补回源卡。 */
+function openSnapshotCard(card: ResourceCard): boolean {
+  const opened = openResourceLink(card)
+  if (!opened) return false
+  const live = (store.data?.resources || []).find(resource => resource.id === card.id && !resource.deletedAt)
+  if (live && live !== card) {
+    live.callCount = (live.callCount || 0) + 1
+    live.lastCalledAt = card.lastCalledAt || Date.now()
+    store.persistHot?.()
+  }
+  return true
+}
+
 function skippedCount(folder: ResourceFolder): number {
   return Math.max(0, membersOf(folder).length - openableCards(folder).length)
 }
@@ -100,18 +121,29 @@ function finishRename(): void {
   showToast(result.message)
 }
 
+function togglePinned(folder: ResourceFolder): void {
+  if (!store.data) return
+  const result = toggleResourceFolderPinned(store.data, folder.id)
+  if (!result.ok) {
+    showToast(result.message)
+    return
+  }
+  store.persist()
+  showToast(result.message)
+}
+
 async function removeFolder(folder: ResourceFolder): Promise<void> {
   if (!store.data) return
   const n = membersOf(folder).length
   if (!(await useConfirm({
     title: '删除常用夹',
-    message: `确定删除「${folder.name}」？\n只会删除这个分组与其中 ${n} 条镜像关系，资源卡和策展台镜像都不会受影响。`,
+    message: `确定删除「${folder.name}」？\n常用夹会移入回收站，其中 ${n} 条镜像关系会一并保留；资源卡和策展台镜像都不会受影响。`,
     confirmText: '删除常用夹',
   }))) return
   const result = deleteResourceFolder(store.data, folder.id)
   if (!result.ok) return
   store.persist()
-  showToast(`已删除常用夹「${folder.name}」，${result.mirrors} 条镜像关系已移出`)
+  showToast(`已删除常用夹「${folder.name}」· 已移入回收站，恢复时 ${result.mirrors} 条镜像关系会一起回来`)
 }
 
 function removeMirror(folder: ResourceFolder, mirror: ResourceFolderMirror): void {
@@ -135,15 +167,7 @@ async function openAll(folder: ResourceFolder): Promise<void> {
   }))) return
   let opened = 0
   for (const card of cards) {
-    const live = (store.data?.resources || []).find(resource => resource.id === card.id && !resource.deletedAt)
-    if (live) {
-      if (openResourceLink(live)) opened++
-    } else {
-      const url = toOpenableUrl(card.linkType, card.link)
-      if (url && openExternalLink(url)) {
-        opened++
-      }
-    }
+    if (openSnapshotCard(card)) opened++
   }
   if (store.persistHot) store.persistHot()
   const skipped = membersOf(folder).length - openableCards(folder).length
@@ -156,17 +180,7 @@ function openMirror(mirror: ResourceFolderMirror): void {
     showToast('镜像快照缺失，无法打开原链')
     return
   }
-  const live = (store.data?.resources || []).find(resource => resource.id === card.id && !resource.deletedAt)
-  if (live) {
-    openResourceLink(live)
-    return
-  }
-  const url = toOpenableUrl(card.linkType, card.link)
-  if (!url) {
-    showToast('这张镜像没有可打开的原始链接')
-    return
-  }
-  openExternalLink(url)
+  openSnapshotCard(card)
 }
 
 function displayLink(card: ResourceCard): string {
@@ -186,7 +200,7 @@ function displayLink(card: ResourceCard): string {
     <div class="rfd-summary">
       <span><b>{{ folders.length }}</b> 个常用夹</span>
       <span><b>{{ mirrorTotal }}</b> 条资源镜像</span>
-      <span>数量不限 · 源卡零影响</span>
+      <span>排序：置顶 → 顺序 → 创建时间 · 源卡零影响</span>
     </div>
     <div class="rfd-create">
       <input v-model="newName" maxlength="20" placeholder="新建常用夹，例如：工作日启动组" @keydown.enter.prevent="createFolder">
@@ -222,6 +236,9 @@ function displayLink(card: ResourceCard): string {
         <button type="button" class="primary" :disabled="!openableCards(folder).length" @click="openAll(folder)">
           <Icon name="external" :size="13" /> 一键打开全部
         </button>
+        <button type="button" :class="{ pinned: folder.pinned }" @click="togglePinned(folder)">
+          <Icon name="pin" :size="13" /> {{ folder.pinned ? '取消置顶' : '置顶' }}
+        </button>
         <button type="button" @click="pickerFolder = folder"><Icon name="plus" :size="13" /> 添加卡片</button>
         <button type="button" @click="startRename(folder)">重命名</button>
         <button type="button" class="danger" @click="removeFolder(folder)">删除</button>
@@ -231,7 +248,10 @@ function displayLink(card: ResourceCard): string {
           <span class="rfd-dot" :class="{ muted: !cardOf(mirror) }" />
           <div class="rfd-main">
             <b>{{ cardOf(mirror)?.title || '镜像快照缺失' }}</b>
-            <small>{{ cardOf(mirror) ? displayLink(cardOf(mirror)!) : mirror.resourceId }}</small>
+            <small>
+              {{ cardOf(mirror) ? displayLink(cardOf(mirror)!) : mirror.resourceId }}
+              <span v-if="cardOf(mirror) && isSourceLive(cardOf(mirror)!)" class="rfd-snapshot-tag">· 保存时快照</span>
+            </small>
           </div>
           <button type="button" class="rfd-row-btn" :disabled="!cardOf(mirror) || !toOpenableUrl(cardOf(mirror)!.linkType, cardOf(mirror)!.link)"
             title="打开原链" @click="openMirror(mirror)">
@@ -244,7 +264,7 @@ function displayLink(card: ResourceCard): string {
     </section>
 
     <template #footer>
-      <span class="rfd-foot"><Icon name="mirror" :size="13" /> 常用夹成员是独立资源镜像；加入、移出或删除常用夹，都不会改变源卡和其他镜像。</span>
+      <span class="rfd-foot"><Icon name="mirror" :size="13" /> 常用夹成员保存的是加入时快照（独立资源镜像）；加入、移出或删除常用夹，都不会改变源卡和其他镜像。</span>
     </template>
   </Drawer>
 
@@ -276,6 +296,7 @@ function displayLink(card: ResourceCard): string {
 .rfd-actions button { min-height: 28px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; font-weight: 600; }
 .rfd-actions button:hover:not(:disabled), .rfd-row-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .rfd-actions button.primary { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.rfd-actions button.pinned { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
 .rfd-actions button.danger { margin-left: auto; color: var(--danger); }
 .rfd-actions button:disabled, .rfd-row-btn:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .rfd-members { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); max-height: 260px; overflow: auto; }
@@ -287,6 +308,7 @@ function displayLink(card: ResourceCard): string {
 .rfd-main b, .rfd-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rfd-main b { font-size: var(--fs-sub); color: var(--text); }
 .rfd-main small { margin-top: 3px; font-size: var(--fs-micro); color: var(--text-3); }
+.rfd-snapshot-tag { color: var(--text-4); }
 .rfd-row-btn { flex: none; min-height: 28px; padding: 4px 7px; }
 .rfd-row-btn.remove { color: var(--text-3); }
 .rfd-row-btn.remove:hover { border-color: var(--danger); color: var(--danger); }

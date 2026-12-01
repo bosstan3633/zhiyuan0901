@@ -320,11 +320,17 @@ const compassMeta = computed(() => buildCompassMeta(d.value, isProjectStalled))
  * ★视图形态（判据 D3 已拍板：方向台内第二视图，不新建路由与页面文件）。
  * 'tower' 纵向项目舱列 —— 「我在哪个位置」；
  * 'pano'  横向泳道全景 —— 「这一个项目的完整链路长什么样」。
- * 两者是**同一份 compassMeta 的两种投影**，不是两个实体世界 ⇒ 切换不重算、不丢筛选。
+ * 'curation' 六层只读策展 —— 「整棵树长什么样」，与塔/全景同页切换。
+ * 三者是**同一份方向数据的三种投影**，不是三个实体世界 ⇒ 切换不重算、不丢筛选。
  */
-const viewMode = ref<'tower' | 'pano'>('tower')
+const viewMode = ref<'tower' | 'pano' | 'curation'>('tower')
 /** 全景视图当前聚焦的项目 id（双向：点选择条换主体 / 舱头点进来定主体） */
 const panoId = ref('')
+/** V4.8.4：策展视图的项目筛选（与 dirFilter 一起构成「目标 / 项目」两级筛选）。
+ *  独立于 tower/pano 的当前项目，切走再切回仍保留；查询串会在策展视图内同步。 */
+const curationProjectFilter = ref('')
+/** V4.8.4：策展布局偏好——树状 / 金字塔，切走再切回仍保留。 */
+const curationLayout = ref<'tree' | 'pyramid'>('pyramid')
 
 /** 切到全景并定住主体（舱头「全景」与「⇅ 回项目塔」的落点都走这里） */
 function openPano(projId: string) {
@@ -470,6 +476,8 @@ const activeLayer = ref(1)
  *  watch 挂在组合之后：onListLocate 在 useCompassTreeProjects 内定义，此处才进入作用域。 */
 function locatePanoFromQuery() {
   const q = route.query
+  /* V4.8.4：策展视图自带 project 筛选参数；不能把同一个 project 误读成“打开项目全景”。 */
+  if (q.view === 'curation') return
   if (q.pano !== '1' || typeof q.proj !== 'string' || !q.proj) return
   onListLocate({
     projId: q.proj,
@@ -485,6 +493,7 @@ onMounted(() => locatePanoFromQuery())
  *  只切到方向台第 6 层完整任务列表，不另造页面；直接赋值而非 onLayerList 切换，
  *  保证重复触发时也是“打开”而不是“收起”。 */
 function openTaskPanoramaFromQuery() {
+  if (route.query.view === 'curation') return
   if (route.query.layer !== '6') return
   viewMode.value = 'tower'
   dirFilter.value = ''
@@ -646,7 +655,7 @@ onUnmounted(() => {
     allExpanded, toggleAllNodes, projMenu, toggleProjMenu, closeProjMenu,
     onDocClickCloseProjMenu, dragProj, dropTargetId, onProjDragStart, onProjDragOver,
     onProjDragLeave, onProjDragEnd, onProjDrop, toggleProjectPin, visibleProjectsOf,
-    treeStats, projMeta, compassMeta, viewMode, panoId, exportProjectPanorama,
+    treeStats, projMeta, compassMeta, viewMode, panoId, curationProjectFilter, curationLayout, exportProjectPanorama,
     openPano, panoEffectiveId, backToTower, dirFilter, layerOpen,
     layerView, riskOnly, dirFilterName, clearFilters, HUES,
     hueAt, towerGroups, focusTower, gotoFocusTower, findProject,

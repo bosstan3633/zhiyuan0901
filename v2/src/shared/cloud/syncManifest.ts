@@ -126,7 +126,7 @@ const MANIFEST_FIELDS: Partial<Record<SyncManifestRecordType, readonly string[]>
   metric: ['title', 'target', 'acceptance', 'taskIds', 'topicIds', 'order'],
   supportLink: ['taskId', 'subId', 'resourceId', 'from', 'why', 'createdAt', 'snapshot'],
   curationProjection: ['kind', 'wsId', 'catId', 'cardId', 'targetWsId', 'targetCatId', 'curOrder', 'displayName', 'addedAt', 'snapshot'],
-  resourceFolder: ['name', 'order', 'createdAt', 'updatedAt'],
+  resourceFolder: ['name', 'pinned', 'order', 'createdAt', 'updatedAt', 'deletedAt'],
   resourceFolderMirror: ['folderId', 'resourceId', 'order', 'addedAt', 'snapshot'],
   tag: ['name', 'definition'],
   activity: ['type', 'entityType', 'entityId', 'timestamp', 'detail'],
@@ -307,7 +307,7 @@ export function buildSyncManifest(snapshot: SnapshotState, revision: number, fin
   for (const folder of data.resourceFolders || []) {
     counts.resourceFolders += 1
     folderNames.set(folder.id, folder.name)
-    add(manifestRecord('resourceFolder', folder.id, folder.name, folder, folder.updatedAt))
+    add(manifestRecord('resourceFolder', folder.id, folder.name, folder, folder.updatedAt, !!folder.deletedAt))
   }
   const resourcesById = new Map((data.resources || []).map(resource => [resource.id, resource]))
   for (const mirror of data.resourceFolderMirrors || []) {

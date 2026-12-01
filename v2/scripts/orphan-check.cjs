@@ -140,6 +140,10 @@ const isEntry = (f) => {
        ② 删任何一个文件前先 grep regression/ 看有没有判据在读它的本体（读它的注释不算，读 includes 才算）；
        ③ "保留待复用"必须在**本表**里明文登记——只写在组件文件头的注释里，不算登记（它不会跟着 git diff 走评审）。 */
 const RETAINED = {
+  'newtab/components/compass/PlanScheduleHistory.vue':
+    'V4.8.4 好奇心落图与日历视图退役后，本组件不再有挂载方；计划安排历程的删除与撤销能力仍由 ' +
+    'shared/storage/planSchedule 保留。组件本体留作任务 / 选题详情恢复「安排历程」主模块时的复用件，' +
+    '避免下一轮重写时间轴与撤销交互，**V4.9.0 里程碑复核**：若届时仍无挂载则删除。',
   'newtab/components/profile/PiYear.vue':
     'V4.7.6 年度热力与生命周期分别迁入 PiAnnualHeatmap / PiCardAnalysis；保留一个版本用于旧年度布局与旧分片对照，**V4.8.0 复核**。',
   'newtab/components/profile/PiOverview.vue':

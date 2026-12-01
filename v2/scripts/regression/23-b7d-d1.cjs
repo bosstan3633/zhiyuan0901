@@ -83,11 +83,12 @@ const NAME = (...parts) => parts.join('')
 /* ══════════════ D1-1 · 恢复即时 + 可撤销 ══════════════ */
 
 check(NAME(
-  'D1-1 ★恢复点击即生效 + Toast 带撤销：五类恢复（资源/任务/好奇/分类/论证）全部经 restored() 统一出口，回执挂 label: \'撤销\' 动作',
-  '规范原文只说「恢复点击即生效 + Toast 撤销」。这里的守卫是**五类一个都不能漏**——',
-  '回收站有五个分区，只给前四个加撤销、第五个照旧，用户在论证卡分区就会发现「撤销」时有时无。',
+  'D1-1 ★恢复点击即生效 + Toast 带撤销：六类恢复（资源/常用夹/任务/好奇/分类/论证）全部经 restored() 统一出口，回执挂 label: \'撤销\' 动作',
+  '规范原文只说「恢复点击即生效 + Toast 撤销」。这里的守卫是**六类一个都不能漏**——',
+  '回收站有多个分区，只给前几个加撤销、其余照旧，用户会在后面的分区发现「撤销」时有时无。',
+  '★V4.8.4 随迁备案：常用夹补软删恢复，纳入同一回执通道。',
   '另：撤销动作经 showToast 第二个参数传入（toast.ts 自动登记全局撤销栈，Ctrl/Cmd+Z 同寿 6s）。'), () => {
-  for (const fn of ['restoreRes', 'restoreTask', 'restoreCurio', 'restoreCat', 'restoreArg']) {
+  for (const fn of ['restoreRes', 'restoreFolder', 'restoreTask', 'restoreCurio', 'restoreCat', 'restoreArg']) {
     const body = fnBody(RBC, `function ${fn}`)
     if (!body) { console.log(`未找到 ${fn}`); return false }
     if (!/restored\(s,/.test(body)) { console.log(`${fn} 未走 restored() 统一回执`); return false }
@@ -127,7 +128,7 @@ check(NAME(
     if (!b.includes(needle)) { console.log(why); return false }
   }
   // 快照必须早于改动：snapOf 只读，错位调用会让回滚把"改动后的值"再写回去
-  for (const fn of ['restoreRes', 'restoreTask', 'restoreCurio', 'restoreCat', 'restoreArg']) {
+  for (const fn of ['restoreRes', 'restoreFolder', 'restoreTask', 'restoreCurio', 'restoreCat', 'restoreArg']) {
     const body = fnBody(RBC, `function ${fn}`)
     const snap = body.indexOf('snapOf(')
     const clr = body.indexOf('.deletedAt = undefined')
@@ -167,18 +168,18 @@ check(NAME(
   if (!b) { console.log('未找到 withLeaving()'); return false }
   if (!/!live\.some\(y => y\.id === x\.id\)/.test(b)) { console.log('未按 id 去重（同一张卡会渲染两次）'); return false }
   if (!/merged\.splice\(i, 0, e\.obj\)/.test(b)) { console.log('缓冲行未插回原排序位（会跳到末尾再淡出）'); return false }
-  // 150ms 与 :class 挂载：五个分区都要接上，否则只有部分分区有淡出
+  // 150ms 与 :class 挂载：各分区都要接上，否则只有部分分区有淡出
   const ms = /const LEAVE_MS = (\d+)/.exec(RBC)
   if (!ms) { console.log('未定义 LEAVE_MS'); return false }
   if (ms[1] !== '150') { console.log(`淡出时长是 ${ms[1]}ms，规范要求 150ms`); return false }
-  for (const v of ['r', 't', 'c', 'a']) {
+  for (const v of ['r', 'f', 't', 'c', 'a']) {
     if (!new RegExp(`:class="\\{ leaving: isLeaving\\(${v}\\.id\\) \\}"`).test(RBC)) {
       console.log(`有分区未挂 .leaving 类`); return false
     }
   }
   const tpl = RBC.match(/<template>[\s\S]*<\/template>/)
   if (!tpl) { console.log('未取到模板'); return false }
-  for (const rows of ['resRows', 'taskRows', 'curioRows', 'catRows', 'argRows']) {
+  for (const rows of ['resRows', 'folderRows', 'taskRows', 'curioRows', 'catRows', 'argRows']) {
     if (!tpl[0].includes(`in ${rows}`)) { console.log(`模板未使用 ${rows}`); return false }
     if (!RBC.includes(`const ${rows} = computed(`)) { console.log(`未定义 ${rows}`); return false }
   }

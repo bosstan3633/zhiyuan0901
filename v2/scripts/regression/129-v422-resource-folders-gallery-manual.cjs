@@ -7,7 +7,7 @@ const { check, read, CUR_VTAG } = require('./helpers.cjs')
 
 console.log('【V4.2.2 · 常用夹 / 策展资源批量打开 / 图片浏览 / 今日复制 / 流程手册】')
 
-check('V422-1 ★常用夹采用无限分组 + 独立资源镜像：文件夹与成员分表，同一资源可进入多个夹，删除源卡不级联删除镜像', () => {
+check('V422-1（V4.8.4 随迁备案）★常用夹采用无限分组 + 独立资源镜像：文件夹与成员分表，同一资源可进入多个夹；删夹统一软删（写 deletedAt，不物理移出数组），删除源卡不级联删除镜像', () => {
   const models = read('/shared/models/index.ts')
   const folders = read('/shared/storage/resourceFolders.ts')
   return models.includes('export interface ResourceFolder')
@@ -19,7 +19,8 @@ check('V422-1 ★常用夹采用无限分组 + 独立资源镜像：文件夹与
     && folders.includes('d.resourceFolderMirrors.find(row => row.folderId === folderId && row.resourceId === resourceId)')
     && folders.includes('cloneResourceMirrorSnapshot(source)')
     && folders.includes('export function deleteResourceFolder')
-    && folders.includes('d.resourceFolders = (d.resourceFolders || []).filter(row => row.id !== folderId)')
+    && folders.includes('folder.deletedAt = at')
+    && !folders.includes('d.resourceFolders = (d.resourceFolders || []).filter(row => row.id !== folderId)')
 })
 
 check('V422-2 ★常用夹成员与策展镜像同属独立资源镜像体系：快照附件纳入资产索引与清理，旧数据幂等补水', () => {

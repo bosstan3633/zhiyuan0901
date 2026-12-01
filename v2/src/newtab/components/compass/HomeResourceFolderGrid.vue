@@ -2,26 +2,27 @@
 import { computed, onDeactivated, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Icon from '@/shared/components/Icon.vue'
+import { showToast } from '@/shared/components/toast'
 import { useAppStore } from '../../stores/app'
-import { CURATION_WS_ID, type ResourceCard, type ResourceFolder } from '@/shared/models'
+import type { ResourceCard, ResourceFolder } from '@/shared/models'
 import {
   mirrorResourceOf,
   resourceFolderMirrorsOf,
   resourceFoldersOf,
+  toggleResourceFolderPinned,
 } from '@/shared/storage/resourceFolders'
 import ResourceFolderDrawer from './ResourceFolderDrawer.vue'
 import ResourceFolderDetailModal from './ResourceFolderDetailModal.vue'
 import PoolCardsPanel from './PoolCardsPanel.vue'
 import Drawer from '@/shared/components/Drawer.vue'
 
-const props = defineProps<{ todayStart: number }>()
 const store = useAppStore()
 const foldersOpen = ref(false)
 const focusedFolderId = ref('')
 const detailOpen = ref(false)
-const detailKind = ref<'today' | 'folder'>('today')
+const detailKind = ref<'folder'>('folder')
 const detailFolderId = ref('')
-const detailTitle = ref('今日采集')
+const detailTitle = ref('')
 const allOpen = ref(false)
 const route = useRoute()
 
@@ -38,16 +39,8 @@ onDeactivated(() => {
   foldersOpen.value = false
 })
 
-const poolResources = computed<ResourceCard[]>(() =>
-  (store.data?.resources || [])
-    .filter(card => !card.deletedAt && card.workspaceId === CURATION_WS_ID)
-)
-const todayResources = computed(() =>
-  [...poolResources.value]
-    .filter(card => (card.createdAt || 0) >= props.todayStart)
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-)
 const folders = computed<ResourceFolder[]>(() => store.data ? resourceFoldersOf(store.data) : [])
+const pinnedFolders = computed<ResourceFolder[]>(() => folders.value.filter(folder => folder.pinned === true))
 
 interface FolderModule {
   folder: ResourceFolder
@@ -70,17 +63,15 @@ const folderModules = computed<FolderModule[]>(() => {
     }
   })
 })
+const pinnedModules = computed(() => {
+  const pinnedIds = new Set(pinnedFolders.value.map(folder => folder.id))
+  return folderModules.value.filter(item => pinnedIds.has(item.folder.id))
+})
+const regularModules = computed(() => folderModules.value.filter(item => item.folder.pinned !== true))
 
 function openFolders(folderId = ''): void {
   focusedFolderId.value = folderId
   foldersOpen.value = true
-}
-
-function openToday(): void {
-  detailKind.value = 'today'
-  detailFolderId.value = ''
-  detailTitle.value = '今日采集'
-  detailOpen.value = true
 }
 
 function openFolderDetail(folder: ResourceFolder): void {
@@ -95,6 +86,17 @@ function manageDetail(): void {
   openFolders(detailFolderId.value)
 }
 
+function togglePinned(folder: ResourceFolder): void {
+  if (!store.data) return
+  const result = toggleResourceFolderPinned(store.data, folder.id)
+  if (!result.ok) {
+    showToast(result.message)
+    return
+  }
+  store.persist()
+  showToast(result.message)
+}
+
 /** V4.7.1：资源页「查看全部」由宿主经 ref 调用，直接展开全部资源卡抽屉。 */
 function openAll(): void {
   allOpen.value = true
@@ -104,22 +106,47 @@ defineExpose({ openAll })
 
 <template>
   <div class="home-resource-folders">
-    <section class="hrf-section hrf-system" aria-labelledby="hrfSystemTitle">
+    <section class="hrf-section hrf-pinned" aria-labelledby="hrfPinnedTitle">
       <div class="hrf-section-head">
-        <div class="hrf-section-title"><b id="hrfSystemTitle">系统夹</b><span>固定视图 · 始终保留</span></div>
+        <div class="hrf-section-title"><b id="hrfPinnedTitle">顶置</b><span>常用夹置顶后固定在这里</span></div>
+        <div class="hrf-section-actions"><button type="button" @click="openFolders()">管理</button></div>
       </div>
-      <div class="hrf-system-grid">
-        <button class="hrf-folder is-all hrf-system-folder" type="button" title="打开全部资源卡" @click="openAll">
-          <span class="hrf-icon"><Icon name="layers" :size="15" /></span>
-          <span class="hrf-copy"><b>全部资源卡 <em>{{ poolResources.length }}</em></b><small>右侧抽屉 · 批量、镜像与右键保持不变</small></span>
-          <Icon name="arrowright" :size="12" class="hrf-arrow" />
-        </button>
-        <button class="hrf-folder is-today hrf-system-folder" type="button" title="查看今日采集的资源卡" @click="openToday">
-          <span class="hrf-icon"><Icon name="calendar" :size="15" /></span>
-          <span class="hrf-copy"><b>今日采集 <em>{{ todayResources.length }}</em></b><small>{{ todayResources.length ? '今天新增的资源卡自动收纳' : '今天还没有新增资源卡' }}</small></span>
-          <Icon name="arrowright" :size="12" class="hrf-arrow" />
-        </button>
+      <div v-if="pinnedModules.length" class="hrf-grid hrf-pinned-grid">
+        <article
+          v-for="item in pinnedModules"
+          :key="item.folder.id"
+          class="hrf-folder hrf-custom-folder is-pinned"
+        >
+          <button
+            class="hrf-folder-main"
+            type="button"
+            :title="`${item.folder.name} · ${item.count} 张资源镜像`"
+            @click="openFolderDetail(item.folder)"
+          >
+            <span class="hrf-icon"><Icon name="folder" :size="17" /></span>
+            <span class="hrf-copy">
+              <b>{{ item.folder.name }} <em>{{ item.count }}</em></b>
+              <small>{{ item.preview.length ? `${item.preview[0].title}${item.count > 1 ? ` 等 ${item.count} 张` : ''}` : '这个常用夹还是空的' }}</small>
+            </span>
+            <Icon name="arrowright" :size="13" class="hrf-arrow" />
+          </button>
+          <button
+            class="hrf-pin-toggle"
+            type="button"
+            :class="{ on: item.folder.pinned }"
+            :aria-pressed="item.folder.pinned === true"
+            :title="item.folder.pinned ? '取消置顶' : '置顶'"
+            @click.stop="togglePinned(item.folder)"
+          >
+            <Icon name="pin" :size="12" />
+          </button>
+        </article>
       </div>
+      <button v-else class="hrf-pin-empty" type="button" @click="openFolders()">
+        <Icon name="pin" :size="13" />
+        <span>还没有置顶常用夹。在常用夹管理中置顶后，会固定在这里。</span>
+        <b>管理常用夹</b>
+      </button>
     </section>
 
     <section class="hrf-section hrf-custom" aria-labelledby="hrfCustomTitle">
@@ -130,26 +157,43 @@ defineExpose({ openAll })
           <button class="is-primary" type="button" @click="openFolders()">＋ 新建常用夹</button>
         </div>
       </div>
-      <div v-if="folderModules.length" class="hrf-grid">
-        <button
-          v-for="item in folderModules"
+      <div v-if="regularModules.length" class="hrf-grid">
+        <article
+          v-for="item in regularModules"
           :key="item.folder.id"
           class="hrf-folder hrf-custom-folder"
-          type="button"
-          :title="`${item.folder.name} · ${item.count} 张资源镜像`"
-          @click="openFolderDetail(item.folder)"
         >
-          <span class="hrf-icon"><Icon name="folder" :size="17" /></span>
-          <span class="hrf-copy">
-            <b>{{ item.folder.name }} <em>{{ item.count }}</em></b>
-            <small>{{ item.preview.length ? `${item.preview[0].title}${item.count > 1 ? ` 等 ${item.count} 张` : ''}` : '这个常用夹还是空的' }}</small>
-          </span>
-          <Icon name="arrowright" :size="13" class="hrf-arrow" />
-        </button>
+          <button
+            class="hrf-folder-main"
+            type="button"
+            :title="`${item.folder.name} · ${item.count} 张资源镜像`"
+            @click="openFolderDetail(item.folder)"
+          >
+            <span class="hrf-icon"><Icon name="folder" :size="17" /></span>
+            <span class="hrf-copy">
+              <b>{{ item.folder.name }} <em>{{ item.count }}</em></b>
+              <small>{{ item.preview.length ? `${item.preview[0].title}${item.count > 1 ? ` 等 ${item.count} 张` : ''}` : '这个常用夹还是空的' }}</small>
+            </span>
+            <Icon name="arrowright" :size="13" class="hrf-arrow" />
+          </button>
+          <button
+            class="hrf-pin-toggle"
+            type="button"
+            :class="{ on: item.folder.pinned }"
+            :aria-pressed="item.folder.pinned === true"
+            :title="item.folder.pinned ? '取消置顶' : '置顶'"
+            @click.stop="togglePinned(item.folder)"
+          >
+            <Icon name="pin" :size="12" />
+          </button>
+        </article>
       </div>
       <div v-else class="hrf-empty">
         <span class="hrf-empty-ico"><Icon name="folder" :size="16" /></span>
-        <div><b>还没有自建常用夹</b><small>系统夹不受影响；新建后可按场景归组资源镜像。</small></div>
+        <div>
+          <b>{{ folders.length ? '常用夹都已置顶' : '还没有自建常用夹' }}</b>
+          <small>{{ folders.length ? '已置顶的常用夹都在上方，取消置顶后会回到这里。' : '新建后可按场景归组资源镜像，置顶后会出现在上方。' }}</small>
+        </div>
         <button type="button" @click="openFolders()">新建常用夹</button>
       </div>
     </section>
@@ -164,7 +208,6 @@ defineExpose({ openAll })
       :title="detailTitle"
       :kind="detailKind"
       :folder-id="detailFolderId"
-      :today-start="todayStart"
       @close="detailOpen = false"
       @manage="manageDetail"
     />
@@ -185,17 +228,20 @@ defineExpose({ openAll })
 .hrf-section-actions button, .hrf-empty button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 3px 8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-micro); font-weight: 650; cursor: pointer; }
 .hrf-section-actions button:hover, .hrf-empty button:hover { background: var(--surface-2); color: var(--accent-ink); }
 .hrf-section-actions .is-primary { border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); background: var(--accent-light); color: var(--accent-ink); }
-.hrf-system-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .hrf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.hrf-folder { display: grid; grid-template-columns: 28px minmax(0, 1fr) 14px; align-items: center; gap: 7px; min-height: 54px; padding: 7px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--dur), background var(--dur), transform var(--dur); }
+.hrf-pin-empty { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 36px; padding: 6px 9px; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-3); font: inherit; font-size: var(--fs-micro); text-align: left; cursor: pointer; }
+.hrf-pin-empty > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrf-pin-empty b { flex: none; color: var(--accent-ink); font-size: var(--fs-micro); }
+.hrf-pin-empty:hover, .hrf-pin-empty:focus-visible { border-color: var(--accent); color: var(--text-2); }
+.hrf-folder { position: relative; min-width: 0; min-height: 54px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); transition: border-color var(--dur), background var(--dur), transform var(--dur); }
 .hrf-folder:hover { border-color: var(--border-strong); background: var(--surface-2); transform: translateY(-1px); }
-.hrf-folder:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.hrf-system-folder { position: relative; overflow: hidden; grid-template-columns: 24px minmax(0, 1fr) 13px; gap: 7px; min-height: 48px; padding: 5px 8px; }
-.hrf-system-folder::before { content: ''; position: absolute; inset: 6px auto 6px 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-.hrf-system-folder.is-all { border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); background: color-mix(in srgb, var(--accent-light) 56%, var(--surface)); }
-.hrf-system-folder.is-today { border-color: color-mix(in srgb, var(--accent) 22%, var(--border)); background: color-mix(in srgb, var(--accent-light) 34%, var(--surface)); }
-.hrf-system-folder .hrf-icon { width: 24px; height: 24px; border-radius: 7px; background: var(--accent-light); }
-.hrf-system-folder .hrf-copy b { font-size: var(--fs-caption); }
+.hrf-folder.is-pinned { border-color: color-mix(in srgb, var(--accent) 26%, var(--border)); }
+.hrf-folder-main { display: grid; width: 100%; min-height: 52px; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 7px; padding: 7px 30px 7px 9px; border: 0; border-radius: inherit; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.hrf-folder-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hrf-pin-toggle { position: absolute; top: 5px; right: 5px; display: grid; width: 24px; height: 24px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-3); opacity: .55; cursor: pointer; }
+.hrf-pin-toggle:hover, .hrf-pin-toggle:focus-visible { border-color: var(--border); background: var(--surface); color: var(--accent-ink); opacity: 1; }
+.hrf-pin-toggle.on { background: var(--accent-light); color: var(--accent-ink); opacity: 1; }
+.hrf-folder.is-pinned .hrf-pin-toggle { border-color: color-mix(in srgb, var(--accent) 24%, transparent); }
 .hrf-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--surface-3); color: var(--accent-ink); }
 .hrf-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
 .hrf-copy b { overflow: hidden; color: var(--text); font-size: var(--fs-caption); text-overflow: ellipsis; white-space: nowrap; }
@@ -205,7 +251,7 @@ defineExpose({ openAll })
 .hrf-empty > div { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
 .hrf-empty b { color: var(--text-2); font-size: var(--fs-caption); }
 .hrf-empty-ico { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; background: var(--surface); color: var(--text-3); }
-.hrf-arrow { color: var(--text-3); }
+.hrf-arrow { position: absolute; right: 9px; bottom: 9px; color: var(--text-3); }
 @media (max-width: 1200px) {
   .hrf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

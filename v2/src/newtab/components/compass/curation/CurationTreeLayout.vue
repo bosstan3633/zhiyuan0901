@@ -12,7 +12,7 @@
  */
 import type { CurationGoalNode, CurationSel, CurationTree } from '@/shared/utils/compassCurationModel'
 
-defineProps<{ tree: CurationTree; collapsed: Set<string>; focused?: boolean }>()
+defineProps<{ tree: CurationTree; collapsed: Set<string>; focused?: boolean; embedded?: boolean }>()
 
 const emit = defineEmits<{
   (e: 'open', sel: CurationSel): void
@@ -37,7 +37,7 @@ function ringDash(pct: number): string {
 </script>
 
 <template>
-  <div class="ctl" :class="{ focused }">
+  <div class="ctl" :class="{ focused, embedded }">
     <!-- 根脉带：愿景 / 使命（压缩为一条横带，仍是可点节点） -->
     <div class="ctl-rootband">
       <div class="ctl-rootcell" role="button" tabindex="0"
@@ -163,6 +163,7 @@ function ringDash(pct: number): string {
 
 <style scoped>
 .ctl { position: relative; max-width: 100%; margin: 0 auto; padding: 4px 0 0; }
+.ctl.embedded { padding-top: 0; }
 
 /* ===== 根脉带 ===== */
 .ctl-rootband { position: relative; display: flex; max-width: 100%; margin: 0 auto;

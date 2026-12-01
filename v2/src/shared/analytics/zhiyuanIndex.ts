@@ -44,18 +44,79 @@ export interface ZhiyuanIndexResult {
   formulaNote: string
 }
 
+export interface ZhiyuanGradeBand {
+  key: 'flywheel' | 'efficient' | 'steady' | 'building' | 'primed'
+  name: string
+  min: number
+  max: number
+  rangeLabel: string
+  explanation: string
+}
+
+/** 档位只做展示与定位，不参与指数计算；阈值与 V4.8.3 口径保持一致。 */
+export const ZHIYUAN_GRADE_BANDS: readonly ZhiyuanGradeBand[] = [
+  {
+    key: 'flywheel',
+    name: '复利飞轮',
+    min: 90,
+    max: 100,
+    rangeLabel: '90–100',
+    explanation: '采集、调用、策展与闭环已经相互加速，系统进入复利区。',
+  },
+  {
+    key: 'efficient',
+    name: '高效运转',
+    min: 75,
+    max: 89,
+    rangeLabel: '75–89',
+    explanation: '核心动作稳定发生，继续补最短板就能把效率转成复利。',
+  },
+  {
+    key: 'steady',
+    name: '稳步积累',
+    min: 60,
+    max: 74,
+    rangeLabel: '60–74',
+    explanation: '底子已经成形，但关键动作还没有稳定连成闭环。',
+  },
+  {
+    key: 'building',
+    name: '起步构建',
+    min: 40,
+    max: 59,
+    rangeLabel: '40–59',
+    explanation: '卡片与行动开始连接，优先把一两条链路真正跑通。',
+  },
+  {
+    key: 'primed',
+    name: '蓄势待发',
+    min: 0,
+    max: 39,
+    rangeLabel: '< 40',
+    explanation: '系统还在蓄力，先建立最小可持续的采集与复用节奏。',
+  },
+] as const
+
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 
 function roundInt(v: number, max: number): number {
   return clamp(Math.round(v), 0, max)
 }
 
+export function zhiyuanGradeBandOf(score: number): ZhiyuanGradeBand {
+  const normalized = clamp(Number(score) || 0, 0, 100)
+  return ZHIYUAN_GRADE_BANDS.find(band => normalized >= band.min && normalized <= band.max)
+    || ZHIYUAN_GRADE_BANDS[ZHIYUAN_GRADE_BANDS.length - 1]
+}
+
+export function zhiyuanNextGradeBandOf(score: number): ZhiyuanGradeBand | null {
+  const current = zhiyuanGradeBandOf(score)
+  const index = ZHIYUAN_GRADE_BANDS.findIndex(band => band.key === current.key)
+  return index > 0 ? ZHIYUAN_GRADE_BANDS[index - 1] : null
+}
+
 function gradeOf(score: number): string {
-  if (score >= 90) return '复利飞轮'
-  if (score >= 75) return '高效运转'
-  if (score >= 60) return '稳步积累'
-  if (score >= 40) return '起步构建'
-  return '蓄势待发'
+  return zhiyuanGradeBandOf(score).name
 }
 
 export function computeZhiyuanIndex(

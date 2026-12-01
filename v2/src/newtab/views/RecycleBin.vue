@@ -16,8 +16,9 @@ import AiEntryButton from '@/shared/components/AiEntryButton.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import { purgeCardsCompletely, type PurgeTargets } from '@/shared/storage/purge'
 import { detachTaskFromMetrics } from '@/shared/utils/taskLinks'
-import type { ResourceCard, TaskCard, CuriosityCard, TopicCard, ArgumentCard, ID } from '@/shared/models'
+import type { ResourceCard, ResourceFolder, TaskCard, CuriosityCard, TopicCard, ArgumentCard, ID } from '@/shared/models'
 import { CURATION_WS_ID } from '@/shared/models'
+import { resourceFolderMirrorsOf } from '@/shared/storage/resourceFolders'
 import { attachTopicToMetric, detachTopicFromMetrics } from '@/shared/utils/topicLinks'
 import { topicStatusOf } from '@/shared/utils/topicStatus'
 // R137-H2：AI 捞回清单（懒路由，可直接静态引 AI 栈；采纳=恢复 deletedAt 置空，与手工恢复同字段）
@@ -41,7 +42,7 @@ async function aiRescue() {
 const store = useAppStore()
 const d = computed(() => store.data!)
 
-const tab = ref<'res' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')
+const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')
 
 // ================= D1（V3.8.39）：恢复即生效 + 可撤销 =================
 /**
@@ -97,6 +98,7 @@ function rollback(s: RestoreSnap): boolean {
   // REQ-030 口径：persist 后整树会替换引用，闭包里的旧对象已失效 ⇒ 一律按 id 回当前树找
   const cur =
     d.value.resources.find(x => x.id === s.id) ||
+    (d.value.resourceFolders || []).find(x => x.id === s.id) ||
     d.value.tasks.find(x => x.id === s.id) ||
     d.value.curiosities.find(x => x.id === s.id) ||
     (d.value.topics || []).find(x => x.id === s.id) ||
@@ -186,6 +188,8 @@ function restoreArg(a: ArgumentCard) {
 
 const res = computed(() =>
   d.value.resources.filter(r => r.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0)))
+const folders = computed(() =>
+  (d.value.resourceFolders || []).filter(f => f.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0)))
 const tasks = computed(() =>
   d.value.tasks.filter(t => t.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0)))
 const curios = computed(() =>
@@ -314,6 +318,15 @@ function restoreRes(r: ResourceCard) {
   store.persist()
   restored(s, note)
 }
+function restoreFolder(f: ResourceFolder) {
+  const s = snapOf(f)
+  s.name = f.name
+  markLeaving(f.id, f, f.deletedAt)
+  f.deletedAt = undefined
+  f.updatedAt = Date.now()
+  store.persist()
+  restored(s, resourceFolderMirrorsOf(d.value, f.id).length ? '（成员镜像已一并恢复）' : '')
+}
 function restoreTask(t: TaskCard) {
   const s = snapOf(t)
   s.name = t.title.slice(0, 20)
@@ -372,6 +385,17 @@ async function purgeWith(what: string, name: string, targets: PurgeTargets) {
   show(n ? `已永久删除${what}「${name.slice(0, 16)}」· 不可恢复` : `${what}「${name.slice(0, 16)}」已不在回收站`)
 }
 function purgeRes(r: ResourceCard) { void purgeWith('资源卡', r.title, { resources: [r] }) }
+async function purgeFolder(f: ResourceFolder) {
+  const n = resourceFolderMirrorsOf(d.value, f.id).length
+  if (!(await useConfirm({
+    title: '永久删除常用夹',
+    message: `确定永久删除常用夹「${f.name}」？\n不可恢复：常用夹与其中 ${n} 条成员镜像会一起清除，资源卡本体不受影响。`,
+    confirmText: '永久删除',
+  }))) return
+  const r = await purgeCardsCompletely(d.value, { resourceFolders: [f] })
+  store.persist()
+  show(r.cards ? `已永久删除常用夹「${f.name}」及其 ${r.folderMirrorsPurged} 条镜像关系 · 不可恢复` : `常用夹「${f.name}」已不在回收站`)
+}
 function purgeTask(t: TaskCard) { void purgeWith('任务卡', t.title, { tasks: [t] }) }
 function purgeTopic(t: TopicCard) { void purgeWith('选题卡', t.title, { topics: [t] }) }
 function purgeCurio(c: CuriosityCard) { void purgeWith('好奇心卡', c.question, { curiosities: [c] }) }
@@ -385,6 +409,7 @@ function purgeArg(a: ArgumentCard) { void purgeWith('论证卡', a.title, { argC
 function restoreAll() {
   const cur = tab.value
   const list = cur === 'res' ? res.value
+    : cur === 'folder' ? folders.value
     : cur === 'task' ? tasks.value
       : cur === 'topic' ? topics.value
         : cur === 'cat' ? cats.value
@@ -393,7 +418,7 @@ function restoreAll() {
   if (!list.length) { show('该分区没有可恢复的条目'); return }
   const now = Date.now()
   // ★D1：先给每条拍快照（只读），改动才动手——顺序反了就只能回滚出「改动后的值」
-  const snaps = (list as (ResourceCard | TaskCard | TopicCard | CuriosityCard | ArgumentCard)[]).map(x => snapOf(x))
+  const snaps = (list as (ResourceCard | ResourceFolder | TaskCard | TopicCard | CuriosityCard | ArgumentCard)[]).map(x => snapOf(x))
   for (const x of list as { id: ID; deletedAt?: number; updatedAt?: number; convertedAt?: number; convertedTo?: 'task' | 'res' }[]) {
     markLeaving(x.id, x, x.deletedAt)
     x.deletedAt = undefined
@@ -434,10 +459,11 @@ function restoreAll() {
     show(n ? `↩ 已撤销恢复 ${n} 项（${tabLabelOf(cur)}）· 回到回收站` : '⚠ 这些项已不在回收站，无法撤销恢复')
   } })
 }
-function tabLabelOf(k: typeof tab.value) { return k === 'res' ? '资源卡' : k === 'task' ? '任务卡' : k === 'topic' ? '选题卡' : k === 'cat' ? '分类' : k === 'arg' ? '论证卡' : '好奇心卡' }
+function tabLabelOf(k: typeof tab.value) { return k === 'res' ? '资源卡' : k === 'folder' ? '常用夹' : k === 'task' ? '任务卡' : k === 'topic' ? '选题卡' : k === 'cat' ? '分类' : k === 'arg' ? '论证卡' : '好奇心卡' }
 async function purgeAll() {
   const cur = tab.value
   const list = cur === 'res' ? res.value
+    : cur === 'folder' ? folders.value
     : cur === 'task' ? tasks.value
       : cur === 'topic' ? topics.value
         : cur === 'cat' ? cats.value
@@ -448,6 +474,7 @@ async function purgeAll() {
   const targets: PurgeTargets =
     cur === 'cat' ? { categories: list as never }
     : cur === 'res' ? { resources: list as ResourceCard[] }
+    : cur === 'folder' ? { resourceFolders: list as ResourceFolder[] }
     : cur === 'task' ? { tasks: list as TaskCard[] }
     : cur === 'topic' ? { topics: list as TopicCard[] }
     : cur === 'arg' ? { argCards: list as ArgumentCard[] }
@@ -457,6 +484,7 @@ async function purgeAll() {
 }
 const tabMeta = computed(() => [
   { k: 'res' as const, label: '资源卡', list: res.value, n: res.value.length },
+  { k: 'folder' as const, label: '常用夹', list: folders.value, n: folders.value.length },
   { k: 'cat' as const, label: '分类', list: cats.value, n: cats.value.length },
   { k: 'task' as const, label: '任务卡', list: tasks.value, n: tasks.value.length },
   { k: 'topic' as const, label: '选题卡', list: topics.value, n: topics.value.length },
@@ -465,6 +493,7 @@ const tabMeta = computed(() => [
 ])
 /** D1：五个分区的渲染视图 = 真实软删集合 + 淡出缓冲（缓冲行只剩 150ms，期间带 .leaving） */
 const resRows = computed(() => withLeaving(res.value))
+const folderRows = computed(() => withLeaving(folders.value))
 const taskRows = computed(() => withLeaving(tasks.value))
 const topicRows = computed(() => withLeaving(topics.value))
 const curioRows = computed(() => withLeaving(curios.value))
@@ -477,7 +506,7 @@ const argRows = computed(() => withLeaving(args.value))
     <div class="rb-head">
       <button v-if="!props.embedded" class="rb-back" @click="emit('navigate', '/settings')">← 返回设置</button>
       <div class="rb-title"><Icon name="trash" :size="13"/> 回收站</div>
-      <div class="rb-desc">删除的卡片软删除移入此处，可恢复；永久删除不可撤销</div>
+      <div class="rb-desc">删除的卡片与常用夹会软删除移入此处，可恢复；永久删除不可撤销</div>
       <div class="rb-actions">
         <button class="rb-btn" @click="aiRescue" title="AI 对照现存卡与活跃目标，逐条判定值得恢复/建议清除"><AiEntryButton variant="inline" label="值得捞回" /></button>
         <button class="rb-btn" @click="restoreAll"><Icon name="refresh" :size="13"/> 恢复当前分区全部</button>
@@ -522,6 +551,24 @@ const argRows = computed(() => withLeaving(args.value))
 <EmptyState v-if="!res.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的资源卡会停在这里"
         hint="没有期限——软删不会自己过期。只有你点「永久删除」或清空回收站，卡才真正离开本机。"
+        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+    </div>
+
+    <!-- 常用夹 -->
+    <div v-else-if="tab === 'folder'" class="rb-list">
+      <div v-for="f in folderRows" :key="f.id" class="rb-item" :class="{ leaving: isLeaving(f.id) }">
+        <div class="rb-item-main">
+          <div class="rb-item-title"><Icon name="folder" :size="13"/> {{ f.name }}</div>
+          <div class="rb-item-meta"><Icon name="link" :size="13"/> {{ resourceFolderMirrorsOf(d, f.id).length }} 条成员镜像 · <Icon name="clock" :size="13"/> 删除于 {{ fmt(f.deletedAt) }}<span class="rb-note"> · 恢复时成员镜像一并回来</span></div>
+        </div>
+        <div class="rb-item-ops">
+          <button class="rb-btn sm" @click="restoreFolder(f)">恢复</button>
+          <button class="rb-btn sm danger" @click="purgeFolder(f)">永久删除</button>
+        </div>
+      </div>
+      <EmptyState v-if="!folders.length" class="rb-empty" size="page" icon="trash"
+title="这台删除过的常用夹会停在这里"
+        hint="没有期限——软删不会自己过期。成员镜像会保留，恢复常用夹时一并回来。"
         secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
     </div>
 

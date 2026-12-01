@@ -1,0 +1,2606 @@
+{
+  "__wid": "4yj0mu-mx4md2f5-2",
+  "activityLogs": [],
+  "argCards": [],
+  "boardCardsPooledAt": 1796124773587,
+  "categories": [
+    {
+      "id": "e2e-seed-cat",
+      "name": "E2E 论证分支",
+      "order": 0,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "e2e-drag-c1",
+      "name": "E2E 拖拽分类A",
+      "order": 0,
+      "parentId": "e2e-drag-c2",
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "e2e-drag-c2",
+      "name": "E2E 拖拽分类B",
+      "order": 1,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "assets": [],
+      "id": "e2e-key-root",
+      "name": "E2E 键位根",
+      "order": 2,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "cat_f7f947cf4a0149cb",
+      "name": "未命名分支",
+      "order": 3,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "cat_0053906f3092483f",
+      "name": "E2E 键位二级同级",
+      "order": 4,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "cat_e89793573f6d4018",
+      "name": "E2E 键位三级子级",
+      "order": 0,
+      "parentId": "cat_0053906f3092483f",
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "cat_99d86307ca5744f3",
+      "name": "E2E 键位四级子级",
+      "order": 0,
+      "parentId": "cat_e89793573f6d4018",
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "cat_e74996996f8a4cf6",
+      "name": "E2E 键位四级同级",
+      "order": 1,
+      "parentId": "cat_e89793573f6d4018",
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "assets": [
+        {
+          "createdAt": 1796124801235,
+          "id": "at_dfa2f3c46f7a4275",
+          "kind": "image",
+          "mime": "image/png",
+          "name": "粘贴图片_2026-12-01_193321_01.png",
+          "size": 68,
+          "uploadState": "local"
+        }
+      ],
+      "id": "e2e-v411-paste-node",
+      "name": "V4.1.1 粘贴节点",
+      "order": 0,
+      "workspaceId": "e2e-v411-paste-ws"
+    },
+    {
+      "id": "e2e-v421-node-a",
+      "name": "E2E V4.2.1 节点 A",
+      "order": 201,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "e2e-v421-node-b",
+      "name": "E2E V4.2.1 节点 B",
+      "order": 202,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "id": "e2e-v422-node",
+      "name": "E2E V4.2.2 证据节点",
+      "order": 0,
+      "workspaceId": "e2e-v422-board"
+    }
+  ],
+  "catsMigratedAt": 1796124773587,
+  "compass": {
+    "directions": [
+      {
+        "id": "e2e-dir-status-focus",
+        "name": "E2E 状态明细方向",
+        "projects": [
+          {
+            "id": "e2e-proj-status-focus",
+            "isFocused": true,
+            "metrics": [
+              {
+                "acceptance": "",
+                "id": "e2e-metric-status-focus",
+                "target": "1",
+                "taskIds": [
+                  "e2e-task-status-focus"
+                ],
+                "title": "E2E 状态成功指标",
+                "topicIds": []
+              }
+            ],
+            "name": "E2E 状态主攻项目",
+            "order": 0,
+            "progress": 0,
+            "status": "active"
+          }
+        ],
+        "status": "active",
+        "term": "short"
+      },
+      {
+        "id": "e2e-dir-1",
+        "name": "E2E 战略目标",
+        "projects": [
+          {
+            "id": "e2e-proj-2",
+            "isFocused": false,
+            "metrics": [
+              {
+                "acceptance": "",
+                "id": "e2e-metric-2",
+                "target": "5",
+                "taskIds": [
+                  "e2e-task-2"
+                ],
+                "title": "E2E 回填指标",
+                "topicIds": []
+              }
+            ],
+            "name": "E2E 回填项目",
+            "order": 0,
+            "progress": 0,
+            "status": "active"
+          },
+          {
+            "id": "e2e-proj-1",
+            "isFocused": false,
+            "metrics": [
+              {
+                "acceptance": "",
+                "id": "e2e-metric-1",
+                "target": "10",
+                "taskIds": [
+                  "e2e-task-1"
+                ],
+                "title": "E2E 成功指标",
+                "topicIds": [
+                  "e2e-v450-topic-probe"
+                ]
+              }
+            ],
+            "name": "E2E 策展项目",
+            "order": -1,
+            "pinned": true,
+            "progress": 0,
+            "status": "active"
+          }
+        ],
+        "status": "active",
+        "term": "short"
+      },
+      {
+        "id": "e2e-empty-dir",
+        "name": "E2E 空指标方向",
+        "projects": [
+          {
+            "id": "e2e-empty-proj",
+            "isFocused": false,
+            "metrics": [
+              {
+                "id": "e2e-m-full",
+                "taskIds": [],
+                "title": "E2E 满指标",
+                "topicIds": []
+              },
+              {
+                "id": "e2e-m-empty",
+                "taskIds": [
+                  "e2e-t1"
+                ],
+                "title": "E2E 全景改名指标",
+                "topicIds": []
+              }
+            ],
+            "name": "E2E 全景改名项目",
+            "order": 3,
+            "progress": 0,
+            "status": "active"
+          }
+        ],
+        "status": "active",
+        "term": "mid"
+      },
+      {
+        "id": "e2e-v421-copy-dir",
+        "name": "E2E V4.2.1 复制方向",
+        "projects": [
+          {
+            "id": "e2e-v421-copy-project",
+            "isFocused": false,
+            "metrics": [
+              {
+                "acceptance": "",
+                "id": "e2e-v421-copy-metric",
+                "target": "1",
+                "taskIds": [
+                  "e2e-v421-copy-task"
+                ],
+                "title": "产品解决方案",
+                "topicIds": []
+              }
+            ],
+            "name": "软硬一体服务系统解决方案",
+            "progress": 0,
+            "status": "active"
+          }
+        ],
+        "status": "active",
+        "term": "short"
+      }
+    ],
+    "mission": {
+      "content": "",
+      "updatedAt": 0
+    },
+    "vision": {
+      "content": "",
+      "updatedAt": 0
+    }
+  },
+  "curationProjections": [
+    {
+      "addedAt": 1796124773587,
+      "cardId": "e2e-public-res",
+      "catId": "e2e-key-root",
+      "id": "curp_ff8c7a56259e48f6",
+      "kind": "card",
+      "snapshot": {
+        "callCount": 0,
+        "createdAt": 1796124672783,
+        "customFields": {},
+        "description": "用于验证分享 HTML 的公开资源链接。",
+        "id": "e2e-public-res",
+        "kind": "resource",
+        "link": "https://example.com/evidence",
+        "linkType": "url",
+        "pinned": false,
+        "sourceType": "official",
+        "tags": [
+          "E2E"
+        ],
+        "title": "E2E 公开证据",
+        "updatedAt": 1796124773587,
+        "workspaceId": "zy-curation"
+      },
+      "targetCatId": "e2e-key-root",
+      "targetWsId": "e2e-main-board",
+      "wsId": "zy-curation"
+    },
+    {
+      "addedAt": 1796124815624,
+      "cardId": "e2e-v421-multinode-card",
+      "catId": "",
+      "id": "curp_38d978fbc7ed4d2f",
+      "kind": "card",
+      "snapshot": {
+        "callCount": 0,
+        "createdAt": 1796124814757,
+        "customFields": {},
+        "id": "e2e-v421-multinode-card",
+        "kind": "resource",
+        "link": "https://example.com/e2e/v421/multinode",
+        "linkType": "url",
+        "pinned": false,
+        "tags": [
+          "E2E"
+        ],
+        "title": "E2E V4.2.1 同台多节点资源卡",
+        "updatedAt": 1796124814757,
+        "workspaceId": "zy-curation"
+      },
+      "targetCatId": "e2e-v421-node-a",
+      "targetWsId": "e2e-main-board",
+      "wsId": "zy-curation"
+    },
+    {
+      "addedAt": 1796124816392,
+      "cardId": "e2e-v421-multinode-card",
+      "catId": "",
+      "id": "curp_e15cd36ccb024861",
+      "kind": "card",
+      "snapshot": {
+        "callCount": 0,
+        "createdAt": 1796124814757,
+        "customFields": {},
+        "id": "e2e-v421-multinode-card",
+        "kind": "resource",
+        "link": "https://example.com/e2e/v421/multinode",
+        "linkType": "url",
+        "pinned": false,
+        "tags": [
+          "E2E"
+        ],
+        "title": "E2E V4.2.1 同台多节点资源卡",
+        "updatedAt": 1796124814757,
+        "workspaceId": "zy-curation"
+      },
+      "targetCatId": "e2e-v421-node-b",
+      "targetWsId": "e2e-main-board",
+      "wsId": "zy-curation"
+    },
+    {
+      "addedAt": 1796124817475,
+      "cardId": "e2e-v422-card-a",
+      "catId": "",
+      "id": "e2e-v422-proj-e2e-v422-card-a",
+      "kind": "card",
+      "snapshot": {
+        "callCount": 0,
+        "categoryId": "",
+        "createdAt": 1796124817470,
+        "customFields": {},
+        "id": "e2e-v422-card-a",
+        "kind": "resource",
+        "link": "https://example.com/e2e/v422/a",
+        "linkType": "url",
+        "pinned": false,
+        "starred": false,
+        "tags": [
+          "E2E"
+        ],
+        "title": "E2E V4.2.2 资源 A",
+        "updatedAt": 1796124817470,
+        "workspaceId": "zy-curation"
+      },
+      "targetCatId": "e2e-v422-node",
+      "targetWsId": "e2e-v422-board",
+      "wsId": "zy-curation"
+    },
+    {
+      "addedAt": 1796124817475,
+      "cardId": "e2e-v422-card-b",
+      "catId": "",
+      "id": "e2e-v422-proj-e2e-v422-card-b",
+      "kind": "card",
+      "snapshot": {
+        "callCount": 0,
+        "categoryId": "",
+        "createdAt": 1796124817470,
+        "customFields": {},
+        "id": "e2e-v422-card-b",
+        "kind": "resource",
+        "link": "https://example.com/e2e/v422/b",
+        "linkType": "url",
+        "pinned": false,
+        "starred": false,
+        "tags": [
+          "E2E"
+        ],
+        "title": "E2E V4.2.2 资源 B",
+        "updatedAt": 1796124817470,
+        "workspaceId": "zy-curation"
+      },
+      "targetCatId": "e2e-v422-node",
+      "targetWsId": "e2e-v422-board",
+      "wsId": "zy-curation"
+    },
+    {
+      "addedAt": 1796124817475,
+      "cardId": "e2e-v422-card-no-link",
+      "catId": "",
+      "id": "e2e-v422-proj-e2e-v422-card-no-link",
+      "kind": "card",
+      "snapshot": {
+        "callCount": 0,
+        "categoryId": "",
+        "createdAt": 1796124817470,
+        "customFields": {},
+        "id": "e2e-v422-card-no-link",
+        "kind": "resource",
+        "link": "",
+        "linkType": "url",
+        "pinned": false,
+        "starred": false,
+        "tags": [
+          "E2E"
+        ],
+        "title": "E2E V4.2.2 无链接资源",
+        "updatedAt": 1796124817470,
+        "workspaceId": "zy-curation"
+      },
+      "targetCatId": "e2e-v422-node",
+      "targetWsId": "e2e-v422-board",
+      "wsId": "zy-curation"
+    }
+  ],
+  "curioSupportLinks": [],
+  "curiosities": [
+    {
+      "assets": [
+        {
+          "createdAt": 1796124757077,
+          "id": "e2e-dk-as",
+          "kind": "pdf",
+          "mime": "application/pdf",
+          "name": "DK 附件.pdf",
+          "size": 8
+        }
+      ],
+      "createdAt": 1796124757077,
+      "customFields": {
+        "custom_dk": "带过来的值"
+      },
+      "description": "DK 描述必须活着",
+      "id": "e2e-dk-1",
+      "kind": "curiosity",
+      "pinned": true,
+      "question": "V4.2.0 好奇心零转化探针：它到底落在哪个台",
+      "starred": true,
+      "status": "doing",
+      "tags": [
+        "DK 标签",
+        "AI"
+      ],
+      "updatedAt": 1796124757077
+    },
+    {
+      "assets": [],
+      "createdAt": 1796038319417,
+      "customFields": {},
+      "id": "e2e-cb-1",
+      "kind": "curiosity",
+      "pinned": false,
+      "question": "E2E 好奇甲",
+      "sourceUrl": "https://example.com/e2e-cb-1",
+      "status": "todo",
+      "tags": [],
+      "updatedAt": 1796038319417
+    },
+    {
+      "assets": [],
+      "createdAt": 1796038319417,
+      "customFields": {},
+      "id": "e2e-cb-2",
+      "kind": "curiosity",
+      "pinned": false,
+      "question": "E2E 好奇乙",
+      "sourceUrl": "https://example.com/e2e-cb-2",
+      "status": "todo",
+      "tags": [],
+      "updatedAt": 1796038319417
+    },
+    {
+      "assets": [],
+      "callCount": 2,
+      "createdAt": 1796124849061,
+      "customFields": {},
+      "id": "e2e-v476-pool-tl-curio",
+      "kind": "curiosity",
+      "lastCalledAt": 1796124852232,
+      "pinned": false,
+      "question": "E2E V4.7.6 时间线好奇卡",
+      "sourceUrl": "https://example.com/e2e/v476/pool-timeline-curio",
+      "status": "todo",
+      "tags": [
+        "E2E"
+      ],
+      "updatedAt": 1796124849061
+    }
+  ],
+  "dailyFocus": {
+    "2026-11-30": [
+      {
+        "done": true,
+        "doneAt": 1796038453037,
+        "id": "e2e-v477-focus-mirror",
+        "sourceId": "e2e-v477-mirror-task",
+        "sourceType": "task",
+        "text": "E2E V4.7.7 历史已完成任务"
+      }
+    ],
+    "2026-12-01": [
+      {
+        "done": false,
+        "id": "e2e-v477-focus-active",
+        "slotIndex": 0,
+        "sourceId": "e2e-v477-active-task",
+        "sourceType": "task",
+        "text": "E2E V4.7.7 正在推进任务"
+      },
+      {
+        "done": true,
+        "doneAt": 1796124853027,
+        "id": "e2e-v477-focus-done",
+        "slotIndex": 1,
+        "sourceId": "e2e-v477-done-task",
+        "sourceType": "task",
+        "text": "E2E V4.7.7 已完成降噪任务"
+      },
+      {
+        "auto": true,
+        "done": true,
+        "doneAt": 1796124853027,
+        "id": "focus_17c795ba26494dc1",
+        "slotIndex": 2,
+        "sourceId": "e2e-v477-done-topic",
+        "sourceType": "topic",
+        "text": "E2E V4.7.7 已完成选题",
+        "updatedAt": 1796124853136
+      }
+    ]
+  },
+  "fieldConfig": {
+    "argument": [
+      {
+        "key": "title",
+        "label": "节点标题",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "label": "论证描述",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 2,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 3,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "link",
+        "label": "链接",
+        "order": 4,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 5,
+        "type": "text",
+        "visible": false
+      }
+    ],
+    "curiosity": [
+      {
+        "key": "question",
+        "label": "问题",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "sourceUrl",
+        "label": "来源链接",
+        "order": 1,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "status",
+        "label": "状态",
+        "options": [
+          "待探索",
+          "探索中",
+          "已求证",
+          "已搁置"
+        ],
+        "order": 2,
+        "type": "select",
+        "visible": true
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 3,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 4,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 5,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "resource": [
+      {
+        "key": "title",
+        "label": "标题",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "link",
+        "label": "链接",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "label": "描述",
+        "order": 2,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "sourceType",
+        "label": "来源类型",
+        "options": [
+          "官方",
+          "学术",
+          "媒体",
+          "个人",
+          "AI工具",
+          "个人成果"
+        ],
+        "order": 3,
+        "type": "select",
+        "visible": false
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 4,
+        "type": "tags",
+        "visible": true
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 5,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 6,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "task": [
+      {
+        "key": "title",
+        "label": "任务名",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "projectId",
+        "label": "所属项目",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "metricId",
+        "label": "成功指标",
+        "order": 2,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划执行日期",
+        "order": 3,
+        "type": "date",
+        "visible": true
+      },
+      {
+        "key": "status",
+        "label": "状态",
+        "options": [
+          "待办",
+          "进行中",
+          "已完成"
+        ],
+        "order": 4,
+        "type": "select",
+        "visible": false
+      },
+      {
+        "key": "description",
+        "label": "描述",
+        "order": 5,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 6,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 7,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "thesis": [
+      {
+        "key": "title",
+        "label": "论点",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "label": "论证",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 2,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 3,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "link",
+        "label": "链接",
+        "order": 4,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 5,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "topic": [
+      {
+        "key": "title",
+        "label": "选题",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "projectId",
+        "label": "所属项目",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "metricId",
+        "label": "成功指标",
+        "order": 2,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "statusId",
+        "label": "选题状态",
+        "order": 3,
+        "type": "select",
+        "visible": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划执行日期",
+        "order": 4,
+        "type": "date",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "label": "说明",
+        "order": 5,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 6,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 7,
+        "type": "text",
+        "visible": true
+      }
+    ]
+  },
+  "focusAutoDate": "2026-12-01",
+  "focusHistoryHidden": {
+    "2026-11-30": [
+      {
+        "hiddenAt": 1796124848542,
+        "slotId": "e2e-v476-yesterday-task"
+      }
+    ]
+  },
+  "focusMutedDate": "2026-12-01",
+  "focusTaskStatusRepairVersion": 1,
+  "hotStatsSplitAt": 1796124479068,
+  "hubMergedAt": 1796124479087,
+  "hubMigratedAt": 1796124479087,
+  "planScheduleEvents": [
+    {
+      "at": 1796124831910,
+      "cardId": "e2e-v432-pending",
+      "cardKind": "task",
+      "date": "2026-12-01",
+      "id": "plan_b8c9cad4ec614980",
+      "source": "focus"
+    },
+    {
+      "at": 1796124838202,
+      "cardId": "e2e-v450-topic-probe",
+      "cardKind": "topic",
+      "date": "2026-12-01",
+      "id": "plan_09583459ce884c1a",
+      "source": "focus"
+    },
+    {
+      "at": 1796124840990,
+      "cardId": "e2e-v450-topic-probe",
+      "cardKind": "topic",
+      "date": "2026-12-02",
+      "id": "plan_1b89af0244624bbd",
+      "source": "calendar"
+    }
+  ],
+  "projBackfillFixed": 1,
+  "resourceFolderMirrors": [
+    {
+      "addedAt": 1796124821425,
+      "folderId": "rf_cea2c4a4a16946da",
+      "id": "rfm_ef999da59e674f78",
+      "order": 1,
+      "resourceId": "e2e-v422-card-b",
+      "snapshot": {
+        "callCount": 0,
+        "createdAt": 1796124817470,
+        "customFields": {},
+        "id": "e2e-v422-card-b",
+        "kind": "resource",
+        "link": "https://example.com/e2e/v422/b",
+        "linkType": "url",
+        "pinned": false,
+        "tags": [
+          "E2E"
+        ],
+        "title": "E2E V4.2.2 资源 B",
+        "updatedAt": 1796124817470,
+        "workspaceId": "zy-curation"
+      }
+    }
+  ],
+  "resourceFolders": [
+    {
+      "createdAt": 1796124820610,
+      "id": "rf_cea2c4a4a16946da",
+      "name": "E2E V4.2.2 常用夹",
+      "order": 0,
+      "updatedAt": 1796124820610
+    }
+  ],
+  "resources": [
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124812292,
+      "customFields": {
+        "captureInboxId": "e2e-v430-capture-dedupe"
+      },
+      "description": "同一采集写入的两代字段应在启动时合并为一张卡。",
+      "id": "e2e-v430-new-captured-resource",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v430/dedupe",
+      "linkType": "url",
+      "pinned": false,
+      "sourceCaptureId": "e2e-v430-capture-dedupe",
+      "tags": [
+        "E2E采集",
+        "资源去重"
+      ],
+      "title": "E2E V4.3.0 采集资源卡去重",
+      "updatedAt": 1796124814822,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124812292,
+      "customFields": {
+        "captureInboxId": "e2e-v430-capture-dedupe"
+      },
+      "deletedAt": 1796124814822,
+      "id": "e2e-v430-legacy-captured-resource",
+      "kind": "resource",
+      "link": "",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [],
+      "title": "E2E V4.3.0 采集资源卡去重",
+      "updatedAt": 1796124814822,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124754572,
+      "customFields": {},
+      "description": "",
+      "id": "res_cf23600e09464455",
+      "kind": "resource",
+      "link": "https://e2e-pa.test/new",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [],
+      "title": "E2E-Pa 新建缓存卡",
+      "updatedAt": 1796124754572,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124741660,
+      "customFields": {},
+      "description": "判据覆盖用",
+      "id": "e2e-pa-1",
+      "kind": "resource",
+      "link": "https://e2e-pa.test/e2e-pa-1",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E-Pa"
+      ],
+      "title": "E2E-Pa 深度学习笔记",
+      "updatedAt": 1796124741660,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124741660,
+      "customFields": {},
+      "description": "判据覆盖用",
+      "id": "e2e-pa-2",
+      "kind": "resource",
+      "link": "https://e2e-pa.test/e2e-pa-2",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E-Pa"
+      ],
+      "title": "E2E-Pa 知识汇总",
+      "updatedAt": 1796124741660,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124741660,
+      "customFields": {},
+      "description": "判据覆盖用",
+      "id": "e2e-pa-3",
+      "kind": "resource",
+      "link": "https://e2e-pa.test/e2e-pa-3",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E-Pa"
+      ],
+      "title": "E2E-Pa db-skill 手册",
+      "updatedAt": 1796124741660,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124741660,
+      "customFields": {},
+      "description": "判据覆盖用",
+      "id": "e2e-pa-4",
+      "kind": "resource",
+      "link": "https://e2e-pa.test/e2e-pa-4",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E-Pa"
+      ],
+      "title": "E2E-Pa 第 12 号",
+      "updatedAt": 1796124741660,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124741660,
+      "customFields": {},
+      "description": "判据覆盖用",
+      "id": "e2e-pa-5",
+      "kind": "resource",
+      "lifecycleArchived": true,
+      "link": "https://e2e-pa.test/e2e-pa-5",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E-Pa"
+      ],
+      "title": "E2E-Pa 归档卡",
+      "updatedAt": 1796124741660,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124741660,
+      "customFields": {},
+      "deletedAt": 1796124741660,
+      "description": "判据覆盖用",
+      "id": "e2e-pa-6",
+      "kind": "resource",
+      "link": "https://e2e-pa.test/e2e-pa-6",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E-Pa"
+      ],
+      "title": "E2E-Pa 回收站卡",
+      "updatedAt": 1796124741660,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124737819,
+      "customFields": {},
+      "description": "导出核收 1",
+      "id": "e2e-dg-1",
+      "kind": "resource",
+      "link": "https://e2e-dg.test/1",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "E2E-Dg"
+      ],
+      "title": "E2E-Dg 池卡乙",
+      "updatedAt": 1796124737819,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124737819,
+      "customFields": {},
+      "description": "导出核收 0",
+      "id": "e2e-dg-0",
+      "kind": "resource",
+      "link": "https://e2e-dg.test/0",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "E2E-Dg"
+      ],
+      "title": "E2E-Dg 池卡甲",
+      "updatedAt": 1796124737819,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 1,
+      "categoryId": "",
+      "createdAt": 1796124734704,
+      "customFields": {},
+      "description": "",
+      "id": "e2e-de-pool-card",
+      "kind": "resource",
+      "lastCalledAt": 1796124737487,
+      "link": "https://e2e-de.test/pool",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "E2E 定位"
+      ],
+      "title": "E2E 池卡定位",
+      "updatedAt": 1796124734704,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124724339,
+      "customFields": {},
+      "description": "",
+      "id": "rc_36b283f53e6b48e4",
+      "kind": "resource",
+      "link": "obsidian://e2e-db",
+      "linkType": "obsidian",
+      "pinned": false,
+      "tags": [],
+      "title": "Obsidian 直达",
+      "updatedAt": 1796124724339,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124724339,
+      "customFields": {},
+      "description": "",
+      "id": "rc_e73b457c3b5849ed",
+      "kind": "resource",
+      "link": "https://e2e-db.test/b",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "AI工具"
+      ],
+      "title": "普通标题乙",
+      "updatedAt": 1796124724339,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124724339,
+      "customFields": {},
+      "description": "",
+      "id": "rc_c884ee73c05742ec",
+      "kind": "resource",
+      "link": "https://e2e-db.test/a",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "AI工具"
+      ],
+      "title": "习惯养成",
+      "updatedAt": 1796124724339,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796038314613,
+      "customFields": {},
+      "description": "",
+      "id": "e2e-ca-1",
+      "kind": "resource",
+      "link": "https://example.com/e2e-ca-1",
+      "linkType": "url",
+      "pinned": true,
+      "tags": [
+        "E2E 标签甲"
+      ],
+      "title": "E2E 池卡甲",
+      "updatedAt": 1796124718975,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796038314613,
+      "customFields": {},
+      "description": "",
+      "id": "e2e-ca-2",
+      "kind": "resource",
+      "link": "",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [],
+      "title": "E2E 池卡乙",
+      "updatedAt": 1796038314613,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796038314613,
+      "customFields": {},
+      "description": "",
+      "id": "e2e-ca-3",
+      "kind": "resource",
+      "link": "https://example.com/e2e-ca-3",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "E2E 标签丙"
+      ],
+      "title": "E2E 池卡丙",
+      "updatedAt": 1796038314613,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124709614,
+      "customFields": {},
+      "deletedAt": 1796124713690,
+      "description": "",
+      "id": "e2e-batch-pool",
+      "kind": "resource",
+      "link": "https://example.com/batch-pool",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "E2E 标签甲",
+        "E2E 批量标签"
+      ],
+      "title": "E2E 批量探针池卡",
+      "updatedAt": 1796124712752,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124484097,
+      "customFields": {},
+      "deletedAt": 1796124511614,
+      "id": "e2e-res-1",
+      "kind": "resource",
+      "link": "zy-asset://e2e-pdf-1",
+      "linkType": "file",
+      "notes": "",
+      "pinned": false,
+      "starred": false,
+      "tags": [],
+      "title": "E2E PDF 测试卡",
+      "updatedAt": 1796124484097,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124517991,
+      "customFields": {},
+      "deletedAt": 1796124713690,
+      "id": "e2e-mir-1",
+      "kind": "resource",
+      "link": "https://example.com/e2e-mir",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "E2E 批量标签"
+      ],
+      "title": "E2E 镜像卡",
+      "updatedAt": 1796124712752,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "categoryId": "",
+      "createdAt": 1796124671707,
+      "customFields": {},
+      "description": "中心论点卡的读数层级验收",
+      "id": "e2e-v404-thesis",
+      "isThesis": true,
+      "kind": "resource",
+      "link": "",
+      "linkType": "url",
+      "tags": [],
+      "title": "E2E V4.0.4 中心论点",
+      "updatedAt": 1796124671707,
+      "workspaceId": "e2e-main-board"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124672783,
+      "customFields": {},
+      "description": "用于验证分享 HTML 的公开资源链接。",
+      "id": "e2e-public-res",
+      "kind": "resource",
+      "link": "https://example.com/evidence",
+      "linkType": "url",
+      "pinned": false,
+      "sourceType": "official",
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E 公开证据",
+      "updatedAt": 1796124773587,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124676427,
+      "customFields": {},
+      "deletedAt": 1796124680092,
+      "id": "e2e-del-card",
+      "kind": "resource",
+      "link": "https://e.com/del",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [],
+      "title": "E2E 待删台资源卡",
+      "updatedAt": 1796124773587,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 1,
+      "categoryId": "",
+      "createdAt": 1796124704025,
+      "customFields": {},
+      "deletedAt": 1796124713690,
+      "description": "",
+      "id": "e2e-pool-1",
+      "kind": "resource",
+      "lastCalledAt": 1796124706715,
+      "link": "https://example.com/e2e-pool",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E 标签",
+        "E2E 批量标签"
+      ],
+      "title": "E2E 池卡定位",
+      "updatedAt": 1796124712752,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124814757,
+      "customFields": {},
+      "id": "e2e-v421-multinode-card",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v421/multinode",
+      "linkType": "url",
+      "pinned": false,
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.2.1 同台多节点资源卡",
+      "updatedAt": 1796124814757,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124817470,
+      "customFields": {},
+      "id": "e2e-v422-card-a",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v422/a",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.2.2 资源 A",
+      "updatedAt": 1796124818990,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124817470,
+      "customFields": {},
+      "deletedAt": 1796124825265,
+      "id": "e2e-v422-card-b",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v422/b",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.2.2 源卡已改名（快照不应跟随）",
+      "updatedAt": 1796124817470,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124817470,
+      "customFields": {},
+      "deletedAt": 1796124818990,
+      "id": "e2e-v422-card-a-duplicate",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v422/a",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.2.2 重复地址 A",
+      "updatedAt": 1796124818990,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124817470,
+      "customFields": {},
+      "id": "e2e-v422-card-no-link",
+      "kind": "resource",
+      "link": "",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.2.2 无链接资源",
+      "updatedAt": 1796124817470,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 2,
+      "categoryId": "",
+      "createdAt": 1796124843208,
+      "customFields": {},
+      "description": "V4.7.4 E2E 时间轴探针",
+      "id": "e2e-v474-timeline-linked",
+      "kind": "resource",
+      "lastCalledAt": 1796124844566,
+      "link": "https://example.com/e2e/v474/timeline-link",
+      "linkType": "url",
+      "pinned": false,
+      "sourceType": "official",
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.7.4 时间轴链接资源",
+      "updatedAt": 1796124843208,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124843208,
+      "customFields": {},
+      "description": "V4.7.4 E2E 时间轴探针",
+      "id": "e2e-v474-timeline-nolink",
+      "kind": "resource",
+      "link": "",
+      "linkType": "url",
+      "pinned": false,
+      "sourceType": "official",
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.7.4 时间轴无链接资源",
+      "updatedAt": 1796124843208,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124853028,
+      "customFields": {},
+      "description": "可复用的方向证据",
+      "id": "e2e-v477-res-alpha",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v477/alpha",
+      "linkType": "url",
+      "notes": "",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "Alpha",
+        "证据"
+      ],
+      "title": "E2E V4.7.7 资源 Alpha",
+      "updatedAt": 1796124853028,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124853029,
+      "customFields": {},
+      "description": "可复用的执行素材",
+      "id": "e2e-v477-res-beta",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v477/beta",
+      "linkType": "url",
+      "notes": "",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "Beta",
+        "素材"
+      ],
+      "title": "E2E V4.7.7 资源 Beta",
+      "updatedAt": 1796124853029,
+      "workspaceId": "zy-curation"
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "categoryId": "",
+      "createdAt": 1796124853030,
+      "customFields": {},
+      "description": "不应命中本轮关键词检索",
+      "id": "e2e-v477-res-gamma",
+      "kind": "resource",
+      "link": "https://example.com/e2e/v477/gamma",
+      "linkType": "url",
+      "notes": "",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "Gamma"
+      ],
+      "title": "E2E V4.7.7 资源 Gamma",
+      "updatedAt": 1796124853030,
+      "workspaceId": "zy-curation"
+    }
+  ],
+  "stats": {
+    "lastReuse": {},
+    "lastVisits": {
+      "e2e-de-pool-card": 1,
+      "e2e-ds-1": 1,
+      "e2e-pool-1": 1,
+      "e2e-ro-1": 1,
+      "e2e-seed-proj": 1,
+      "e2e-v422-proj-e2e-v422-card-a": 1,
+      "e2e-v422-proj-e2e-v422-card-b": 1,
+      "e2e-v474-timeline-linked": 2
+    },
+    "weekly": [
+      {
+        "dupBlocked": 0,
+        "newCount": 0,
+        "quickCapture": 0,
+        "reuseCount": 0,
+        "weekStart": "2026-11-30"
+      }
+    ],
+    "wrr": {
+      "lastUpdatedAt": 1796124844566,
+      "thisWeekStart": "2026-11-30",
+      "thisWeekUsage": 9,
+      "totalCumulativeUsage": 9
+    }
+  },
+  "subtasksFoldedAt": 1796124479068,
+  "supportLinks": [
+    {
+      "createdAt": 1796124854597,
+      "from": "manual",
+      "id": "sl_285a34ea26b04f97",
+      "resourceId": "e2e-v477-res-alpha",
+      "snapshot": {
+        "callCount": 0,
+        "createdAt": 1796124853028,
+        "customFields": {},
+        "description": "可复用的方向证据",
+        "id": "e2e-v477-res-alpha",
+        "kind": "resource",
+        "link": "https://example.com/e2e/v477/alpha",
+        "linkType": "url",
+        "pinned": false,
+        "tags": [
+          "Alpha",
+          "证据"
+        ],
+        "title": "E2E V4.7.7 资源 Alpha",
+        "updatedAt": 1796124853028,
+        "workspaceId": "zy-curation"
+      },
+      "taskId": "e2e-v477-resource-task"
+    },
+    {
+      "createdAt": 1796124854597,
+      "from": "manual",
+      "id": "sl_fefa8c0f4e7b41f7",
+      "resourceId": "e2e-v477-res-beta",
+      "snapshot": {
+        "callCount": 0,
+        "createdAt": 1796124853029,
+        "customFields": {},
+        "description": "可复用的执行素材",
+        "id": "e2e-v477-res-beta",
+        "kind": "resource",
+        "link": "https://example.com/e2e/v477/beta",
+        "linkType": "url",
+        "pinned": false,
+        "tags": [
+          "Beta",
+          "素材"
+        ],
+        "title": "E2E V4.7.7 资源 Beta",
+        "updatedAt": 1796124853029,
+        "workspaceId": "zy-curation"
+      },
+      "taskId": "e2e-v477-resource-task"
+    }
+  ],
+  "tagTree": [
+    {
+      "children": [
+        {
+          "id": "tag_14f8087662be4b3d",
+          "name": "产品设计"
+        },
+        {
+          "id": "tag_7789b47ce00a4a30",
+          "name": "AI技术"
+        }
+      ],
+      "id": "tag_616bf1bf6da34ee2",
+      "name": "事业策展台"
+    },
+    {
+      "children": [
+        {
+          "id": "tag_4961d6a4570d47e7",
+          "name": "效率工具"
+        }
+      ],
+      "id": "tag_c8a1599e83934c68",
+      "name": "工具策展台"
+    }
+  ],
+  "tagsVisibleMigratedAt": 1796124479068,
+  "taskStatuses": [
+    {
+      "bucket": "todo",
+      "color": "#6F7C86",
+      "id": "task-todo",
+      "name": "待开始",
+      "order": 0,
+      "terminal": false
+    },
+    {
+      "bucket": "doing",
+      "color": "#0F6F9E",
+      "id": "task-doing",
+      "name": "进行中",
+      "order": 1,
+      "terminal": false
+    },
+    {
+      "bucket": "done",
+      "color": "#168457",
+      "id": "task-done",
+      "name": "已完成",
+      "order": 2,
+      "terminal": true
+    }
+  ],
+  "tasks": [
+    {
+      "assets": [],
+      "createdAt": 1796124719417,
+      "customFields": {},
+      "id": "e2e-cb-task-1",
+      "kind": "task",
+      "pinned": false,
+      "priority": "medium",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [],
+      "title": "E2E 批量任务甲",
+      "updatedAt": 1796124719417
+    },
+    {
+      "assets": [],
+      "createdAt": 1796124719417,
+      "customFields": {},
+      "id": "e2e-cb-task-2",
+      "kind": "task",
+      "pinned": false,
+      "priority": "medium",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [],
+      "title": "E2E 批量任务乙",
+      "updatedAt": 1796124719417
+    },
+    {
+      "createdAt": 1796124663880,
+      "customFields": {},
+      "description": "",
+      "id": "tk_4e91bbdb9725436b",
+      "kind": "task",
+      "pinned": false,
+      "priority": "medium",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [],
+      "title": "R55 采集任务",
+      "updatedAt": 1796124663880
+    },
+    {
+      "assets": [],
+      "createdAt": 1796124513011,
+      "customFields": {},
+      "id": "e2e-deck-probe",
+      "kind": "task",
+      "pinned": false,
+      "priority": "medium",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [],
+      "title": "E2E 旧深链任务",
+      "updatedAt": 1796124513011
+    },
+    {
+      "createdAt": 1796124498156,
+      "customFields": {},
+      "id": "e2e-task-unarchived-filter",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E 未归档筛选任务",
+      "updatedAt": 1796124498156
+    },
+    {
+      "callCount": 1,
+      "createdAt": 1796124503728,
+      "customFields": {},
+      "id": "e2e-task-status-focus",
+      "kind": "task",
+      "lastCalledAt": 1796124506373,
+      "metricId": "e2e-metric-status-focus",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-proj-status-focus",
+      "status": "doing",
+      "statusId": "task-doing",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E 状态明细任务",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124512065,
+      "customFields": {},
+      "id": "e2e-task-1",
+      "kind": "task",
+      "metricId": "e2e-metric-1",
+      "pinned": false,
+      "priority": "high",
+      "projectId": "e2e-proj-1",
+      "status": "doing",
+      "statusId": "task-doing",
+      "subtasks": [
+        {
+          "done": false,
+          "id": "e2e-sub-1",
+          "title": "E2E 子任务甲"
+        },
+        {
+          "done": true,
+          "doneAt": 1796124512065,
+          "id": "e2e-sub-2",
+          "title": "E2E 子任务乙"
+        }
+      ],
+      "tags": [],
+      "title": "E2E 任务卡",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124512065,
+      "customFields": {},
+      "id": "e2e-task-2",
+      "kind": "task",
+      "metricId": "e2e-metric-2",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-proj-2",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [],
+      "title": "E2E 回填任务卡",
+      "updatedAt": 1796124513216
+    },
+    {
+      "createdAt": 1796124680543,
+      "customFields": {},
+      "id": "e2e-t1",
+      "kind": "task",
+      "metricId": "e2e-m-empty",
+      "priority": "medium",
+      "projectId": "e2e-empty-proj",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [],
+      "title": "E2E 待搬任务",
+      "updatedAt": 1796124684198
+    },
+    {
+      "createdAt": 1796124812042,
+      "customFields": {},
+      "id": "e2e-v421-copy-task",
+      "kind": "task",
+      "metricId": "e2e-v421-copy-metric",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-v421-copy-project",
+      "status": "doing",
+      "statusId": "task-doing",
+      "tags": [],
+      "title": "设计解决方案报价模板",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pending",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "doing",
+      "statusId": "task-doing",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期探针",
+      "updatedAt": 1796124832421
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-today",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "doing",
+      "statusId": "task-doing",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 今日探针",
+      "updatedAt": 1796124837378
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "dueDate": "2026-12-02",
+      "id": "e2e-v432-future",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 未来探针",
+      "updatedAt": 1796124829648
+    },
+    {
+      "completedAt": 1796124829648,
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-done",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "done",
+      "statusId": "task-done",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 已完成探针",
+      "updatedAt": 1796124837378
+    },
+    {
+      "completedAt": 1796124829648,
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v433-done-unscheduled",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "done",
+      "statusId": "task-done",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.3 已完成未落图探针",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-0",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 1",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-1",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 2",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-2",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 3",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-3",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 4",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-4",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 5",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-5",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 6",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-6",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 7",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-7",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 8",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-8",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 9",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-9",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 10",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-10",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 11",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-11",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 12",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-12",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 13",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-13",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 14",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-14",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 15",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-15",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 16",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-16",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 17",
+      "updatedAt": 1796124829648
+    },
+    {
+      "createdAt": 1796124829648,
+      "customFields": {},
+      "id": "e2e-v432-pool-17",
+      "kind": "task",
+      "metricId": "",
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "subtasks": [],
+      "tags": [],
+      "title": "E2E V4.3.2 待排期填充 18",
+      "updatedAt": 1796124829648
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "createdAt": 1796124843208,
+      "customFields": {},
+      "id": "e2e-v474-orphan-task",
+      "kind": "task",
+      "link": "",
+      "metricId": null,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-v474-missing-project",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.7.4 未归属任务",
+      "updatedAt": 1796124843208
+    },
+    {
+      "assets": [],
+      "callCount": 1,
+      "createdAt": 1796124847477,
+      "customFields": {},
+      "id": "e2e-v476-mirror-task",
+      "kind": "task",
+      "lastCalledAt": 1796124848123,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-proj-1",
+      "status": "doing",
+      "statusId": "task-doing",
+      "tags": [],
+      "title": "E2E V4.7.6 连续三件事任务",
+      "updatedAt": 1796124853136
+    },
+    {
+      "assets": [],
+      "callCount": 1,
+      "createdAt": 1796124849064,
+      "customFields": {},
+      "id": "e2e-v476-pool-tl-task",
+      "kind": "task",
+      "lastCalledAt": 1796124849916,
+      "link": "https://example.com/e2e/v476/pool-timeline-task",
+      "metricId": null,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.7.6 时间线任务卡",
+      "updatedAt": 1796124849064
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "createdAt": 1796124849063,
+      "customFields": {},
+      "id": "e2e-v476-pool-tl-task-nolink",
+      "kind": "task",
+      "link": "",
+      "metricId": null,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.7.6 时间线无链任务",
+      "updatedAt": 1796124849063
+    },
+    {
+      "assets": [],
+      "callCount": 1,
+      "createdAt": 1796124852997,
+      "customFields": {},
+      "id": "e2e-v477-resource-task",
+      "kind": "task",
+      "lastCalledAt": 1796124853729,
+      "link": "https://example.com/e2e/v477/task",
+      "metricId": null,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-proj-1",
+      "status": "todo",
+      "statusId": "task-todo",
+      "tags": [
+        "E2E",
+        "V4.7.7"
+      ],
+      "title": "E2E V4.7.7 资源卡池挂载任务",
+      "updatedAt": 1796124853136
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "completedAt": 1796124853017,
+      "createdAt": 1796124853007,
+      "customFields": {},
+      "dueDate": "2026-12-01",
+      "id": "e2e-v477-done-task",
+      "kind": "task",
+      "metricId": null,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-proj-1",
+      "status": "done",
+      "statusId": "task-done",
+      "tags": [
+        "E2E",
+        "V4.7.7"
+      ],
+      "title": "E2E V4.7.7 已完成降噪任务",
+      "updatedAt": 1796124853017
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "createdAt": 1796124853012,
+      "customFields": {},
+      "dueDate": "2026-12-01",
+      "id": "e2e-v477-active-task",
+      "kind": "task",
+      "metricId": null,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-proj-1",
+      "status": "doing",
+      "statusId": "task-doing",
+      "tags": [
+        "E2E",
+        "V4.7.7"
+      ],
+      "title": "E2E V4.7.7 正在推进任务",
+      "updatedAt": 1796124853022
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "completedAt": 1796038453037,
+      "createdAt": 1796038453037,
+      "customFields": {},
+      "id": "e2e-v477-mirror-task",
+      "kind": "task",
+      "metricId": null,
+      "pinned": false,
+      "priority": "medium",
+      "projectId": "e2e-proj-1",
+      "status": "done",
+      "statusId": "task-done",
+      "tags": [
+        "E2E",
+        "V4.7.7"
+      ],
+      "title": "E2E V4.7.7 历史已完成任务",
+      "updatedAt": 1796038453037
+    }
+  ],
+  "topicResourceLinks": [],
+  "topicStatuses": [
+    {
+      "color": "#6F7C86",
+      "id": "topic-idea",
+      "name": "构思中",
+      "order": 0,
+      "terminal": false
+    },
+    {
+      "color": "#0F6F9E",
+      "id": "topic-making",
+      "name": "制作中",
+      "order": 1,
+      "terminal": false
+    },
+    {
+      "color": "#9A6B12",
+      "id": "topic-ready",
+      "name": "待发布",
+      "order": 2,
+      "terminal": false
+    },
+    {
+      "color": "#168457",
+      "id": "topic-published",
+      "name": "已发布",
+      "order": 3,
+      "terminal": true
+    }
+  ],
+  "topics": [
+    {
+      "assets": [],
+      "callCount": 2,
+      "createdAt": 1796124837378,
+      "customFields": {},
+      "description": "用于验证选题标题主视觉、资源关联与今日联动。",
+      "dueDate": "2026-12-02",
+      "id": "e2e-v450-topic-probe",
+      "kind": "topic",
+      "lastCalledAt": 1796124838224,
+      "link": "https://example.com/e2e-topic-outcome",
+      "linkType": "url",
+      "metricId": "e2e-metric-1",
+      "projectId": "e2e-proj-1",
+      "statusId": "topic-making",
+      "tags": [
+        "E2E",
+        "选题"
+      ],
+      "title": "E2E V4.5 选题卡进入今日三件事",
+      "updatedAt": 1796124840990
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "createdAt": 1796124847477,
+      "customFields": {},
+      "id": "e2e-v476-mirror-topic",
+      "kind": "topic",
+      "pinned": false,
+      "projectId": "e2e-proj-1",
+      "statusId": "topic-idea",
+      "tags": [],
+      "title": "E2E V4.7.6 连续三件事选题",
+      "updatedAt": 1796124853136
+    },
+    {
+      "assets": [],
+      "callCount": 1,
+      "createdAt": 1796124849062,
+      "customFields": {},
+      "id": "e2e-v476-pool-tl-topic",
+      "kind": "topic",
+      "lastCalledAt": 1796124851096,
+      "link": "https://example.com/e2e/v476/pool-timeline-topic",
+      "metricId": null,
+      "pinned": false,
+      "projectId": "",
+      "statusId": "topic-idea",
+      "tags": [
+        "E2E"
+      ],
+      "title": "E2E V4.7.6 时间线选题卡",
+      "updatedAt": 1796124849062
+    },
+    {
+      "assets": [],
+      "callCount": 0,
+      "completedAt": 1796124853027,
+      "createdAt": 1796124852987,
+      "customFields": {},
+      "dueDate": "2026-12-01",
+      "id": "e2e-v477-done-topic",
+      "kind": "topic",
+      "link": "https://example.com/e2e/v477/topic",
+      "metricId": null,
+      "pinned": false,
+      "projectId": "e2e-proj-1",
+      "statusId": "topic-published",
+      "tags": [
+        "E2E",
+        "V4.7.7"
+      ],
+      "title": "E2E V4.7.7 已完成选题",
+      "updatedAt": 1796124853027
+    }
+  ],
+  "version": 2,
+  "workspaces": [
+    {
+      "archived": false,
+      "color": "#3A6B4C",
+      "coverTheme": "deep-sea",
+      "icon": "🗂",
+      "id": "zy-curation",
+      "kind": "resource",
+      "name": "资源台",
+      "order": -1
+    },
+    {
+      "archived": false,
+      "callCount": 7,
+      "color": "#3A6B4C",
+      "coverTheme": "deep-sea",
+      "icon": "🧪",
+      "id": "e2e-main-board",
+      "kind": "curation",
+      "lastCalledAt": 1796124815139,
+      "name": "E2E 策展台",
+      "order": 10
+    },
+    {
+      "archived": false,
+      "icon": "📦",
+      "id": "e2e-keep-ws",
+      "name": "📦 保留台",
+      "order": 90
+    },
+    {
+      "archived": true,
+      "callCount": 2,
+      "color": "#3A6B4C",
+      "coverTheme": "deep-sea",
+      "icon": "🧪",
+      "id": "e2e-v411-paste-ws",
+      "kind": "curation",
+      "lastCalledAt": 1796124801138,
+      "name": "E2E V4.1.1 粘贴台",
+      "order": 99
+    },
+    {
+      "archived": false,
+      "callCount": 2,
+      "color": "#3A6B4C",
+      "coverTheme": "deep-sea",
+      "icon": "🧪",
+      "id": "e2e-v422-board",
+      "kind": "curation",
+      "lastCalledAt": 1796124817858,
+      "name": "E2E V4.2.2 策展台",
+      "order": 120
+    }
+  ]
+}

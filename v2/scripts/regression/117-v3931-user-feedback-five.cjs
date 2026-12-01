@@ -38,14 +38,20 @@ check('R188-1 ★切换项目下拉视口钳制：面板左锚定（left:0）不
     && !media.includes('right: 0')
 })
 
-// ── F3 常调 Top 10 ──
-check('R188-2（V4.3.1 重指）常调 Top 10 从调度台右栏迁入资源页签：调用次数降序、同频按最近调出时间、上限 10；手册同步新位置', () => {
-  return USE_HOME.includes('recentLimit = computed(() => 10)')
-    && USE_HOME.includes('((b.callCount || 0) - (a.callCount || 0)) || ((b.lastCalledAt || 0) - (a.lastCalledAt || 0))')
-    && /<b(?:\s+id="recentResTitle")?>常调 Top 10<\/b>/.test(HOME)
+// ── F3 常调 Top 10 → V4.8.4 采集时间 tab ──
+check('R188-2（V4.8.4 随迁备案）常调 Top 10 退役：资源页签右栏改为今日/近三日/近七日采集时间 tab，按采集时间倒序；手册资源卡手势仍与现役一致', () => {
+  return USE_HOME.includes("const RESOURCE_TIME_TABS: { id: ResourceTimeTab; label: string }[] = [")
+    && USE_HOME.includes("{ id: 'today', label: '今日采集' }")
+    && USE_HOME.includes("{ id: '3d', label: '近三日' }")
+    && USE_HOME.includes("{ id: '7d', label: '近七日' }")
+    && USE_HOME.includes('return r.importedAt || r.createdAt || 0')
+    && USE_HOME.includes('.sort((a, b) => resourceTimeOf(b) - resourceTimeOf(a))')
+    && /<b\s+id="recentResTitle">采集时间<\/b>/.test(HOME)
     && HOME.includes('recent-resource-panel')
+    && HOME.includes('class="resource-time-tabs"')
     && !HOME.includes('<b>最近调出</b>')
-    && MANUAL.includes('资源页签中的“常调 Top 10')
+    && MANUAL.includes('单击开右侧详情')
+    && MANUAL.includes('双击打开链接')
 })
 
 // ── F1 任务详情 → 项目全景直达 ──

@@ -18,7 +18,7 @@
  * 不能无条件 deleteAsset——否则另一张卡（含回收站里待恢复的卡）的附件会打不开。
  * keepIds 由**存活卡**（本次未硬删的全部卡，软删卡也算存活）的 assets 并集构成。
  */
-import type { AppData, ArgumentCard, Category, CuriosityCard, ResourceCard, TaskCard, TopicCard } from '../models'
+import type { AppData, ArgumentCard, Category, CuriosityCard, ResourceCard, ResourceFolder, TaskCard, TopicCard } from '../models'
 import { deleteAsset } from './assets'
 import { deleteCurationAsset } from '../cloud/sync'
 import { getData } from './repository'
@@ -34,12 +34,14 @@ export interface PurgeTargets {
   topics?: TopicCard[]
   /** R109（F12-b）软删分类：整棵子树与节点附件随硬删一起清理 */
   categories?: Category[]
-  /** R2-⑤：论证节点卡（四类池卡之外的第 5 类卡片对象）——无附件、无指标引用，数组移除 + 投射剪枝即覆盖其全部副作用 */
+  /** R2-⑤：论证节点卡（四类池卡之外的第 5 类卡片对象）——数组移除 + 附件清理 + 投射剪枝。 */
   argCards?: ArgumentCard[]
+  /** V4.8.4：常用夹与成员镜像同为独立记录；永久删除时必须一起清掉，软删阶段则保留等待恢复。 */
+  resourceFolders?: ResourceFolder[]
 }
 
 export interface PurgeResult {
-  /** 本次硬删的卡片数（含分类） */
+  /** 本次硬删的记录数（含分类与常用夹） */
   cards: number
   /** 已删除的附件本体数 */
   assetsPurged: number
@@ -49,6 +51,8 @@ export interface PurgeResult {
   assetsFailed: number
   /** 剪枝掉的悬空投射记录数 */
   projectionsPruned: number
+  /** 随常用夹一并永久删除的成员镜像数 */
+  folderMirrorsPurged: number
 }
 
 /** 一组卡的 asset id 并集（跨卡去重） */
@@ -67,6 +71,11 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   const tasks = targets.tasks || []
   const curios = targets.curiosities || []
   const topics = targets.topics || []
+  const folders = targets.resourceFolders || []
+  const args = targets.argCards || []
+  const folderIds = new Set(folders.map(folder => folder.id))
+  const folderMirrors = (d.resourceFolderMirrors || []).filter(mirror => folderIds.has(mirror.folderId))
+  const folderMirrorIds = new Set(folderMirrors.map(mirror => mirror.id))
   // 分类硬删沿父链展开：画布做的是整棵子树软删，永久清理也必须一次带走全部后代，
   // 否则父节点清除后子节点会变成无父孤儿，附件也没有稳定归属可查。
   const cats = (() => {
@@ -88,6 +97,7 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   const taskIds = new Set(tasks.map(t => t.id))
   const curioIds = new Set(curios.map(c => c.id))
   const topicIds = new Set(topics.map(t => t.id))
+  const argIds = new Set(args.map(a => a.id))
 
   // ① 附件：存活卡的引用为 keepIds（本次不删的卡，含仍在回收站里的软删卡）
   const keep = new Set<string>()
@@ -96,6 +106,7 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   for (const c of d.curiosities) if (!curioIds.has(c.id)) for (const a of c.assets || []) if (a?.id) keep.add(a.id)
   for (const t of d.topics || []) if (!topicIds.has(t.id)) for (const a of t.assets || []) if (a?.id) keep.add(a.id)
   for (const c of d.categories) if (!cats.some(x => x.id === c.id)) for (const a of c.assets || []) if (a?.id) keep.add(a.id)
+  for (const a of d.argCards || []) if (!argIds.has(a.id)) for (const asset of a.assets || []) if (asset?.id) keep.add(asset.id)
   for (const link of d.supportLinks || []) {
     if (taskIds.has(link.taskId)) continue
     if (resIds.has(link.resourceId) && !link.snapshot) continue
@@ -105,6 +116,7 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
     for (const a of projection.snapshot?.assets || []) if (a?.id) keep.add(a.id)
   }
   for (const mirror of d.resourceFolderMirrors || []) {
+    if (folderMirrorIds.has(mirror.id)) continue
     for (const a of mirror.snapshot?.assets || []) if (a?.id) keep.add(a.id)
   }
   for (const link of d.topicResourceLinks || []) {
@@ -113,7 +125,20 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   }
 
   const targeted = new Set<string>()
-  for (const s of [assetIdUnion(res), assetIdUnion(tasks), assetIdUnion(curios), assetIdUnion(topics), assetIdUnion(cats)]) for (const id of s) targeted.add(id)
+  // 待删常用夹的成员镜像快照也是独立的附件引用：夹被硬删后这些镜像会一起消失，
+  // 只属于快照的 Blob 必须进入 targeted；共享附件仍由上面的 keep 规则保护。
+  const folderSnapshotAssets = folderMirrors
+    .map(mirror => mirror.snapshot)
+    .filter((card): card is ResourceCard => !!card)
+  for (const s of [
+    assetIdUnion(res),
+    assetIdUnion(tasks),
+    assetIdUnion(curios),
+    assetIdUnion(topics),
+    assetIdUnion(cats),
+    assetIdUnion(args),
+    assetIdUnion(folderSnapshotAssets),
+  ]) for (const id of s) targeted.add(id)
   let assetsShared = 0
   const doomed: string[] = []
   for (const id of targeted) { if (keep.has(id)) assetsShared++; else doomed.push(id) }
@@ -162,10 +187,12 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
     d.categories = d.categories.filter(c => !catIds.has(c.id))
   }
   // R2-⑤：论证卡（软删后进回收站，与四类池卡同一条硬删通道——不再另设「不可恢复」的旁路）
-  const args = targets.argCards || []
   if (args.length) {
-    const argIds = new Set(args.map(a => a.id))
     d.argCards = (d.argCards || []).filter(a => !argIds.has(a.id))
+  }
+  if (folderIds.size) {
+    d.resourceFolders = (d.resourceFolders || []).filter(folder => !folderIds.has(folder.id))
+    d.resourceFolderMirrors = (d.resourceFolderMirrors || []).filter(mirror => !folderIds.has(mirror.folderId))
   }
 
   // ④ 关系卫生：删任务会删除它的挂载记录；删资源真身只清历史无快照记录，
@@ -179,15 +206,16 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   const projectionsPruned = pruneDanglingProjections(d)
 
   return {
-    cards: res.length + tasks.length + curios.length + topics.length + cats.length + args.length,
+    cards: res.length + tasks.length + curios.length + topics.length + cats.length + args.length + folders.length,
     assetsPurged,
     assetsShared,
     assetsFailed,
-    projectionsPruned
+    projectionsPruned,
+    folderMirrorsPurged: folderMirrorIds.size,
   }
 }
 
-/** 当前树中所有软删（回收站内）的四类卡 + 分类 + 论证卡 */
+/** 当前树中所有软删（回收站内）的卡片、分类与常用夹 */
 export function recycledCardsOf(d: AppData): Required<PurgeTargets> {
   return {
     resources: d.resources.filter(r => r.deletedAt),
@@ -195,7 +223,8 @@ export function recycledCardsOf(d: AppData): Required<PurgeTargets> {
     curiosities: d.curiosities.filter(c => c.deletedAt),
     topics: (d.topics || []).filter(t => t.deletedAt),
     categories: d.categories.filter(c => c.deletedAt),
-    argCards: (d.argCards || []).filter(a => a.deletedAt)
+    argCards: (d.argCards || []).filter(a => a.deletedAt),
+    resourceFolders: (d.resourceFolders || []).filter(folder => folder.deletedAt),
   }
 }
 

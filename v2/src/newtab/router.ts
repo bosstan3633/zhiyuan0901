@@ -55,8 +55,8 @@ const router = createRouter({
       meta: { title: '知源调度台 · 项目详情' }
     },
     {
-      // V3.9.32（批 A）：方向树「策展模式」——全屏二级页（用户拍板：第三视图模式可以，但要全屏、可为二级页面）。
-      // 六层只读全景：树状/金字塔双布局 + 折叠展开 + MD/HTML 全树导出；零写库，编辑导流回方向台。
+      // V4.8.4（E2）：旧「策展模式」深链保留为兼容壳——立即落到 /compass?view=curation。
+      // 策展模式现为方向台第三视图（项目塔 / 项目全景 / 策展模式），不再单独成页。
       path: '/compass/curation',
       name: 'compass-curation',
       component: () => import('./views/CompassCurationPage.vue'),

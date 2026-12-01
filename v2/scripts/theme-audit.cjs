@@ -122,7 +122,8 @@ const VIEWPORT = { width: 1440, height: 900 }
  */
 const DRAWER_VIEWS = [
   {
-    id: 'drawer-resource', name: '资源卡详情', hash: '#/?tab=resource', prep: '.hrf-folder.is-all',
+    /* V4.8.4：资源页已取消「全部资源卡」系统夹，改由左栏「查看全部」打开完整资源抽屉。 */
+    id: 'drawer-resource', name: '资源卡详情', hash: '#/?tab=resource', prep: '.hand-link',
     card: '.drawer .pcp-row, .drawer .pcp-card', open: '.drawer .ref-form', ai: '.ds-ai-cell', aiCount: 1, h1: '.ds-h1',
     foot: '.drawer-footer button',
   },
@@ -135,8 +136,8 @@ const DRAWER_VIEWS = [
   },
   {
     id: 'drawer-curio', name: '好奇心详情', hash: '#/?tab=curiosity',
-    /* 一级好奇心工作面默认列表 + 右侧日历；列表行是详情入口。 */
-    card: '.cw-pool-item', open: '.drawer .ds-hero-note', ai: '.ds-ai-cell', aiCount: 0, foot: '.drawer-footer button',
+    /* V4.8.4：好奇心只保留列表 / 看板，日历与时间线退役；一级工作面行是详情入口。 */
+    card: '.cw-list-item', open: '.drawer .ds-hero-note', ai: '.ds-ai-cell', aiCount: 0, foot: '.drawer-footer button',
   },
   {
     id: 'drawer-topic', name: '选题卡详情', hash: '#/?tab=topic',
@@ -168,8 +169,11 @@ const RETIRED_DASH_SCENES = ['dz-drill', 'dz-review', 'dz-report', 'dz-entry']
 const DASH_SCENES = [
   {
     id: 'compass-curation-tree', name: '方向树策展·树状',
+    /* V4.8.4：策展模式已并入方向台第三视图，旧深链仍从兼容壳落到 /compass?view=curation。
+       宿主随之从旧页的 .cmp-page 换到方向台根 .compass-layout；本场景继续走旧深链，
+       同时覆盖 E2 的兼容落点。 */
     hash: '#/compass/curation?layout=tree',
-    host: '.cmp-page',
+    host: '.compass-layout',
     act: async (page) => {
       await page.locator('.ctl .ctl-goal').first().waitFor({ state: 'visible', timeout: 12000 }).catch(() => {})
       await page.waitForTimeout(300)
@@ -189,8 +193,7 @@ const DASH_SCENES = [
       const goalCols = goalGrid
         ? getComputedStyle(goalGrid).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length
         : 0
-      const body = document.querySelector('.cmp-body')
-      const bodyOverflow = body ? body.scrollWidth - body.clientWidth : 999
+      const bodyOverflow = document.documentElement.scrollWidth - window.innerWidth
       const cards = ctl ? [...ctl.querySelectorAll('.ctl-rootcell, .ctl-goal-card, .ctl-proj, .ctl-metric')] : []
       const clipped = cards.filter(card => {
         const rect = card.getBoundingClientRect()
@@ -1795,11 +1798,11 @@ if (argv.scenes) {
     console.log(`  ${spotOk ? '✓' : '✗'} ${theme.padEnd(8)} ${'deck'.padEnd(4)} 单列=${spot.layout ? '是' : '否'} 工作单=${spot.workBoard ? '是' : '否'} 三件事=${spot.focusRows}/3 任务面=${spot.handBoard && spot.taskWorkbench ? '是' : '否'} 月历=${spot.calendar ? '是' : '否'} 案头栏=${spot.sideRail ? '在' : '已退役'} 旧Tab=${spot.oldTabs}   → ${path.basename(spotFile)} (${Math.round(fs.statSync(spotFile).size / 1024)}KB)`)
     if (!spotOk) spotFail.push(`${theme}/deck：${JSON.stringify(spot)}（应：单列工作台 + 恒三格今日焦点 + 完整任务工作面 + 月历 + 旧案头栏与旧 Tab 为零）`)
 
-    // 资源卡「全部资源卡」：一级资源页签 → 右侧抽屉的列表形态（四主题各一张）
+    // V4.8.4：资源卡「查看全部」：一级资源页签 → 右侧抽屉的列表形态（四主题各一张）
     await page.goto(base + '#/?tab=resource', { waitUntil: 'domcontentloaded' })
     await settle(page, 'home-resource-all')
     await page.waitForTimeout(1600)
-    await page.locator('.hrf-folder.is-all').first().click({ timeout: 10000 }).catch(() => {})
+    await page.locator('.hand-link').first().click({ timeout: 10000 }).catch(() => {})
     await page.waitForTimeout(1200)
     await page.locator('.drawer .dk-view', { hasText: '列表' }).first().click({ timeout: 5000 }).catch(() => {})
     await page.waitForTimeout(700)

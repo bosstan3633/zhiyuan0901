@@ -7,17 +7,17 @@ const { check, read, SCRIPTS_DIR } = require('./helpers.cjs')
 
 console.log('\n── V4.8.2 画像明细与知源指数（175） ──')
 
-check('V482-P1 画像四类卡片明细表与指标下钻抽屉均有连续序号', () => {
+check('V482-P1（V4.8.4 重指备案）画像四类卡片紧凑明细与指标下钻抽屉均有连续序号', () => {
   const ca = read('/newtab/components/profile/PiCardAnalysis.vue')
   const drawer = read('/newtab/components/profile/PiMetricDetailDrawer.vue')
-  const tableSeqs = (ca.match(/<th class="pi-seq-col">序号<\/th>/g) || []).length
-  const rowSeqs = (ca.match(/<td class="pi-seq">\{\{ idx \+ 1 \}\}<\/td>/g) || []).length
-  return tableSeqs === 4
-    && rowSeqs === 4
-    && ca.includes('v-for="(row, idx) in taskRows"')
-    && ca.includes('v-for="(row, idx) in resourceRows"')
-    && ca.includes('v-for="(row, idx) in curiosityRows"')
-    && ca.includes('v-for="(row, idx) in topicRows"')
+  // V4.8.4 重指备案：表格按 master-detail 拍板退役为紧凑双行列表；
+  // 原判据守的四类明细连续序号与来源口径不变，承重锚从 td.pi-seq 迁到 .pi-detail-seq。
+  return ca.includes('v-for="(row, idx) in currentDetailRows"')
+    && ca.includes('class="pi-detail-seq">{{ idx + 1 }}</span>')
+    && ca.includes("if (props.kind === 'task')")
+    && ca.includes("return resourceVisibleRows.value.map")
+    && ca.includes("return curiosityVisibleRows.value.map")
+    && ca.includes("return topicVisibleRows.value.map")
     && drawer.includes('class="row-seq"')
     && drawer.includes('(page - 1) * pageSize + idx + 1')
 })
@@ -60,10 +60,10 @@ check('V482-P3 在库构成四个卡型图例可点击，并按卡型打开右�
     && titles.includes('选题卡明细')
 })
 
-check('V482-P4 画像新交互补 E2E，序号按真实行序而非静态占位', () => {
+check('V482-P4（V4.8.4 重指备案）画像新交互补 E2E，序号按真实行序而非静态占位', () => {
   const e2e = fs.readFileSync(path.resolve(SCRIPTS_DIR, 'e2e.cjs'), 'utf8')
   return e2e.includes('E2E-82 ★V4.8.2')
-    && e2e.includes("td.pi-seq")
+    && e2e.includes(".pi-detail-seq")
     && e2e.includes('zy-help-btn')
     && e2e.includes('.zyx-dim')
     && e2e.includes('.zyx-component')

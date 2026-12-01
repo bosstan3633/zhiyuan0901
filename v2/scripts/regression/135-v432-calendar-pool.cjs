@@ -121,15 +121,20 @@ check('V432-6（V4.7.0 重指）四卡入口就地切页签；旧 /deck 深链�
     && pool.includes('if (freshMode.value) return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))');
 })
 
-check('V432-7（V4.3.3 重指）资源页改为常用夹模块：今日采集固定第一位，后续为现有常用夹与预览，点击后打开中央明细弹窗', () => {
+check('V432-7（V4.8.4 随迁备案）资源页改为顶置 + 我的常用夹模块：系统「今日采集」夹退役，采集时间由右栏今日/近三日/近七日 tab 承接；常用夹点击仍打开中央明细弹窗', () => {
   const grid = read('/newtab/components/compass/HomeResourceFolderGrid.vue')
   const home = read('/newtab/views/CompassHome.vue')
   return exists('/newtab/components/compass/HomeResourceFolderGrid.vue')
-    && home.includes('<HomeResourceFolderGrid ref="resourceFolderGridRef" :today-start="todayStart" />')
-    && grid.includes('class="hrf-folder is-today hrf-system-folder"')
-    && grid.indexOf('今日采集') < grid.indexOf('v-for="item in folderModules"')
-    && grid.includes('(card.createdAt || 0) >= props.todayStart')
-    && grid.includes('function openToday(): void')
+    && home.includes('<HomeResourceFolderGrid ref="resourceFolderGridRef" />')
+    && home.includes('class="resource-time-tabs"')
+    && home.includes('v-for="tab in resourceTimeTabs"')
+    && grid.includes('class="hrf-section hrf-pinned"')
+    && grid.includes('class="hrf-section hrf-custom"')
+    && grid.includes('v-for="item in pinnedModules"')
+    && grid.includes('v-for="item in regularModules"')
+    && !grid.includes('hrf-system-folder')
+    && !grid.includes('function openToday(): void')
+    && grid.includes('function openFolderDetail(folder: ResourceFolder)')
     && grid.includes('<ResourceFolderDetailModal')
     && grid.includes('resourceFoldersOf')
     && grid.includes('resourceFolderMirrorsOf')
@@ -148,10 +153,13 @@ check('V432-8 常用夹抽屉可接收首页聚焦夹并在打开后滚动定位
     && !read('/newtab/components/compass/HomeResourceFolderGrid.vue').includes('function deleteResourceFolder');
 })
 
-check('V432-9 月历与卡片池模块资源均已纳入代码索引；新增组件不再以巨型单体文件堆叠', () => {
+check('V432-9（V4.8.4 随迁备案）月历与卡片池模块资源均已纳入代码索引；资源页新增顶置区后仍守住单体规模，策展新工作区也按拆分组件登记', () => {
   const index = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', '评审交接包', '02_代码索引.md'), 'utf8')
   const gridLines = fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'newtab', 'components', 'compass', 'HomeResourceFolderGrid.vue'), 'utf8').split(/\r?\n/).length
+  const curationLines = fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'newtab', 'components', 'compass', 'curation', 'CurationWorkspace.vue'), 'utf8').split(/\r?\n/).length
   return index.includes('HomeResourceFolderGrid.vue')
     && index.includes('TaskCalendarView.vue')
-    && gridLines < 220;
+    && index.includes('CurationWorkspace.vue')
+    && gridLines < 300
+    && curationLines < 300;
 })

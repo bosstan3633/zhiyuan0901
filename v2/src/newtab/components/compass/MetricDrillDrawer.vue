@@ -111,7 +111,8 @@ function locateGoal(dirId: string) {
 }
 function locateCurio(id: string) {
   emit('close')
-  router.push({ path: '/deck/resource', query: { hl: id, hk: 'res' } })
+  // WCE 行给的是好奇心 id，必须落到好奇心页签；此前误送资源池，定位必然找不到同 id 资源。
+  router.push({ path: '/deck/curiosity', query: { hl: id, hk: 'curio' } })
 }
 /**
  * R4-Dk：资源卡定位落点改走唯一算式 `resourceLocateRoute`。

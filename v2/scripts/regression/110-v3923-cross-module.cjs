@@ -156,19 +156,21 @@ check('XM-06 ★策展连线：按真实节点坐标生成正交折线，父右�
     && mm.includes('父右 → 中线 → 子左');
 });
 
-/* V4.3.1：旧的右栏状态模型退役。今天事实归今日战报，常调 Top 10 归资源页签；
+/* V4.8.4：旧的右栏状态模型退役。今天事实归今日战报，资源页签右栏改为采集时间 tab；
    本条继续守“底轨不与主内容争用滚动层”的版式纪律，但不再要求已退役的侧栏。 */
-check('XM-07（V4.3.1 重指）调度台右栏整体退役：今天状态归今日战报，常调 Top 10 归资源页签；主内容改单列任务工作面，底轨在网格之后且不覆盖内容', () => {
+check('XM-07（V4.8.4 随迁备案）调度台右栏整体退役：今天状态归今日战报，资源页签右栏改为采集时间 tab；主内容改单列任务工作面，底轨在网格之后且不覆盖内容', () => {
   const home = read('/newtab/views/CompassHome.vue');
   const logic = read('/newtab/views/useCompassHome.ts');
   const css = read('/newtab/views/CompassHome.css');
   const homeCode = codeOnly(home);
   return !homeCode.includes('好奇心培育')
-    && /<b(?:\s+id="recentResTitle")?>常调 Top 10<\/b>/.test(home)
+    && /<b\s+id="recentResTitle">采集时间<\/b>/.test(home)
     && home.includes('recent-resource-panel')
+    && home.includes('class="resource-time-tabs"')
+    && home.includes('v-for="tab in resourceTimeTabs"')
     && home.includes('class="task-workbench"')
-    && logic.includes('const recentLimit = computed(() => 10)')
-    && logic.includes('.slice(0, recentLimit.value)')
+    && logic.includes('const resourceTimeTabs = computed(() =>')
+    && logic.includes('const resourceTimeCards = computed(')
     && css.includes('.desk-layout {')
     && !css.includes('grid-template-rows: auto minmax(0, 1fr) auto;')
     && css.includes('.desk-status-rail { position: relative; z-index: 0; }')

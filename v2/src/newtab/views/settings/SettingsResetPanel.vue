@@ -8,15 +8,15 @@
       <div class="gs-card-header"><span class="gs-card-title"><Icon name="warn" :size="12"/> 危险操作区</span></div>
       <div class="gs-card-body">
         <div class="gs-danger-action">
-          <div class="gs-da-info"><div class="gs-da-name">一键回滚至初始状态</div><div class="gs-da-desc">清空所有用户创建的策展台和所有资源卡、好奇心卡、任务卡、选题卡，仅保留调度台、方向台（任务中心）和默认策展台</div></div>
+          <div class="gs-da-info"><div class="gs-da-name">一键回滚至初始状态</div><div class="gs-da-desc">清空所有用户创建的策展台和所有资源卡、好奇心卡、任务卡、选题卡、常用夹与计划事件，仅保留调度台、方向台（任务中心）和默认策展台</div></div>
           <button class="gs-btn gs-btn-danger" @click="showResetModal = true">回滚</button>
         </div>
         <div class="gs-danger-action">
-          <div class="gs-da-info"><div class="gs-da-name">回收站</div><div class="gs-da-desc">浏览 / 恢复已删除的卡片，或永久删除</div></div>
+          <div class="gs-da-info"><div class="gs-da-name">回收站</div><div class="gs-da-desc">浏览 / 恢复已删除的卡片与常用夹，或永久删除</div></div>
           <button class="gs-btn" @click="router.push('/recycle')">进入</button>
         </div>
         <div class="gs-danger-action">
-          <div class="gs-da-info"><div class="gs-da-name">清空回收站</div><div class="gs-da-desc">永久删除所有已移入回收站的卡片，不可恢复</div></div>
+          <div class="gs-da-info"><div class="gs-da-name">清空回收站</div><div class="gs-da-desc">永久删除所有已移入回收站的卡片与常用夹，不可恢复</div></div>
           <button class="gs-btn gs-btn-danger" @click="emptyRecycleBin">清空</button>
         </div>
         <div class="gs-danger-action">
@@ -33,7 +33,7 @@
   <div class="gs-modal">
     <div class="gs-modal-header"><Icon name="warn" :size="13"/> 确认回滚至初始状态</div>
     <div class="gs-modal-body">
-      <p>此操作将清空所有用户创建的策展台和所有资源卡、好奇心卡、任务卡、选题卡，<b class="gs-danger-text">仅保留调度台、方向台（任务中心）和默认策展台</b>。</p>
+      <p>此操作将清空所有用户创建的策展台和所有资源卡、好奇心卡、任务卡、选题卡、常用夹与计划事件，<b class="gs-danger-text">仅保留调度台、方向台（任务中心）和默认策展台</b>。</p>
       <p>此操作<b class="gs-danger-text">不可恢复</b>，建议先导出数据备份。</p>
       <p>请输入 <b>"回滚"</b> 以确认：</p>
       <input v-model="resetConfirmText" type="text" class="gs-confirm-input" placeholder="请输入 回滚" />
@@ -61,6 +61,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../../stores/app'
 import { createDefaultData } from '@/shared/storage/defaults'
+import { cleanupOrphanAssetsOf } from '@/shared/storage/assets'
 import { clearHot } from '@/shared/storage/hotStats'
 import { purgeCardsCompletely, recycledCardsOf } from '@/shared/storage/purge'
 import { clearLinkCache } from '@/shared/ai/linkFetch'
@@ -78,31 +79,33 @@ function closeResetModal() {
   showResetModal.value = false
   resetConfirmText.value = ''
 }
-function doReset() {
+async function doReset() {
   if (resetConfirmText.value !== '回滚') return
   const fresh = createDefaultData()
-  store.data!.compass = fresh.compass
-  store.data!.workspaces = fresh.workspaces
-  store.data!.categories = fresh.categories
-  store.data!.resources = []
-  store.data!.tasks = []
-  store.data!.curiosities = []
-  store.data!.topics = []
-  store.data!.argCards = []
-  store.data!.taskStatuses = fresh.taskStatuses
-  store.data!.topicStatuses = fresh.topicStatuses
-  store.data!.topicResourceLinks = []
-  store.data!.supportLinks = []
-  store.data!.curioSupportLinks = []
-  store.data!.dailyFocus = {}
-  store.data!.fieldConfig = fresh.fieldConfig
-  store.data!.tagTree = fresh.tagTree
-  store.data!.stats = fresh.stats
-  store.data!.activityLogs = []
+  const d = store.data!
+  /* V4.8.4：回滚必须回到 createDefaultData() 的完整根，而不是只清四类池卡。
+     否则常用夹名、成员镜像、计划事件和投射记录会在回滚后继续残留。
+     不逐 key 删除 d：迁移落戳要保留，避免下次启动重跑迁移/自动备份；
+     这里用 fresh 覆盖全部根字段，再清掉 fresh 之外的用户业务表。 */
+  Object.assign(d, fresh)
+  d.curationProjections = []
+  d.supportLinks = []
+  d.curioSupportLinks = []
+  d.planScheduleEvents = []
+  d.resourceFolders = []
+  d.resourceFolderMirrors = []
+  // 这些可选字段不在 createDefaultData() 里，但属于同一批“今日三件事”内容。
+  delete d.focusHistoryHidden
+  delete d.focusAutoDate
+  delete d.focusMutedDate
   store.persist()
   clearHot() // R148-P0b：热度拆键后，回滚必须连热度键一起清，否则旧 stats 下次启动会覆盖回来
   closeResetModal()
-  showToast('已回滚至初始状态')
+  /* 回滚后旧卡与镜像都不再引用任何附件，现有的引用扫描会得到空集；
+     直接复用孤儿清理即可安全移除 IndexedDB 里只属于旧数据的 Blob。附件库异常不阻断回滚。 */
+  let assetsPurged = 0
+  try { assetsPurged = await cleanupOrphanAssetsOf(d) } catch { /* 附件库不可用时保留回滚结果 */ }
+  showToast(assetsPurged ? `已回滚至初始状态 · 清理 ${assetsPurged} 个附件` : '已回滚至初始状态')
   setTimeout(() => router.push('/compass'), 800)
 }
 /** R128-A3：与回收站页共用同一硬删引擎（此前这里只 filter 数组——附件 Blob 全量泄漏成孤儿、
@@ -112,7 +115,8 @@ function doReset() {
 async function emptyRecycleBin() {
   const d = store.data!
   const targets = recycledCardsOf(d)
-  const n = targets.resources.length + targets.tasks.length + targets.topics.length + targets.curiosities.length + targets.categories.length + targets.argCards.length
+  const n = targets.resources.length + targets.tasks.length + targets.topics.length + targets.curiosities.length
+    + targets.categories.length + targets.argCards.length + targets.resourceFolders.length
   if (!n) { showToast('回收站已是空的'); return }
   if (!(await useConfirm({ title: '清空回收站', message: `确定永久删除回收站里全部 ${n} 项？\n不可恢复，且仅被这些卡引用的附件本体会一并清除。`, confirmText: `永久删除 ${n} 项` }))) return
   const r = await purgeCardsCompletely(d, targets)

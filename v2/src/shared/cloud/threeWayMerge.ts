@@ -358,7 +358,7 @@ function publicValue(value: MaybeMissing): unknown {
 
 function deletionFlag(type: SyncManifestRecordType, value: MaybeMissing): boolean {
   if (missingOf(value) || !isObject(value)) return false
-  if (type === 'resource' || type === 'task' || type === 'curiosity' || type === 'topic' || type === 'argument' || type === 'category') {
+  if (type === 'resource' || type === 'task' || type === 'curiosity' || type === 'topic' || type === 'argument' || type === 'category' || type === 'resourceFolder') {
     return typeof value.deletedAt === 'number'
   }
   if (type === 'workspace') return value.archived === true

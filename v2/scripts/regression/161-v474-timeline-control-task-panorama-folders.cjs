@@ -132,13 +132,13 @@ check('V474-7 ★任务全景直接打开第 6 层：切项目塔、清筛选、
     && LAYER_LIST.includes('未归属')
 })
 
-check('V474-8 ★资源系统夹与常用夹同步瘦身：系统夹 48px、常用夹 54px、宽屏常用夹三列；单行预览取代多行预览，所有点击出口保留', () => {
-  return /\.hrf-system-folder \{[^}]*min-height: 48px/.test(FOLDERS)
-    && /\.hrf-folder \{[^}]*min-height: 54px/.test(FOLDERS)
+check('V474-8（V4.8.4 随迁备案）★资源系统夹退役后顶置/常用夹仍同步瘦身：常用夹 54px、宽屏三列；单行预览取代多行预览，夹详情/置顶/管理/查看全部出口保留', () => {
+  return /\.hrf-folder \{[^}]*min-height: 54px/.test(FOLDERS)
     && /\.hrf-grid \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(FOLDERS)
     && !FOLDERS.includes('class="hrf-preview"')
-    && FOLDERS.includes('title="打开全部资源卡"')
-    && FOLDERS.includes('title="查看今日采集的资源卡"')
+    && !FOLDERS.includes('hrf-system-folder')
     && FOLDERS.includes(':title="`${item.folder.name} · ${item.count} 张资源镜像`"')
     && FOLDERS.includes('@click="openFolderDetail(item.folder)"')
+    && FOLDERS.includes('@click.stop="togglePinned(item.folder)"')
+    && FOLDERS.includes('@click="openFolders()"')
 })

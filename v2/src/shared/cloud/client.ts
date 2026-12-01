@@ -10,12 +10,23 @@ export interface CloudEnv { url: string; anonKey: string }
 
 const OVERRIDE_KEY = K.CLOUD_ENV
 
-/** 读取构建时环境（供初始默认值）；未配置时返回 null */
+/**
+ * 发布包内置默认云项目。
+ * publishable key 按设计可公开；这里只允许放 publishable key，严禁 service_role / secret。
+ */
+const BUILTIN_CLOUD_ENV: CloudEnv = {
+  url: 'https://fwsbageytqshcchzeezl.supabase.co',
+  anonKey: 'sb_publishable_IYY_PFEMA6ES2tMucqgdzQ_0punrc5Q',
+}
+
+/** 读取构建时环境；未配置时回落到发布包内置默认值 */
 function buildEnv(): CloudEnv | null {
   const url = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_SUPABASE_URL?.trim()
   const anonKey = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-  if (!url || !anonKey || !anonKey.startsWith('sb_publishable_')) return null
-  return { url: url.replace(/\/$/, ''), anonKey }
+  if (url && anonKey && anonKey.startsWith('sb_publishable_')) {
+    return { url: url.replace(/\/$/, ''), anonKey }
+  }
+  return { ...BUILTIN_CLOUD_ENV }
 }
 
 /** 用户可在设置页覆盖（跨设备时 A/B 都填同一份才能互相同步） */
@@ -28,7 +39,7 @@ export async function setCloudEnvOverride(env: CloudEnv | null): Promise<void> {
   } catch { /* noop */ }
 }
 
-/** 当前生效环境 = 设置页覆盖优先，其次构建时 env */
+/** 当前生效环境 = 设置页覆盖优先，其次构建时 env / 发布包内置默认 */
 export async function cloudEnv(): Promise<CloudEnv | null> {
   try {
     const cs = chrome?.storage?.local
@@ -40,7 +51,7 @@ export async function cloudEnv(): Promise<CloudEnv | null> {
   return buildEnv()
 }
 
-/** 初始默认值用于设置页回填（同步读取构建 env，失败为空串） */
+/** 初始默认值用于设置页回填（同步读取构建 env / 内置默认） */
 export function cloudEnvDefaults(): { url: string; anonKey: string } {
   const e = buildEnv()
   return { url: e?.url || '', anonKey: e?.anonKey || '' }

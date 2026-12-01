@@ -18,6 +18,7 @@ import ExportMenu, { type ExportFmt } from '@/newtab/components/dashboard/Export
 
 const props = defineProps<{
   errorCount: number
+  refreshing?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -39,7 +40,9 @@ function onPick(fmt: ExportFmt) { emit('export', fmt) }
         <div class="pi-hero-t"><span class="pi-hero-eyebrow"><span class="dot"></span>画像洞察</span>你的知源使用画像<span class="en">PROFILE INSIGHTS</span></div>
       </div>
       <div class="pi-hero-acts">
-        <button class="pi-btn line" title="重读事件日志刷新统计" @click="emit('refresh')">⟳ 刷新</button>
+        <button class="pi-btn line" :disabled="props.refreshing" :aria-busy="props.refreshing"
+          :title="props.refreshing ? '正在重读事件与错误日志' : '重读事件日志刷新统计'"
+          @click="emit('refresh')">{{ props.refreshing ? '刷新中…' : '⟳ 刷新' }}</button>
         <ExportMenu @pick="onPick" />
         <button v-if="props.errorCount > 0" class="pi-btn line pi-btn-warn"
           title="运行错误日志导出" @click="emit('export-error')"><Icon name="warn" :size="13"/> 错误 {{ props.errorCount }}</button>

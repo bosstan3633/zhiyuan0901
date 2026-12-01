@@ -15,19 +15,21 @@ check('V437-1 层级列表退场后等待全景挂载，再按指标与任务定
     && !locate.includes('任务已不在该项目')
 })
 
-check('V437-2 金字塔与树状模式共用目标折叠集合', () => {
-  const page = read('/newtab/views/CompassCurationPage.vue')
+check('V437-2（V4.8.4 重指）金字塔与树状模式共用目标折叠集合', () => {
+  const page = read('/newtab/components/compass/curation/CurationWorkspace.vue')
   const pyramid = read('/newtab/components/compass/curation/CurationPyramidLayout.vue')
   return page.includes(':collapsed="collapsedIds"')
     && page.includes("next.add('g' + g.dir.id)")
     && pyramid.includes("!collapsed.has('g' + g.dir.id)")
 })
 
-check('V437-3 首页资源列表只开右侧详情，不直接调出链接', () => {
-  const logic = read('/newtab/views/useCompassHome.ts')
+check('V437-3（V4.8.4 随迁备案）首页采集时间列表单击只开右侧详情，双击才显式打开链接，不把单击直接变成调出', () => {
   const home = read('/newtab/views/CompassHome.vue')
-  const action = logic.slice(logic.indexOf('function openRecentResource('), logic.indexOf('\nfunction goDeck('))
-  return action.includes('openResourcePreview(r)')
-    && !action.includes('openResourceLink(r)')
-    && home.includes('title="查看资源卡详情" @click="openRecentResource(r)"')
+  const action = home.slice(home.indexOf('function openResourceTimeCard('), home.indexOf('onDeactivated('))
+  return action.includes('openResourcePreview(card)')
+    && action.includes('clearResourceTimeClick()')
+    && action.includes('openResourceLink(card)')
+    && home.includes('@click="openResourceTimeCard(r)"')
+    && home.includes('@dblclick.prevent="openResourceTimeLink(r)"')
+    && !home.includes('title="查看资源卡详情" @click="openRecentResource(r)"')
 })

@@ -732,10 +732,38 @@ function onHeroDrill(k: 'total' | 'entropy' | 'support' | 'focus'
   if (k === 'entropy') { void openTagDistribution(); return }
   openStatDrawer(k)
 }
-function onHeroRefresh() {
-  void refreshEventLog()
-  void refreshErrorCount()
-  showToast('⟳ 已重读事件日志与错误日志')
+const heroRefreshing = ref(false)
+const heroLastRefreshedAt = ref(0)
+const heroRefreshError = ref('')
+async function refreshProfileData(): Promise<void> {
+  const previous = {
+    eventLog: eventLog.value,
+    logEmpty: logEmpty.value,
+    errorLogCount: errorLogCount.value,
+  }
+  const results = await Promise.allSettled([refreshEventLog(), refreshErrorCount()])
+  const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+  if (!failed) return
+  eventLog.value = previous.eventLog
+  logEmpty.value = previous.logEmpty
+  errorLogCount.value = previous.errorLogCount
+  throw failed.reason
+}
+async function onHeroRefresh(): Promise<void> {
+  if (heroRefreshing.value) return
+  heroRefreshing.value = true
+  heroRefreshError.value = ''
+  try {
+    await refreshProfileData()
+    heroLastRefreshedAt.value = Date.now()
+    showToast('⟳ 已重读事件日志与错误日志')
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : String(error || '未知错误')).slice(0, 120)
+    heroRefreshError.value = message
+    showToast(`刷新失败，已保留旧数据：${message}`)
+  } finally {
+    heroRefreshing.value = false
+  }
 }
 /** F2 轻引导：使命为空时一键去方向台设定 */
 function gotoCompass() { void router.push('/compass'); showToast('已跳转方向台 · 在骨架条第 1 层设定使命愿景') }
@@ -859,7 +887,8 @@ onUnmounted(() => {
     onLcSnooze, onLcReactivate, onLcSetDays, onLcLocate, lcSetOpen, lcDefaultDraft, saveLcDefault, lcFocus, yCoolHigh,
     yDirFit, wakeCooling, yearMetricDrawer, yearMetricMode, yearMetricTitle, yearMetricNote,
     yearMetricDays, yearMetricCardRows, openYearMetricDay, openYearMetricCard, onYearDrill,
-    openTodayBattle, openDayBattle, onHeroDrill, onHeroRefresh, gotoCompass, onHeroExport,
+    openTodayBattle, openDayBattle, onHeroDrill, onHeroRefresh,
+    heroRefreshing, heroLastRefreshedAt, heroRefreshError, gotoCompass, onHeroExport,
     onTodayDrill, onRhythmDrill, mEntTrend, mTopics, mUntagged, mFunnel, mProjected,
     onMonthDrill, onMonthTopic, onGoalDrill, errorLogCount, refreshErrorCount, offErrLog, exportErrorLog, fmtDayKey,
     fmtDay,

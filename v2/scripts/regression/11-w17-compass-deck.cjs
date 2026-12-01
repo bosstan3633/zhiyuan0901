@@ -71,13 +71,16 @@ check('W17-3 ★本周复用同源：清单按 wrr 周戳过滤，跨周后与�
 
 /* ══════════════ C02 · 最近调出单击分流 ══════════════ */
 
-check('W17-4（V4.3.7 重指）首页资源行只滑出详情；链接由详情页显式打开，避免单击误跳转与重复记账', () => {
+check('W17-4（V4.8.4 随迁备案）资源页采集时间行单击滑出详情、双击显式打开链接；链接仍由详情/双击显式触发，避免单击误跳转与重复记账', () => {
   return !PI_C.includes('function openResourceLink(r: ResourceCard): void {')
     && PI.includes('useResourceOpen({ store, d })')
-    && PI.includes('function openRecentResource(r: ResourceCard): void {')
-    && PI.includes('openResourcePreview(r)')
+    && PI.includes('function openResourceTimeCard(card: ResourceCard): void {')
+    && PI.includes('openResourcePreview(card)')
+    && PI.includes('function openResourceTimeLink(card: ResourceCard): void {')
+    && PI.includes('clearResourceTimeClick()')
     && !PI.includes('if (openResourceLink(r)) {')
-    && PI.includes('@click="openRecentResource(r)"');
+    && PI.includes('@click="openResourceTimeCard(r)"')
+    && PI.includes('@dblclick.prevent="openResourceTimeLink(r)"');
 });
 
 check('W17-5 ★回落不双计：openResourceLink 记账后置（确认可打开才记），失败分支零 recordResourceOpen', () => {
@@ -90,22 +93,24 @@ check('W17-5 ★回落不双计：openResourceLink 记账后置（确认可打�
     && fn.includes('openExternalLink(url)\n    return true');
 });
 
-check('W17-6（V4.3.1 重指）★调度台改单列任务驱动版式：去掉右侧状态栏，把宽度交还三件事与任务月历；状态轨仍在内容网格之后，最近调出迁入资源页签', () => {
+check('W17-6（V4.8.4 随迁备案）★调度台改单列任务驱动版式：去掉右侧状态栏，把宽度交还三件事与任务月历；状态轨仍在内容网格之后，资源页签右栏由常调 Top 10 改为采集时间列表', () => {
   return !PI.includes('class="side-rail"')
     && PI.includes('class="desk-layout desk-layout-single"')
     && PI.includes('.desk-layout-single')
     && PI.includes('class="page-foot desk-status-rail"')
     && PI.includes('class="task-workbench"')
-    && PI.includes('class="recent-list resource-recent-list"')
+    && PI.includes('class="recent-list resource-recent-list resource-time-list"')
     && !PI.includes('useEqualHeight')
     && !PI.includes('--rail-top-h')
     && !PI.includes('grid-template-rows: auto minmax(0, 1fr) auto;');
 });
 
-check('W17-7 ★条数不写死 3：最近调出使用稳定上限，不按强制等高测量', () => {
-  return PI.includes('const recentLimit = computed(() =>')
-    && PI.includes('.slice(0, recentLimit.value)')
-    && !/\.slice\(0, 3\)\s*\r?\n?\s*\)/.test(PI.split('const recentResources')[1]?.slice(0, 400) || '');
+check('W17-7（V4.8.4 随迁备案）★条数不写死 3：资源页右栏改用今日/近三日/近七日自然日窗口，不再按强制等高测量或固定 Top N 截断', () => {
+  return PI.includes("type ResourceTimeTab = 'today' | '3d' | '7d'")
+    && PI.includes('const resourceTimeTabs = computed(() =>')
+    && PI.includes('const resourceTimeCards = computed(')
+    && PI.includes('function resourceCardsInWindow(tab: ResourceTimeTab): ResourceCard[] {')
+    && !/\.slice\(0, 3\)\s*\r?\n?\s*\)/.test(PI.split('const resourceTimeCards')[1]?.slice(0, 400) || '');
 });
 
 /* ══════════════ C07 · 置顶三处入口 ══════════════ */
@@ -223,15 +228,17 @@ console.log('【V3.9.7 · 手边卡密度、项目详情、卡池切换】');
 
 /* ★V3.9.31 重指备案（F3 用户拍板 2026-11-01）：右栏上限随「常调 Top 10」由 6 改 10；
    手边的卡三类各 5 行与"不再按高度浮动"的口径一字未动。 */
-check('V3.9.7-1 ★手边的卡三类各 5 行；V3.9.31 右栏只保留今天的状态 / 常调 Top 10，固定 10 条（不再按高度在 5–7 条间浮动）', () => {
+check('V3.9.7-1（V4.8.4 随迁备案）★手边的卡预览仍各 5 行；右栏常调 Top 10 退役，资源页改为今日/近三日/近七日采集 tab，「查看全部」仍承接完整资源池', () => {
   const tasks = PI.slice(PI.indexOf('const previewTasks'), PI.indexOf('const liveCuriosities'));
   const curios = PI.slice(PI.indexOf('const previewCuriosities'), PI.indexOf('const liveResources'));
   const resources = PI.slice(PI.indexOf('const previewResources'), PI.indexOf('const hasAnyPreview'));
   return /\.slice\(0, 5\)/.test(tasks)
     && /\.slice\(0, 5\)/.test(curios)
     && /\.slice\(0, 5\)/.test(resources)
-    && PI.includes('const recentLimit = computed(() => 10)')
-    && PI.includes('.slice(0, recentLimit.value)')
+    && PI.includes("const RESOURCE_TIME_TABS: { id: ResourceTimeTab; label: string }[] = [")
+    && PI.includes("const resourceTimeTab = ref<ResourceTimeTab>('today')")
+    && PI.includes('function openAllResources(): void {')
+    && !PI.includes('const recentLimit = computed(() => 10)')
     && !PI.includes('Math.max(5, Math.min(7, Math.floor((h - 48) / RECENT_ROW_H)))');
 });
 

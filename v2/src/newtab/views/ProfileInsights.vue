@@ -104,6 +104,7 @@ const {
   onYearDrill, yearMetricDrawer, yearMetricMode, yearMetricTitle, yearMetricNote,
   yearMetricDays, yearMetricCardRows, openYearMetricDay, openYearMetricCard,
   openTodayBattle, openDayBattle, onHeroDrill, onHeroRefresh,
+  heroRefreshing, heroLastRefreshedAt, heroRefreshError,
   gotoCompass, onHeroExport, onTodayDrill, onRhythmDrill, mEntTrend,
   mTopics, mUntagged, mFunnel, mProjected,
   onMonthDrill, onMonthTopic, onGoalDrill,
@@ -394,7 +395,7 @@ const profileInsightFacts = computed(() => {
     const block = a.curiosity
     return [
       `好奇心卡在库 ${block.liveCount} 张；待探索 ${block.todoCount} / 探索中 ${block.doingCount} / 已求证 ${block.doneCount} / 已搁置 ${block.shelfCount}`,
-      `有计划 ${block.plannedCount} 张；有来源 ${block.sourcedCount} 张；有附件 ${block.assetCount} 张；有资源支撑 ${block.supportedCount} 张`,
+      `有来源 ${block.sourcedCount} 张；有附件 ${block.assetCount} 张；有资源支撑 ${block.supportedCount} 张`,
       `超过 30 天未动 ${block.staleCount} 张；已转化 ${block.convertedCount} 张（独立事实标记，不混入状态桶）`,
       '好奇心卡没有项目 / 指标字段，不做伪分组；三件事历史频次只统计任务与选题',
       ...common,
@@ -481,7 +482,7 @@ watch(() => route.query.view, value => {
 <template>
   <div class="pi-page">
     <!-- ===== §0 Hero 页头：只保留页面级动作 ===== -->
-    <PiHero :error-count="errorLogCount"
+    <PiHero :error-count="errorLogCount" :refreshing="heroRefreshing"
       @refresh="onHeroRefresh" @export="onHeroExport"
       @export-error="exportErrorLog" @open-log="openLog('log')" />
 
@@ -494,8 +495,9 @@ watch(() => route.query.view, value => {
 
       <PiLibraryPulse section="index" :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
         :today-import="todayImportCount"
+        :refreshing="heroRefreshing" :last-updated-at="heroLastRefreshedAt" :refresh-error="heroRefreshError"
         @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded"
-        @index-help="openZhiyuanIndexHelp" />
+        @index-help="openZhiyuanIndexHelp" @refresh="onHeroRefresh" />
     </div>
 
     <!-- ===== V4.8.1 §2 2+2 语义分组健康带（资产活水 ↔ 行动对齐） ===== -->

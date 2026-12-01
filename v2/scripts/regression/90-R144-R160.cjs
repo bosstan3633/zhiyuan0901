@@ -70,11 +70,12 @@ check('R146-2 ★V3.9.23 策展台删除收口：右键与设置共用删除真�
     && app.includes('DECK_DELETE_UNDO_WINDOW_MS') && wm.includes('DECK_DELETE_UNDO_WINDOW_MS') && wm.includes('sticky: false')
     && !app.includes('confirm(') && !wm.includes('window.confirm')
 });
-check('R146-3（V4.5.0 重指）回收站两口径：资源/任务/选题/好奇/分类/论证六分区都有永久删除，批量恢复只报一条账、清空带条数与后果；硬删仍统一引擎（附件与选题资源关系在引擎内清）', () => {
+check('R146-3（V4.8.4 随迁备案）回收站两口径：资源/常用夹/任务/选题/好奇/分类/论证七分区都有永久删除，批量恢复只报一条账、清空带条数与后果；硬删仍统一引擎（附件与选题资源关系在引擎内清）', () => {
   const rb = read('/newtab/views/RecycleBin.vue'); const gs = read('/newtab/views/GlobalSettings.vue')
   const seg = segOf(rb, 'async function purgeWith', '// ---- 全部恢复 / 清空 ----')
   return seg.includes("title: '永久删除'") && seg.includes('此操作不可恢复') && seg.includes('已永久删除') && rb.includes('function purgeCat')
-    && (rb.match(/purgeWith\('/g) || []).length === 6 // V4.5：选题卡成为独立分区，六类对象各走同一硬删引擎
+    && (rb.match(/purgeWith\('/g) || []).length === 6 // V4.8.4：常用夹走 purgeFolder 专用确认，其余六类共用 purgeWith
+    && rb.includes("{ k: 'folder' as const, label: '常用夹'") && rb.includes('function purgeFolder')
     && rb.includes("purgeWith('选题卡'") && rb.includes("{ k: 'topic' as const, label: '选题卡'")
     && rb.includes('show(`已恢复 ${list.length} 项') && rb.includes('confirmText: `清空 ${list.length} 项`')
     && gs.includes('confirmText: `永久删除 ${n} 项`') && gs.includes('recycledCardsOf(d)')

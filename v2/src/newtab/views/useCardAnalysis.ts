@@ -1,4 +1,4 @@
-import { computed, type ComputedRef } from 'vue'
+import { computed, reactive, type ComputedRef } from 'vue'
 import type {
   AppData,
   CuriosityCard,
@@ -141,7 +141,6 @@ export interface CuriosityAnalysisRow {
   hasSource: boolean
   assetCount: number
   supportCount: number
-  planned: boolean
   converted: boolean
   stale: boolean
   lastActivityAt: number
@@ -155,7 +154,6 @@ export interface CuriosityAnalysisBlock {
   doingCount: number
   doneCount: number
   shelfCount: number
-  plannedCount: number
   sourcedCount: number
   assetCount: number
   supportedCount: number
@@ -221,6 +219,103 @@ export interface CardAnalysisModel {
   resource: ResourceAnalysisBlock
   curiosity: CuriosityAnalysisBlock
   topic: TopicAnalysisBlock
+}
+
+export const CARD_ANALYSIS_PAGE_SIZE = 50
+
+export interface CardAnalysisFilterMatchers {
+  task: (row: TaskAnalysisRow, key: string) => boolean
+  resource: (row: ResourceAnalysisRow, key: string) => boolean
+  curiosity: (row: CuriosityAnalysisRow, key: string) => boolean
+  topic: (row: TopicAnalysisRow, key: string) => boolean
+}
+
+export interface CardAnalysisFilterSelection {
+  key: string
+  label: string
+}
+
+/**
+ * 卡片分析唯一筛选状态：单条件、每类卡独立、每次筛选重置 50 条分页。
+ * 行匹配仍复用组件原有的确定性口径，避免把统计语义复制成第二份。
+ */
+export function useCardAnalysisFilters(
+  analysis: () => CardAnalysisModel,
+  kind: () => CardAnalysisKind,
+  matchers: CardAnalysisFilterMatchers,
+) {
+  const selected = reactive<Record<CardAnalysisKind, CardAnalysisFilterSelection>>({
+    task: { key: 'all', label: '' },
+    resource: { key: 'all', label: '' },
+    curiosity: { key: 'all', label: '' },
+    topic: { key: 'all', label: '' },
+  })
+  const limits = reactive<Record<CardAnalysisKind, number>>({
+    task: CARD_ANALYSIS_PAGE_SIZE,
+    resource: CARD_ANALYSIS_PAGE_SIZE,
+    curiosity: CARD_ANALYSIS_PAGE_SIZE,
+    topic: CARD_ANALYSIS_PAGE_SIZE,
+  })
+
+  const filtered = computed(() => {
+    const model = analysis()
+    return {
+      task: model.task.rows.filter(row => matchers.task(row, selected.task.key)),
+      resource: model.resource.rows.filter(row => matchers.resource(row, selected.resource.key)),
+      curiosity: model.curiosity.rows.filter(row => matchers.curiosity(row, selected.curiosity.key)),
+      topic: model.topic.rows.filter(row => matchers.topic(row, selected.topic.key)),
+    }
+  })
+
+  const visible = computed(() => ({
+    task: filtered.value.task.slice(0, limits.task),
+    resource: filtered.value.resource.slice(0, limits.resource),
+    curiosity: filtered.value.curiosity.slice(0, limits.curiosity),
+    topic: filtered.value.topic.slice(0, limits.topic),
+  }))
+
+  const filterKey = computed(() => selected[kind()].key)
+  const filterLabel = computed(() => selected[kind()].label)
+  const currentCount = computed(() => filtered.value[kind()].length)
+  const currentLoaded = computed(() => visible.value[kind()].length)
+  const hasMore = computed(() => currentLoaded.value < currentCount.value)
+
+  function setFilter(nextKind: CardAnalysisKind, key: string, label = ''): void {
+    selected[nextKind] = {
+      key: key || 'all',
+      label: key && key !== 'all' ? label : '',
+    }
+    limits[nextKind] = CARD_ANALYSIS_PAGE_SIZE
+  }
+
+  function toggleFilter(nextKind: CardAnalysisKind, key: string, label = ''): void {
+    const active = selected[nextKind].key
+    setFilter(nextKind, active === key && key !== 'all' ? 'all' : key, label)
+  }
+
+  function clearFilter(nextKind: CardAnalysisKind): void {
+    setFilter(nextKind, 'all')
+  }
+
+  function loadMore(nextKind: CardAnalysisKind): void {
+    if (limits[nextKind] >= filtered.value[nextKind].length) return
+    limits[nextKind] += CARD_ANALYSIS_PAGE_SIZE
+  }
+
+  return {
+    selected,
+    filtered,
+    visible,
+    filterKey,
+    filterLabel,
+    currentCount,
+    currentLoaded,
+    hasMore,
+    setFilter,
+    toggleFilter,
+    clearFilter,
+    loadMore,
+  }
 }
 
 interface FlatProject {
@@ -497,8 +592,9 @@ export function useCardAnalysis(
     const recentFrom = now - 30 * DAY_MS
     const monthStart = monthStartAt(now)
     const liveResourceIds = new Set(inv.live.resources.map(card => card.id))
-    const liveFolderIds = new Set((d.resourceFolders || []).map(folder => folder.id))
-    const folderNameById = new Map((d.resourceFolders || []).map(folder => [folder.id, folder.name] as const))
+    const liveFolders = (d.resourceFolders || []).filter(folder => !folder.deletedAt)
+    const liveFolderIds = new Set(liveFolders.map(folder => folder.id))
+    const folderNameById = new Map(liveFolders.map(folder => [folder.id, folder.name] as const))
     const foldersByResource = new Map<ID, string[]>()
     const folderIdsByResource = new Map<ID, string[]>()
     const folderResourceCount = new Map<ID, Set<ID>>()
@@ -610,7 +706,6 @@ export function useCardAnalysis(
         hasSource: !!String(card.sourceUrl || '').trim(),
         assetCount: card.assets?.length || 0,
         supportCount: ev.curioResourceIds.get(card.id)?.size || 0,
-        planned: !!card.dueDate,
         converted: !!card.convertedAt,
         stale: !!lastAt && now - lastAt >= 30 * 86_400_000,
         lastActivityAt: lastAt,
@@ -626,7 +721,6 @@ export function useCardAnalysis(
       doingCount: statusCounts.doing,
       doneCount: statusCounts.done,
       shelfCount: statusCounts.shelf,
-      plannedCount: rows.filter(row => row.planned).length,
       sourcedCount: rows.filter(row => row.hasSource).length,
       assetCount: rows.filter(row => row.assetCount > 0).length,
       supportedCount,

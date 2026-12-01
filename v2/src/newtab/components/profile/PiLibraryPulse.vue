@@ -3,7 +3,13 @@ import { computed } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import type { DailyStats } from '@/shared/utils/dailyStats'
 import { longestStreak, yearAgg } from '@/shared/utils/reviewReport'
-import { computeZhiyuanIndex, type ZhiyuanIndexResult } from '@/shared/analytics/zhiyuanIndex'
+import {
+  computeZhiyuanIndex,
+  zhiyuanGradeBandOf,
+  zhiyuanNextGradeBandOf,
+  type ZhiyuanIndexDimension,
+  type ZhiyuanIndexResult,
+} from '@/shared/analytics/zhiyuanIndex'
 import type { CardAnalysisModel } from '@/newtab/views/useCardAnalysis'
 
 const props = withDefaults(defineProps<{
@@ -13,8 +19,14 @@ const props = withDefaults(defineProps<{
   entropy: number
   todayImport: number
   section?: 'index' | 'health' | 'full'
+  refreshing?: boolean
+  lastUpdatedAt?: number
+  refreshError?: string
 }>(), {
   section: 'full',
+  refreshing: false,
+  lastUpdatedAt: 0,
+  refreshError: '',
 })
 
 const emit = defineEmits<{
@@ -22,6 +34,7 @@ const emit = defineEmits<{
   (e: 'tag'): void
   (e: 'month-added', scope: 'month' | 'import'): void
   (e: 'index-help', index: ZhiyuanIndexResult): void
+  (e: 'refresh'): void
 }>()
 
 const ya = computed(() => yearAgg(props.stats, props.year))
@@ -30,6 +43,36 @@ const total = computed(() => props.analysis.inventory.total)
 const kinds = computed(() => props.analysis.inventory.counts)
 const topTags = computed(() => props.analysis.inventory.tagDistribution.slice(0, 4))
 const zhiyuanIndex = computed(() => computeZhiyuanIndex(props.analysis, props.stats, props.year))
+const gradeBand = computed(() => zhiyuanGradeBandOf(zhiyuanIndex.value.score))
+const nextGradeBand = computed(() => zhiyuanNextGradeBandOf(zhiyuanIndex.value.score))
+const pointsToNextGrade = computed(() => {
+  const next = nextGradeBand.value
+  return next ? Math.max(0, next.min - zhiyuanIndex.value.score) : 0
+})
+const weakestDimension = computed<ZhiyuanIndexDimension>(() =>
+  zhiyuanIndex.value.dimensions.reduce((weakest, dimension) => {
+    const ratio = dimension.score / Math.max(1, dimension.max)
+    const weakestRatio = weakest.score / Math.max(1, weakest.max)
+    return ratio < weakestRatio ? dimension : weakest
+  }))
+const weakestTip = computed(() => {
+  const tips: Record<ZhiyuanIndexDimension['key'], string> = {
+    capture: '本月优先入池 3–5 张可复用资源，并补齐标签。',
+    recall: '从高价值冷却里挑 3 张，在任务或选题中实际调出一次。',
+    curation: '给待推进任务补有效资源支撑，或把已求证好奇心转成行动。',
+    closure: '把三件事安排压到能完成的范围，先关闭已在做的任务。',
+    rhythm: '连续 7 天至少完成一次卡片动作，先建立稳定节律。',
+  }
+  return tips[weakestDimension.value.key]
+})
+const refreshTimeLabel = computed(() => {
+  if (!props.lastUpdatedAt) return '尚未手动刷新'
+  return `更新于 ${new Date(props.lastUpdatedAt).toLocaleTimeString('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })}`
+})
 
 const composition = computed(() => {
   const sum = Math.max(1, total.value)
@@ -109,26 +152,61 @@ function emitMetric(key: string): void {
         </span>
         <div class="zy-score-big">
           <strong>{{ zhiyuanIndex.score }}</strong>
-          <span>/ 100 · {{ zhiyuanIndex.grade }}</span>
+          <span>/ 100</span>
         </div>
       </div>
-      <div class="zy-stock-mini">
-        <button type="button" class="zy-stock-total-btn" title="打开全库卡片明细" @click="emit('drill', 'all')">
-          <b>{{ total.toLocaleString() }}</b>
-          <small>张在库</small>
-        </button>
-        <div class="zy-stock-badges">
-          <button type="button" class="zy-month-pill" title="打开本月新增卡片明细" @click="emit('month-added', 'month')">
-            本月 +{{ analysis.inventory.monthAdded }}
+      <div class="zy-head-side">
+        <div class="zy-refresh-row">
+          <span class="zy-refresh-time" :class="{ 'is-error': refreshError }"
+            :title="refreshError || refreshTimeLabel">
+            {{ refreshError ? '刷新失败 · 已保留旧数据' : refreshTimeLabel }}
+          </span>
+          <button type="button" class="zy-refresh-btn" data-pi-index-refresh
+            :disabled="refreshing" :aria-busy="refreshing"
+            :title="refreshing ? '正在重读事件与错误日志' : '重读事件与错误日志，刷新指数卡数据'"
+            @click="emit('refresh')">
+            <span v-if="refreshing" class="zy-refresh-dot" aria-hidden="true" />
+            {{ refreshing ? '刷新中…' : '⟳ 刷新' }}
           </button>
-          <button v-if="todayImport > 0" type="button" class="pi-imp-badge zy-import-pill"
-            :title="`今日导入 ${todayImport} 张卡；导入继承原创建时间，不计入今天新建`"
-            @click="emit('month-added', 'import')">
-            <Icon name="upload" :size="11" /> 导 {{ todayImport }}
+        </div>
+        <div class="zy-stock-mini">
+          <button type="button" class="zy-stock-total-btn" title="打开全库卡片明细" @click="emit('drill', 'all')">
+            <b>{{ total.toLocaleString() }}</b>
+            <small>张在库</small>
           </button>
+          <div class="zy-stock-badges">
+            <button type="button" class="zy-month-pill" title="打开本月新增卡片明细" @click="emit('month-added', 'month')">
+              本月 +{{ analysis.inventory.monthAdded }}
+            </button>
+            <button v-if="todayImport > 0" type="button" class="pi-imp-badge zy-import-pill"
+              :title="`今日导入 ${todayImport} 张卡；导入继承原创建时间，不计入今天新建`"
+              @click="emit('month-added', 'import')">
+              <Icon name="upload" :size="11" /> 导 {{ todayImport }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
+
+    <section class="zy-grade-panel" aria-label="知源指数档位与提升提示">
+      <div class="zy-grade-main">
+        <span class="zy-grade-kicker">当前档位 · {{ gradeBand.rangeLabel }} 分</span>
+        <strong>{{ gradeBand.name }}</strong>
+        <p>{{ gradeBand.explanation }}</p>
+      </div>
+      <div class="zy-grade-next">
+        <span>{{ nextGradeBand ? '距下一档' : '最高档位' }}</span>
+        <b v-if="nextGradeBand">还差 {{ pointsToNextGrade }} 分</b>
+        <b v-else>已封顶</b>
+        <small v-if="nextGradeBand">{{ nextGradeBand.name }} · {{ nextGradeBand.rangeLabel }}</small>
+        <small v-else>继续保持采集、复用与闭环的正循环</small>
+      </div>
+      <div class="zy-grade-weak">
+        <span>当前最短板</span>
+        <b>{{ weakestDimension.label }} {{ weakestDimension.score }} / {{ weakestDimension.max }}</b>
+        <small>{{ weakestTip }}</small>
+      </div>
+    </section>
 
     <div class="zy-dims">
       <div
@@ -218,7 +296,7 @@ function emitMetric(key: string): void {
 }
 .zy-head-row {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
 }
@@ -263,6 +341,59 @@ function emitMetric(key: string): void {
   font-size: var(--fs-caption);
   font-variant-numeric: tabular-nums;
 }
+.zy-head-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+.zy-refresh-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-height: 24px;
+}
+.zy-refresh-time {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--text-4);
+  font-size: var(--fs-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zy-refresh-time.is-error { color: var(--warning); }
+.zy-refresh-btn {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.zy-refresh-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.zy-refresh-btn:disabled { opacity: var(--opacity-disabled); cursor: wait; }
+.zy-refresh-dot {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: zy-refresh-spin .8s linear infinite;
+}
+@keyframes zy-refresh-spin { to { transform: rotate(360deg); } }
 .zy-stock-mini {
   display: flex;
   flex-direction: column;
@@ -308,6 +439,62 @@ function emitMetric(key: string): void {
   cursor: pointer;
 }
 .zy-import-pill { cursor: pointer; }
+
+.zy-grade-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(112px, .72fr) minmax(0, 1.1fr);
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--border);
+}
+.zy-grade-main,
+.zy-grade-next,
+.zy-grade-weak {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--accent-light) 32%, var(--surface));
+}
+.zy-grade-next,
+.zy-grade-weak {
+  justify-content: center;
+  background: var(--surface);
+}
+.zy-grade-kicker,
+.zy-grade-next > span,
+.zy-grade-weak > span {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-weight: 650;
+}
+.zy-grade-main > strong {
+  color: var(--accent-ink);
+  font-size: var(--fs-title);
+  font-weight: 780;
+  line-height: 1.2;
+}
+.zy-grade-main > p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  line-height: 1.5;
+}
+.zy-grade-next > b,
+.zy-grade-weak > b {
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+.zy-grade-next > small,
+.zy-grade-weak > small {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  line-height: 1.45;
+}
 
 .zy-dims {
   display: grid;
@@ -520,10 +707,19 @@ function emitMetric(key: string): void {
 .tone-info strong { color: var(--info-blue); }
 
 @media (max-width: 980px) {
+  .zy-grade-panel { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+  .zy-grade-weak { grid-column: 1 / -1; }
   .pi-pulse-strip { grid-template-columns: 1fr; gap: 14px; }
   .pulse-divider { height: 1px; width: 100%; }
 }
 @media (max-width: 640px) {
+  .zy-head-row { flex-direction: column; }
+  .zy-head-side { width: 100%; align-items: stretch; }
+  .zy-refresh-row { justify-content: space-between; }
+  .zy-refresh-time { max-width: none; }
+  .zy-stock-mini { align-items: flex-start; }
+  .zy-grade-panel { grid-template-columns: 1fr; }
+  .zy-grade-weak { grid-column: auto; }
   .zy-dims { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pulse-pair { grid-template-columns: 1fr; }
 }

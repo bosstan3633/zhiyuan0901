@@ -14,6 +14,8 @@ const PANO = codeOnly(read('/newtab/components/compass/CompassPano.vue'))
 const CT = codeOnly(read('/newtab/views/CompassTree.vue'))
 const MANUAL = read('/newtab/manual-data.ts')
 const PAGE = codeOnly(read('/newtab/views/CompassCurationPage.vue'))
+const WORK = codeOnly(read('/newtab/components/compass/curation/CurationWorkspace.vue'))
+const USE = codeOnly(read('/newtab/views/useCompassTree.ts'))
 
 check('R190-1 ★金字塔=隶属关系结构图：org-chart 三级嵌套（目标→项目→指标）+ 横轨/落线/父级中缝三类连线元素', () => {
   return (PYR.match(/ul class="org-lv"/g) || []).length === 3
@@ -32,11 +34,13 @@ check('R190-2 ★连线即隶属（口径文案在位）：cap 注明「连线�
     && PYR.includes('⚠ 缺任务')
 })
 
-check('R190-3 ★三模式自由切换：项目全景页头「策展模式」直达按钮（全景隐藏左栏，入口随台自带）；方向台绑定路由', () => {
+check('R190-3 ★（V4.8.4 重指）三视图自由切换：项目全景「策展模式」与方向台视图段都落到同页 switchView，不再跳二级路由', () => {
   return PANO.includes("emit('openCuration')")
     && PANO.includes('> 策展模式</button>')
-    && CT.includes('@open-curation="router.push(\'/compass/curation\')"')
+    && CT.includes('@open-curation="switchView(\'curation\')"')
     && CT.includes('>策展模式</button>')
+    && CT.includes("switchView('curation')")
+    && USE.includes("const viewMode = ref<'tower' | 'pano' | 'curation'>('tower')")
 })
 
 check('R190-4 ★手册增量官网化：三张 mnz 真实界面示意 + mid-9 策展模式 / mid-10 导出与分享两新节', () => {
@@ -47,21 +51,23 @@ check('R190-4 ★手册增量官网化：三张 mnz 真实界面示意 + mid-9 �
     && MANUAL.includes('可直接投喂 AI 作上下文')
 })
 
-check('R190-5 ★手册旧内容零删（增量口径抽检）：五篇篇名 / 七不原则 / 恩格尔巴特 / 快捷键全表 / 单击明细行 / 常调 Top 10 全部在位', () => {
+check('R190-5（V4.8.4 随迁备案）★手册增量内容抽检：五篇篇名 / 七不原则 / 恩格尔巴特 / 快捷键全表 / 单击明细行仍在位；资源页常调 Top 10 文案随退役改为顶置 + 采集时间', () => {
   return MANUAL.includes('速览 · 一页上手') && MANUAL.includes('理念篇 · 知源哲学')
     && MANUAL.includes('七不原则') && MANUAL.includes('恩格尔巴特') && MANUAL.includes('快捷键全表')
     && MANUAL.includes('单击明细行')
-    && MANUAL.includes('常调 Top 10（按调用频率排序的前十张资源卡）')
+    && MANUAL.includes('顶置 / 我的常用夹')
+    && MANUAL.includes('“今日采集 / 近三日 / 近七日”')
 })
 
-check('R190-6 ★策展页只读红线复验（V3.9.33 增量后）：页面/双布局/抽屉零 persist。★V3.9.34 重指带备案（用户 2026-11-02 拍板，同 R189-4）：金字塔布局允许任务拖拽归位，但写库只经 useTaskRelocationDnd（persist 由宿主以 onTaskPersist 回调注入）；页面/树布局/抽屉仍零 persist，金字塔禁止直调 store.persist/saveData/.mutate。', () => {
+check('R190-6 ★（V4.8.4 重指）策展工作区写库边界复验：树布局 / 只读抽屉零 persist；金字塔任务归位只经 useTaskRelocationDnd，工作区集中一个具名 onTaskRelocated；任务完整编辑走 TaskDetailDrawer。', () => {
   const strict = [read('/newtab/components/compass/curation/CurationTreeLayout.vue'),
     read('/newtab/components/compass/CurationReadDrawer.vue')]
   const pyr = read('/newtab/components/compass/curation/CurationPyramidLayout.vue')
   const strictOk = strict.every(src => !src.includes('persist') && !src.includes('saveData') && !src.includes('.mutate'))
-    // PAGE 宿主：落盘集中在具名 handler，零 saveData/.mutate 直调
-    && !PAGE.includes('saveData') && !PAGE.includes('.mutate')
-    && PAGE.includes('function onTaskRelocated')
+    // WORK 宿主：落盘集中在具名 handler，零 saveData/.mutate 直调
+    && !WORK.includes('saveData') && !WORK.includes('.mutate')
+    && WORK.includes('function onTaskRelocated')
+    && WORK.includes('TaskDetailDrawer')
   // 金字塔：persist 仅以回调形参出现（onTaskPersist），不得直调 store.persist()
   const pyrOk = !pyr.includes('.mutate') && !pyr.includes('saveData')
     && !pyr.includes('store.persist()') && !pyr.includes('appStore.persist()')

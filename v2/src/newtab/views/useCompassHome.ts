@@ -949,20 +949,58 @@ function openReview(): void { battleHost.value?.openToday() }
 const focusDoneCount = computed(() => todayFocusList.value.filter(s => focusSlotDone(s)).length)
 const mainFocus = computed<Project | null>(() => focusedProjects.value[0] || null)
 const extraFocus = computed<Project | null>(() => focusedProjects.value[1] || null)
-/* 右栏已收口为「今天的状态」「常调 Top 10」两块；不再用等高测量把两块面板强行拉成
- * 左栏高度，左右列只保证顶部与模块间距一致。 */
-const RECENT_ROW_H = 44
-const recentLimit = computed(() => 10)
-/* 右栏已收口为「今天的状态」「常调 Top 10」两块。V3.9.31（F3 拍板：频率优先·全窗口）：
- * 排序由「最近调出时间降序」改为「调用次数降序 → 同频按最近调出时间降序」，上限 6 → 10；
- * 在新数组上 sort，不违反「渲染 computed 禁原地 sort」红线。仅资源卡——调出计次只经
- * recordResourceOpen 落在资源卡（红线 #3），任务卡/好奇心卡无「调出」概念。 */
-const recentResources = computed<ResourceCard[]>(() =>
+/* V4.8.4：资源页右栏由「常调 Top 10」改为采集时间浏览。
+ * 口径固定为资源池（CURATION_WS_ID）内未删除资源卡，时间取 importedAt || createdAt；
+ * 窗口按自然日计算，跨零点由 todayStart 的翻篇驱动重算。 */
+type ResourceTimeTab = 'today' | '3d' | '7d'
+const RESOURCE_TIME_TABS: { id: ResourceTimeTab; label: string }[] = [
+  { id: 'today', label: '今日采集' },
+  { id: '3d', label: '近三日' },
+  { id: '7d', label: '近七日' },
+]
+const resourceTimeTab = ref<ResourceTimeTab>('today')
+function resourceTimeStart(tab: ResourceTimeTab): number {
+  const days = tab === 'today' ? 0 : tab === '3d' ? 2 : 6
+  const start = new Date(todayStart.value)
+  start.setDate(start.getDate() - days)
+  return start.getTime()
+}
+const resourceTimeEnd = computed(() => {
+  const end = new Date(todayStart.value)
+  end.setDate(end.getDate() + 1)
+  return end.getTime()
+})
+const resourceTimePool = computed(() =>
   (d.value.resources || [])
-    .filter(r => !r.deletedAt && r.lastCalledAt)
-    .sort((a, b) => ((b.callCount || 0) - (a.callCount || 0)) || ((b.lastCalledAt || 0) - (a.lastCalledAt || 0)))
-    .slice(0, recentLimit.value)
+    .filter(r => !r.deletedAt && r.workspaceId === CURATION_WS_ID)
 )
+function resourceTimeOf(r: ResourceCard): number {
+  return r.importedAt || r.createdAt || 0
+}
+function resourceCardsInWindow(tab: ResourceTimeTab): ResourceCard[] {
+  const start = resourceTimeStart(tab)
+  const end = resourceTimeEnd.value
+  return resourceTimePool.value
+    .filter(r => {
+      const ts = resourceTimeOf(r)
+      return ts >= start && ts < end
+    })
+    .sort((a, b) => resourceTimeOf(b) - resourceTimeOf(a))
+}
+const resourceTimeBuckets = computed<Record<ResourceTimeTab, ResourceCard[]>>(() => ({
+  today: resourceCardsInWindow('today'),
+  '3d': resourceCardsInWindow('3d'),
+  '7d': resourceCardsInWindow('7d'),
+}))
+const resourceTimeTabs = computed(() =>
+  RESOURCE_TIME_TABS.map(tab => ({ ...tab, count: resourceTimeBuckets.value[tab.id].length }))
+)
+const resourceTimeCards = computed(() => resourceTimeBuckets.value[resourceTimeTab.value])
+const resourceTimeEmpty = computed(() => {
+  if (resourceTimeTab.value === 'today') return '今天还没有采集资源卡。'
+  if (resourceTimeTab.value === '3d') return '近三日还没有采集资源卡。'
+  return '近七日还没有采集资源卡。'
+})
 const workBoardRef = ref<HTMLElement | null>(null)
 const handBoardRef = ref<HTMLElement | null>(null)
 const deskLayoutRef = ref<HTMLElement | null>(null)
@@ -1070,9 +1108,6 @@ function openResourcePreview(r: ResourceCard): void {
   emitOpenDrawer({ kind: 'res', id: r.id })
 }
 /** 首页资源行只打开详情；外链交给详情页的显式动作。 */
-function openRecentResource(r: ResourceCard): void {
-  openResourcePreview(r)
-}
 /** V4.7.1：页头「进入卡片池」与资源页 goDeck 按钮均已退役；本函数仅保留为
  *  /deck 旧入口的编程式兼容出口，模板不得再消费。 */
 function goDeck(kind: HandKind): void {
@@ -1112,12 +1147,13 @@ function goDeck(kind: HandKind): void {
     onStorageClick, cloudState, cloudStatusText, cloudStatusDetail, onCloudStatusClick, focusMeta,
     readonlyProjectOpen, readonlyProjectId, openFocusProject, handTab, todayInCount,
     todayOutCount, todayOutOps, todayCallCounts, refreshTodayOutOps, battleHost, openReview, focusDoneCount,
-    mainFocus, extraFocus, RECENT_ROW_H, recentLimit,
-    recentResources, workBoardRef, handBoardRef, deskLayoutRef,
+    mainFocus, extraFocus,
+    resourceTimeTab, resourceTimeTabs, resourceTimeCards, resourceTimeEmpty,
+    workBoardRef, handBoardRef, deskLayoutRef,
     liveTasks, liveTopics,
     previewTasks, previewTopics, liveCuriosities, previewCuriosities, liveResources, previewResources, handNewCounts,
     hasAnyPreview, weeklyReuse, archivedCount, openTaskPreview, openTopicPreview, scheduleTopicPreview, openTopicPreviewDirect, openCurioPreview,
-    openResourcePreview, openRecentResource, goDeck, statusDetail, closeStatusDetail,
+    openResourcePreview, goDeck, statusDetail, closeStatusDetail,
     statusDetailTitle, statusDetailItems, statusDetailNote, statusDetailEmpty, weekStartKeyOf,
     openStatusDetail, onStatusItemAction, curioStatusLabel, resourceKindLabel, taskDueLabel,
     focusSlotSourceLabel,

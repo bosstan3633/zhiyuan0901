@@ -88,13 +88,16 @@ check('D19-4b ★方向台三层标题统一层级签（跨模块优化 D-01～D
     && metricTitle.includes(':data-edit="\'metric-\' + metricId"');
 });
 
-check('D19-5 ★V4.8.1 骨架重构重指备案：引导条保持退役，视图切换并入顶部连续状态脊柱卡（.compass-spine-card）且项目塔/全景双向按钮俱在', () => {
+check('D19-5 ★V4.8.1 骨架重构 + V4.8.4 第三视图重指备案：引导条保持退役，视图切换并入顶部连续状态脊柱卡（.compass-spine-card）且项目塔/全景/策展三枚同页按钮俱在', () => {
   const topCard = CT_C.slice(CT_C.indexOf('class="compass-spine-card"'), CT_C.indexOf('<aside class="navside"'));
   return !CT_C.includes('tl-head-row')
     && !CT_C.includes('class="gs-')
     && topCard.includes('class="view-seg"')
     && topCard.includes('项目塔') && topCard.includes('项目全景')
-    && /viewMode = 'tower'/.test(topCard) && /viewMode = 'pano'/.test(topCard);
+    && topCard.includes('策展模式')
+    && topCard.includes("switchView('tower')")
+    && topCard.includes("switchView('pano')")
+    && topCard.includes("switchView('curation')");
 });
 
 check('D19-6 ★胶囊令牌 --radius-full（04-73 C-6）：tokens.css 定义在位；方向台四组件 999px/99px 圆角字面量清零（全部引用令牌）；令牌只在令牌表定义一次', () => {
@@ -117,7 +120,9 @@ check('D19-7 ★密度令牌接通行级（04-73 D-1(a)）：任务行 .tk-row �
 check('D19-8 ★断点收敛 1024/800 两档（04-73 D-2）：CompassTree 媒询恰为 {1024, 800}（1100/480 零残留）；Spine/Lane/Tower 800 齐备且无 900/480；800 档保留 W11-20 的 164px 固定宽锚', () => {
   const qs = (src) => [...src.matchAll(/@media \(max-width: (\d+)px\)/g)].map(m => m[1]);
   const ct = qs(CT), sp = qs(SPINE), ln = qs(LANE), tw = qs(TOWER);
-  const ok = ct.length === 2 && ct.every(q => ['1024', '800'].includes(q))
+  /* V4.8.4：策展控制条在同一文件新增一个 800 块；断点集合仍只能是 {1024, 800}。 */
+  const ctSet = [...new Set(ct)];
+  const ok = ctSet.length === 2 && ctSet.every(q => ['1024', '800'].includes(q))
     && sp.every(q => q === '800') && ln.join() === '800' && tw.join() === '800';
   if (!ok) console.log('     Tree=' + ct + ' / Spine=' + sp + ' / Lane=' + ln + ' / Tower=' + tw);
   return ok

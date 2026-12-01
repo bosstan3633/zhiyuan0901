@@ -254,6 +254,10 @@ export interface CurationProjection {
 export interface ResourceFolder {
   id: ID
   name: string
+  /** V4.8.4：常用夹置顶；旧数据缺省按 false 处理。 */
+  pinned?: boolean
+  /** V4.8.4：删除只写软删标记，回收站与统计都不再把该夹算作有效。 */
+  deletedAt?: number
   order: number
   createdAt: number
   updatedAt: number
@@ -759,8 +763,8 @@ export interface ActivityLog {
 export interface UIPrefs {
   theme: string
   viewMode: 'list' | 'kanban' | 'card'
-  /** 好奇心卡二级页视图；未写入 = 尚未手动选择（首次默认列表）。 */
-  curioViewMode?: 'card' | 'list' | 'kanban' | 'timeline'
+  /** 好奇心卡二级页视图；V4.8.4 起仅列表 / 看板，旧 card / timeline 值读取时回落列表。 */
+  curioViewMode?: 'list' | 'kanban'
   tcSplitRatio: number
   /* R2-⑥：curSplit / spotSplit 两键随「项目调度卡」退役（R2-②）失去全部消费方后删除。
      老库里残留的这两个键不影响读取（UIPrefs 是宽松对象，多余键随写盘原样带回，无人读它）。 */

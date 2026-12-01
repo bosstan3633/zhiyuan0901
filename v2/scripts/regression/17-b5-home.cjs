@@ -83,7 +83,7 @@ check('M5-1（V4.7.5 重指）两张主工作板共用 panel 语义圆角；四�
     && HOME.includes('<TopicManagerPanel');
 });
 
-check('M5-2 卡内单元同圆角：任务卡 / 好奇心卡 / 资源卡的卡片本体都取 md（原来好奇心卡是 sm，差一档就让"同一族的卡"看起来像两套东西）', () => {
+check('M5-2（V4.8.4 随迁备案）卡内单元同圆角：任务卡 / 好奇心列表卡体 / 好奇心看板卡 / 资源卡的卡片本体都取 md', () => {
   /* 不用动态 RegExp：转义层数一多，`^\\.x` 会被写成"反斜杠 + 任意字符"，判据静默拿到空串。
      直接按行首定位 + 截到行内第一个右花括号，规则里不含 `}`，够用且不会写坏。 */
   const pick = (src, sel) => {
@@ -93,10 +93,12 @@ check('M5-2 卡内单元同圆角：任务卡 / 好奇心卡 / 资源卡的卡�
     return j > i ? src.slice(i, j + 1) : '';
   };
   const tm = pick(TM, '.tm-card');
-  const cz = pick(CZ, '.cz-card');
+  const cw = read('/newtab/components/compass/CuriosityWorkbench.vue');
+  const cz = pick(cw, '.cw-list-item');
+  const czBoard = pick(cw, '.cw-board-card');
   const pcp = pick(PCP, '.pcp-card');
   const bad = [];
-  for (const [n, r] of [['tm', tm], ['cz', cz], ['pcp', pcp]]) {
+  for (const [n, r] of [['tm', tm], ['cz', cz], ['cz-board', czBoard], ['pcp', pcp]]) {
     if (!r) { bad.push(n + '=规则缺失'); continue; }
     if (!r.includes('border-radius: var(--radius-md)')) bad.push(n + '=' + (r.match(/border-radius:\s*[^;]+/) || ['?'])[0]);
   }

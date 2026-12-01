@@ -143,12 +143,13 @@ check('V411-7（V4.1.2 重指）跨设备策展附件删除以远端成员表为
     && sync.includes('CURATION_ASSET_DELETE_QUEUE')
 })
 
-check('V411-8 方向树策展快捷键：无默认键的独立命令直达默认金字塔布局，设置页、手册与后台路由同源', () => {
+check('V411-8（V4.8.4 重指）方向树策展快捷键：无默认键的独立命令直达默认金字塔布局；旧深链经兼容壳落到方向台第三视图，布局参数仍被消费', () => {
   const manifest = read('/manifest.ts')
   const background = read('/background/index.ts')
   const shortcuts = read('/shared/utils/shortcuts.ts')
   const settings = read('/newtab/views/settings/SettingsShortcutsPanel.vue')
   const page = read('/newtab/views/CompassCurationPage.vue')
+  const tree = read('/newtab/views/CompassTree.vue')
   return manifest.includes("'open-compass-curation': {")
     && manifest.includes("description: '打开方向树策展模式'")
     && !/open-compass-curation[\s\S]{0,120}suggested_key/.test(manifest)
@@ -156,8 +157,9 @@ check('V411-8 方向树策展快捷键：无默认键的独立命令直达默认
     && background.includes("openNewtabRoute('/compass/curation?layout=pyramid')")
     && shortcuts.includes("'打开方向树策展模式'")
     && settings.includes("'open-compass-curation': '打开方向树策展模式'")
-    && page.includes("route.query.layout === 'tree' ? 'tree' : 'pyramid'")
-    && page.includes("layout = 'pyramid'; syncCurationQuery()")
+    && page.includes("view: 'curation'")
+    && tree.includes("if (route.query.layout === 'tree' || route.query.layout === 'pyramid')")
+    && tree.includes('curationLayout.value = route.query.layout')
 })
 
 check('V412-9 跨设备彻底删除 owner 后清理本机附件：远端不存在的论点卡/节点也进入失效集合，本机 Blob 与远端对象一并清理', () => {

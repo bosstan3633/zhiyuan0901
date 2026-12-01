@@ -449,12 +449,11 @@ check('R72-3 共享列数选择器组件（4/5/6/7 分段控件，样式全走 t
     && s.includes('var(--accent)') && s.includes('var(--surface-2)')
     && !/#[0-9a-fA-F]{6}\b/.test(s);
 });
-check('R72-4 好奇心培育：列数选择器 + cz-grid 变量驱动（写死 repeat(4,1fr) 退役）', () => {
-  const s = read('/newtab/components/compass/CuriosityPanel.vue');
-  return s.includes("useCardCols('curio'") && s.includes('v-model="curioCols"')
-    && s.includes("'--grid-cols': String(curioCols)")
-    && /\.cz-grid \{[^}]*var\(--grid-cols/.test(s)
-    && !/\.cz-grid \{[^}]*repeat\(4, 1fr\)/.test(s);
+check('R72-4（V4.8.4 随迁备案）好奇心卡片网格退役：一级工作面只留列表/看板，列数选择器不再出现，旧卡片视图偏好回落列表', () => {
+  const s = read('/newtab/components/compass/CuriosityPanel.vue'), wb = read('/newtab/components/compass/CuriosityWorkbench.vue');
+  return !s.includes("useCardCols('curio'") && !s.includes('v-model="curioCols"') && !s.includes('ColsPicker') && !s.includes('class="cz-grid"')
+    && s.includes("const CURIO_VIEWS = [{ id: 'list'") && s.includes("{ id: 'kanban'")
+    && wb.includes("viewMode = ref<'list' | 'board'>('list')") && wb.includes('class="cw-list"') && wb.includes('class="cw-board"');
 });
 check('R72-5 任务调度：列数选择器 + tm-grid-inner 变量驱动（写死 minmax(240px,1fr) 退役）', () => {
   const s = read('/newtab/components/compass/TaskManagerPanel.vue');
@@ -482,19 +481,15 @@ check('R72-7（R74 重写；R88 重指：门控可落在包裹行上）列数选
     && pool.includes(":groups=\"viewMode === 'list' ? POOL_GROUP_OPTIONS : []\"")
     && !pool.includes('<ColsPicker');
 });
-check('R72-8（V3.9.8 重指：F3 精确 N 列仍守两份卡片视图；资源台退役后资源池改为网格/列表两档）：好奇心 cz-grid 与任务 tm-grid-inner 保持精确 N 列，资源池网格走 auto-fill、列表走 pcp-list', () => {
-  const host = codeOnly(fs.readFileSync(base + '/newtab/views/Workspace.vue', 'utf8'));
-  const curio = read('/newtab/components/compass/CuriosityPanel.vue');
-  const task = read('/newtab/components/compass/TaskManagerPanel.vue');
-  const pool = read('/newtab/components/compass/PoolCardsPanel.vue');
-  return curio.includes('repeat(var(--grid-cols, 4), minmax(0, 1fr))')
+check('R72-8（V4.8.4 随迁备案）好奇心卡片网格退役后只留列表/看板；任务 tm-grid-inner 继续精确 N 列，资源池网格走 auto-fill、列表走 pcp-list', () => {
+  const host = codeOnly(fs.readFileSync(base + '/newtab/views/Workspace.vue', 'utf8')), curio = read('/newtab/components/compass/CuriosityPanel.vue'), curioWb = read('/newtab/components/compass/CuriosityWorkbench.vue'), task = read('/newtab/components/compass/TaskManagerPanel.vue'), pool = read('/newtab/components/compass/PoolCardsPanel.vue');
+  return !curio.includes('repeat(var(--grid-cols, 4), minmax(0, 1fr))') && !curio.includes('class="cz-grid"')
+    && curio.includes('class="cz-list"') && curio.includes('class="cz-kanban"')
+    && curioWb.includes("viewMode = ref<'list' | 'board'>('list')")
     && task.includes('repeat(var(--grid-cols, 5), minmax(0, 1fr))')
-    && !host.includes('class="card-grid"')
-    && !host.includes('repeat(var(--grid-cols, 5), minmax(0, 1fr))')
-    && pool.includes("const viewMode = ref<'card' | 'list'>('list')")
-    && pool.includes('class="pcp-grid"')
-    && pool.includes('repeat(auto-fill, minmax(220px, 1fr))')
-    && pool.includes('class="pcp-list"');
+    && !host.includes('class="card-grid"') && !host.includes('repeat(var(--grid-cols, 5), minmax(0, 1fr))')
+    && pool.includes("const viewMode = ref<'card' | 'list'>('list')") && pool.includes('class="pcp-grid"')
+    && pool.includes('repeat(auto-fill, minmax(220px, 1fr))') && pool.includes('class="pcp-list"');
 });
 check('R72-9 G7 界面偏好包补齐列数：导入侧按白名单归一后落库（sanitizeCardCols）', () => {
   const g = read('/newtab/views/GlobalSettings.vue');

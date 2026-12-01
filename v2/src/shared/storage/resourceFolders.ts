@@ -24,8 +24,22 @@ export interface ResourceFolderMirrorResult {
   message: string
 }
 
+function isResourceFolderDeleted(folder: ResourceFolder): boolean {
+  return !!folder.deletedAt
+}
+
 export function resourceFoldersOf(d: AppData): ResourceFolder[] {
-  return [...(d.resourceFolders || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt - b.createdAt)
+  return [...(d.resourceFolders || [])]
+    .filter(folder => !isResourceFolderDeleted(folder))
+    .sort((a, b) =>
+      (Number(!!b.pinned) - Number(!!a.pinned))
+      || ((a.order ?? 0) - (b.order ?? 0))
+      || (a.createdAt - b.createdAt))
+}
+
+/** 只返回仍有效的常用夹；回收站里的软删夹不能继续驱动详情/成员交互。 */
+export function liveResourceFolderOf(d: AppData, folderId: ID): ResourceFolder | null {
+  return (d.resourceFolders || []).find(folder => folder.id === folderId && !isResourceFolderDeleted(folder)) || null
 }
 
 export function resourceFolderMirrorsOf(d: AppData, folderId: ID): ResourceFolderMirror[] {
@@ -34,15 +48,17 @@ export function resourceFolderMirrorsOf(d: AppData, folderId: ID): ResourceFolde
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.addedAt - b.addedAt)
 }
 
+/** 镜像按“加入时快照”展示与打开；只有快照缺失的老记录才回退到源卡。 */
 export function mirrorResourceOf(mirror: ResourceFolderMirror, resources: ResourceCard[]): ResourceCard | null {
   if (mirror.snapshot) return mirror.snapshot
   return resources.find(resource => resource.id === mirror.resourceId && !resource.deletedAt) || null
 }
 
 export function folderIdsOfResource(d: AppData, resourceId: ID): Set<ID> {
+  const liveFolderIds = new Set((d.resourceFolders || []).filter(folder => !isResourceFolderDeleted(folder)).map(folder => folder.id))
   return new Set(
     (d.resourceFolderMirrors || [])
-      .filter(mirror => mirror.resourceId === resourceId)
+      .filter(mirror => mirror.resourceId === resourceId && liveFolderIds.has(mirror.folderId))
       .map(mirror => mirror.folderId),
   )
 }
@@ -62,7 +78,9 @@ export function validateResourceFolderName(
     return { ok: false, name: clean, message: `名称最多 ${RESOURCE_FOLDER_NAME_MAX} 个字` }
   }
   const duplicate = (d.resourceFolders || []).some(folder =>
-    folder.id !== excludeId && cleanFolderName(folder.name).toLocaleLowerCase() === clean.toLocaleLowerCase()
+    folder.id !== excludeId
+    && !isResourceFolderDeleted(folder)
+    && cleanFolderName(folder.name).toLocaleLowerCase() === clean.toLocaleLowerCase()
   )
   if (duplicate) return { ok: false, name: clean, message: '已有同名常用夹' }
   return { ok: true, name: clean, message: '' }
@@ -75,6 +93,7 @@ export function createResourceFolder(d: AppData, name: string, at = Date.now()):
   const folder: ResourceFolder = {
     id: uid('rf'),
     name: checked.name,
+    pinned: false,
     order,
     createdAt: at,
     updatedAt: at,
@@ -90,7 +109,7 @@ export function renameResourceFolder(
   name: string,
   at = Date.now(),
 ): ResourceFolderCreateResult {
-  const folder = (d.resourceFolders || []).find(row => row.id === folderId)
+  const folder = (d.resourceFolders || []).find(row => row.id === folderId && !isResourceFolderDeleted(row))
   if (!folder) return { ok: false, message: '常用夹已不存在' }
   const checked = validateResourceFolderName(d, name, folderId)
   if (!checked.ok) return { ok: false, message: checked.message }
@@ -100,13 +119,29 @@ export function renameResourceFolder(
   return { ok: true, folder, message: `已重命名为「${folder.name}」` }
 }
 
-export function deleteResourceFolder(d: AppData, folderId: ID): { ok: boolean; mirrors: number; folder?: ResourceFolder } {
-  const folder = (d.resourceFolders || []).find(row => row.id === folderId)
+export function toggleResourceFolderPinned(
+  d: AppData,
+  folderId: ID,
+  at = Date.now(),
+): ResourceFolderCreateResult {
+  const folder = (d.resourceFolders || []).find(row => row.id === folderId && !isResourceFolderDeleted(row))
+  if (!folder) return { ok: false, message: '常用夹已不存在' }
+  folder.pinned = !folder.pinned
+  folder.updatedAt = at
+  return {
+    ok: true,
+    folder,
+    message: folder.pinned ? `已置顶「${folder.name}」` : `已取消置顶「${folder.name}」`,
+  }
+}
+
+export function deleteResourceFolder(d: AppData, folderId: ID, at = Date.now()): { ok: boolean; mirrors: number; folder?: ResourceFolder } {
+  const folder = (d.resourceFolders || []).find(row => row.id === folderId && !isResourceFolderDeleted(row))
   if (!folder) return { ok: false, mirrors: 0 }
-  const before = (d.resourceFolderMirrors || []).length
-  d.resourceFolders = (d.resourceFolders || []).filter(row => row.id !== folderId)
-  d.resourceFolderMirrors = (d.resourceFolderMirrors || []).filter(row => row.folderId !== folderId)
-  return { ok: true, mirrors: before - (d.resourceFolderMirrors || []).length, folder }
+  const mirrors = resourceFolderMirrorsOf(d, folderId).length
+  folder.deletedAt = at
+  folder.updatedAt = at
+  return { ok: true, mirrors, folder }
 }
 
 export function addResourceFolderMirror(
@@ -115,7 +150,7 @@ export function addResourceFolderMirror(
   resourceId: ID,
   at = Date.now(),
 ): ResourceFolderMirrorResult {
-  const folder = (d.resourceFolders || []).find(row => row.id === folderId)
+  const folder = (d.resourceFolders || []).find(row => row.id === folderId && !isResourceFolderDeleted(row))
   if (!folder) return { ok: false, created: false, message: '常用夹已不存在' }
   const source = d.resources.find(resource =>
     resource.id === resourceId && !resource.deletedAt && resource.workspaceId === CURATION_WS_ID
@@ -147,6 +182,8 @@ export function removeResourceFolderMirror(d: AppData, mirrorId: ID): boolean {
 }
 
 export function pruneResourceFolderMirrors(d: AppData): number {
+  // 软删只写墓碑，回收站恢复时要让成员关系原样回来；因此这里只能清理
+  // “常用夹记录已彻底不存在”的孤儿镜像，不能按 deletedAt 过滤。
   const folderIds = new Set((d.resourceFolders || []).map(folder => folder.id))
   const before = (d.resourceFolderMirrors || []).length
   d.resourceFolderMirrors = (d.resourceFolderMirrors || []).filter(row => folderIds.has(row.folderId))

@@ -64,12 +64,13 @@ check('V433-3（V4.7.6 重指）今日日详情采用稳定行布局：复选框
     && css.includes('white-space: nowrap;')
 })
 
-check('V433-4 常用夹与今日采集点击后均打开中央明细弹窗，支持打开单卡、移出镜像、打开全部与管理入口', () => {
+check('V433-4（V4.8.4 随迁备案）置顶/我的常用夹点击后均打开中央明细弹窗，支持打开单卡、移出镜像、打开全部与管理入口；系统「今日采集」夹退役后不再有 today 明细分支', () => {
   const grid = read('/newtab/components/compass/HomeResourceFolderGrid.vue')
   const modal = read('/newtab/components/compass/ResourceFolderDetailModal.vue')
   return exists('/newtab/components/compass/ResourceFolderDetailModal.vue')
     && grid.includes("import ResourceFolderDetailModal from './ResourceFolderDetailModal.vue'")
-    && grid.includes("detailKind.value = 'today'")
+    && grid.includes("detailKind.value = 'folder'")
+    && !grid.includes("detailKind.value = 'today'")
     && grid.includes('function openFolderDetail(folder: ResourceFolder)')
     && !grid.includes("path: '/deck/resource'")
     && grid.includes('<ResourceFolderDetailModal')

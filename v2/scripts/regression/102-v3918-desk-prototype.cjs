@@ -49,7 +49,7 @@ check('D18-2（V4.3.1 重指）主栏主攻面板与右栏均退役；主攻改�
     && !CH_C.includes('focusMeta.get(');
 });
 
-check('D18-3（V4.7.1 重指）卡片池四页签：任务 / 选题 / 好奇心 / 资源四枚 hand-tab（role=tablist + aria-selected）；任务页完整工作面、选题页复用选题管理器、好奇心页独立清单+日历/看板、资源页系统夹+常用夹；页头进入卡片池入口退役，资源「查看全部」直达抽屉', () => {
+check('D18-3（V4.8.4 随迁备案）卡片池四页签：任务 / 选题 / 好奇心 / 资源四枚 hand-tab（role=tablist + aria-selected）；任务页完整工作面、选题页复用选题管理器、好奇心页只留列表/看板、资源页顶置+我的常用夹+采集时间分栏；页头进入卡片池入口退役，资源「查看全部」直达抽屉', () => {
   return CH.includes('class="hand-tabs"')
     && (CH.match(/class="hand-tab(?=[ "])/g) || []).length === 4
     && CH.includes('role="tablist" aria-label="手边的卡类型"')
@@ -57,7 +57,7 @@ check('D18-3（V4.7.1 重指）卡片池四页签：任务 / 选题 / 好奇心 
     && CH.includes(`v-if="handTab === 'task'"`)
     && CH.includes(`v-else-if="handTab === 'topic'"`)
     && CH.includes(`v-else-if="handTab === 'curiosity'"`)
-    && CH.includes(`v-else class="hand-grid hand-grid-aux resource-tab-grid"`)
+    && /v-else[\s\S]{0,140}class="hand-grid hand-grid-aux resource-tab-grid resource-split-grid"/.test(CH)
     && !CH_C.includes(`handTab === 'inbox'`)
     && CH_C.includes(`const handTab = ref<HandKind>('task')`)
     && CH.includes('class="task-workbench"')
@@ -72,10 +72,12 @@ check('D18-3（V4.7.1 重指）卡片池四页签：任务 / 选题 / 好奇心 
     && !CH_C.includes('bt-tab');
 });
 
-check('D18-4（V4.3.1 重指）右栏状态读数退役：今日事实只由今日战报的事件口径呈现；调度台不再并存“入台/调出”第二套读数；常调 Top 10 迁入资源页签并保留本周复用总量', () => {
+check('D18-4（V4.8.4 随迁备案）右栏状态读数退役：今日事实只由今日战报的事件口径呈现；调度台不再并存“入台/调出”第二套读数；常调 Top 10 退役为采集时间 tab，并保留本周复用总量', () => {
   return CH.includes('@click="openReview"')
-    && CH.includes('class="recent-list resource-recent-list"')
-    && CH.includes('本周 {{ weeklyReuse }} 次')
+    && CH.includes('class="recent-list resource-recent-list resource-time-list"')
+    && CH.includes('class="resource-time-tabs"')
+    && CH.includes('v-for="tab in resourceTimeTabs"')
+    && CH.includes('本周复用 {{ weeklyReuse }} 次')
     && !CH.includes(`@click="openStatusDetail('in')"`)
     && !CH.includes(`@click="openStatusDetail('out')"`)
     && !CH.includes('class="rail-chip"')

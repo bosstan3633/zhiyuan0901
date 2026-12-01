@@ -17,24 +17,18 @@ import AssetBadge from '@/shared/components/AssetBadge.vue'
 import MaturityBadge from '@/shared/components/MaturityBadge.vue'
 import { curioMaturity } from '@/shared/utils/maturity'
 import { emitOpenDrawer } from '@/shared/utils/bus'
-// R117（04-61 C3）：当日新增角标（自然日口径）——卡片 / 列表 / 看板三视图同一枚
+// R117（04-61 C3）：当日新增角标（自然日口径）——列表 / 看板两视图同一枚
 import NewBadge from '@/shared/components/NewBadge.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import ContextMenu from '@/shared/components/ContextMenu.vue'
 import { useBatchSelect, addTagToCards } from '../../composables/useBatchSelect'
 import DeckBatchBar from './DeckBatchBar.vue'
 import DeckControls from './DeckControls.vue'
-import ColsPicker from '@/shared/components/ColsPicker.vue'
 import { saveUIPrefs } from '@/shared/storage/repository'
-import { useCardCols } from '@/shared/utils/cardCols'
 import { useTaHeight } from '@/shared/utils/taHeight'
-import { useCompass } from '../../stores/compass'
-import CardPoolTimeline from './CardPoolTimeline.vue'
 import { onOpenDrawer } from '@/shared/utils/bus'
 import { recordCardOpen } from '@/shared/storage/stats'
 import ArmDeleteButton from '@/shared/components/ArmDeleteButton.vue'
-import PlanScheduleHistory from './PlanScheduleHistory.vue'
-import { scheduleCardDate } from '@/shared/storage/planSchedule'
 import {
   archivedHintCount as archivedHintCountOf,
   curioExtValue,
@@ -51,7 +45,6 @@ import {
 const { curiosities, STATUS_MAP, update, setStatus, remove } = useCuriosity()
 const store = useAppStore()
 const d = computed(() => store.data!)
-const { wceEvents, refreshWce } = useCompass()
 const route = useRoute()
 const router = useRouter()
 
@@ -93,20 +86,15 @@ const rootEl = ref<HTMLElement | null>(null)
 
 // 高亮定位（B4：搜索好奇卡结果跳转；R51：声明顺序修复——viewMode/statusFilter 须先于 immediate watcher）
 const highlightId = ref<string | null>(null)
-const viewMode = ref<'card' | 'list' | 'kanban' | 'timeline'>(
-  store.ui?.curioViewMode || (props.secondaryMode ? 'list' : 'card')
-)
-function setViewMode(next: 'card' | 'list' | 'kanban' | 'timeline'): void {
+const viewMode = ref<'list' | 'kanban'>(store.ui?.curioViewMode === 'kanban' ? 'kanban' : 'list')
+function setViewMode(next: 'list' | 'kanban'): void {
   freshMode.value = false
   viewMode.value = next
   if (store.ui) store.ui.curioViewMode = next
   saveUIPrefs({ curioViewMode: next })
-  if (next === 'timeline') void refreshWce()
 }
-// R72：卡片视图横向列数（4/5/6/7，记忆 UIPrefs.cardCols.curio；网格模板由 --grid-cols 驱动）
-const curioCols = useCardCols('curio', store.ui)
-/** R3-Cc2：控制行值域配置（视图三档 + 状态胶囊带计数由 statusCounts 现算） */
-const CURIO_VIEWS = [{ id: 'card', label: '▦ 卡片', title: '卡片视图' }, { id: 'list', label: '列表', title: '列表视图' }, { id: 'kanban', label: '▥ 看板', title: '看板视图' }, { id: 'timeline', label: '时间线', title: '时间线视图' }]
+/** V4.8.4：好奇心只保留列表与看板；旧 card / timeline 偏好回落列表。 */
+const CURIO_VIEWS = [{ id: 'list', label: '列表', title: '列表视图' }, { id: 'kanban', label: '▥ 看板', title: '看板视图' }]
 const curioFilters = computed(() => [
   { id: 'all', label: '全部', count: statusCounts.value.all || 0 },
   ...Object.entries(STATUS_MAP).map(([key, v]) => ({ id: key, label: `${v.icon} ${v.label}`, count: statusCounts.value[key] || 0 }))
@@ -232,13 +220,6 @@ function closeDetail() {
   curioStatusMenuOpen.value = false
   editDraft.value = ''
   emit('closed')
-}
-function setDetailDue(value: string): void {
-  const item = detailItem.value
-  if (!item) return
-  scheduleCardDate(d.value, item, value || undefined, { source: 'detail' })
-  store.persist()
-  showToast(value ? `已安排到 ${value.slice(5, 7)} 月 ${value.slice(8, 10)} 日` : '已清空计划执行日期')
 }
 function saveDetail() {
   if (detailId.value && editDraft.value.trim()) {
@@ -443,10 +424,7 @@ function fmtDate(ts?: number) {
   return shortDate(ts)
 }
 
-// 第卌轮 REQ-051：好奇心卡正面补充字段流（按 fieldConfig.curiosity 显隐/排序）
-// R117（04-61 D）：只有 question/status/createdAt 三个骨架 key 不进扩展行——**其余全部参与**，
-// 且状态胶囊 / 创建时间 / 来源链接也改为受字段设置控制（此前硬编码渲染 + sourceUrl 从不渲染，
-// 用户报「设置无效」）。字段设计一处开关即控卡片正面。
+// 第卌轮 REQ-051：列表 / 看板仍按 fieldConfig.curiosity 决定状态、时间与附件徽标是否展示。
 /** 该字段是否可见（骨架字段的显隐判定） */
 function cShow(key: string): boolean { return isCurioFieldVisible(d.value.fieldConfig, key) }
 const curioExtFields = computed(() =>
@@ -455,7 +433,6 @@ const curioExtFields = computed(() =>
 function curioExtVal(c: CuriosityCard, f: FieldDef): string {
   return curioExtValue(c, f)
 }
-/** R117（04-61 D）：来源链接短显示（域名 + 路径，超长截断） */
 function srcShort(url: string): string {
   return shortSource(url)
 }
@@ -468,10 +445,9 @@ function srcShort(url: string): string {
       <!-- R3-Cc2：控制行收归 DeckControls（好奇的值域=状态胶囊带计数 + 三视图；批量管理从标题行进来） -->
       <DeckControls panel="curio" search search-ph="搜索好奇心..." :query="searchQuery" @search="searchQuery = $event"
         :filters="curioFilters" :filter="statusFilter" @filter="statusFilter = $event as CuriStatus | 'all'"
-        :views="CURIO_VIEWS" :view="viewMode" @view="setViewMode($event as 'card' | 'list' | 'kanban' | 'timeline')"
+        :views="CURIO_VIEWS" :view="viewMode" @view="setViewMode($event as 'list' | 'kanban')"
         :sort-dir="sortDir" :sort-dir-titles="['捕获时间倒序（新→旧），点击切换正序', '捕获时间正序（旧→新），点击切换倒序']" @sort-dir="toggleSortDir"
         :batch-on="batchMode" @batch="batchMode = setBatchMode(!batchMode)">
-        <ColsPicker v-if="viewMode === 'card'" v-model="curioCols" label="列数" />
       </DeckControls>
 
       <Transition name="expand">
@@ -489,70 +465,14 @@ function srcShort(url: string): string {
         <Icon name="package" :size="13"/> 另有 {{ archivedHintCount }} 张已归档好奇卡未显示（点此在 设置 › 总览 · 资源生命周期 中查看 / 恢复）
       </div>
 
-      <!-- 零结果空态独立于视图链，避免打断 v-if / v-else-if 导致卡片与看板同时渲染。 -->
+      <!-- 零结果空态独立于视图链，避免打断 v-if / v-else 导致列表与看板同时渲染。 -->
       <EmptyState v-if="!filtered.length" class="cz-empty" size="section" icon="bulb"
         :title="searchQuery.trim() ? '没有匹配的好奇心' : '还没有好奇心'"
         :hint="secondaryMode ? '当前搜索或状态筛选没有结果。清空筛选后可继续浏览全部好奇心。' : '按 Ctrl+Shift+I 一键采集；选中网页文本再采集，会自动带上原文。'"
         :action-label="secondaryMode ? '清空筛选' : ''" @action="clearCurioFilter" />
 
-      <CardPoolTimeline v-else-if="viewMode === 'timeline'" kind="curiosity" :events="wceEvents" :data="d" :cards="filtered" @select="openDetail" />
-
-      <!-- 卡片视图 -->
-      <div v-else-if="viewMode === 'card'" class="cz-groups">
-        <section v-for="g in curioGroups" :key="g.id" class="cz-group">
-          <div class="cz-group-head">
-            <button class="cz-group-label cz-group-toggle" :aria-expanded="!isGroupCollapsed(g.id)"
-              :title="isGroupCollapsed(g.id) ? '展开该组' : '收起该组'" @click="toggleGroupCollapsed(g.id)">
-              <span class="cz-group-ar">{{ isGroupCollapsed(g.id) ? '▸' : '▾' }}</span>
-              <Icon v-if="g.id === 'pin'" name="pin" :size="13"/> {{ g.name }}
-            </button>
-            <span class="cz-group-cnt">{{ g.items.length }} 张</span>
-          </div>
-          <div v-if="!isGroupCollapsed(g.id)" class="cz-grid" :style="{ '--grid-cols': String(curioCols) }">
-          <template v-for="c in g.items" :key="c.id">
-          <div class="cz-card" v-pressable
-            :class="{selected: selected.has(c.id), pinned: c.pinned, flash: highlightId===c.id, 'drop-line-t': dropMark===c.id+'-t', 'drop-line-b': dropMark===c.id+'-b'}"
-            :data-czid="c.id" draggable="true"
-            @click="onCardClick(c.id)" @dblclick="onCardDblClick(c)"
-            @dragstart="onCzDragStart($event, c.id)" @dragend="onCzDragEnd"
-            @dragover.prevent="markDrop($event, c.id, 'x')" @dragleave="clearDropMark" @drop="onCzDrop($event, c.id)"
-            @contextmenu.prevent="openCurioCtx($event, c)">
-            <span v-if="batchMode" class="cz-check" v-pressable @click.stop="toggleSelect(c.id)"><Icon v-if="selected.has(c.id)" name="checksquare" :size="13"/><Icon v-else name="square" :size="13"/></span>
-            <!-- R117（04-61 D）：状态胶囊受「状态」字段显隐控制（批量态下仍让位给勾选框） -->
-            <span v-if="cShow('status')" class="cz-status" :class="STATUS_MAP[c.status].cls">{{ STATUS_MAP[c.status].icon }} {{ STATUS_MAP[c.status].label }}</span>
-            <button class="cz-pin-corner" :class="{on: c.pinned}" @click.stop="togglePin(c.id)" title="置顶"><Icon name="pin" :size="13"/></button>
-            <button class="cz-star-corner" :class="{on: c.starred}" @click.stop="toggleStar(c.id)" title="星标"><Icon name="star" :size="13"/></button>
-            <div class="cz-title"><NewBadge :at="c.createdAt" />{{ c.question }}</div>
-            <div class="cz-matrow"><MaturityBadge :m="curioMaturity(c)" /></div>
-            <!-- 第卌轮 REQ-051：附件徽章 + 标签/自定义字段（字段设计控制显隐排序）
-                 R117（04-61 D）：补齐「来源链接」渲染——此前设置里开启也在卡片上不显示 -->
-            <div v-if="curioExtFields.length" class="cz-ext">
-              <template v-for="f in curioExtFields" :key="f.key">
-                <AssetBadge v-if="f.key === 'assets'" :assets="c.assets" />
-                <span v-else-if="f.key === 'tags' && c.tags?.length" class="cz-ext-tags">
-                  <span v-for="t in c.tags" :key="t" class="cz-ext-tag">#{{ t }}</span>
-                </span>
-                <a v-else-if="f.key === 'sourceUrl' && toOpenableRawLink(c.sourceUrl)" class="cz-ext-src" :href="toOpenableRawLink(c.sourceUrl)"
-                  target="_blank" rel="noreferrer" :title="c.sourceUrl" @click.stop><Icon name="link" :size="13"/> {{ srcShort(c.sourceUrl || '') }}</a>
-                <!-- R129-B5：协议不在白名单（含只有文件名的本地路径）→ 不再渲染可点链接，降级为纯文本 -->
-                <span v-else-if="f.key === 'sourceUrl' && c.sourceUrl" class="cz-ext-src" data-a11y-container :title="c.sourceUrl" @click.stop><Icon name="link" :size="13"/> {{ srcShort(c.sourceUrl) }}</span>
-                <span v-else-if="f.key.startsWith('custom_') && curioExtVal(c, f)" class="cz-ext-custom">
-                  <span class="cz-ext-lbl">{{ f.label }}:</span>{{ curioExtVal(c, f) }}
-                </span>
-              </template>
-            </div>
-            <!-- R117（04-61 D）：创建时间受字段设置控制（原为硬编码 unconditional 渲染） -->
-            <div v-if="cShow('createdAt')" class="cz-meta"><Icon name="calendar" :size="13"/> {{ fmtDate(c.createdAt) }}</div>
-            <div class="cz-hover-bar">
-              <button class="cz-hover-btn danger" @click.stop="deleteCard(c)" title="删除"><Icon name="trash" :size="13"/></button>
-            </div>
-          </div>
-        </template>
-          </div>
-        </section>
-      </div>
       <!-- 列表视图 -->
-      <div v-else-if="viewMode === 'list'" class="cz-list">
+      <div v-if="viewMode === 'list'" class="cz-list">
         <section v-for="g in curioGroups" :key="g.id" class="cz-group">
           <div class="cz-group-head">
             <button class="cz-group-label cz-group-toggle" :aria-expanded="!isGroupCollapsed(g.id)"
@@ -575,9 +495,24 @@ function srcShort(url: string): string {
             <span v-else-if="c.pinned" class="cz-pin-flag"><Icon name="pin" :size="13"/></span>
             <span v-else-if="c.starred" class="cz-star-flag"><Icon name="star" :size="13"/></span>
             <span v-if="cShow('status')" class="cz-status" :class="STATUS_MAP[c.status].cls">{{ STATUS_MAP[c.status].icon }}</span>
-            <span class="cz-list-text"><NewBadge :at="c.createdAt" />{{ c.question }}</span>
+            <span class="cz-list-main">
+              <span class="cz-list-text"><NewBadge :at="c.createdAt" />{{ c.question }}</span>
+              <span v-if="curioExtFields.length" class="cz-ext">
+                <template v-for="f in curioExtFields" :key="f.key">
+                  <AssetBadge v-if="f.key === 'assets'" :assets="c.assets" />
+                  <span v-else-if="f.key === 'tags' && c.tags?.length" class="cz-ext-tags">
+                    <span v-for="t in c.tags" :key="t" class="cz-ext-tag">#{{ t }}</span>
+                  </span>
+                  <a v-else-if="f.key === 'sourceUrl' && toOpenableRawLink(c.sourceUrl)" class="cz-ext-src" :href="toOpenableRawLink(c.sourceUrl)"
+                    target="_blank" rel="noreferrer" :title="c.sourceUrl" @click.stop><Icon name="link" :size="13" /> {{ srcShort(c.sourceUrl || '') }}</a>
+                  <span v-else-if="f.key === 'sourceUrl' && c.sourceUrl" class="cz-ext-src" :title="c.sourceUrl"><Icon name="link" :size="13" /> {{ srcShort(c.sourceUrl) }}</span>
+                  <span v-else-if="f.key.startsWith('custom_') && curioExtVal(c, f)" class="cz-ext-custom">
+                    <span class="cz-ext-lbl">{{ f.label }}:</span>{{ curioExtVal(c, f) }}
+                  </span>
+                </template>
+              </span>
+            </span>
             <MaturityBadge :m="curioMaturity(c)" />
-            <AssetBadge v-if="curioExtFields.some(f => f.key === 'assets')" :assets="c.assets" class="cz-list-assets" />
             <!-- R117（04-61 D）：列表视图同步受字段设置控制 -->
             <span v-if="cShow('createdAt')" class="cz-list-date">{{ fmtDate(c.createdAt) }}</span>
             <div class="cz-list-actions">
@@ -610,7 +545,20 @@ function srcShort(url: string): string {
               <div class="cz-kanban-text"><NewBadge :at="c.createdAt" />{{ c.question }}</div>
               <MaturityBadge :m="curioMaturity(c)" />
               <div class="cz-kanban-meta">
-                <AssetBadge v-if="curioExtFields.some(f => f.key === 'assets')" :assets="c.assets" />
+                <div v-if="curioExtFields.length" class="cz-ext">
+                  <template v-for="f in curioExtFields" :key="f.key">
+                    <AssetBadge v-if="f.key === 'assets'" :assets="c.assets" />
+                    <span v-else-if="f.key === 'tags' && c.tags?.length" class="cz-ext-tags">
+                      <span v-for="t in c.tags" :key="t" class="cz-ext-tag">#{{ t }}</span>
+                    </span>
+                    <a v-else-if="f.key === 'sourceUrl' && toOpenableRawLink(c.sourceUrl)" class="cz-ext-src" :href="toOpenableRawLink(c.sourceUrl)"
+                      target="_blank" rel="noreferrer" :title="c.sourceUrl" @click.stop><Icon name="link" :size="13" /> {{ srcShort(c.sourceUrl || '') }}</a>
+                    <span v-else-if="f.key === 'sourceUrl' && c.sourceUrl" class="cz-ext-src" :title="c.sourceUrl"><Icon name="link" :size="13" /> {{ srcShort(c.sourceUrl) }}</span>
+                    <span v-else-if="f.key.startsWith('custom_') && curioExtVal(c, f)" class="cz-ext-custom">
+                      <span class="cz-ext-lbl">{{ f.label }}:</span>{{ curioExtVal(c, f) }}
+                    </span>
+                  </template>
+                </div>
                 <span>{{ fmtDate(c.createdAt) }}</span>
                 <button class="cz-kb-del" @click.stop="deleteCard(c)" title="删除"><Icon name="trash" :size="13"/></button>
               </div>
@@ -667,15 +615,6 @@ function srcShort(url: string): string {
               @keydown.ctrl.enter.prevent="saveDetail" @keydown.meta.enter.prevent="saveDetail" />
             <div class="ta-resize" @mousedown="startDetailResize" title="拖拽调节高度（记忆保存）"></div>
           </div>
-        </section>
-
-        <section class="ds-pnl">
-          <div class="ds-pnl-h"><b>计划执行</b><i>落图后可拖到日历查看</i></div>
-          <div class="ds-kv"><span class="k">日期</span><span class="v">
-            <input class="ds-in" type="date" :value="detailItem.dueDate || ''" aria-label="计划执行日期"
-              @change="setDetailDue(($event.target as HTMLInputElement).value)">
-          </span></div>
-          <PlanScheduleHistory :card-id="detailItem.id" card-kind="curiosity" :current-date="detailItem.dueDate" />
         </section>
 
         <section class="ds-pnl">

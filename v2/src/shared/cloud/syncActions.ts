@@ -56,6 +56,15 @@ const SUPPORTED_TYPES = new Set<SyncManifestRecordType>([
   'resourceFolderMirror',
   'tag',
 ])
+const SOFT_DELETE_TYPES = new Set<SyncManifestRecordType>([
+  'category',
+  'resource',
+  'task',
+  'curiosity',
+  'topic',
+  'argument',
+  'resourceFolder',
+])
 
 function emptyStore(): ActionStore {
   return { version: 1, actions: [] }
@@ -347,7 +356,7 @@ export function applyReceiptActionToData(
       return { ok: false, status: 'conflict', message: '这条记录在同步后已经再次变化，已停止删除' }
     }
     if (isObject(current)) {
-      if ('deletedAt' in current || ['category', 'resource', 'task', 'curiosity', 'topic', 'argument'].includes(action.type)) {
+      if ('deletedAt' in current || SOFT_DELETE_TYPES.has(action.type)) {
         current.deletedAt = Date.now()
         if ('updatedAt' in current) current.updatedAt = Date.now()
         return { ok: true, status: 'deleted', message: '已从本机删除，并进入待同步状态' }

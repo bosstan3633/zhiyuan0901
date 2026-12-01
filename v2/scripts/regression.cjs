@@ -130,6 +130,10 @@ const SHARDS = [
   '181-v483-cloud-conflict-display',
   '182-v483-cloud-sync-perf',
   '183-v483-curation-mode-layout',
+  '184-v484-profile-refresh-card-analysis',
+  '185-v484-resource-time-pinned-split',
+  '186-v484-curation-third-view',
+  '187-v484-resource-folder-recycle-sync',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

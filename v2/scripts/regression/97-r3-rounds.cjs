@@ -127,9 +127,12 @@ check('R3-B′ ★目标级入口上收页头：＋添加战略目标 与 建议
   /* ★V3.9.19 随迁备案（一处不两说）：引导条（tl-head-row）随计数去重整体退役，
      层内切片下界改锚层级面板起点 <CompassLayerPanel（仍在 tree-layout 之前、tower-list 之后闭合，
      守的同一条纪律：＋战略目标 / 建议目标在页头区、不在层内）。 */
+  /* ★V4.8.4 重指：策展第三视图插在层级面板与项目塔之间，旧下界会把策展空态的
+     「写下第一个战略目标」误算进层级面板。切片收窄到 CompassLayerPanel 自身闭合处，
+     守的仍是「层内没有目标级创建入口」。 */
   const iRow = t.indexOf('<CompassLayerPanel')
-  const iTower = t.indexOf('class="tower-list"')
-  const layer = iRow >= 0 && iTower > iRow ? t.slice(iRow, iTower) : ''
+  const iRowEnd = t.indexOf('</CompassLayerPanel>', iRow)
+  const layer = iRow >= 0 && iRowEnd > iRow ? t.slice(iRow, iRowEnd) : ''
   return head.includes('openDirectionCreate') && head.includes("aiChain('directions'")
     && !!layer && !layer.includes('openDirectionCreate')
 });
