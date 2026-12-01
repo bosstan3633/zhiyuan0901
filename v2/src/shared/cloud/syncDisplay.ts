@@ -51,6 +51,7 @@ const TYPE_LABEL: Record<SyncManifestRecordType, string> = {
 
 const FIELD_LABEL: Record<string, string> = {
   title: '标题',
+  text: '事项内容',
   question: '问题',
   description: '描述',
   content: '正文',
@@ -101,6 +102,7 @@ const FIELD_LABEL: Record<string, string> = {
   taskIds: '任务轨道',
   topicIds: '选题轨道',
   linkedTopicIds: '关联选题',
+  linkedResourceIds: '关联资源',
   topicId: '选题卡',
   taskId: '任务',
   subId: '子任务',
@@ -150,6 +152,26 @@ const FIELD_LABEL: Record<string, string> = {
   capturePref: '采集偏好',
   vision: '愿景',
   mission: '使命',
+  updatedAt: '更新时间',
+  deletedAt: '删除时间',
+  archivedAt: '归档时间',
+  hiddenAt: '隐藏时间',
+  doneAt: '完成时间',
+  slotId: '槽位记录',
+  slotIndex: '槽位序号',
+  cleared: '已清空',
+  auto: '自动推荐',
+  statusSnapshot: '状态快照',
+  copiedFrom: '复制来源',
+  topicStatusSnapshotId: '选题状态快照',
+  topicStatusSnapshotName: '选题状态快照名',
+  completionNote: '完成说明',
+  fieldConfig: '字段配置',
+  taskStatuses: '任务状态表',
+  topicStatuses: '选题状态表',
+  focusHistoryHidden: '历史镜像隐藏',
+  note: '备注',
+  done: '完成状态',
 }
 
 export function syncTypeLabel(type: SyncManifestRecordType): string {
@@ -157,7 +179,7 @@ export function syncTypeLabel(type: SyncManifestRecordType): string {
 }
 
 export function syncFieldLabel(field: string): string {
-  return FIELD_LABEL[field] || field
+  return FIELD_LABEL[field] || `字段 ${field}`
 }
 
 export function syncGroupOf(type: SyncManifestRecordType): Exclude<SyncRecordGroup, 'all'> {

@@ -1,16 +1,18 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, shallowRef, type ComputedRef, type Ref } from 'vue'
 import type { useAppStore } from '../stores/app'
 import type {
   CloudCheckResult,
   CloudMergeConflictInfo,
   CloudMeta,
   CloudRelation,
+  CloudUploadPreload,
   CloudSyncReceipt,
   CloudSyncTrigger,
   CloudUploadDecision,
   SnapshotState,
   SyncManifest,
 } from '@/shared/cloud/sync'
+import { beginSyncPerf, finishSyncPerf, markSyncVisible } from '@/shared/cloud/syncPerf'
 import type { MergeConflict } from '@/shared/cloud/threeWayMerge'
 import {
   applyReceiptActionToData,
@@ -58,7 +60,7 @@ const meta = ref<CloudMeta | null>(null)
 const envReady = ref<boolean | null>(null)
 const errorMessage = ref('')
 const relation = ref<CloudRelation | null>(null)
-const checkResult = ref<CloudCheckResult | null>(null)
+const checkResult = shallowRef<CloudCheckResult | null>(null)
 const networkOnline = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
 const lastSyncAt = computed(() => Math.max(meta.value?.lastUploadAt || 0, meta.value?.lastDownloadAt || 0))
 const latestReceipt = computed<CloudSyncReceipt | null>(() => meta.value?.syncReceipts?.[0] || null)
@@ -77,6 +79,13 @@ let mutationSubscriptionPromise: Promise<void> | null = null
 let metaUnsubscribe: (() => void) | null = null
 let metaSubscriptionPromise: Promise<void> | null = null
 let observedAutoSyncAt = 0
+let checkResultAt = 0
+let checkResultMutationSeq = 0
+let checkResultAccountKey = ''
+
+function syncInProgress(): boolean {
+  return !!activeSync || state.value === 'syncing'
+}
 
 export interface CapturedLocalSnapshot {
   snapshot: SnapshotState
@@ -224,7 +233,7 @@ async function ensureMetaSubscription(): Promise<void> {
           state.value = 'signed_out'
           return
         }
-        if (!activeSync && !refreshPromise && !relationProbePromise) state.value = 'connected'
+        if (!activeSync && !refreshPromise && !relationProbePromise && state.value !== 'syncing') state.value = 'connected'
         const autoSyncAt = next.lastAutoSyncAt || 0
         if (autoSyncAt <= observedAutoSyncAt) return
         observedAutoSyncAt = autoSyncAt
@@ -284,6 +293,9 @@ function applyCheck(
   currentMutationSeq = latestMutationSeq,
 ): void {
   checkResult.value = result
+  checkResultAt = Date.now()
+  checkResultMutationSeq = snapshotMutationSeq ?? currentMutationSeq
+  checkResultAccountKey = activeAccountKey
   if (snapshotMutationSeq !== undefined) baselineMutationSeq = snapshotMutationSeq
   if (result.relation === 'idle') {
     relation.value = null
@@ -295,6 +307,26 @@ function applyCheck(
   setRelation(next)
 }
 
+const CHECK_REUSE_WINDOW_MS = 5_000
+
+function recentCheckResult(): CloudCheckResult | null {
+  const result = checkResult.value
+  if (!result || result.kind === 'idle') return null
+  if (!checkResultAt || Date.now() - checkResultAt > CHECK_REUSE_WINDOW_MS) return null
+  if (!checkResultAccountKey || checkResultAccountKey !== activeAccountKey) return null
+  if (checkResultMutationSeq !== latestMutationSeq) return null
+  return result
+}
+
+function preloadFromCheck(check: CloudCheckResult): CloudUploadPreload {
+  const preloaded: CloudUploadPreload = { remoteRevision: check.remoteRevision }
+  if (check.remoteState !== undefined) preloaded.remoteState = check.remoteState
+  if (check.baselineState !== undefined) preloaded.baseline = check.baselineState
+  if (Array.isArray(check.accountEvents)) preloaded.accountEvents = check.accountEvents
+  if (check.remoteEmpty !== undefined) preloaded.remoteEmpty = check.remoteEmpty
+  return preloaded
+}
+
 function accountKeyOf(value: CloudMeta | null): string {
   return value?.userId || value?.email || ''
 }
@@ -303,6 +335,9 @@ function resetAccountState(): void {
   accountGeneration += 1
   relationProbePromise = null
   baselineMutationSeq = null
+  checkResultAt = 0
+  checkResultMutationSeq = 0
+  checkResultAccountKey = ''
   relation.value = null
   checkResult.value = null
   errorMessage.value = ''
@@ -327,11 +362,12 @@ async function checkCloudRelation(store: AppStore): Promise<CloudCheckResult | n
   if (startedAccountKey && accountKeyOf(current) !== startedAccountKey) return null
   meta.value = current
   applyCheck(result, captured.mutationSeq, latestMutationSeq)
-  state.value = 'connected'
+  if (!syncInProgress()) state.value = 'connected'
   return result
 }
 
 async function startRelationProbe(store: AppStore, force: boolean): Promise<CloudCheckResult | null> {
+  if (syncInProgress()) return checkResult.value
   const current = meta.value
   const key = accountKeyOf(current)
   if (!envReady.value || !current?.refreshToken || !key) return null
@@ -341,7 +377,7 @@ async function startRelationProbe(store: AppStore, force: boolean): Promise<Clou
 
   autoProbedAccounts.add(key)
   const generation = accountGeneration
-  state.value = 'checking'
+  if (!syncInProgress()) state.value = 'checking'
   errorMessage.value = ''
   const promise = (async () => {
     try {
@@ -349,7 +385,7 @@ async function startRelationProbe(store: AppStore, force: boolean): Promise<Clou
       if (generation !== accountGeneration) return null
       return result
     } catch (error) {
-      if (generation === accountGeneration) {
+      if (generation === accountGeneration && !syncInProgress()) {
         state.value = 'error'
         errorMessage.value = messageOf(error)
       }
@@ -367,7 +403,9 @@ async function startRelationProbe(store: AppStore, force: boolean): Promise<Clou
 
 /** 顶栏与设置页共用同一个启动探测；同一账号本轮只自动请求一次。 */
 async function ensureRelationProbe(store: AppStore, force = false): Promise<CloudCheckResult | null> {
+  if (syncInProgress()) return checkResult.value
   await refreshCloudStatus(false)
+  if (syncInProgress()) return checkResult.value
   return startRelationProbe(store, force)
 }
 
@@ -388,17 +426,19 @@ async function refreshCloudStatus(probeRemote = false, store?: AppStore): Promis
       observeAccount(current)
       if (!env) {
         observeAccount(null)
-        state.value = 'disabled'
+        if (!syncInProgress()) state.value = 'disabled'
         return
       }
       if (!current?.refreshToken) {
-        state.value = 'signed_out'
+        if (!syncInProgress()) state.value = 'signed_out'
         return
       }
-      state.value = 'connected'
+      if (!syncInProgress()) state.value = 'connected'
     } catch (error) {
-      state.value = 'error'
-      errorMessage.value = messageOf(error)
+      if (!syncInProgress()) {
+        state.value = 'error'
+        errorMessage.value = messageOf(error)
+      }
     } finally {
       refreshPromise = null
     }
@@ -448,6 +488,7 @@ async function restoreCloudSnapshot(
   store: AppStore,
   trigger: CloudSyncTrigger,
   knownBeforeManifest?: SyncManifest | null,
+  preloaded?: CloudUploadPreload,
 ): Promise<{ revision: number }> {
   const { sync } = await loadSharedModules()
   const repository = await import('@/shared/storage/repository')
@@ -457,7 +498,7 @@ async function restoreCloudSnapshot(
   const beforeSnapshot = await captureLocalSnapshot(store)
   const beforeManifest = knownBeforeManifest
     || sync.buildSyncManifest(beforeSnapshot.snapshot, beforeRevision, beforeMeta?.syncedFingerprint || '')
-  const downloaded = await sync.downloadNow()
+  const downloaded = await sync.downloadNow(preloaded)
   await applyCloudSnapshotToLocal(store, downloaded.state)
   await sync.markDownloaded(
     downloaded.revision,
@@ -506,6 +547,9 @@ async function settleInSync(
     remoteFingerprint: fingerprint,
     localFingerprint: fingerprint,
   }
+  checkResultAt = Date.now()
+  checkResultMutationSeq = mutationSeq
+  checkResultAccountKey = activeAccountKey
   setRelation(latestMutationSeq > mutationSeq ? 'local_changed' : 'in_sync')
   state.value = 'connected'
   errorMessage.value = ''
@@ -522,7 +566,7 @@ async function recordReceiptBestEffort(
 ): Promise<void> {
   try {
     const { sync } = await loadSharedModules()
-    await sync.appendSyncReceipt(receipt)
+    meta.value = await sync.appendSyncReceipt(receipt)
     await saveReceiptActions(receipt, before, after)
   } catch (error) {
     console.warn('[cloud-sync] 同步已完成，但明细或动作载荷生成失败', error)
@@ -537,6 +581,7 @@ async function uploadSnapshot(
   beforeManifest: SyncManifest | null,
   approvedRemoteRevision?: number,
   strategy: 'merge' | 'local' = 'merge',
+  check?: CloudCheckResult,
 ): Promise<CloudSyncOutcome> {
   const { sync } = await loadSharedModules()
   const current = await sync.getCloudMeta()
@@ -550,14 +595,17 @@ async function uploadSnapshot(
       conflicts: info.conflicts,
     }),
     approvedRemoteRevision,
-    { strategy },
+    { strategy, preloaded: check ? preloadFromCheck(check) : undefined },
   )
   if (uploaded.kind === 'cancelled') {
     state.value = 'connected'
     return { kind: 'cancelled' }
   }
   if (uploaded.kind === 'download_requested') {
-    const restored = await restoreCloudSnapshot(store, trigger)
+    const reusable: CloudUploadPreload | undefined = check && check.remoteRevision === uploaded.remoteRevision
+      ? { accountEvents: check.accountEvents }
+      : undefined
+    const restored = await restoreCloudSnapshot(store, trigger, undefined, reusable)
     return { kind: 'downloaded', revision: restored.revision }
   }
   if (uploaded.merged) {
@@ -590,7 +638,8 @@ async function runManualSync(
   trigger: CloudSyncTrigger,
 ): Promise<CloudSyncOutcome> {
   const { client, sync } = await loadSharedModules()
-  const [env, current] = await Promise.all([client.cloudEnv(), sync.getCloudMeta()])
+  const [env, initialMeta] = await Promise.all([client.cloudEnv(), sync.getCloudMeta()])
+  let current = initialMeta
   envReady.value = !!env
   meta.value = current
   if (!env) {
@@ -602,12 +651,24 @@ async function runManualSync(
     return { kind: 'needs_setup', state: 'signed_out' }
   }
 
-  state.value = 'syncing'
   errorMessage.value = ''
+
+  const inFlightProbe = relationProbePromise
+  if (inFlightProbe) await inFlightProbe.catch(() => null)
+  current = (await sync.getCloudMeta()) || current
+  meta.value = current
+
   const captured = await captureLocalSnapshot(store)
-  const check = await sync.checkRemote(captured.snapshot)
-  meta.value = await sync.getCloudMeta()
-  applyCheck(check, captured.mutationSeq, latestMutationSeq)
+  let check = recentCheckResult()
+  let checkWasFresh = false
+  if (check && captured.mutationSeq !== checkResultMutationSeq) check = null
+  if (!check) {
+    check = await sync.checkRemote(captured.snapshot)
+    checkWasFresh = true
+    current = (await sync.getCloudMeta()) || current
+    meta.value = current
+    applyCheck(check, captured.mutationSeq, latestMutationSeq)
+  }
   if (check.kind === 'idle') {
     state.value = 'signed_out'
     return { kind: 'needs_setup', state: 'signed_out' }
@@ -624,7 +685,7 @@ async function runManualSync(
         after: check.localManifest || null,
         direction: 'latest',
         trigger,
-        fromRevision: current.revision || 0,
+        fromRevision: current?.revision || 0,
         toRevision: check.remoteRevision,
       })
       await recordReceiptBestEffort(receipt, captured.snapshot, captured.snapshot)
@@ -634,10 +695,13 @@ async function runManualSync(
     return { kind: 'latest', revision: check.remoteRevision }
   }
   if (check.kind === 'empty_remote' || check.kind === 'local_changed') {
-    return uploadSnapshot(store, captured, onDecision, trigger, current.localManifest || null)
+    return uploadSnapshot(store, captured, onDecision, trigger, check.localManifest || current?.localManifest || null, undefined, 'merge', check)
   }
   if (check.kind === 'remote_changed') {
-    const restored = await restoreCloudSnapshot(store, trigger, check.localManifest || null)
+    const preloaded: CloudUploadPreload = checkWasFresh
+      ? preloadFromCheck(check)
+      : { accountEvents: check.accountEvents }
+    const restored = await restoreCloudSnapshot(store, trigger, check.localManifest || current?.localManifest || null, preloaded)
     return { kind: 'downloaded', revision: restored.revision }
   }
   // both_changed / unknown：先做三方合并；只有同一条记录同一字段出现不同值时，
@@ -647,8 +711,10 @@ async function runManualSync(
     captured,
     onDecision,
     trigger,
-    current.localManifest || null,
+    check.localManifest || current?.localManifest || null,
     check.remoteRevision,
+    'merge',
+    check,
   )
 }
 
@@ -657,24 +723,34 @@ async function manualSync(
   onDecision: DecisionHandler,
   trigger: CloudSyncTrigger = 'settings',
 ): Promise<CloudSyncOutcome> {
-  if (activeSync) return activeSync
+  if (activeSync) {
+    state.value = 'syncing'
+    return activeSync
+  }
+  beginSyncPerf()
+  markSyncVisible()
+  state.value = 'syncing'
+  errorMessage.value = ''
   activeSync = (async () => {
-    const { sync } = await loadSharedModules()
-    const owner = lockOwner('manual')
-    if (!(await sync.acquireCloudSyncLock(owner))) {
-      state.value = 'error'
-      errorMessage.value = '已有同步任务正在运行，请稍后再试'
-      activeSync = null
-      return { kind: 'failed', message: errorMessage.value } as const
-    }
+    let syncModule: Awaited<ReturnType<typeof loadSharedModules>>['sync'] | null = null
+    let owner = ''
     try {
+      const { sync } = await loadSharedModules()
+      syncModule = sync
+      owner = lockOwner('manual')
+      if (!(await sync.acquireCloudSyncLock(owner))) {
+        state.value = 'error'
+        errorMessage.value = '已有同步任务正在运行，请稍后再试'
+        return { kind: 'failed', message: errorMessage.value } as const
+      }
       return await runManualSync(store, onDecision, trigger)
     } catch (error) {
       state.value = 'error'
       errorMessage.value = messageOf(error)
       return { kind: 'failed', message: errorMessage.value }
     } finally {
-      await sync.releaseCloudSyncLock(owner).catch(() => {})
+      if (syncModule && owner) await syncModule.releaseCloudSyncLock(owner).catch(() => {})
+      finishSyncPerf()
       activeSync = null
     }
   })()

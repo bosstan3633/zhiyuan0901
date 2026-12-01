@@ -148,13 +148,13 @@ function onMetricDrop(e: DragEvent, m: CurationMetricNode) {
 /* 宽树只在金字塔自己的横向滚动域里展开，不能把页面撑出屏幕。 */
 .cpl {
   width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
-  padding: 4px 0 40px;
+  padding: 4px 0 0;
   overflow-x: auto; overflow-y: hidden;
   overscroll-behavior-inline: contain;
 }
 .tier { display: flex; justify-content: center; margin: 0 0 6px; }
 /* V4.3.6 根脉带 */
-.cpl-rootband { position: relative; display: flex; max-width: 1180px; margin: 0 auto;
+.cpl-rootband { position: relative; display: flex; max-width: 100%; margin: 0 auto;
   background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
   box-shadow: var(--lv-card-shadow); overflow: hidden; transition: opacity var(--dur-fast), box-shadow var(--dur-fast); }
 .cpl-rootcell { position: relative; flex: 1; display: flex; align-items: center; gap: 10px; padding: 12px 20px; min-width: 0; cursor: pointer; transition: background var(--dur-fast); }

@@ -9,8 +9,8 @@
  *   · syncAssets.ts   策展节点附件上传/下载与离线删除重试队列
  *   · sync.ts         本文件：元数据、基线、锁、账号事件收敛与上传/下载主协调
  */
-import { mergeEventLogs, mergeImportedEventLog, type CardEvent } from '@/shared/utils/eventLog'
-import { cloudEnv, cloud, type CloudEnv, setCloudEnvOverride } from './client'
+import { currentDeviceId, mergeEventLogs, mergeImportedEventLog, type CardEvent } from '@/shared/utils/eventLog'
+import { cloudEnv, cloud, CloudError, type CloudEnv, setCloudEnvOverride } from './client'
 import { K, LOCAL_KEYS } from '@/shared/storage/keys'
 import { pruneReceiptActions } from './syncActions'
 import { stableStringify, syncRecordDigest } from './digest'
@@ -20,6 +20,8 @@ import type {
   CloudMergeConflictInfo,
   CloudMeta,
   CloudRelation,
+  CloudUploadOptions,
+  CloudUploadPreload,
   CloudSyncBaseline,
   CloudSyncReceipt,
   CloudUploadDecision,
@@ -27,6 +29,12 @@ import type {
   SyncManifest,
   UploadNowResult,
 } from './syncTypes'
+import {
+  markCloudCheckStarted,
+  markConflictReady,
+  pauseCloudSyncDeadline,
+  resumeCloudSyncDeadline,
+} from './syncPerf'
 import {
   buildSyncManifest,
   buildSyncReceipt,
@@ -67,6 +75,8 @@ export type {
   CloudRelation,
   CloudCheckResult,
   CloudSyncBaseline,
+  CloudUploadOptions,
+  CloudUploadPreload,
 } from './syncTypes'
 export type { CurationAssetContext }
 
@@ -75,6 +85,7 @@ const LOCK_KEY = K.CLOUD_SYNC_LOCK
 const BASELINE_KEY = K.CLOUD_SYNC_BASE
 const REVISION_CONFLICT_MAX_RETRIES = 2
 const CLOUD_SYNC_SCOPE_VERSION = 3
+const ACCOUNT_EVENT_CACHE_TTL_MS = 15_000
 
 async function readMeta(): Promise<CloudMeta | null> {
   try {
@@ -245,25 +256,33 @@ function accountEventRow(event: CardEvent) {
   }
 }
 
-/**
- * 账号级事件收敛：
- * 1. 本机事件按全局 ID 幂等上传；
- * 2. 从账号游标补拉其他设备事件；
- * 3. 返回本地 + 远端并集。
- * 事件表尚未迁移时回退 snapshot 内事件，绝不让主数据同步整体失败。
- */
-export async function reconcileAccountEvents(localEvents: CardEvent[]): Promise<CardEvent[]> {
-  const fallback = mergeEventLogs(localEvents)
+interface RemoteAccountEventCache {
+  userId: string
+  cursor: string
+  fetchedAt: number
+  events: CardEvent[]
+}
+
+let remoteAccountEventCache: RemoteAccountEventCache | null = null
+
+function cachedRemoteAccountEvents(userId: string, cursor: string): CardEvent[] | null {
+  const cached = remoteAccountEventCache
+  if (!cached || cached.userId !== userId || cached.cursor !== cursor) return null
+  if (Date.now() - cached.fetchedAt > ACCOUNT_EVENT_CACHE_TTL_MS) return null
+  return cached.events
+}
+
+async function fetchRemoteAccountEvents(
+  env: CloudEnv,
+  token: string,
+  meta: CloudMeta,
+): Promise<{ events: CardEvent[]; fresh: boolean }> {
+  const cursor = accountEventCursor(meta.userId)
+  const cached = cachedRemoteAccountEvents(meta.userId, cursor)
+  if (cached) return { events: cached, fresh: true }
+
+  const remote: CardEvent[] = []
   try {
-    const env = await cloudEnv()
-    const meta = await readMeta()
-    if (!env || !meta?.refreshToken) return fallback
-    const token = await accessToken(env, meta)
-    if (localEvents.length) {
-      await cloud.upsertAccountEvents(env, token, meta.userId, localEvents.map(accountEventRow))
-    }
-    const remote: CardEvent[] = []
-    const cursor = accountEventCursor(meta.userId)
     let offset = 0
     let maxCreatedAt = cursor
     const PAGE_SIZE = 1000
@@ -287,7 +306,59 @@ export async function reconcileAccountEvents(localEvents: CardEvent[]): Promise<
       offset += rows.length
     }
     if (maxCreatedAt !== cursor) writeAccountEventCursor(meta.userId, maxCreatedAt)
-    const merged = mergeEventLogs(localEvents, remote)
+    remoteAccountEventCache = {
+      userId: meta.userId,
+      cursor: maxCreatedAt,
+      fetchedAt: Date.now(),
+      events: remote,
+    }
+    return { events: remote, fresh: true }
+  } catch {
+    // 远端事件表不可用时仍保留本机事件；调用方会继续尝试只上传本机新增事件。
+    const stale = remoteAccountEventCache?.userId === meta.userId
+      ? remoteAccountEventCache.events
+      : []
+    return { events: stale, fresh: false }
+  }
+}
+
+/**
+ * 账号级事件收敛：
+ * 1. 先取远端事件（短 TTL 内同一同步窗口只请求一次）；
+ * 2. 只上传远端尚未存在的本机事件；
+ * 3. 返回本地 + 远端并集。
+ * 事件表尚未迁移时回退 snapshot 内事件，绝不让主数据同步整体失败。
+ */
+export async function reconcileAccountEvents(localEvents: CardEvent[]): Promise<CardEvent[]> {
+  const local = mergeEventLogs(localEvents)
+  const fallback = mergeEventLogs(local)
+  try {
+    const env = await cloudEnv()
+    const meta = await readMeta()
+    if (!env || !meta?.refreshToken) return fallback
+    const token = await accessToken(env, meta)
+    const fetched = await fetchRemoteAccountEvents(env, token, meta)
+    const remote = fetched.events
+    const remoteIds = new Set(remote.map(event => event.id))
+    const ownDeviceId = currentDeviceId()
+    const toUpload = local.filter(event =>
+      !remoteIds.has(event.id)
+      && (!event.deviceId || event.deviceId === 'legacy' || event.deviceId === ownDeviceId),
+    )
+    if (toUpload.length) {
+      try {
+        await cloud.upsertAccountEvents(env, token, meta.userId, toUpload.map(accountEventRow))
+        if (fetched.fresh && remoteAccountEventCache?.userId === meta.userId) {
+          remoteAccountEventCache = {
+            ...remoteAccountEventCache,
+            events: mergeEventLogs(remoteAccountEventCache.events, toUpload),
+          }
+        }
+      } catch {
+        // 上传失败不阻断后续合并；本机事件仍在本地日志中，下一次同步会再尝试。
+      }
+    }
+    const merged = mergeEventLogs(local, remote, toUpload)
     await mergeImportedEventLog(merged)
     return merged
   } catch {
@@ -301,6 +372,7 @@ export async function login(email: string, password: string): Promise<CloudMeta>
   const r = await cloud.login(env, email.trim(), password)
   const previous = await readMeta()
   if (previous?.userId && previous.userId !== r.user.id) await clearSyncBaseline()
+  remoteAccountEventCache = null
   const meta = await writeMeta({
     userId: r.user.id, email: r.user.email || email.trim(), refreshToken: r.refresh_token, checkOnStart: true,
   })
@@ -312,6 +384,7 @@ export async function logout(): Promise<void> {
   const env = await cloudEnv(); const meta = await readMeta()
   if (env && meta && tokenCache) { try { await cloud.logout(env, tokenCache.accessToken) } catch { /* noop */ } }
   tokenCache = null
+  remoteAccountEventCache = null
   await clearSyncBaseline()
   try {
     if (meta?.autoSyncEnabled) {
@@ -336,6 +409,7 @@ export async function logout(): Promise<void> {
 
 /** 比较本机、上次成功同步基线与云端三份干净快照。 */
 export async function checkRemote(localSnapshot: SnapshotState): Promise<CloudCheckResult> {
+  markCloudCheckStarted()
   const env = await cloudEnv(); const meta = await readMeta()
   if (!env || !meta?.refreshToken) return { kind: 'idle', relation: 'idle', remoteRevision: 0 }
   const localFingerprint = await fingerprintSnapshot(localSnapshot)
@@ -343,17 +417,28 @@ export async function checkRemote(localSnapshot: SnapshotState): Promise<CloudCh
   const token = await accessToken(env, meta)
   const rows = await cloud.getSnapshot(env, token, meta.userId)
   if (!rows.length) {
+    const accountEvents = await reconcileAccountEvents(localSnapshot.eventLog)
     await writeMeta({ lastCheckedAt: Date.now() })
-    return { kind: 'empty_remote', relation: 'empty_remote', remoteRevision: 0, localFingerprint }
+    return {
+      kind: 'empty_remote',
+      relation: 'empty_remote',
+      remoteRevision: 0,
+      localFingerprint,
+      baselineState,
+      accountEvents,
+      remoteState: null,
+      remoteEmpty: true,
+    }
   }
   const rem = rows[0]
-  const remoteState = (rem.state as SnapshotState) || null
-  if (!remoteState?.data || remoteState.data.version !== 2) throw new Error('云端快照格式不兼容')
-  const remoteFingerprint = await fingerprintSnapshot({
-    data: remoteState.data,
-    ui: remoteState.ui || null,
-    eventLog: remoteState.eventLog || [],
+  const rawRemoteState = (rem.state as SnapshotState) || null
+  if (!rawRemoteState?.data || rawRemoteState.data.version !== 2) throw new Error('云端快照格式不兼容')
+  const remoteState = sanitizeCloudSnapshot({
+    data: rawRemoteState.data,
+    ui: rawRemoteState.ui || null,
+    eventLog: rawRemoteState.eventLog || [],
   })
+  const remoteFingerprint = await fingerprintSnapshot(remoteState)
   const accountEvents = await reconcileAccountEvents(mergeEventLogs(localSnapshot.eventLog, remoteState.eventLog || []))
   const localManifest = buildSyncManifest({ ...localSnapshot, eventLog: accountEvents }, meta.revision || 0, localFingerprint)
   const remoteManifest = buildSyncManifest({
@@ -398,6 +483,10 @@ export async function checkRemote(localSnapshot: SnapshotState): Promise<CloudCh
     localManifest,
     remoteManifest,
     hasBaseline: !!baselineState,
+    remoteState,
+    baselineState,
+    accountEvents,
+    remoteEmpty: false,
   }
 }
 
@@ -405,23 +494,61 @@ export async function uploadNow(
   snap: SnapshotState,
   onConflict: (info: CloudMergeConflictInfo) => Promise<CloudUploadDecision>,
   approvedRemoteRevision?: number,
-  options: { strategy?: 'merge' | 'local' } = {},
+  options: CloudUploadOptions = {},
 ): Promise<UploadNowResult> {
   const env = await cloudEnv(); const meta = await readMeta()
   if (!env || !meta?.refreshToken) throw new Error('请先登录云端')
   const token = await accessToken(env, meta)
   const clean = sanitizeCloudSnapshot(snap)
   const localRevision = meta.revision || 0
+  const metaUserId = meta.userId
+  const preloaded = options.preloaded
   let initialApproval = approvedRemoteRevision
   let forceLocal = options.strategy === 'local'
+  let baselineLoaded = false
+  let baseline: CloudSyncBaseline | null = null
 
-  clean.eventLog = await reconcileAccountEvents(clean.eventLog)
+  clean.eventLog = Array.isArray(preloaded?.accountEvents)
+    ? mergeEventLogs(clean.eventLog, preloaded.accountEvents)
+    : await reconcileAccountEvents(clean.eventLog)
+
+  async function resolvedBaseline(): Promise<CloudSyncBaseline | null> {
+    if (baselineLoaded) return baseline
+    baseline = preloaded && Object.prototype.hasOwnProperty.call(preloaded, 'baseline')
+      ? preloaded.baseline || null
+      : await getSyncBaseline(metaUserId)
+    baselineLoaded = true
+    return baseline
+  }
 
   for (let attempt = 0; attempt <= REVISION_CONFLICT_MAX_RETRIES; attempt += 1) {
-    const rows = await cloud.getSnapshot(env, token, meta.userId)
-    const remote = rows[0]
+    let remote: { revision: number; updated_at: string; state: unknown } | undefined
+    let usingPreloadedRemote = false
+    if (attempt === 0 && preloaded && (preloaded.remoteEmpty || preloaded.remoteState)) {
+      if (preloaded.remoteEmpty) {
+        remote = undefined
+      } else {
+        remote = {
+          revision: preloaded.remoteRevision ?? 0,
+          updated_at: '',
+          state: preloaded.remoteState,
+        }
+      }
+      usingPreloadedRemote = true
+    } else {
+      const rows = await cloud.getSnapshot(env, token, meta.userId)
+      remote = rows[0]
+    }
     if (!remote) {
-      const ins = await cloud.insertSnapshot(env, token, meta.userId, clean)
+      let ins: { revision: number; updated_at: string }[]
+      try {
+        ins = await cloud.insertSnapshot(env, token, meta.userId, clean)
+      } catch (error) {
+        if (usingPreloadedRemote && attempt < REVISION_CONFLICT_MAX_RETRIES && error instanceof CloudError && error.status === 409) {
+          continue
+        }
+        throw error
+      }
       const rev = ins[0]?.revision ?? 1
       const fingerprint = await fingerprintSnapshot(clean)
       const manifest = buildSyncManifest(clean, rev, fingerprint)
@@ -448,18 +575,18 @@ export async function uploadNow(
 
     const remoteState = remote.state as SnapshotState | null
     const beforeState = remoteState?.data?.version === 2
-      ? sanitizeCloudSnapshot({
-        data: remoteState.data,
-        ui: remoteState.ui || null,
-        eventLog: remoteState.eventLog || [],
-      })
+      ? usingPreloadedRemote
+        ? remoteState
+        : sanitizeCloudSnapshot({
+          data: remoteState.data,
+          ui: remoteState.ui || null,
+          eventLog: remoteState.eventLog || [],
+        })
       : null
     if (!beforeState) throw new Error('云端快照格式不兼容')
-    if (remoteState?.eventLog?.length) {
-      clean.eventLog = await reconcileAccountEvents(mergeEventLogs(clean.eventLog, remoteState.eventLog))
-    }
+    clean.eventLog = mergeEventLogs(clean.eventLog, remoteState?.eventLog || [])
 
-    const baseline = await getSyncBaseline(meta.userId)
+    baseline = await resolvedBaseline()
     const localState: SnapshotState = { data: clean.data, ui: null, eventLog: clean.eventLog }
     let candidate = localState
     let merged = false
@@ -474,12 +601,14 @@ export async function uploadNow(
       }
       const preview = mergeThreeWaySnapshots(baseline?.state || null, localState, beforeState)
       if (preview.conflicts.length) {
+        markConflictReady()
+        pauseCloudSyncDeadline()
         const decision = await onConflict({
           mode: 'merge',
           conflicts: preview.conflicts,
           remoteRevision: remote.revision,
           localRevision: baseline?.revision || localRevision,
-        })
+        }).finally(resumeCloudSyncDeadline)
         if (decision.action === 'cancel') return { kind: 'cancelled', remoteRevision: remote.revision }
         if (decision.action === 'download') return { kind: 'download_requested', remoteRevision: remote.revision }
         if (decision.action === 'upload') {
@@ -504,12 +633,14 @@ export async function uploadNow(
     } else {
       const canUseInitialApproval = attempt === 0 && initialApproval === remote.revision
       if ((remote.revision !== localRevision || attempt > 0) && !canUseInitialApproval) {
+        markConflictReady()
+        pauseCloudSyncDeadline()
         const decision = await onConflict({
           mode: 'overwrite',
           conflicts: [],
           remoteRevision: remote.revision,
           localRevision,
-        })
+        }).finally(resumeCloudSyncDeadline)
         if (decision.action === 'cancel') return { kind: 'cancelled', remoteRevision: remote.revision }
         if (decision.action === 'download') return { kind: 'download_requested', remoteRevision: remote.revision }
         if (decision.action === 'merge') {
@@ -520,7 +651,7 @@ export async function uploadNow(
     initialApproval = undefined
 
     candidate = sanitizeCloudSnapshot(candidate)
-    candidate.eventLog = await reconcileAccountEvents(mergeEventLogs(candidate.eventLog, remoteState?.eventLog || []))
+    candidate.eventLog = mergeEventLogs(candidate.eventLog, remoteState?.eventLog || [])
     candidate = { data: candidate.data, ui: null, eventLog: candidate.eventLog }
     const fingerprint = await fingerprintSnapshot(candidate)
 
@@ -577,27 +708,38 @@ export async function uploadNow(
   throw new Error('上传冲突：云端连续更新，已停止自动重试，请重新检查后再同步')
 }
 
-export async function downloadNow(): Promise<{ state: SnapshotState; revision: number; fingerprint: string; manifest: SyncManifest }> {
+export async function downloadNow(
+  preloaded?: CloudUploadPreload,
+): Promise<{ state: SnapshotState; revision: number; fingerprint: string; manifest: SyncManifest }> {
   const env = await cloudEnv(); const meta = await readMeta()
   if (!env || !meta?.refreshToken) throw new Error('请先登录云端')
   const token = await accessToken(env, meta)
-  const rows = await cloud.getSnapshot(env, token, meta.userId)
-  if (!rows.length) throw new Error('云端暂无快照')
-  const st = (rows[0].state as SnapshotState) || null
+  let revision = preloaded?.remoteRevision || 0
+  let st: SnapshotState | null = preloaded?.remoteState || null
+  if (!st) {
+    const rows = await cloud.getSnapshot(env, token, meta.userId)
+    if (!rows.length) throw new Error('云端暂无快照')
+    revision = rows[0].revision
+    st = (rows[0].state as SnapshotState) || null
+  }
   if (!st || !st.data || st.data.version !== 2) throw new Error('云端快照格式不兼容')
   const safe = sanitizeCloudSnapshot({
     data: st.data,
     ui: st.ui || null,
     eventLog: st.eventLog || [],
   })
-  const localEventLog = await import('@/shared/utils/eventLog').then(module => module.readEventLog())
-  safe.eventLog = await reconcileAccountEvents(mergeEventLogs(localEventLog, safe.eventLog))
+  if (Array.isArray(preloaded?.accountEvents)) {
+    safe.eventLog = mergeEventLogs(safe.eventLog, preloaded.accountEvents)
+  } else {
+    const localEventLog = await import('@/shared/utils/eventLog').then(module => module.readEventLog())
+    safe.eventLog = await reconcileAccountEvents(mergeEventLogs(localEventLog, safe.eventLog))
+  }
   const fingerprint = await fingerprintSnapshot(safe)
   return {
     state: safe,
-    revision: rows[0].revision,
+    revision,
     fingerprint,
-    manifest: buildSyncManifest(safe, rows[0].revision, fingerprint),
+    manifest: buildSyncManifest(safe, revision, fingerprint),
   }
 }
 

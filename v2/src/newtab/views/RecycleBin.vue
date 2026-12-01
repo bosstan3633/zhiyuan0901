@@ -171,7 +171,7 @@ function restoreCat(c: RestoreSnapSource) {
   restored(s, rows.length > 1 ? `及其 ${rows.length - 1} 个子分支` : '', related)
 }
 
-/** R2-⑤：论证节点卡（第 4 种卡）进回收站族——R1.5 的「硬删不可恢复」旁路到此为止 */
+/** R2-⑤：论证节点卡（四类池卡之外的第 5 类卡片对象）进回收站族——R1.5 的「硬删不可恢复」旁路到此为止 */
 const args = computed(() =>
   (d.value.argCards || []).filter(a => a.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0)))
 function restoreArg(a: ArgumentCard) {
@@ -600,7 +600,7 @@ title="这台删除过的分类会停在这里"
         secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
     </div>
 
-    <!-- R2-⑤：论证卡分区（台内原生第 4 种卡，软删后与三卡同一条恢复/永久删除通道） -->
+    <!-- R2-⑤：论证卡分区（台内原生、四类池卡之外的第 5 类卡片对象，软删后与四类池卡同一条恢复/永久删除通道） -->
     <div v-else-if="tab === 'arg'" class="rb-list">
       <div v-for="a in argRows" :key="a.id" class="rb-item" :class="{ leaving: isLeaving(a.id) }">
         <div class="rb-item-main">

@@ -23,12 +23,13 @@ const receiptOpen = ref(false)
 const receipt = ref<CloudSyncReceipt | null>(null)
 const historyOpen = ref(false)
 const panelOpen = ref(false)
+const pending = ref(false)
 let conflictResolve: ((choice: CloudConflictChoice) => void) | null = null
 
 const title = computed(() =>
   `${cloud.statusText.value} · ${cloud.statusDetail.value} · 最近实际同步 ${cloud.lastSyncLabel.value}`,
 )
-const busy = computed(() => cloud.state.value === 'syncing')
+const busy = computed(() => pending.value || cloud.state.value === 'syncing')
 const shortStatus = computed(() => {
   if (busy.value) return '同步中'
   if (cloud.state.value === 'checking') return '检查中'
@@ -89,17 +90,22 @@ async function onSyncClick(trigger: CloudSyncTrigger = 'topbar'): Promise<void> 
     await router.push('/settings?page=cloud')
     return
   }
-  const result = await cloud.manualSync(store, requestConflict, trigger)
-  if (result.kind === 'needs_setup') {
-    await router.push('/settings?page=cloud')
-    return
+  pending.value = true
+  try {
+    const result = await cloud.manualSync(store, requestConflict, trigger)
+    if (result.kind === 'needs_setup') {
+      await router.push('/settings?page=cloud')
+      return
+    }
+    if (result.kind === 'latest') showReceiptOrToast(`已是最新 · 云端修订 ${result.revision}`)
+    else if (result.kind === 'uploaded') showReceiptOrToast(`已同步到云端 · 修订 ${result.revision}`)
+    else if (result.kind === 'merged') showReceiptOrToast(`已合并本机与云端改动 · 修订 ${result.revision}`)
+    else if (result.kind === 'downloaded') showReceiptOrToast(`已从云端恢复到本机 · 修订 ${result.revision}`)
+    else if (result.kind === 'cancelled') showToast('已取消同步，云端与本机均未改变')
+    else if (result.kind === 'failed') showToast(`云同步失败：${result.message}`)
+  } finally {
+    pending.value = false
   }
-  if (result.kind === 'latest') showReceiptOrToast(`已是最新 · 云端修订 ${result.revision}`)
-  else if (result.kind === 'uploaded') showReceiptOrToast(`已同步到云端 · 修订 ${result.revision}`)
-  else if (result.kind === 'merged') showReceiptOrToast(`已合并本机与云端改动 · 修订 ${result.revision}`)
-  else if (result.kind === 'downloaded') showReceiptOrToast(`已从云端恢复到本机 · 修订 ${result.revision}`)
-  else if (result.kind === 'cancelled') showToast('已取消同步，云端与本机均未改变')
-  else if (result.kind === 'failed') showToast(`云同步失败：${result.message}`)
 }
 
 function onShortcutSync(): void {

@@ -116,6 +116,10 @@ const focusedGoalName = computed(() => {
   if (!goalFilter.value) return ''
   return goalOptions.value.find(g => g.id === goalFilter.value)?.name || ''
 })
+const projectFocusTitle = computed(() => {
+  if (!projectFilter.value) return ''
+  return `背景脉络：愿景 › 使命 › ${focusedGoalName.value || '未命名战略目标'}（已收为背景，仍可点击查看）`
+})
 
 function toggle(id: string) {
   const next = new Set(collapsedIds.value)
@@ -155,73 +159,91 @@ function doExport(fmt: ExportFmt) {
 
 <template>
   <div class="cmp-page">
-    <header class="cmp-head">
-      <button class="cmp-back" type="button" @click="router.push('/compass')">
-        <Icon name="arrowright" :size="13" class="cmp-back-ico"/> 方向台
-      </button>
-      <div class="cmp-title">
-        <b>方向树 · 策展模式</b>
-        <span class="cmp-sub">六层只读全景 · 点击节点看详情 · 导出可分享、可投喂 AI</span>
-      </div>
-    </header>
-    <!-- V4.3.6：二级工具栏（筛选 / 视图 / 层级 / 导出 四组成组，原型 V0.3 还原） -->
-    <div class="cmp-toolbar" role="toolbar" aria-label="策展控制">
-      <span class="cmp-tool-label">筛选</span>
-      <div class="cmp-group">
-        <label class="cmp-select" :class="{ 'has-value': goalFilter }">
-          <select :value="goalFilter" aria-label="按战略目标筛选" @change="setGoalFilter(($event.target as HTMLSelectElement).value)">
-            <option value="">全部目标</option>
-            <option v-for="goal in goalOptions" :key="goal.id" :value="goal.id">{{ goal.name }} · {{ goal.count }} 项目</option>
-          </select>
-        </label>
-        <label class="cmp-select" :class="{ 'has-value': projectFilter }">
-          <select :value="projectFilter" aria-label="按项目筛选" @change="setProjectFilter(($event.target as HTMLSelectElement).value)">
-            <option value="">全部项目</option>
-            <option v-for="project in projectOptions" :key="project.id" :value="project.id">{{ project.name }}</option>
-          </select>
-        </label>
-        <button v-if="hasFilter" class="cmp-chip-clear" type="button" @click="clearCurationFilters"><Icon name="x" :size="11" /> 清除筛选</button>
-      </div>
-      <div class="cmp-sep"></div>
-      <span class="cmp-tool-label">视图</span>
-      <div class="seg" role="tablist" aria-label="策展布局">
-        <button type="button" :class="{ on: layout === 'pyramid' }" :aria-selected="layout === 'pyramid'" @click="layout = 'pyramid'; syncCurationQuery()">金字塔</button>
-        <button type="button" :class="{ on: layout === 'tree' }" :aria-selected="layout === 'tree'" @click="layout = 'tree'; syncCurationQuery()">树状</button>
-      </div>
-      <div class="cmp-sep"></div>
-      <span class="cmp-tool-label">层级</span>
-      <div class="cmp-group">
-        <button class="cmp-tool" type="button" @click="expandAll">全部展开</button>
-        <button class="cmp-tool" type="button" @click="collapseToGoal">折叠至目标</button>
-      </div>
-      <div class="sp"></div>
-      <ExportMenu :formats="['md', 'html']" align="end" @pick="doExport"/>
+    <div class="cmp-shell">
+      <header class="cmp-topcard">
+        <div class="cmp-head">
+          <button class="cmp-back" type="button" @click="router.push('/compass')">
+            <Icon name="arrowleft" :size="13"/> 方向台
+          </button>
+          <div class="cmp-title">
+            <b>方向树 · 策展模式</b>
+            <span class="cmp-sub">六层只读全景 · 点击节点看详情 · 导出可分享、可投喂 AI</span>
+          </div>
+          <div class="cmp-head-actions">
+            <ExportMenu :formats="['md', 'html']" align="end" @pick="doExport"/>
+          </div>
+        </div>
+
+        <div class="cmp-tools" role="toolbar" aria-label="策展控制">
+          <div class="cmp-filters">
+            <label class="cmp-select" :class="{ 'has-value': goalFilter }" title="按战略目标筛选">
+              <Icon name="target" :size="13" class="cmp-select-ico"/>
+              <select :value="goalFilter" aria-label="按战略目标筛选" @change="setGoalFilter(($event.target as HTMLSelectElement).value)">
+                <option value="">全部目标</option>
+                <option v-for="goal in goalOptions" :key="goal.id" :value="goal.id">{{ goal.name }} · {{ goal.count }} 项目</option>
+              </select>
+            </label>
+            <label class="cmp-select" :class="{ 'has-value': projectFilter }" title="按项目筛选（自动带上所属目标）">
+              <Icon name="folder" :size="13" class="cmp-select-ico"/>
+              <select :value="projectFilter" aria-label="按项目筛选" @change="setProjectFilter(($event.target as HTMLSelectElement).value)">
+                <option value="">全部项目</option>
+                <option v-for="project in projectOptions" :key="project.id" :value="project.id">{{ project.name }}</option>
+              </select>
+            </label>
+            <div v-if="hasFilter" class="cmp-active" role="status" aria-live="polite">
+              <span v-if="goalFilter" class="cmp-pill">
+                <span class="cmp-pill-k">目标：</span>
+                <span class="cmp-pill-v" :title="focusedGoalName">{{ focusedGoalName || '未命名战略目标' }}</span>
+                <button class="cmp-pill-x" type="button" title="退出目标筛选" aria-label="退出目标筛选"
+                  @click="setGoalFilter('')"><Icon name="x" :size="10"/></button>
+              </span>
+              <span v-if="projectFilter" class="cmp-pill">
+                <span class="cmp-pill-k">项目：</span>
+                <span class="cmp-pill-v" :title="projectFocusTitle">{{ focusedProjectName || '未命名项目' }}</span>
+                <button class="cmp-pill-x" type="button" title="退出项目筛选" aria-label="退出项目筛选"
+                  @click="setProjectFilter('')"><Icon name="x" :size="10"/></button>
+              </span>
+              <button class="cmp-clear" type="button" title="清除全部筛选" aria-label="清除全部筛选" @click="clearCurationFilters">
+                <Icon name="x" :size="10"/> 清除
+              </button>
+            </div>
+          </div>
+
+          <div class="cmp-actions">
+            <div class="seg" role="tablist" aria-label="策展布局">
+              <button type="button" role="tab" :class="{ on: layout === 'pyramid' }" :aria-selected="layout === 'pyramid'"
+                @click="layout = 'pyramid'; syncCurationQuery()"><Icon name="layers" :size="12"/> 金字塔</button>
+              <button type="button" role="tab" :class="{ on: layout === 'tree' }" :aria-selected="layout === 'tree'"
+                @click="layout = 'tree'; syncCurationQuery()"><Icon name="tree" :size="12"/> 树状</button>
+            </div>
+            <span class="cmp-divider" aria-hidden="true"></span>
+            <div class="cmp-layer-actions">
+              <button class="cmp-tool" type="button" @click="expandAll">全部展开</button>
+              <button class="cmp-tool" type="button" @click="collapseToGoal">折叠至目标</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="cmp-body">
+        <EmptyState v-if="!tree.goals.length" size="page" icon="compass"
+          title="方向树还空着"
+          desc="策展模式是方向数据的只读镜像——先在方向台写下愿景与战略目标，这里就会长出你的全景。"
+          hint="愿景 → 使命 → 战略目标 → 项目 → 成功指标 → 任务"
+          action-label="去方向台写下第一个战略目标" @action="router.push('/compass')"/>
+        <div v-else-if="!filteredTree.goals.length" class="cmp-filter-empty">
+          <Icon name="search" :size="20" />
+          <b>当前筛选下没有匹配的策展分支</b>
+          <span>祖先层级仍保留在方向树中；清除项目筛选即可回到全量全景。</span>
+          <button type="button" @click="clearCurationFilters">查看全部</button>
+        </div>
+        <template v-else>
+          <CurationTreeLayout v-if="layout === 'tree'" :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter"
+            @toggle="toggle" @open="sel = $event"/>
+          <CurationPyramidLayout v-else :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter" :on-task-persist="onTaskRelocated" @open="sel = $event"/>
+        </template>
+      </main>
     </div>
-    <main class="cmp-body">
-      <!-- V4.3.6：项目筛选聚焦横幅（背景脉络 + 退出聚焦） -->
-      <div v-if="projectFilter" class="cmp-focus-banner">
-        <Icon name="compass" :size="14" />
-        <span>正在聚焦项目 <b>{{ focusedProjectName }}</b></span>
-        <span class="cmp-focus-crumb">背景脉络：<b>愿景</b> › <b>使命</b> › <b>{{ focusedGoalName }}</b>（已收为背景，仍可点击查看）</span>
-        <button type="button" @click="projectFilter = ''; syncCurationQuery()">退出聚焦，看全景</button>
-      </div>
-      <EmptyState v-if="!tree.goals.length" size="page" icon="compass"
-        title="方向树还空着"
-        desc="策展模式是方向数据的只读镜像——先在方向台写下愿景与战略目标，这里就会长出你的全景。"
-        hint="愿景 → 使命 → 战略目标 → 项目 → 成功指标 → 任务"
-        action-label="去方向台写下第一个战略目标" @action="router.push('/compass')"/>
-      <div v-else-if="!filteredTree.goals.length" class="cmp-filter-empty">
-        <Icon name="search" :size="20" />
-        <b>当前筛选下没有匹配的策展分支</b>
-        <span>祖先层级仍保留在方向树中；清除项目筛选即可回到全量全景。</span>
-        <button type="button" @click="clearCurationFilters">查看全部</button>
-      </div>
-      <template v-else>
-        <CurationTreeLayout v-if="layout === 'tree'" :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter"
-          @toggle="toggle" @open="sel = $event"/>
-        <CurationPyramidLayout v-else :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter" :on-task-persist="onTaskRelocated" @open="sel = $event"/>
-      </template>
-    </main>
     <CurationReadDrawer :open="!!sel" :sel="sel" :tree="filteredTree"
       @close="sel = null" @edit="sel = null; router.push('/compass')"/>
   </div>
@@ -233,59 +255,89 @@ function doExport(fmt: ExportFmt) {
   background: linear-gradient(180deg, var(--lv-green-faint), var(--bg) 280px); color: var(--text);
   display: flex; flex-direction: column; overflow-x: hidden;
 }
-.cmp-head { position: relative; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 22px 28px 16px; max-width: 1624px; width: 100%; margin: 0 auto; }
-.cmp-back { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: var(--fs-sub); cursor: pointer; font-family: inherit; }
+.cmp-shell {
+  width: 100%; max-width: 1440px; min-width: 0; margin: 0 auto; padding: 20px 36px 64px;
+  box-sizing: border-box; display: flex; flex: 1; flex-direction: column;
+}
+/* V4.8.3：标题与筛选合并为一张连续顶卡，内容轴与方向台 .compass-layout 一致。 */
+.cmp-topcard {
+  width: 100%; min-width: 0; padding: 14px 18px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--surface); box-shadow: var(--shadow-sm);
+}
+.cmp-head { position: relative; z-index: 10; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.cmp-back { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: var(--fs-sub); cursor: pointer; font-family: inherit; }
 .cmp-back:hover { border-color: var(--lv-green); color: var(--lv-green-deep); background: var(--lv-green-faint); }
-.cmp-back-ico { transform: rotate(180deg); }
-.cmp-title b { font-size: var(--fs-headline); }
-.cmp-sub { display: block; font-size: var(--fs-caption); color: var(--text-3); }
-.sp { flex: 1; }
-/* V4.3.6 二级工具栏：筛选 / 视图 / 层级 / 导出 四组成组（原型 V0.3） */
-.cmp-toolbar { display: flex; align-items: center; gap: 14px; margin: 0 auto; padding: 12px 18px; width: calc(100% - 56px); max-width: 1568px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl);
-  box-shadow: var(--lv-card-shadow); flex-wrap: wrap; }
-.cmp-group { display: flex; align-items: center; gap: 8px; }
-.cmp-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex: none; }
-.cmp-tool-label { font-size: var(--fs-caption); color: var(--text-3); letter-spacing: .08em; font-weight: 700; }
-.cmp-select { position: relative; display: inline-flex; align-items: center; }
-.cmp-select select { appearance: none; height: 38px; padding: 0 34px 0 14px; border-radius: var(--radius-full);
-  border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: var(--fs-body); color: var(--text); font-weight: 600; max-width: 230px;
-  transition: border-color var(--dur-fast), box-shadow var(--dur-fast); cursor: pointer; }
+.cmp-title { flex: 1 1 auto; min-width: 0; }
+.cmp-title b { display: block; font-size: var(--fs-headline); line-height: var(--lh-headline); letter-spacing: var(--tracking-tight); }
+.cmp-sub { display: block; margin-top: 2px; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-3); }
+.cmp-head-actions { position: relative; flex: none; margin-left: auto; display: flex; align-items: center; }
+.cmp-head-actions :deep(.dz-exp-trigger) { min-height: 30px; padding: 4px 11px; font-size: var(--fs-sub); }
+.cmp-tools {
+  display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+}
+.cmp-filters { display: flex; align-items: center; gap: 8px; flex: 1 1 440px; min-width: 0; flex-wrap: wrap; }
+.cmp-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.cmp-select { position: relative; display: inline-flex; align-items: center; flex: 0 1 228px; min-width: 148px; }
+.cmp-select-ico { position: absolute; left: 12px; z-index: 1; color: var(--text-3); pointer-events: none; }
+.cmp-select select { appearance: none; width: 100%; height: 34px; padding: 0 30px 0 31px; border-radius: var(--radius-full);
+  border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: var(--fs-sub); color: var(--text-2); font-weight: 600;
+  text-overflow: ellipsis; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); cursor: pointer; }
 .cmp-select select:hover, .cmp-select select:focus { border-color: var(--lv-mint); outline: none; box-shadow: 0 0 0 3px var(--lv-green-faint); }
 .cmp-select::after { content: ''; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; pointer-events: none;
   border-right: 1.6px solid var(--text-3); border-bottom: 1.6px solid var(--text-3); transform: translateY(-70%) rotate(45deg); }
-.cmp-select.has-value select { border-color: var(--lv-green); background: var(--lv-green-faint); color: var(--lv-green-deep); }
-.cmp-chip-clear { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px; border-radius: var(--r-full, 999px); border: 0;
-  background: var(--lv-green-soft); color: var(--lv-green-deep); font: inherit; font-size: var(--fs-sub); font-weight: 700; cursor: pointer; transition: var(--dur-fast); }
-.cmp-chip-clear:hover { background: var(--lv-mint); }
-.seg { display: inline-flex; padding: 3px; border-radius: var(--radius-full); background: var(--surface-2); border: 1px solid var(--border); }
-.seg button { min-height: 28px; border: 0; background: transparent; color: var(--text-2); font-size: var(--fs-sub); font-weight: 700; padding: 6px 14px; border-radius: var(--radius-full); cursor: pointer; font-family: inherit; transition: var(--dur-fast); }
+.cmp-select.has-value select { border-color: var(--lv-mint); color: var(--text); }
+.cmp-active { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.cmp-pill { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 280px; min-height: 28px; padding: 0 4px 0 10px;
+  border: 1px solid var(--lv-mint); border-radius: var(--radius-full); background: var(--lv-green-faint); color: var(--lv-green-deep);
+  font-size: var(--fs-caption); }
+.cmp-pill-k { flex: none; color: var(--text-2); font-weight: 700; }
+.cmp-pill-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.cmp-pill-x { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--lv-green-deep); cursor: pointer; transition: background-color var(--dur-fast); }
+.cmp-pill-x:hover { background: var(--lv-green-soft); }
+.cmp-clear { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: var(--radius-full);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-caption);
+  font-weight: 700; cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast); }
+.cmp-clear:hover { border-color: var(--lv-mint); color: var(--lv-green-deep); }
+.seg { display: inline-flex; flex: none; padding: 3px; border-radius: var(--radius-full); background: var(--surface-2); border: 1px solid var(--border); }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px; border: 0; background: transparent; color: var(--text-2); font-size: var(--fs-sub); font-weight: 700; padding: 5px 12px; border-radius: var(--radius-full); cursor: pointer; font-family: inherit; transition: var(--dur-fast); }
 .seg button.on { background: var(--surface); color: var(--lv-green-deep); box-shadow: var(--lv-card-shadow); }
 .seg button:hover:not(.on) { color: var(--text); }
-.cmp-tool { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: var(--radius-full);
+.cmp-divider { width: 1px; height: 22px; background: var(--border); flex: none; }
+.cmp-layer-actions { display: flex; align-items: center; gap: 6px; }
+.cmp-tool { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: var(--radius-full);
   border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-sub); font-weight: 600; cursor: pointer; transition: var(--dur-fast); }
 .cmp-tool:hover { border-color: var(--lv-mint); color: var(--lv-green-deep); background: var(--lv-green-faint); }
-.cmp-body { flex: 1; min-width: 0; max-width: 100%; padding: 20px 28px 48px; overflow-x: auto; }
-/* V4.3.6 聚焦横幅 */
-.cmp-focus-banner { display: flex; align-items: center; gap: 10px; max-width: 1560px; margin: 0 auto 18px;
-  padding: 10px 16px; border-radius: var(--radius-lg); background: var(--lv-green-faint); border: 1px dashed var(--lv-mint);
-  font-size: var(--fs-sub); color: var(--lv-green-deep); }
-.cmp-focus-crumb { color: var(--text-3); }
-.cmp-focus-crumb b { color: var(--text-2); font-weight: 600; }
-.cmp-focus-banner button { margin-left: auto; flex: none; font: inherit; font-size: var(--fs-sub); font-weight: 700; color: var(--lv-green-deep);
-  border: 1px solid var(--lv-mint); background: var(--surface); border-radius: var(--radius-full); padding: 6px 13px; cursor: pointer; transition: var(--dur-fast); }
-.cmp-focus-banner button:hover { background: var(--lv-green-soft); border-color: var(--lv-green); }
+.cmp-body { flex: 1; min-width: 0; max-width: 100%; padding: 20px 0 0; overflow-x: auto; }
 .cmp-filter-empty { min-height: 340px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text-3); text-align: center; }
 .cmp-filter-empty b { color: var(--text); font-size: var(--fs-title); }
 .cmp-filter-empty span { font-size: var(--fs-sub); }
 .cmp-filter-empty button { margin-top: 8px; border: 1px solid color-mix(in srgb, var(--success) 35%, var(--border)); border-radius: var(--radius-full); background: color-mix(in srgb, var(--success) 8%, var(--surface)); color: color-mix(in srgb, var(--success) 80%, var(--text)); padding: 6px 14px; font: inherit; font-size: var(--fs-caption); font-weight: 650; cursor: pointer; }
-@media (max-width: 900px) {
-  .cmp-head { flex-wrap: wrap; padding: 8px 14px; }
+@media (max-width: 1024px) {
+  .cmp-shell { padding-left: 24px; padding-right: 24px; }
+}
+@media (max-width: 800px) {
+  .cmp-shell { padding: 12px 10px 40px; }
+  .cmp-topcard { padding: 12px 12px 10px; }
+  .cmp-head { flex-wrap: wrap; gap: 10px; }
+  .cmp-title { flex: 1 1 200px; }
   .cmp-sub { display: none; }
-  .cmp-toolbar { margin: 0 14px; width: calc(100% - 28px); padding: 10px 12px; }
-  .cmp-group { flex-wrap: wrap; }
-  .cmp-body { padding: 12px 14px 24px; }
-  .cmp-focus-banner { flex-wrap: wrap; }
-  .cmp-focus-banner button { margin-left: 0; }
+  .cmp-tools { gap: 10px; }
+  .cmp-filters { flex-basis: 100%; }
+  .cmp-select { flex: 1 1 180px; min-width: 0; max-width: 320px; }
+  .cmp-actions { width: 100%; margin-left: 0; justify-content: space-between; gap: 6px; }
+  .cmp-divider { display: none; }
+  .cmp-layer-actions { margin-left: auto; }
+  .cmp-pill { max-width: 100%; }
+}
+@media (max-width: 520px) {
+  .cmp-actions { justify-content: flex-start; }
+  .cmp-select { flex-basis: 100%; max-width: none; }
+  .seg { width: 100%; }
+  .seg button { flex: 1; }
+  .cmp-layer-actions { width: 100%; margin-left: 0; }
+  .cmp-tool { flex: 1; justify-content: center; }
 }
 </style>

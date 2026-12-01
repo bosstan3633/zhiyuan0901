@@ -4,6 +4,7 @@
  * 仅使用 publishable（anon）key + 用户 access token；严禁 service-role/secret。
  */
 import { K } from '@/shared/storage/keys'
+import { cloudSyncDeadlineMs, recordCloudRequest } from './syncPerf'
 
 export interface CloudEnv { url: string; anonKey: string }
 
@@ -132,6 +133,11 @@ function responseError(res: Response, detail: string, scope: 'auth' | 'data' | '
 const REQUEST_TIMEOUT_MS = 18_000
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+  const syncBudget = cloudSyncDeadlineMs()
+  if (syncBudget !== null) {
+    if (syncBudget <= 0) throw new CloudError(0, '云同步已超过 8 秒，本次已停止。请检查网络后重试。', 'timeout')
+    timeoutMs = Math.min(timeoutMs, syncBudget)
+  }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -170,6 +176,7 @@ async function req<T>(env: CloudEnv, path: string, init: RequestInit, token?: st
   if (token) headers.Authorization = 'Bearer ' + token
   let res: Response | undefined
   for (let attempt = 0; attempt <= RATE_LIMIT_MAX_RETRY; attempt += 1) {
+    recordCloudRequest()
     res = await fetchWithTimeout(env.url + path, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } })
     if (res.status !== 429 || attempt === RATE_LIMIT_MAX_RETRY) break
     await retry429(res, attempt)

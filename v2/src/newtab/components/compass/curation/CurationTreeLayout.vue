@@ -162,10 +162,10 @@ function ringDash(pct: number): string {
 </template>
 
 <style scoped>
-.ctl { position: relative; max-width: 1560px; margin: 0 auto; padding: 4px 0 40px; }
+.ctl { position: relative; max-width: 100%; margin: 0 auto; padding: 4px 0 0; }
 
 /* ===== 根脉带 ===== */
-.ctl-rootband { position: relative; display: flex; max-width: 1180px; margin: 0 auto;
+.ctl-rootband { position: relative; display: flex; max-width: 100%; margin: 0 auto;
   background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
   box-shadow: var(--lv-card-shadow); overflow: hidden; transition: opacity var(--dur-fast), box-shadow var(--dur-fast); }
 .ctl-rootcell { position: relative; flex: 1; display: flex; align-items: center; gap: 10px; padding: 12px 20px; min-width: 0; cursor: pointer; transition: background var(--dur-fast); }
@@ -183,7 +183,7 @@ function ringDash(pct: number): string {
 .ctl-trunk::after { content: ''; position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%);
   width: 8px; height: 8px; border-radius: 50%; background: var(--lv-green); box-shadow: 0 0 0 5px color-mix(in srgb, var(--lv-green) 12%, transparent); }
 
-.ctl-spine-head { display: flex; align-items: center; gap: 12px; max-width: 1180px; margin: 20px auto 16px; }
+.ctl-spine-head { display: flex; align-items: center; gap: 12px; max-width: 100%; margin: 20px auto 16px; }
 .ctl-spine-head b { font-size: var(--fs-body); letter-spacing: .06em; }
 .ctl-spine-head span { font-size: var(--fs-sub); color: var(--text-3); }
 .ctl-spine-head::before { content: ''; width: 26px; height: 1px; background: var(--border); }

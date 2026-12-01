@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-30T06:18:09.293Z",
+  "generatedAt": "2026-12-01T10:24:36.456Z",
   "source": "real-local-browser",
-  "dist": "/Users/beantan/Downloads/zhiyuan0904/v2/dist",
-  "manifestVersion": "4.8.2",
+  "dist": "/Users/beantan/.codex/worktrees/v4.8.3/zhiyuan0904/v2/dist",
+  "manifestVersion": "4.8.3",
   "chrome": "/Users/beantan/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
   "platform": "darwin-arm64",
   "node": "v26.0.0",
@@ -27,13 +27,13 @@
       "unit": "ms",
       "samples": [
         71,
-        11,
-        11,
-        10,
-        13
+        8,
+        8,
+        21,
+        20
       ],
       "sampleCount": 5,
-      "p50": 11,
+      "p50": 20,
       "p95": 71,
       "budgetP95": 800,
       "pass": true,
@@ -54,15 +54,15 @@
       "label": "⌘K / Ctrl+K 首屏",
       "unit": "ms",
       "samples": [
-        110,
-        47,
-        25,
-        40,
-        18
+        125,
+        43,
+        17,
+        20,
+        21
       ],
       "sampleCount": 5,
-      "p50": 40,
-      "p95": 110,
+      "p50": 21,
+      "p95": 125,
       "budgetP95": 1500,
       "pass": true,
       "notes": [
@@ -82,15 +82,15 @@
       "label": "搜索键入到结果更新",
       "unit": "ms",
       "samples": [
+        100,
+        102,
         99,
-        96,
-        96,
-        98,
-        100
+        102,
+        95
       ],
       "sampleCount": 5,
-      "p50": 98,
-      "p95": 100,
+      "p50": 100,
+      "p95": 102,
       "budgetP95": 400,
       "pass": true,
       "notes": [
@@ -110,20 +110,20 @@
       "label": "调度台 / 方向台切换",
       "unit": "ms",
       "samples": [
-        88,
-        68,
-        56,
-        62,
-        52,
-        52,
+        79,
+        63,
+        39,
+        53,
         45,
-        52,
-        46,
-        56
+        54,
+        44,
+        70,
+        48,
+        51
       ],
       "sampleCount": 10,
-      "p50": 52,
-      "p95": 88,
+      "p50": 51,
+      "p95": 79,
       "budgetP95": 800,
       "pass": true,
       "notes": [
@@ -143,24 +143,24 @@
       "label": "任务 / 好奇心 / 资源卡池切换",
       "unit": "ms",
       "samples": [
-        79,
-        73,
-        72,
-        69,
-        51,
-        87,
+        60,
         50,
-        51,
         90,
-        69,
-        55,
-        77,
-        64,
+        60,
+        52,
+        59,
+        46,
         45,
-        90
+        69,
+        61,
+        44,
+        70,
+        67,
+        36,
+        68
       ],
       "sampleCount": 15,
-      "p50": 69,
+      "p50": 60,
       "p95": 90,
       "budgetP95": 800,
       "pass": true,
@@ -181,25 +181,25 @@
       "label": "卡池状态 / 标签筛选",
       "unit": "ms",
       "samples": [
-        17,
-        6,
-        38,
         7,
-        5,
-        43,
+        4,
+        30,
+        6,
+        4,
+        32,
+        9,
         10,
+        31,
         7,
-        35,
-        7,
+        4,
+        33,
         6,
-        36,
-        6,
-        8,
-        29
+        9,
+        30
       ],
       "sampleCount": 15,
-      "p50": 8,
-      "p95": 43,
+      "p50": 9,
+      "p95": 33,
       "budgetP95": 500,
       "pass": true,
       "notes": [
@@ -220,14 +220,14 @@
       "unit": "ms",
       "samples": [
         75,
+        76,
         73,
-        74,
-        87,
-        77
+        77,
+        71
       ],
       "sampleCount": 5,
       "p50": 75,
-      "p95": 87,
+      "p95": 77,
       "budgetP95": 800,
       "pass": true,
       "notes": [
@@ -247,25 +247,25 @@
       "label": "三卡池详情打开",
       "unit": "ms",
       "samples": [
-        66,
-        61,
-        691,
-        46,
-        39,
-        689,
-        46,
-        39,
-        681,
+        59,
+        43,
+        728,
         42,
-        48,
-        665,
-        46,
-        48,
-        671
+        41,
+        655,
+        52,
+        39,
+        700,
+        40,
+        39,
+        688,
+        41,
+        38,
+        694
       ],
       "sampleCount": 15,
-      "p50": 48,
-      "p95": 691,
+      "p50": 43,
+      "p95": 728,
       "budgetP95": 1200,
       "pass": true,
       "notes": [
@@ -285,15 +285,15 @@
       "label": "同步内容明细抽屉",
       "unit": "ms",
       "samples": [
-        28,
-        13,
-        29,
-        30,
-        14
+        31,
+        41,
+        40,
+        27,
+        28
       ],
       "sampleCount": 5,
-      "p50": 28,
-      "p95": 30,
+      "p50": 31,
+      "p95": 41,
       "budgetP95": 1200,
       "pass": true,
       "notes": [
@@ -313,15 +313,15 @@
       "label": "分享抽屉打开",
       "unit": "ms",
       "samples": [
-        109,
-        80,
-        73,
+        96,
+        85,
         69,
-        75
+        87,
+        71
       ],
       "sampleCount": 5,
-      "p50": 75,
-      "p95": 109,
+      "p50": 85,
+      "p95": 96,
       "budgetP95": 1000,
       "pass": true,
       "notes": [
@@ -330,11 +330,13 @@
       "error": null,
       "longTasks": {
         "supported": true,
-        "sampleCount": 1,
-        "p95": 79,
-        "max": 79,
+        "sampleCount": 3,
+        "p95": 64,
+        "max": 64,
         "samples": [
-          79
+          64,
+          54,
+          52
         ]
       }
     },
@@ -343,13 +345,13 @@
       "label": "高清长图生成完成",
       "unit": "ms",
       "samples": [
-        351,
-        332,
-        334
+        142,
+        342,
+        123
       ],
       "sampleCount": 3,
-      "p50": 334,
-      "p95": 351,
+      "p50": 142,
+      "p95": 342,
       "budgetP95": 4000,
       "pass": true,
       "notes": [
@@ -358,11 +360,12 @@
       "error": null,
       "longTasks": {
         "supported": true,
-        "sampleCount": 1,
-        "p95": 58,
-        "max": 58,
+        "sampleCount": 2,
+        "p95": 51,
+        "max": 51,
         "samples": [
-          58
+          50,
+          51
         ]
       }
     }

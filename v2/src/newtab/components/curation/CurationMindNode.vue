@@ -166,11 +166,11 @@ function onEditKeydown(e: KeyboardEvent): void {
     emit('create-child', props.node.id)
     return
   }
-  if (e.key === 'Enter' && !e.shiftKey && editingField.value === 'title') {
+  if (e.key === 'Enter' && editingField.value === 'title') {
     e.preventDefault()
     commitEdit()
-    // 编辑中按 Ctrl+Enter = 确认并建同级；纯 Enter 仅确认
-    if (e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)
+    // 编辑中 Shift+Enter = 确认并建同级；Ctrl/⌘+Enter 保留兼容；纯 Enter 仅确认
+    if (e.shiftKey || e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)
   }
 }
 
@@ -199,8 +199,8 @@ function onNodeKeydown(e: KeyboardEvent): void {
     emit('create-child', props.node.id)
   } else if (e.key === 'Enter') {
     e.preventDefault()
-    // V3.9.34（需求4）：L2 起 Enter = 修改/确认当前节点标题；Ctrl+Enter = 创建同级
-    if (e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)
+    // V4.8.3：Enter = 修改/确认标题；Shift+Enter = 创建同级；Ctrl/⌘+Enter 保留兼容
+    if (e.shiftKey || e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)
     else beginEdit('title')
   } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'x') {
     e.preventDefault()

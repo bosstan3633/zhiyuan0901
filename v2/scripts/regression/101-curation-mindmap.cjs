@@ -97,7 +97,7 @@ check('C101-5 根节点键盘事件先排除内部控件：按钮 / 输入框不
     && !MAP.includes('@keydown.enter.prevent="emit(\'create-child\', \'root\')"');
 });
 
-check('C101-6（V4.1.0 重指）节点键位合同：标题输入中 Tab=提交并建子级、Enter=确认标题、Ctrl/Cmd+Enter=建同级；节点聚焦时同样支持；Esc 取消', () => {
+check('C101-6（V4.8.3 重指）节点键位合同：标题输入中 Tab=提交并建子级、Enter=确认标题、Shift+Enter=建同级（Ctrl/Cmd+Enter 兼容）；节点聚焦时同样支持；Esc 取消', () => {
   const body = NODE.slice(NODE.indexOf('function onEditKeydown'), NODE.indexOf('function onNodeKeydown'));
   const node = NODE.slice(NODE.indexOf('function onNodeKeydown'), NODE.indexOf('function onDragHandleKeydown'));
   return body.includes("if (e.key === 'Escape')")
@@ -106,12 +106,25 @@ check('C101-6（V4.1.0 重指）节点键位合同：标题输入中 Tab=提交�
     && body.includes("emit('create-child', props.node.id)")
     && body.includes("editingField.value === 'title'")
     && body.includes("emit('create-sibling', props.node.id)")
-    && body.includes('if (e.metaKey || e.ctrlKey) emit')
+    && body.includes('if (e.shiftKey || e.metaKey || e.ctrlKey) emit')
     && node.includes("if (e.key === 'Tab')")
     && node.includes("emit('create-child', props.node.id)")
     && node.includes("} else if (e.key === 'Enter')")
-    && node.includes("if (e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)")
+    && node.includes("if (e.shiftKey || e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)")
     && node.includes("else beginEdit('title')");
+});
+
+check('C101-6a ★V4.8.3 Shift+Enter 建同级：节点聚焦态与标题编辑态都必须命中，且不再被 !e.shiftKey 提前排除；根节点给出无同级提示并回落为建二级分支', () => {
+  const edit = NODE.slice(NODE.indexOf('function onEditKeydown'), NODE.indexOf('function onNodeKeydown'));
+  const node = NODE.slice(NODE.indexOf('function onNodeKeydown'), NODE.indexOf('function onDragHandleKeydown'));
+  const root = MAP.slice(MAP.indexOf('function onRootKeydown'), MAP.indexOf('function visibleMindNodes'));
+  return edit.includes("if (e.key === 'Enter' && editingField.value === 'title')")
+    && !edit.includes("e.key === 'Enter' && !e.shiftKey")
+    && edit.includes("if (e.shiftKey || e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)")
+    && node.includes("if (e.shiftKey || e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)")
+    && root.includes("if (e.key === 'Enter' && e.shiftKey) showToast('中心论点没有同级；已创建二级分支')")
+    && MAP.includes('<span><kbd>Shift+Enter</kbd> 创建同级</span>')
+    && !MAP.includes('<span><kbd>Ctrl+Enter</kbd> 创建同级</span>');
 });
 
 check('C101-6b ★树画布空间导航（V3.9.17）：↑↓ 按可见节点顺序移动，← 回父级，→ 进第一个子级，Home/End 到首尾；导航只移焦点，不改变 Tab/Enter 建支语义。子节点把自身 id 一并上抛，避免选中态与焦点态不同步时导航跳到别处', () => {

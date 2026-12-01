@@ -23,6 +23,20 @@ export interface MergeConflict {
   localMissing?: boolean
   remoteMissing?: boolean
   baseMissing?: boolean
+  /** 面向人的记录身份；例如「任务《推进 AI 方案》→ 资源《产品介绍 PPT》」。 */
+  recordLabel?: string
+  /** 记录所处的人类可读上下文；例如「父任务《X》」「项目《Y》 · 成功指标《Z》」。 */
+  contextLabel?: string
+  /** 覆盖字段展示名；仅用于 UI，不参与 conflict id。 */
+  fieldLabel?: string
+  /** 从记录根到冲突字段的键路径，不含记录 id。 */
+  fieldPath?: string[]
+  /** 精确技术路径；仅用于技术详情，不参与 conflict id。 */
+  technicalPath?: string
+  /** 记录在快照中的技术路径；用于同一记录分组。 */
+  recordPath?: string
+  /** 展示类型可与合并类型不同（例如挂在本机卡下的附件）。 */
+  displayType?: SyncManifestRecordType
 }
 
 export interface MergeResult {
@@ -37,6 +51,13 @@ interface MergeContext {
   recordId: string
   title: string
   field?: string
+  recordPath: string
+  recordLabel?: string
+  contextLabel?: string
+  fieldLabel?: string
+  fieldPath?: string[]
+  technicalPath?: string
+  displayType?: SyncManifestRecordType
 }
 
 interface MutableMergeState {
@@ -44,6 +65,7 @@ interface MutableMergeState {
   baseKnown: boolean
   choices: MergeChoices
   conflicts: MergeConflict[]
+  labels: MergeLabelIndex
 }
 
 const MISSING = Symbol('missing')
@@ -97,6 +119,193 @@ const RECORD_COLLECTION_LABEL: Partial<Record<SyncManifestRecordType, string>> =
   focusHistoryHidden: '历史镜像隐藏',
 }
 
+type LabelKind =
+  | 'task'
+  | 'resource'
+  | 'curiosity'
+  | 'topic'
+  | 'argument'
+  | 'workspace'
+  | 'category'
+  | 'direction'
+  | 'project'
+  | 'metric'
+  | 'taskStatus'
+  | 'topicStatus'
+  | 'folder'
+  | 'tag'
+
+interface MergeLabelIndex {
+  labels: Map<LabelKind, Map<string, string>>
+  subtasks: Map<string, string>
+  focusSlots: Map<string, string>
+  parents: Map<string, string>
+}
+
+function newLabelIndex(): MergeLabelIndex {
+  return {
+    labels: new Map(),
+    subtasks: new Map(),
+    focusSlots: new Map(),
+    parents: new Map(),
+  }
+}
+
+function setLabel(index: MergeLabelIndex, kind: LabelKind, id: unknown, label: unknown): void {
+  if (typeof id !== 'string' || !id || typeof label !== 'string') return
+  const text = label.trim()
+  if (!text) return
+  let bucket = index.labels.get(kind)
+  if (!bucket) {
+    bucket = new Map()
+    index.labels.set(kind, bucket)
+  }
+  if (!bucket.has(id)) bucket.set(id, text)
+}
+
+function labelOf(index: MergeLabelIndex, kind: LabelKind, id: unknown): string {
+  return typeof id === 'string' ? index.labels.get(kind)?.get(id) || '' : ''
+}
+
+function humanTitle(record: unknown): string {
+  if (!isObject(record)) return ''
+  for (const key of ['title', 'name', 'question', 'text', 'detail', 'displayName', 'content']) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 180)
+  }
+  return ''
+}
+
+function indexSnapshot(index: MergeLabelIndex, data: AppData | null | undefined): void {
+  if (!data) return
+  const addCards = (kind: LabelKind, rows: Array<Record<string, unknown>> | undefined) => {
+    for (const row of rows || []) setLabel(index, kind, row.id, humanTitle(row))
+  }
+  addCards('resource', data.resources as unknown as Array<Record<string, unknown>>)
+  addCards('task', data.tasks as unknown as Array<Record<string, unknown>>)
+  addCards('curiosity', data.curiosities as unknown as Array<Record<string, unknown>>)
+  addCards('topic', data.topics as unknown as Array<Record<string, unknown>>)
+  addCards('argument', data.argCards as unknown as Array<Record<string, unknown>>)
+  addCards('workspace', data.workspaces as unknown as Array<Record<string, unknown>>)
+  addCards('category', data.categories as unknown as Array<Record<string, unknown>>)
+  addCards('folder', data.resourceFolders as unknown as Array<Record<string, unknown>>)
+  addCards('taskStatus', data.taskStatuses as unknown as Array<Record<string, unknown>>)
+  addCards('topicStatus', data.topicStatuses as unknown as Array<Record<string, unknown>>)
+
+  for (const direction of data.compass?.directions || []) {
+    setLabel(index, 'direction', direction.id, direction.name)
+    for (const project of direction.projects || []) {
+      setLabel(index, 'project', project.id, project.name)
+      if (direction.name) index.parents.set(`project:${project.id}`, `方向《${direction.name}》`)
+      for (const metric of project.metrics || []) {
+        setLabel(index, 'metric', metric.id, metric.title)
+        if (project.name) index.parents.set(`metric:${metric.id}`, `项目《${project.name}》`)
+      }
+    }
+  }
+
+  for (const category of data.categories || []) {
+    const workspace = data.workspaces.find(row => row.id === category.workspaceId)
+    if (workspace?.name) index.parents.set(`category:${category.id}`, `策展台《${workspace.name}》`)
+  }
+
+  for (const task of data.tasks || []) {
+    for (const sub of task.subtasks || []) {
+      const title = humanTitle(sub)
+      if (title) index.subtasks.set(`${task.id}:${sub.id}`, title)
+    }
+  }
+  for (const slots of Object.values(data.dailyFocus || {})) {
+    for (const slot of slots || []) {
+      const title = humanTitle(slot)
+      if (title) index.focusSlots.set(slot.id, title)
+    }
+  }
+  const addTags = (nodes: Array<Record<string, unknown>> | undefined) => {
+    for (const node of nodes || []) {
+      setLabel(index, 'tag', node.id, humanTitle(node))
+      if (Array.isArray(node.children)) addTags(node.children as Array<Record<string, unknown>>)
+    }
+  }
+  addTags(data.tagTree as unknown as Array<Record<string, unknown>>)
+}
+
+function buildLabelIndex(base: SnapshotState | null, local: SnapshotState, remote: SnapshotState): MergeLabelIndex {
+  const index = newLabelIndex()
+  indexSnapshot(index, local.data)
+  indexSnapshot(index, remote.data)
+  indexSnapshot(index, base?.data)
+  return index
+}
+
+function typedLabel(type: SyncManifestRecordType, label?: string): string {
+  const typeLabel = recordTypeLabel(type)
+  return label ? `${typeLabel}《${label}》` : typeLabel
+}
+
+function endpointLabel(index: MergeLabelIndex, kind: LabelKind, id: unknown, noun: string): string {
+  const found = labelOf(index, kind, id)
+  if (found) return found
+  return typeof id === 'string' && id ? `${noun}（名称不可用）` : `未关联${noun}`
+}
+
+function relationLabelOf(
+  index: MergeLabelIndex,
+  type: SyncManifestRecordType,
+  record: unknown,
+): string {
+  if (!isObject(record)) return ''
+  const snapshotTitle = isObject(record.snapshot) ? humanTitle(record.snapshot) : ''
+  if (type === 'supportLink') {
+    const task = endpointLabel(index, 'task', record.taskId, '任务')
+    const sub = typeof record.taskId === 'string' && typeof record.subId === 'string'
+      ? index.subtasks.get(`${record.taskId}:${record.subId}`)
+      : ''
+    const resource = endpointLabel(index, 'resource', record.resourceId, '资源')
+    return `任务《${task}》${sub ? ` · 子任务《${sub}》` : ''}→资源《${resource}》`
+  }
+  if (type === 'topicResourceLink') {
+    return `选题《${endpointLabel(index, 'topic', record.topicId, '选题')}》→资源《${endpointLabel(index, 'resource', record.resourceId, '资源')}》`
+  }
+  if (type === 'resourceFolderMirror') {
+    return `常用夹《${endpointLabel(index, 'folder', record.folderId, '常用夹')}》→资源《${endpointLabel(index, 'resource', record.resourceId, '资源')}》`
+  }
+  if (type === 'curationProjection') {
+    const source = snapshotTitle || endpointLabel(index, 'resource', record.cardId, '资源')
+    const workspace = labelOf(index, 'workspace', record.targetWsId)
+    const category = labelOf(index, 'category', record.targetCatId)
+    const target = [workspace ? `策展台《${workspace}》` : '', category ? `分类《${category}》` : ''].filter(Boolean).join(' · ')
+    return `策展镜像《${source}》${target ? `→${target}` : ''}`
+  }
+  if (type === 'planScheduleEvent') {
+    const kind = record.cardKind === 'task' ? 'task' : record.cardKind === 'topic' ? 'topic' : 'curiosity'
+    return `${typedLabel(kind, endpointLabel(index, kind, record.cardId, '卡片'))} · 计划安排`
+  }
+  return ''
+}
+
+function contextOfRecord(
+  index: MergeLabelIndex,
+  type: SyncManifestRecordType,
+  record: unknown,
+): string {
+  if (!isObject(record)) return ''
+  if (type === 'task' || type === 'topic') {
+    const project = labelOf(index, 'project', record.projectId)
+    const metric = labelOf(index, 'metric', record.metricId)
+    return [project ? `项目《${project}》` : '', metric ? `成功指标《${metric}》` : ''].filter(Boolean).join(' · ')
+  }
+  if (typeof record.id === 'string') {
+    return index.parents.get(`${type}:${record.id}`) || ''
+  }
+  return ''
+}
+
+function fieldLabelOf(key: string): string {
+  if (!key || key === '__record__') return '整条记录'
+  return ''
+}
+
 const DELETION_FIELDS = new Set(['deletedAt', 'archivedAt'])
 const NON_CONFLICT_DERIVED_FIELDS = new Set([
   'updatedAt',
@@ -147,12 +356,6 @@ function publicValue(value: MaybeMissing): unknown {
   return missingOf(value) ? null : clone(value)
 }
 
-function titleOf(record: unknown, fallback: string): string {
-  if (!isObject(record)) return fallback
-  const title = record.title || record.name || record.question || record.detail || record.id
-  return String(title || fallback).slice(0, 180)
-}
-
 function deletionFlag(type: SyncManifestRecordType, value: MaybeMissing): boolean {
   if (missingOf(value) || !isObject(value)) return false
   if (type === 'resource' || type === 'task' || type === 'curiosity' || type === 'topic' || type === 'argument' || type === 'category') {
@@ -188,16 +391,26 @@ function recordConflict(
   const id = conflictId(ctx)
   const selected = state.choices[id]
   if (!selected && !state.conflicts.some(row => row.id === id)) {
+    const field = ctx.field || '整条记录'
+    const displayType = ctx.displayType || ctx.type
+    const readableFieldLabel = ctx.fieldLabel || fieldLabelOf(field)
     state.conflicts.push({
       id,
       type: ctx.type,
       recordId: ctx.recordId,
       title: ctx.title,
-      field: ctx.field || '整条记录',
+      field,
       kind,
       baseValue: publicValue(base),
       localValue: publicValue(local),
       remoteValue: publicValue(remote),
+      recordLabel: ctx.recordLabel || typedLabel(displayType, ctx.title && ctx.title !== ctx.recordId ? ctx.title : ''),
+      ...(ctx.contextLabel ? { contextLabel: ctx.contextLabel } : {}),
+      ...(readableFieldLabel ? { fieldLabel: readableFieldLabel } : {}),
+      fieldPath: [...(ctx.fieldPath || (ctx.field ? [ctx.field] : []))],
+      technicalPath: ctx.technicalPath || ctx.path,
+      recordPath: ctx.recordPath,
+      displayType,
       ...(missingOf(base) ? { baseMissing: true } : {}),
       ...(missingOf(local) ? { localMissing: true } : {}),
       ...(missingOf(remote) ? { remoteMissing: true } : {}),
@@ -366,16 +579,25 @@ function mergeFocusHistoryHiddenArray(
   const remoteBySlot = new Map(remote.map(row => isObject(row) && typeof row.slotId === 'string' ? [row.slotId, row] : ['', row]))
   const order = Array.from(new Set([...localBySlot.keys(), ...remoteBySlot.keys(), ...baseBySlot.keys()]))
   const out: unknown[] = []
-  for (const slotId of order) {
+  for (const [slotIndex, slotId] of order.entries()) {
     const b = baseBySlot.get(slotId) ?? MISSING
     const l = localBySlot.get(slotId) ?? MISSING
     const r = remoteBySlot.get(slotId) ?? MISSING
+    const date = ctx.path.split('.').pop() || '未知日期'
+    const slotText = state.labels.focusSlots.get(slotId) || ''
+    const readableSlot = slotText || `第 ${slotIndex + 1} 条`
     const rowCtx: MergeContext = {
       ...ctx,
       type: 'dailyFocus',
       recordId: `${ctx.path.split('.').pop()}:${slotId}`,
-      title: `历史镜像隐藏 · ${slotId}`,
+      title: `${date} · 历史镜像隐藏 · ${readableSlot}`,
       field: slotId,
+      fieldLabel: '隐藏记录',
+      fieldPath: [],
+      recordPath: `${ctx.recordPath}[slotId=${slotId}]`,
+      recordLabel: `${date} · 历史镜像隐藏 · ${readableSlot}`,
+      technicalPath: `${ctx.technicalPath || ctx.path}[slotId=${slotId}]`,
+      displayType: 'focusHistoryHidden',
     }
     let next: MaybeMissing
     if (same(l, r)) next = clone(l)
@@ -417,7 +639,11 @@ function mergeRecordObject(
       ...ctx,
       type: RECORD_TYPES[key] || ctx.type,
       field: key,
+      fieldLabel: undefined,
       path: `${ctx.path}.${key}`,
+      fieldPath: [...(ctx.fieldPath || []), key],
+      technicalPath: `${ctx.technicalPath || ctx.path}.${key}`,
+      displayType: key === 'assets' ? 'attachment' : RECORD_TYPES[key] || ctx.displayType,
     }
     let next: MaybeMissing
     if (LOCAL_ONLY_FIELDS.has(key)) {
@@ -439,6 +665,18 @@ function mergeRecordObject(
 
 function recordChangedBeyondDeletion(base: unknown, side: unknown): boolean {
   return !same(withoutDeletionFlag(base), withoutDeletionFlag(side))
+}
+
+function plainBookTitle(label: string): string {
+  const match = label.match(/《([^》]+)》\s*$/)
+  return match?.[1]?.trim() || label
+}
+
+function parentContextFor(ctx: MergeContext, child: 'subtask' | 'attachment' | 'record'): string {
+  const title = ctx.title && ctx.title !== ctx.recordId ? plainBookTitle(ctx.title) : ''
+  if (child === 'subtask' && title) return `父任务《${title}》`
+  if (child === 'attachment' && title) return `父卡《${title}》`
+  return ctx.recordLabel || ''
 }
 
 function mergeRecordArray(
@@ -463,8 +701,48 @@ function mergeRecordArray(
     const b = baseById.get(id) ?? MISSING
     const l = localById.get(id) ?? MISSING
     const r = remoteById.get(id) ?? MISSING
-    const title = titleOf(missingOf(l) ? r : l, id)
-    const rowCtx: MergeContext = { ...ctx, recordId: id, title }
+    const representative = !missingOf(l) ? l : !missingOf(r) ? r : b
+    const rawTitle = humanTitle(representative)
+    const arrayField = ctx.field || ctx.path.split('.').pop() || ''
+    const isFocusSlots = ctx.type === 'dailyFocus' && /^\d{4}-\d{2}-\d{2}$/.test(arrayField)
+    const isSubtask = arrayField === 'subtasks'
+    const isAttachment = arrayField === 'assets'
+    const isTopLevel = ctx.recordId === '__root__'
+    let displayType: SyncManifestRecordType = ctx.displayType || ctx.type
+    let recordLabel = ''
+    let contextLabel = ''
+    if (isFocusSlots) {
+      const slotIndex = isObject(representative) && typeof representative.slotIndex === 'number'
+        ? representative.slotIndex + 1
+        : order.indexOf(id) + 1
+      recordLabel = `${arrayField} · 今日三件事 · ${rawTitle || `第 ${slotIndex} 件`}`
+      displayType = 'dailyFocus'
+    } else if (isSubtask) {
+      recordLabel = `子任务《${rawTitle || `子项 ${order.indexOf(id) + 1}`}》`
+      contextLabel = parentContextFor(ctx, 'subtask')
+    } else if (isAttachment) {
+      recordLabel = `附件《${rawTitle || `附件 ${order.indexOf(id) + 1}`}》`
+      contextLabel = parentContextFor(ctx, 'attachment')
+      displayType = 'attachment'
+    } else {
+      const relation = relationLabelOf(state.labels, ctx.type, representative)
+      recordLabel = relation || typedLabel(displayType, rawTitle)
+      const ownContext = contextOfRecord(state.labels, ctx.type, representative)
+      const parent = isTopLevel ? '' : ctx.recordLabel || ''
+      contextLabel = [ownContext, parent && parent !== ownContext ? parent : ''].filter(Boolean).join(' · ')
+    }
+    const rowCtx: MergeContext = {
+      ...ctx,
+      recordId: id,
+      title: recordLabel,
+      recordPath: `${isFocusSlots ? ctx.recordPath : `${ctx.recordPath}.${arrayField}`}[${id}]`,
+      recordLabel,
+      contextLabel,
+      fieldLabel: '整条记录',
+      fieldPath: [],
+      technicalPath: `${ctx.technicalPath || ctx.path}[${id}]`,
+      displayType,
+    }
     let merged: unknown
 
     if (same(l, r)) {
@@ -536,6 +814,31 @@ function mergeObject(
       type: RECORD_TYPES[key]
         || (key === 'dailyFocus' ? 'dailyFocus' : key === 'stats' ? 'stats' : key === 'fieldConfig' ? 'fieldConfig' : ctx.type),
       field: key,
+      fieldLabel: undefined,
+      fieldPath: [...(ctx.fieldPath || []), key],
+      technicalPath: `${ctx.technicalPath || ctx.path}.${key}`,
+      displayType: key === 'assets'
+        ? 'attachment'
+        : key === 'dailyFocus'
+          ? 'dailyFocus'
+          : key === 'focusHistoryHidden'
+            ? 'focusHistoryHidden'
+            : RECORD_TYPES[key] || ctx.displayType,
+    }
+    const isFocusDay = ctx.type === 'dailyFocus' && /^\d{4}-\d{2}-\d{2}$/.test(key)
+    const isHistoryDay = ctx.type === 'focusHistoryHidden' && /^\d{4}-\d{2}-\d{2}$/.test(key)
+    if (isFocusDay) {
+      fieldCtx.recordPath = `${ctx.path}.${key}`
+      fieldCtx.recordLabel = `${key} · 今日三件事`
+      fieldCtx.contextLabel = ''
+      fieldCtx.fieldLabel = '当天三件事'
+      fieldCtx.fieldPath = []
+    } else if (isHistoryDay) {
+      fieldCtx.recordPath = `${ctx.path}.${key}`
+      fieldCtx.recordLabel = `${key} · 历史镜像隐藏`
+      fieldCtx.contextLabel = ''
+      fieldCtx.fieldLabel = '当天隐藏记录'
+      fieldCtx.fieldPath = []
     }
     const next = mergeValue(state, fieldCtx, b, l, r)
     if (!missingOf(next)) out[key] = next
@@ -667,12 +970,16 @@ export function mergeThreeWaySnapshots(
     baseKnown: !!base,
     choices,
     conflicts: [],
+    labels: buildLabelIndex(base, local, remote),
   }
   const rootCtx: MergeContext = {
     path: 'data',
     type: 'fieldConfig',
     recordId: '__root__',
     title: '业务数据',
+    recordPath: 'data',
+    fieldPath: [],
+    technicalPath: 'data',
   }
   const mergedData = mergeObject(
     state,

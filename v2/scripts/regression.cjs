@@ -126,6 +126,10 @@ const SHARDS = [
   '174-v481-skeleton-refactor',
   '175-v482-profile-index',
   '176-v482-curation-agent-export',
+  '180-v483-index-weights',
+  '181-v483-cloud-conflict-display',
+  '182-v483-cloud-sync-perf',
+  '183-v483-curation-mode-layout',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

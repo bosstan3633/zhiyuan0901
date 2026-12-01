@@ -154,7 +154,7 @@ check('R113-3（V3.9.29 重指）导入金字塔模板一级入口：收进页�
     && w.includes('pyramidImportOpen.value = true')
     && !w.includes('导入金字塔模板'); // 旧溢出菜单项已移除
 });
-check('R113-4（V4.0.3 重指）节点动作收敛：Tab 建子级、Enter 编辑标题、Ctrl/Cmd+Enter 建同级；标题与说明单击选中、双击编辑，旧分类溢出菜单零回流。提示栏三个键位独立可读，避免窄屏长句挤坏。', () => {
+check('R113-4（V4.8.3 重指）节点动作收敛：Tab 建子级、Enter 编辑标题、Shift+Enter 建同级（Ctrl/Cmd+Enter 兼容）；标题与说明单击选中、双击编辑，旧分类溢出菜单零回流。提示栏三个键位独立可读，避免窄屏长句挤坏。', () => {
   const n = read('/newtab/components/curation/CurationMindNode.vue');
   const m = read('/newtab/components/curation/CurationMindMap.vue');
   const host = codeOnly(fs.readFileSync(base + '/newtab/views/Workspace.vue', 'utf8'));
@@ -162,9 +162,9 @@ check('R113-4（V4.0.3 重指）节点动作收敛：Tab 建子级、Enter 编�
     && !n.includes("emit('create-child', node.id)")
     && n.includes('@dblclick.stop="beginEdit(\'title\')"') && n.includes('@dblclick.stop="beginEdit(\'desc\')"')
     && m.includes('<span><kbd>Tab</kbd> 创建子分支</span>')
-    && m.includes('<span><kbd>Ctrl+Enter</kbd> 创建同级</span>')
+    && m.includes('<span><kbd>Shift+Enter</kbd> 创建同级</span>')
     && m.includes('<span><kbd>Enter</kbd> 编辑标题</span>')
-    && n.includes("if (e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)")
+    && n.includes("if (e.shiftKey || e.metaKey || e.ctrlKey) emit('create-sibling', props.node.id)")
     && !m.includes('子分支</button>')
     && !host.includes('class="cat-actions"') && !host.includes('openCatMenu(');
 });

@@ -34,7 +34,7 @@ export interface PurgeTargets {
   topics?: TopicCard[]
   /** R109（F12-b）软删分类：整棵子树与节点附件随硬删一起清理 */
   categories?: Category[]
-  /** R2-⑤：论证节点卡（第 4 种卡）——无附件、无指标引用，数组移除 + 投射剪枝即覆盖其全部副作用 */
+  /** R2-⑤：论证节点卡（四类池卡之外的第 5 类卡片对象）——无附件、无指标引用，数组移除 + 投射剪枝即覆盖其全部副作用 */
   argCards?: ArgumentCard[]
 }
 
@@ -161,7 +161,7 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
     const catIds = new Set(cats.map(c => c.id))
     d.categories = d.categories.filter(c => !catIds.has(c.id))
   }
-  // R2-⑤：论证卡（软删后进回收站，与三卡同一条硬删通道——不再另设「不可恢复」的旁路）
+  // R2-⑤：论证卡（软删后进回收站，与四类池卡同一条硬删通道——不再另设「不可恢复」的旁路）
   const args = targets.argCards || []
   if (args.length) {
     const argIds = new Set(args.map(a => a.id))

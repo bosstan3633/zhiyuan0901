@@ -176,6 +176,14 @@ export interface CloudCheckResult {
   localManifest?: SyncManifest
   remoteManifest?: SyncManifest
   hasBaseline?: boolean
+  /** 已 sanitize 的云端快照；供同一次同步直接复用，避免再 GET。 */
+  remoteState?: SnapshotState | null
+  /** 本机保存的上次成功同步基线；缺失与“已知没有基线”用可选字段存在性区分。 */
+  baselineState?: CloudSyncBaseline | null
+  /** 已收敛的账号事件并集；同一同步会话无需再次 reconcile。 */
+  accountEvents?: CardEvent[]
+  /** 云端尚无快照时可直接 insert，不再额外 GET。 */
+  remoteEmpty?: boolean
 }
 
 export interface CloudSyncBaseline {
@@ -185,4 +193,17 @@ export interface CloudSyncBaseline {
   fingerprint: string
   capturedAt: number
   state: SnapshotState
+}
+
+export interface CloudUploadPreload {
+  remoteRevision?: number
+  remoteState?: SnapshotState | null
+  baseline?: CloudSyncBaseline | null
+  accountEvents?: CardEvent[]
+  remoteEmpty?: boolean
+}
+
+export interface CloudUploadOptions {
+  strategy?: 'merge' | 'local'
+  preloaded?: CloudUploadPreload
 }

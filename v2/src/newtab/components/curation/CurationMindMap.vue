@@ -6,6 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { showToast } from '@/shared/components/toast'
 import CurationMindNode from './CurationMindNode.vue'
 import CurationAssetStrip from './CurationAssetStrip.vue'
 import { setOverlayFsHost } from '@/shared/utils/overlayHost'
@@ -206,6 +207,7 @@ function onRootKeydown(e: KeyboardEvent): void {
   }
   if (e.key !== 'Tab' && e.key !== 'Enter') return
   e.preventDefault()
+  if (e.key === 'Enter' && e.shiftKey) showToast('中心论点没有同级；已创建二级分支')
   emit('create-child', 'root')
 }
 
@@ -490,7 +492,7 @@ onBeforeUnmount(() => {
     </div>
     <div v-show="helpOpen" id="mindmap-shortcuts" class="mindmap-help" aria-label="思维导图快捷操作">
       <span><kbd>Tab</kbd> 创建子分支</span>
-      <span><kbd>Ctrl+Enter</kbd> 创建同级</span>
+      <span><kbd>Shift+Enter</kbd> 创建同级</span>
       <span><kbd>Enter</kbd> 编辑标题</span>
       <span><kbd>拖拽</kbd> 移动整棵子树</span>
       <span><kbd>⌘/Ctrl+X</kbd> 剪切</span>

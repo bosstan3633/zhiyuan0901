@@ -1075,10 +1075,9 @@ async function main() {
   // E2E-45（V3.9.10；V3.9.34 随迁）：节点聚焦后的思维导图键位必须跨层级成立。
   //   旧实现用 `closest([role=button])` 跳过交互元素，节点自身拖拽把手也命中，
   //   L2/L3 节点得到焦点后 Tab/Enter 被静默吞掉。这里从真实 L2 节点出发，
-  //   一路按 Ctrl+Enter / Tab / Tab / Ctrl+Enter 建到 L4，再以数据层 parentId 验证树形。
-  //   ★V3.9.34 键位语义调整：Enter = 修改/确认当前节点标题，Ctrl+Enter = 创建同级，
-  //   本用例随迁改用 Ctrl+Enter（focus → Ctrl+Enter 会先进入编辑态，编辑态内
-  //   再按 Ctrl+Enter = 确认并建同级，两步合一照旧收敛到同一等待点）。
+  //   一路按 Shift+Enter / Tab / Tab / Shift+Enter 建到 L4，再以数据层 parentId 验证树形。
+  //   ★V4.8.3 键位语义：Enter = 修改/确认当前节点标题，Shift+Enter = 创建同级。
+  //   编辑态内按 Shift+Enter = 确认并建同级，覆盖用户报告的“同级创建无反应”。
   const keySeed = await page.evaluate(() => chrome.storage.local.get('zy_data_v2').then(r => {
     const d = r['zy_data_v2']
     if (!d) return false
@@ -1092,7 +1091,7 @@ async function main() {
   await waitForLocator(page, '[data-mind-node="e2e-key-root"]', { visible: true, timeout: 10000 })
   await page.locator('[data-mind-node="e2e-key-root"]').focus()
   await page.keyboard.press('Control+Enter')
-  await page.keyboard.press('Control+Enter')
+  await page.keyboard.press('Shift+Enter')
   await waitForLocator(page, '.mind-edit-title', { visible: true, timeout: 5000 })
   await page.locator('.mind-edit-title').fill('E2E 键位二级同级')
   await page.keyboard.press('Tab')
@@ -1101,7 +1100,7 @@ async function main() {
   await page.keyboard.press('Tab')
   await waitForLocator(page, '.mind-edit-title', { visible: true, timeout: 5000 })
   await page.locator('.mind-edit-title').fill('E2E 键位四级子级')
-  await page.keyboard.press('Control+Enter')
+  await page.keyboard.press('Shift+Enter')
   await waitForLocator(page, '.mind-edit-title', { visible: true, timeout: 5000 })
   await page.locator('.mind-edit-title').fill('E2E 键位四级同级')
   await page.locator('.mindmap-title').click()
@@ -1124,7 +1123,7 @@ async function main() {
       labels: [...document.querySelectorAll('[data-mind-node] .mind-level')].map(x => x.textContent.trim()),
     }
   }))
-  report('E2E-45 V3.9.10 节点聚焦键位跨层级（V3.9.34 随迁 Ctrl+Enter）：L2 Ctrl+Enter 建同级 → Tab 建 L3 → Tab 建 L4 → Ctrl+Enter 建 L4 同级',
+  report('E2E-45 V3.9.10 节点聚焦键位跨层级（V4.8.3 随迁 Shift+Enter）：L2 Shift+Enter 建同级 → Tab 建 L3 → Tab 建 L4 → Shift+Enter 建 L4 同级',
     keySeed && keyTree.l2 && keyTree.l3 && keyTree.l4 && keyTree.l4s && keyTree.labels.includes('L4'),
     JSON.stringify(keyTree))
 
@@ -3992,7 +3991,7 @@ await paOpen()
     && await page.locator('.ctl-branch').count() === 0
   await page.getByRole('button', { name: '全部展开' }).click()
   const treeExpanded = await page.locator('.ctl-branch').count() > 0
-  await page.getByRole('button', { name: '金字塔' }).click()
+  await page.getByRole('tab', { name: '金字塔' }).click()
   await waitForLocator(page, '.org', { visible: true, timeout: 8000 })
   await page.getByRole('button', { name: '折叠至目标' }).click()
   const pyramidCollapsed = await page.locator('.org .node.proj').count() === 0
@@ -4981,9 +4980,16 @@ await paOpen()
   const v482IndexDims = await v482IndexDrawer.locator('.zyx-dim').count()
   const v482IndexComponents = await v482IndexDrawer.locator('.zyx-component').count()
   const v482IndexText = await v482IndexDrawer.innerText().catch(() => '')
+  const v483DimScores = await v482IndexDrawer.locator('.zyx-dim-head > strong').allTextContents().catch(() => [])
   const v482IndexFormula = v482IndexText.includes('log10')
     && v482IndexText.includes('分项原始分')
     && v482IndexText.includes('采集沉淀')
+  const v483WeightsOk = v482IndexText.includes('采集沉淀(20)')
+    && v482IndexText.includes('调出复用(30)')
+    && v482IndexText.includes('策展转化(10)')
+    && v482IndexText.includes('持续活跃(20)')
+    && v483DimScores.some(text => text.includes('/30'))
+    && v483DimScores.some(text => text.includes('/10'))
   await page.keyboard.press('Escape')
   const v482IndexDrawerClosed = await pollUntil(async () =>
     !(await v482IndexDrawer.isVisible().catch(() => false)), { timeout: 5000 })
@@ -5005,6 +5011,10 @@ await paOpen()
       && v482IndexDrawerOpen && v482IndexDims === 5 && v482IndexComponents === 10 && v482IndexFormula && v482IndexDrawerClosed
       && v482LegendCount === 4 && v482KindDrawerOpen && v482KindSeqOk,
     `任务序号=${v482TaskSeqOk}/${v482TaskSeq.length} 指数抽屉=${v482IndexDrawerOpen}/${v482IndexDims}维/${v482IndexComponents}分项/公式=${v482IndexFormula}/关闭=${v482IndexDrawerClosed} 卡型入口=${v482LegendCount} 资源清单=${v482KindDrawerOpen}/${v482KindSeqOk}/${v482KindSeq.length}`)
+
+  report('E2E-83 ★V4.8.3 知源指数调权：调出复用 30、策展转化 10、持续活跃 20，抽屉里的维度上限与总分公式同步',
+    v483WeightsOk && v483DimScores.length === 5,
+    `权重=${v483WeightsOk} 维度=${JSON.stringify(v483DimScores)}`)
 
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。

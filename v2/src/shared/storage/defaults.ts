@@ -52,7 +52,7 @@ function defaultFieldDefs() {
     { key: 'link', label: '链接', type: 'text', visible: false, order: 4 },
     { key: 'assets', label: '附件', type: 'text', visible: true, order: 5 }
   ]
-  // V3.7.0：论证节点卡字段组（策展台专用第 4 种卡；描述性节点，链接语义弱化默认隐藏）
+  // V3.7.0：论证节点卡字段组（策展台专用、四类池卡之外的第 5 类卡片对象；描述性节点，链接语义弱化默认隐藏）
   const argument: FieldDef[] = [
     { key: 'title', label: '节点标题', type: 'text', visible: true, order: 0 },
     { key: 'description', label: '论证描述', type: 'text', visible: true, order: 1 },

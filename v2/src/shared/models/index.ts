@@ -14,8 +14,8 @@
  * V3.7.0（R179 架构简化轮）：
  * - 卡片原点：资源卡真身统一入池（workspaceId=CURATION_WS_ID 为隐藏池 id），策展台一律以镜像投射呈现；
  *   isThesis 主题卡是唯一例外（台内 UI 层论点，纯界面呈现，不进池语义）。
- * - 新增第 4 种卡「论证节点卡」ArgumentCard：策展台内新建，围绕策展主题的描述性论证节点，
- *   用于统筹镜像进来的资源卡——**不属于三卡池**（不进 3张卡 Tab / 全局三卡统计），随台存亡。
+ * - 论证节点卡 ArgumentCard：策展台内新建，围绕策展主题的描述性论证节点，
+ *   用于统筹镜像进来的资源卡——**是四类池卡之外的第 5 类卡片对象**（不进四卡池 / 池卡统计），随台存亡。
  * - hub 分类退役：categories 中 workspaceId=CURATION_WS_ID 的实体由迁移器移除（口径见 poolMigration.ts），
  *   `categoryId` 降级为遗留字段（池卡置空串）；策展台自己的分类树（金字塔结构）原样保留。
  */
@@ -467,9 +467,9 @@ export interface CuriosityCard extends CardBase {
 export type AnyCard = ResourceCard | TaskCard | CuriosityCard | TopicCard
 
 /**
- * V3.7.0：论证节点卡（第 4 种卡，策展台专用）。
+ * V3.7.0：论证节点卡（四类池卡之外的第 5 类卡片对象，策展台专用）。
  * 围绕策展主题的**描述性论证节点**——用来统筹（镜像进来的）资源卡，本身不是好奇/任务/资源卡：
- * - 存独立表 `AppData.argCards`（不进 resources 数组 ⇒ 天然不进三卡池 / 3张卡 Tab / 全局三卡统计）；
+ * - 存独立表 `AppData.argCards`（不进 resources 数组 ⇒ 天然不进四卡池 / 池卡 Tab / 全局池卡统计）；
  * - workspaceId = 所属策展台 id，随台存亡（台删则节点删，走回收站同口径）；
  * - 金字塔节点/台内列表消费它；与资源卡的关联继续走「挂载/投射」，卡间零挂载红线不破。
  */
@@ -695,7 +695,7 @@ export interface AppData {
    *  跨上下文合并按 id 取并集对"替换"是错的（旧节点会被并回来），故谁号大听谁的。 */
   tagTreeRevision?: number
   tagsVisibleMigratedAt?: number
-  /** V3.7.0：论证节点卡（策展台专用第 4 种卡；导入合并同 curationProjections 走 mergeByIdArr） */
+  /** V3.7.0：论证节点卡（策展台专用、四类池卡之外的第 5 类卡片对象；导入合并同 curationProjections 走 mergeByIdArr） */
   argCards?: ArgumentCard[]
   /** V4.7：计划执行安排事件（任务/选题/好奇心共用；独立表，removedAt 为删除墓碑）。 */
   planScheduleEvents?: PlanScheduleEvent[]

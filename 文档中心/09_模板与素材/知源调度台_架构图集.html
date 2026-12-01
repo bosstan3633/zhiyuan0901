@@ -3,7 +3,7 @@
 <head data-page-node-id="DnrCsE1dspREhk6MAoNu02">
 <meta charset="UTF-8" data-page-node-id="X4INDBtEGJKTtfXDxdGbjg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="AR92GfAsZiZ4X0ueZA8TCn">
-<title>知源调度台 · 架构图集（V4.8.2）</title>
+<title>知源调度台 · 架构图集（V4.8.3）</title>
 <style>
   :root{
     --bg:#010102; --surface:#0E0F13; --surface2:#15161C; --surface3:#1D1F27;
@@ -103,11 +103,11 @@
 <body data-page-node-id="zpjBPvvk9jVn7iBNn6Z9l8">
 
 <header data-page-node-id="hXMKLt3CPGLSnDfNAqVEqh">
-  <div class="kicker" data-page-node-id="0AwNCd4KvBTDEqjGJkedJg">ZHIYUAN CONTROL CENTER · V4.8.2</div>
+  <div class="kicker" data-page-node-id="0AwNCd4KvBTDEqjGJkedJg">ZHIYUAN CONTROL CENTER · V4.8.3</div>
   <h1 data-page-node-id="X71GDODHWK2DBq988Ebyq7">知源调度台 · 架构图集</h1>
   <div class="sub" data-page-node-id="O5v6eNKbzH8qJjCxxsALLk">你在浏览器里的个人调度中台——把信息收进卡片池，把行动挂到方向，把成果送上策展台。</div>
   <div class="meta" data-page-node-id="XdIpGAmMbAf13yNqx4RHPg">
-    <span class="chip" data-page-node-id="izz1eblQ86T4FEpe63lKfu">版本 <b data-page-node-id="EEUUOG4QWRFifdM3YKsnYr">V4.8.2</b> · 2026-11-30</span>
+    <span class="chip" data-page-node-id="izz1eblQ86T4FEpe63lKfu">版本 <b data-page-node-id="EEUUOG4QWRFifdM3YKsnYr">V4.8.3</b> · 2026-12-01</span>
     <span class="chip" data-page-node-id="rhbRRWVAif4b7ApLot0Pn4">形态 <b data-page-node-id="MQQVodEFs8545Q4gfFD5AP">Chrome / Edge / Brave · MV3 新标签页</b></span>
     <span class="chip" data-page-node-id="gTSIHe7q047Y3srNmKzHFd">数据 <b data-page-node-id="c33NG1l93D3ykMfso3bWnU">本机优先</b> · 同步 <b data-page-node-id="p7MmjuHh8QzUrIqIacJKn6">可选邀请制 Supabase</b></span>
     <span class="chip" data-page-node-id="tMxmfB9MDrL5y58T0pGGiZ">核心闭环 <b data-page-node-id="sddtVM0THOjn4W9g9yHvlE">采集 → 归位 → 推进 → 产出 → 策展 → 复盘</b></span>
@@ -127,7 +127,7 @@
 
 <!-- ============ ① 产品架构 ============ -->
 <section id="d1" data-page-node-id="kRRj6JQyZEcuodgt73HhG3">
-  <div class="sec-head" data-page-node-id="QJGjG0Okk0mG45RASDAc6t"><span class="no" data-page-node-id="rchTLyWuQ6gFbXU4B8EsW9">①</span><h2 data-page-node-id="Aq540iUlO9KcoG7cPyhEof">产品架构图</h2><span class="en" data-page-node-id="sn1sPzNjH5iAnx6H7P3K5Y">PRODUCT ARCHITECTURE · V4.8.2</span></div>
+  <div class="sec-head" data-page-node-id="QJGjG0Okk0mG45RASDAc6t"><span class="no" data-page-node-id="rchTLyWuQ6gFbXU4B8EsW9">①</span><h2 data-page-node-id="Aq540iUlO9KcoG7cPyhEof">产品架构图</h2><span class="en" data-page-node-id="sn1sPzNjH5iAnx6H7P3K5Y">PRODUCT ARCHITECTURE · V4.8.3</span></div>
   <p class="sec-desc" data-page-node-id="CnxA51Rta4tKpY3jgJ9O8g">现役由三类主工作面组成：<b>调度台</b>负责今天的行动与四卡池，<b>方向台</b>负责六层目标与项目，<b>策展台 ×N</b>负责把论点和证据组织成可分享成果；画像洞察、设置、回收站与手册是支撑面。<b>「资源台」已退役，资源卡的真身住调度台「资源卡池」。</b></p>
   <div class="board" data-page-node-id="f8INcD842dEZnd1RGlGDj5">
     <div class="layer" style="border-color:var(--accent)" data-page-node-id="WkaXEycGiNdWjvjD3PEj3J">
@@ -155,7 +155,7 @@
         <div class="box"><h4>六层目标与行动</h4><p>愿景 → 使命 → 战略目标 → 项目 → 成功指标 → 任务；选题卡作为「成果」挂在指标下，不计入任务完成率。</p></div>
         <div class="box"><h4>页头读数</h4><p>方向健康度 / 主攻数 / 停滞项目数；六层计数统一收在紧邻的「战略骨架」条。</p></div>
         <div class="box"><h4>项目塔 / 项目全景</h4><p>按目标与项目聚焦；指标可整组排序；新建任务抽屉以标题为主视觉，AI 填表与优先级退役。</p></div>
-        <div class="box"><h4>方向树策展模式</h4><p>只读六层全景：金字塔 / 树状双布局，目标与项目过滤，全部展开 / 折叠至目标，单项目聚焦居中。</p></div>
+        <div class="box"><h4>方向树策展模式</h4><p>只读六层全景：金字塔 / 树状双布局，目标与项目过滤，全部展开 / 折叠至目标，单项目聚焦居中；V4.8.3 与方向台统一 1440 / 20px 36px 64px 内容轴，标题与筛选合并为一张连续顶卡。</p></div>
       </div>
     </div>
     <div class="arrow-row" data-page-node-id="08UBcaMK1R5UGe3qpqLb4k"><span class="dn" data-page-node-id="J19TFwYRa6mEAVL65owsGL"></span></div>
@@ -176,7 +176,7 @@
         <div class="box"><h4>中心论点 + 画布</h4><p>金字塔 / 树状同一论证结构；页头压成双列控制台，把纵向空间还给画布。</p></div>
         <div class="box" data-page-node-id="nHmHnu0pkWoYIMsnZ09QFn"><h4>节点「关联卡片」</h4><p>高频主入口；候选面板提供 <b>全部 / 资源卡 / 选题卡</b> 三档筛选。资源只读镜像，选题以「成果」身份参与。</p></div>
         <div class="box"><h4>论证卡与附件</h4><p>论证卡承接观点正文；附件是次级元数据行，不与关联卡片争夺主 CTA。</p></div>
-        <div class="box"><h4>可分享成果</h4><p>全台资源批量打开、HTML 分享、图片预览与下载；画布会话历史保留最近 10 步，云同步恢复不清空。</p></div>
+        <div class="box"><h4>可分享成果</h4><p>全台资源批量打开、HTML 分享、图片预览与下载；节点以 `Shift+Enter` 新建同级、`Tab` 建子级；画布会话历史保留最近 10 步，云同步恢复不清空。</p></div>
       </div>
     </div>
     <div class="arrow-row"><span class="dn"></span></div>
@@ -196,7 +196,7 @@
         <div class="box"><h4>本机单根 JSON</h4><p>`chrome.storage.local`；载入、导入、云恢复统一走 `normalizeAppData()`。</p></div>
         <div class="box"><h4>附件 IndexedDB</h4><p>图片 10MB、HTML 20MB、PDF 50MB；无引用附件由用户在设置中手动清理。</p></div>
         <div class="box"><h4>回收站</h4><p>删除一律软删；没有「30 天自动清除」机制；永久删除再清附件。</p></div>
-        <div class="box"><h4>邀请制 Supabase</h4><p>手动上传 / 拉回，自动上传默认关闭且只上传本机改动；UI 偏好与 AI 凭据不上云。</p></div>
+        <div class="box"><h4>邀请制 Supabase</h4><p>手动上传 / 拉回，自动上传默认关闭且只上传本机改动；冲突按记录分组并逐字段确认，本机与云端默认都不预选；UI 偏好与 AI 凭据不上云。</p></div>
         <div class="box"><h4>导出迁移</h4><p>全量数据包、附件包与可读导出；导入先备份，再做版本校验与按 ID 合并。</p></div>
       </div>
     </div>
@@ -226,7 +226,7 @@
           <li>Pinia：app / compass / curiosity</li>
           <li>repository：单根 AppData 读写与归一化</li>
           <li>planSchedule：任务 / 选题 / 日历同源排期</li>
-          <li>cloud：Supabase 快照与三方合并（V4.7.9 sync 保留主协调，拆出 syncTypes / syncManifest / syncAssets）</li>
+          <li>cloud：Supabase 快照与三方合并（V4.7.9 拆出 syncTypes / syncManifest / syncAssets；V4.8.3 冲突显示与请求复用分模块）</li>
         </ul></div>
         <div class="box"><h4>KeepAlive 主视图</h4><p>CompassHomeView、WorkspaceView、CompassTreeView、ProjectCurationView、GlobalSettingsView、ProfileInsightsView。</p></div>
       </div>
@@ -354,7 +354,7 @@
     <div class="row" style="gap:10px">
       <div class="layer" style="flex:1;margin:0;border-color:var(--ok)">
         <div class="layer-title"><span class="c-dot" style="background:var(--ok)"></span>画像洞察</div>
-        <div class="box"><h4>知源指数 + 卡片分析 + AI 洞察</h4><p>年度热力图今日得分收进点击浮层；全库总览给出百分制「知源指数」（采集沉淀 / 调出复用 / 策展转化 / 任务闭环 / 持续活跃）；任务 / 资源 / 好奇心 / 选题四卡型共用合一分析顶栏，以生命推进链漏斗呈现存量、推进与转化，零值卡型收敛为引导空态。</p></div>
+        <div class="box"><h4>知源指数 + 卡片分析 + AI 洞察</h4><p>年度热力图今日得分收进点击浮层；全库总览给出百分制「知源指数」（采集 20 / 调出 30 / 策展 10 / 闭环 20 / 持续 20）；任务 / 资源 / 好奇心 / 选题四卡型共用合一分析顶栏，以生命推进链漏斗呈现存量、推进与转化，零值卡型收敛为引导空态。</p></div>
       </div>
       <div class="layer" style="flex:1;margin:0;border-color:var(--text4)">
         <div class="layer-title"><span class="c-dot" style="background:var(--text4)"></span>设置与治理</div>
@@ -435,7 +435,7 @@
     <div class="layer-title" style="font-size:14px">流程 D · 云同步与默认口径</div>
     <div class="lane">
       <div class="lane-name">登录 / 同步<small>邀请制 Supabase</small></div>
-      <div class="lane-body"><span class="node start">邀请账号登录</span><span class="fa">→</span><span class="node">读取共同基线</span><span class="fa">→</span><span class="node">上传 / 拉回 / 三方合并</span><span class="fa">→</span><span class="node end">冲突逐项确认，不静默覆盖</span></div>
+      <div class="lane-body"><span class="node start">邀请账号登录</span><span class="fa">→</span><span class="node">读取共同基线</span><span class="fa">→</span><span class="node">上传 / 拉回 / 三方合并</span><span class="fa">→</span><span class="node end">冲突按记录分组、逐字段确认，不静默覆盖</span></div>
     </div>
     <div class="lane">
       <div class="lane-name">同步边界<small>业务数据</small></div>
@@ -452,7 +452,7 @@
 </main>
 
 <footer data-page-node-id="xpgsMuwdo8YG2AYzHFIAmm">
-  <div data-page-node-id="docNUGrEaR5fB4g6ZCOy4n">知源调度台 · 架构图集 · V4.8.2 · 2026-11-30</div>
+  <div data-page-node-id="docNUGrEaR5fB4g6ZCOy4n">知源调度台 · 架构图集 · V4.8.3 · 2026-12-01</div>
   <div data-page-node-id="zgqjYpVEhWqNTtFGN7wYCx">万千可调用，自有我方向。四个卡池，五类卡片对象；资源没有独立台面，成果在策展台被组织。</div>
 </footer>
 
