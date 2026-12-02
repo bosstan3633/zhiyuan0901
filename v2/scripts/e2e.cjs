@@ -5028,7 +5028,26 @@ await paOpen()
   await v484RefreshBtn.click()
   const v484RefreshDone = await pollUntil(async () =>
     !(await v484RefreshBtn.isDisabled().catch(() => true)), { timeout: 5000 })
+  const v485OverviewSelected = (await page.locator('#zy-index-tab-overview').getAttribute('aria-selected')) === 'true'
+  const v485GradePaneBefore = await page.locator('#zy-index-panel-grade').count()
+  await page.locator('#zy-index-tab-grade').click()
+  const v485GradeVisible = await waitForLocator(page, '.pi-index-card .zy-grade-panel', { visible: true, timeout: 3000 })
+  const v485GradeSelected = (await page.locator('#zy-index-tab-grade').getAttribute('aria-selected')) === 'true'
   const v484Grade = await page.locator('.pi-index-card .zy-grade-panel').innerText().catch(() => '')
+  await page.locator('#zy-index-tab-overview').click()
+  const v485OverviewVisible = await waitForLocator(page, '.pi-index-card .pi-pulse-legend', { visible: true, timeout: 3000 })
+  const v485IndexBox = await page.locator('.pi-index-card').boundingBox().catch(() => null)
+  const v485HeatBox = await page.locator('.pi-annual-heatmap').boundingBox().catch(() => null)
+  const v485IndexCompact = !!v485IndexBox && v485IndexBox.height <= 190
+  const v485TopBalanced = !!v485IndexBox && !!v485HeatBox
+    && Math.abs(v485IndexBox.height - v485HeatBox.height) <= 10
+  const v485HeatMonths = await page.locator('.pi-annual-heatmap .dz-year .dz-month').count()
+  const v485HeatCols = await page.locator('.pi-annual-heatmap .dz-year').evaluate(el =>
+    getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length).catch(() => 0)
+  const v485HeatRows = await page.locator('.pi-annual-heatmap .dz-year .dz-month').evaluateAll(nodes =>
+    new Set(nodes.map(node => Math.round(node.getBoundingClientRect().top))).size).catch(() => 0)
+  const v485HeatScrollable = await page.locator('.pi-annual-heatmap .dz-year-scroll').evaluate(el =>
+    el.scrollWidth > el.clientWidth + 1).catch(() => false)
   const v484MasterCols = await page.locator('.pi-card-analysis .pi-ca-master-detail').evaluate(el => {
     const style = getComputedStyle(el)
     return style.gridTemplateColumns
@@ -5054,6 +5073,48 @@ await paOpen()
       && v484Reset === '全部卡片'
       && v484NarrowToggleVisible && v484NarrowFilterOpen,
     `刷新=${v484RefreshDone} 档位=${v484Grade.includes('当前档位')} 列=${v484MasterCols} 筛选=${v484StepName}→${v484Filtered} 复位=${v484Reset} 窄窗=${v484NarrowToggleVisible}/${v484NarrowFilterOpen}`)
+
+  report('E2E-85 ★V4.8.5 画像指数双页签与热力舞台：总览默认、档位解读按需切换回程；12 个月单行连续，窄于内容时横向滚动',
+    v485OverviewSelected
+      && v485GradePaneBefore === 0
+      && v485GradeVisible && v485GradeSelected
+      && v485OverviewVisible
+      && v485IndexCompact && v485TopBalanced
+      && v485HeatMonths === 12 && v485HeatCols === 12 && v485HeatRows === 1 && v485HeatScrollable,
+    `总览默认=${v485OverviewSelected} 档位首屏隐藏=${v485GradePaneBefore === 0} 档位页签=${v485GradeVisible}/${v485GradeSelected} 回总览=${v485OverviewVisible} 指数高=${v485IndexBox?.height?.toFixed(0) || '—'} 热力高=${v485HeatBox?.height?.toFixed(0) || '—'} 紧凑=${v485IndexCompact} 等高=${v485TopBalanced} 热力月=${v485HeatMonths} 列=${v485HeatCols} 行=${v485HeatRows} 可横滚=${v485HeatScrollable}`)
+
+  // ══════════ E2E-86（V4.8.6）卡片分析总览带与双列工作台 ══════════
+  const v486FunnelOverview = await page.locator('.pi-card-analysis .pi-ca-overview .pi-ca-funnel').count()
+  const v486FunnelLeft = await page.locator('.pi-card-analysis .pi-ca-master-left .pi-ca-funnel').count()
+  const v486MasterBox = await page.locator('.pi-card-analysis .pi-ca-master-detail').boundingBox().catch(() => null)
+  const v486LeftBox = await page.locator('.pi-card-analysis .pi-ca-master-left').boundingBox().catch(() => null)
+  const v486RightBox = await page.locator('.pi-card-analysis .pi-ca-master-right').boundingBox().catch(() => null)
+  const v486ListMetrics = await page.locator('.pi-card-analysis .pi-detail-list-scroll').evaluate(el => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    overflowY: getComputedStyle(el).overflowY,
+  })).catch(() => ({ scrollHeight: 0, clientHeight: 0, overflowY: '' }))
+  const v486EqualHeight = !!v486LeftBox && !!v486RightBox
+    && Math.abs(v486LeftBox.height - v486RightBox.height) <= 2
+  const v486ListScrollable = v486ListMetrics.overflowY === 'auto'
+    && v486ListMetrics.scrollHeight > v486ListMetrics.clientHeight + 4
+  await page.locator('.pi-kind-pill[data-kind="curiosity"]').click()
+  const v486CurioTailVisible = await waitForLocator(page, '.pi-card-analysis .pi-detail-tail', { visible: true, timeout: 3000 })
+  const v486CurioCompact = await pollUntil(async () => {
+    const box = await page.locator('.pi-card-analysis .pi-ca-master-detail').boundingBox().catch(() => null)
+    return !!box && box.height < 650
+  }, { timeout: 3000, label: '好奇心工作台紧凑高度' })
+  const v486CurioMasterBox = await page.locator('.pi-card-analysis .pi-ca-master-detail').boundingBox().catch(() => null)
+  const v486CurioLeftBox = await page.locator('.pi-card-analysis .pi-ca-master-left').boundingBox().catch(() => null)
+  const v486CurioRightBox = await page.locator('.pi-card-analysis .pi-ca-master-right').boundingBox().catch(() => null)
+  const v486CurioEqualHeight = !!v486CurioLeftBox && !!v486CurioRightBox
+    && Math.abs(v486CurioLeftBox.height - v486CurioRightBox.height) <= 2
+  await page.locator('.pi-kind-pill[data-kind="task"]').click()
+  report('E2E-86 ★V4.8.6 卡片分析总览带：生命推进链全宽置顶、左右工作台等高、明细内部滚动、短列表收束态填满',
+    v486FunnelOverview === 1 && v486FunnelLeft === 0
+      && v486EqualHeight && v486ListScrollable
+      && v486CurioTailVisible && v486CurioEqualHeight && v486CurioCompact,
+    `总览漏斗=${v486FunnelOverview}/左栏旧漏斗=${v486FunnelLeft} 任务等高=${v486EqualHeight}(${v486LeftBox?.height?.toFixed(0) || '—'}/${v486RightBox?.height?.toFixed(0) || '—'}) 明细滚动=${v486ListScrollable}(${v486ListMetrics.scrollHeight}/${v486ListMetrics.clientHeight}) 好奇心收束=${v486CurioTailVisible} 等高=${v486CurioEqualHeight} 紧凑=${v486CurioCompact}(${v486CurioMasterBox?.height?.toFixed(0) || '—'})`)
 
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。

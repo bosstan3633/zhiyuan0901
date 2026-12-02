@@ -139,7 +139,7 @@ check('V484-A3 ★行为：89 → 高效运转、90 → 复利飞轮；73 距下
     && at100 === null
 })
 
-check('V484-B1 桌面 master-detail 为左 38% / 右 62%，右列独立内部滚动；下方三件事与生命周期原位保留', () => {
+check('V484-B1 ★V4.8.6 随迁：桌面工作台改左 34% / 右 66%，右列仍独立内部滚动；下方三件事与生命周期原位保留', () => {
   const css = styleBlock(ANALYSIS)
   const masterAt = ANALYSIS.indexOf('class="pi-ca-master-detail"')
   const focusAt = ANALYSIS.indexOf('pi-focus-analysis')
@@ -148,15 +148,16 @@ check('V484-B1 桌面 master-detail 为左 38% / 右 62%，右列独立内部滚
     && ANALYSIS.includes('class="pi-ca-master-left"')
     && ANALYSIS.includes('class="pi-ca-master-right"')
     && ANALYSIS.includes('class="pi-detail-toolbar"')
-    && CSS_GRID_38_62(css)
+    && CSS_GRID_34_66(css)
     && css.includes('.pi-detail-list-scroll {')
-    && css.includes('max-height: 680px;')
+    && css.includes('flex: 1;')
+    && !css.includes('max-height: 680px;')
     && css.includes('overflow-y: auto;')
     && focusAt > masterAt
     && lifecycleAt > focusAt
 
-  function CSS_GRID_38_62(source) {
-    return /\.pi-ca-master-detail \{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*38fr\)\s*minmax\(0,\s*62fr\);/.test(source)
+  function CSS_GRID_34_66(source) {
+    return /\.pi-ca-master-detail \{[\s\S]*?grid-template-columns:\s*minmax\(340px,\s*34fr\)\s*minmax\(0,\s*66fr\);/.test(source)
   }
 })
 

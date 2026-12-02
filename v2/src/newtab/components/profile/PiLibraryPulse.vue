@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import type { DailyStats } from '@/shared/utils/dailyStats'
 import { longestStreak, yearAgg } from '@/shared/utils/reviewReport'
@@ -74,6 +74,33 @@ const refreshTimeLabel = computed(() => {
   })}`
 })
 
+type IndexTab = 'overview' | 'grade'
+const indexTab = ref<IndexTab>('overview')
+const INDEX_TABS: IndexTab[] = ['overview', 'grade']
+
+function setIndexTab(tab: IndexTab, moveFocus = false): void {
+  indexTab.value = tab
+  if (!moveFocus) return
+  requestAnimationFrame(() => document.getElementById(`zy-index-tab-${tab}`)?.focus())
+}
+
+function onIndexTabKeydown(event: KeyboardEvent, current: IndexTab): void {
+  const index = INDEX_TABS.indexOf(current)
+  if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    setIndexTab(INDEX_TABS[(index + 1) % INDEX_TABS.length], true)
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    setIndexTab(INDEX_TABS[(index - 1 + INDEX_TABS.length) % INDEX_TABS.length], true)
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    setIndexTab(INDEX_TABS[0], true)
+  } else if (event.key === 'End') {
+    event.preventDefault()
+    setIndexTab(INDEX_TABS[INDEX_TABS.length - 1], true)
+  }
+}
+
 const composition = computed(() => {
   const sum = Math.max(1, total.value)
   return [
@@ -140,25 +167,26 @@ function emitMetric(key: string): void {
 
 <template>
   <!-- V4.8.1 §1 右锚：知源指数 + 在库构成（与年度热力图首屏并置） -->
-  <section v-if="section === 'index' || section === 'full'" class="pi-mod pi-index-card" aria-label="知源指数与全库卡片总览">
-    <div class="zy-head-row">
-      <div>
-        <span class="zy-kicker-row">
-          <span class="zy-kicker">知源指数 · 综合价值</span>
-          <button type="button" class="zy-help-btn" title="查看知源指数计算明细" aria-label="查看知源指数计算明细"
-            @click="emit('index-help', zhiyuanIndex)">
-            <Icon name="info" :size="13" />
+  <section v-if="section === 'index' || section === 'full'" class="pi-mod pi-index-card"
+    :class="{ 'is-tabbed': section === 'index' }" aria-label="知源指数与全库卡片总览">
+    <template v-if="section === 'index'">
+      <div class="zy-index-tabbar">
+        <div class="zy-index-tabs" role="tablist" aria-label="知源指数视图">
+          <button id="zy-index-tab-overview" type="button" class="zy-index-tab" :class="{ on: indexTab === 'overview' }"
+            role="tab" :aria-selected="indexTab === 'overview'" aria-controls="zy-index-panel-overview"
+            :tabindex="indexTab === 'overview' ? 0 : -1" @click="setIndexTab('overview')"
+            @keydown="onIndexTabKeydown($event, 'overview')">
+            指数总览
           </button>
-        </span>
-        <div class="zy-score-big">
-          <strong>{{ zhiyuanIndex.score }}</strong>
-          <span>/ 100</span>
+          <button id="zy-index-tab-grade" type="button" class="zy-index-tab" :class="{ on: indexTab === 'grade' }"
+            role="tab" :aria-selected="indexTab === 'grade'" aria-controls="zy-index-panel-grade"
+            :tabindex="indexTab === 'grade' ? 0 : -1" @click="setIndexTab('grade')"
+            @keydown="onIndexTabKeydown($event, 'grade')">
+            档位解读
+          </button>
         </div>
-      </div>
-      <div class="zy-head-side">
-        <div class="zy-refresh-row">
-          <span class="zy-refresh-time" :class="{ 'is-error': refreshError }"
-            :title="refreshError || refreshTimeLabel">
+        <div class="zy-index-tabbar-side">
+          <span class="zy-refresh-time" :class="{ 'is-error': refreshError }" :title="refreshError || refreshTimeLabel">
             {{ refreshError ? '刷新失败 · 已保留旧数据' : refreshTimeLabel }}
           </span>
           <button type="button" class="zy-refresh-btn" data-pi-index-refresh
@@ -168,6 +196,28 @@ function emitMetric(key: string): void {
             <span v-if="refreshing" class="zy-refresh-dot" aria-hidden="true" />
             {{ refreshing ? '刷新中…' : '⟳ 刷新' }}
           </button>
+        </div>
+      </div>
+
+      <div class="zy-index-brief">
+        <div class="zy-score-block">
+          <span class="zy-kicker-row">
+            <span class="zy-kicker">知源指数</span>
+            <button type="button" class="zy-help-btn" title="查看知源指数计算明细" aria-label="查看知源指数计算明细"
+              @click="emit('index-help', zhiyuanIndex)">
+              <Icon name="info" :size="12" />
+            </button>
+          </span>
+          <div class="zy-score-line">
+            <strong>{{ zhiyuanIndex.score }}</strong>
+            <span class="zy-score-max">/100</span>
+            <button type="button" class="zy-grade-jump"
+              :title="`当前档位 ${gradeBand.name}（${gradeBand.rangeLabel} 分）；点击查看档位解读`"
+              @click="setIndexTab('grade')">
+              <b>{{ gradeBand.name }}</b>
+              <em>{{ nextGradeBand ? `距下一档 ${pointsToNextGrade} 分` : '已封顶' }}</em>
+            </button>
+          </div>
         </div>
         <div class="zy-stock-mini">
           <button type="button" class="zy-stock-total-btn" title="打开全库卡片明细" @click="emit('drill', 'all')">
@@ -186,59 +236,173 @@ function emitMetric(key: string): void {
           </div>
         </div>
       </div>
-    </div>
 
-    <section class="zy-grade-panel" aria-label="知源指数档位与提升提示">
-      <div class="zy-grade-main">
-        <span class="zy-grade-kicker">当前档位 · {{ gradeBand.rangeLabel }} 分</span>
-        <strong>{{ gradeBand.name }}</strong>
-        <p>{{ gradeBand.explanation }}</p>
-      </div>
-      <div class="zy-grade-next">
-        <span>{{ nextGradeBand ? '距下一档' : '最高档位' }}</span>
-        <b v-if="nextGradeBand">还差 {{ pointsToNextGrade }} 分</b>
-        <b v-else>已封顶</b>
-        <small v-if="nextGradeBand">{{ nextGradeBand.name }} · {{ nextGradeBand.rangeLabel }}</small>
-        <small v-else>继续保持采集、复用与闭环的正循环</small>
-      </div>
-      <div class="zy-grade-weak">
-        <span>当前最短板</span>
-        <b>{{ weakestDimension.label }} {{ weakestDimension.score }} / {{ weakestDimension.max }}</b>
-        <small>{{ weakestTip }}</small>
-      </div>
-    </section>
+      <div v-if="indexTab === 'overview'" id="zy-index-panel-overview" class="zy-tab-pane"
+        role="tabpanel" aria-labelledby="zy-index-tab-overview">
+        <div class="zy-dims">
+          <div
+            v-for="dim in zhiyuanIndex.dimensions"
+            :key="dim.key"
+            class="zy-dim"
+            :title="`${dim.label}：${dim.score}/${dim.max} 分（${dim.detail}）`"
+          >
+            <span>{{ dim.label }}</span>
+            <b>{{ dim.score }}<small>/{{ dim.max }}</small></b>
+            <i><em :style="{ width: Math.round(dim.score / Math.max(1, dim.max) * 100) + '%' }" /></i>
+          </div>
+        </div>
 
-    <div class="zy-dims">
-      <div
-        v-for="dim in zhiyuanIndex.dimensions"
-        :key="dim.key"
-        class="zy-dim"
-        :title="`${dim.label}：${dim.score}/${dim.max} 分（${dim.detail}）`"
-      >
-        <span>{{ dim.label }}</span>
-        <b>{{ dim.score }}<small>/{{ dim.max }}</small></b>
-        <i><em :style="{ width: Math.round(dim.score / Math.max(1, dim.max) * 100) + '%' }" /></i>
-      </div>
-    </div>
+        <p class="zy-rule-note zy-sr-only" :title="zhiyuanIndex.formulaNote">{{ zhiyuanIndex.formulaNote }}</p>
 
-    <p class="zy-rule-note">{{ zhiyuanIndex.formulaNote }}</p>
-
-    <div class="zy-stock-foot">
-      <div class="pi-pulse-track" aria-hidden="true">
-        <i v-for="item in composition" :key="item.key" :class="`is-${item.key}`" :style="{ width: item.pct + '%' }" />
+        <div class="zy-stock-foot">
+          <div class="pi-pulse-track" aria-hidden="true">
+            <i v-for="item in composition" :key="item.key" :class="`is-${item.key}`" :style="{ width: item.pct + '%' }" />
+          </div>
+          <div class="zy-stock-legend">
+            <div class="pi-pulse-legend">
+              <button v-for="item in composition" :key="item.key" type="button" :title="`打开${item.label}卡明细（${item.count} 张）`"
+                @click="emit('drill', item.drill)">
+                <i :class="`is-${item.key}`" />{{ item.label }} <b>{{ item.count }}</b>
+              </button>
+            </div>
+            <button type="button" class="zy-tag-btn" :title="topTags.length ? `高频标签：${topTags.map(t => t.tag).join(' · ')}` : '查看标签分布'" @click="emit('tag')">
+              标签分布 <b>{{ entropy.toFixed(1) }} bit</b>
+            </button>
+          </div>
+        </div>
       </div>
-      <div class="zy-stock-legend">
-        <div class="pi-pulse-legend">
-          <button v-for="item in composition" :key="item.key" type="button" :title="`打开${item.label}卡明细（${item.count} 张）`"
-            @click="emit('drill', item.drill)">
-            <i :class="`is-${item.key}`" />{{ item.label }} <b>{{ item.count }}</b>
+
+      <div v-else id="zy-index-panel-grade" class="zy-tab-pane zy-grade-pane"
+        role="tabpanel" aria-labelledby="zy-index-tab-grade">
+        <section class="zy-grade-panel" aria-label="知源指数档位与提升提示">
+          <div class="zy-grade-main">
+            <span class="zy-grade-kicker">当前档位 · {{ gradeBand.rangeLabel }} 分</span>
+            <strong>{{ gradeBand.name }}</strong>
+            <p>{{ gradeBand.explanation }}</p>
+          </div>
+          <div class="zy-grade-next">
+            <span>{{ nextGradeBand ? '距下一档' : '最高档位' }}</span>
+            <b v-if="nextGradeBand">还差 {{ pointsToNextGrade }} 分</b>
+            <b v-else>已封顶</b>
+            <small v-if="nextGradeBand">{{ nextGradeBand.name }} · {{ nextGradeBand.rangeLabel }}</small>
+            <small v-else>继续保持采集、复用与闭环的正循环</small>
+          </div>
+          <div class="zy-grade-weak">
+            <span>当前最短板</span>
+            <b>{{ weakestDimension.label }} {{ weakestDimension.score }} / {{ weakestDimension.max }}</b>
+            <small>{{ weakestTip }}</small>
+          </div>
+        </section>
+
+        <div class="zy-grade-foot">
+          <span title="本轮优先动作">本轮优先：{{ weakestTip }}</span>
+          <button type="button" @click="emit('index-help', zhiyuanIndex)">查看 {{ zhiyuanIndex.score }} 分怎么来的 ›</button>
+        </div>
+
+        <p class="zy-rule-note zy-sr-only" :title="zhiyuanIndex.formulaNote">{{ zhiyuanIndex.formulaNote }}</p>
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="zy-head-row">
+        <div>
+          <span class="zy-kicker-row">
+            <span class="zy-kicker">知源指数 · 综合价值</span>
+            <button type="button" class="zy-help-btn" title="查看知源指数计算明细" aria-label="查看知源指数计算明细"
+              @click="emit('index-help', zhiyuanIndex)">
+              <Icon name="info" :size="13" />
+            </button>
+          </span>
+          <div class="zy-score-big">
+            <strong>{{ zhiyuanIndex.score }}</strong>
+            <span>/ 100</span>
+          </div>
+        </div>
+        <div class="zy-head-side">
+          <div class="zy-refresh-row">
+            <span class="zy-refresh-time" :class="{ 'is-error': refreshError }"
+              :title="refreshError || refreshTimeLabel">
+              {{ refreshError ? '刷新失败 · 已保留旧数据' : refreshTimeLabel }}
+            </span>
+            <button type="button" class="zy-refresh-btn" data-pi-index-refresh
+              :disabled="refreshing" :aria-busy="refreshing"
+              :title="refreshing ? '正在重读事件与错误日志' : '重读事件与错误日志，刷新指数卡数据'"
+              @click="emit('refresh')">
+              <span v-if="refreshing" class="zy-refresh-dot" aria-hidden="true" />
+              {{ refreshing ? '刷新中…' : '⟳ 刷新' }}
+            </button>
+          </div>
+          <div class="zy-stock-mini">
+            <button type="button" class="zy-stock-total-btn" title="打开全库卡片明细" @click="emit('drill', 'all')">
+              <b>{{ total.toLocaleString() }}</b>
+              <small>张在库</small>
+            </button>
+            <div class="zy-stock-badges">
+              <button type="button" class="zy-month-pill" title="打开本月新增卡片明细" @click="emit('month-added', 'month')">
+                本月 +{{ analysis.inventory.monthAdded }}
+              </button>
+              <button v-if="todayImport > 0" type="button" class="zy-import-pill pi-imp-badge"
+                :title="`今日导入 ${todayImport} 张卡；导入继承原创建时间，不计入今天新建`"
+                @click="emit('month-added', 'import')">
+                <Icon name="upload" :size="11" /> 导 {{ todayImport }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="zy-grade-panel" aria-label="知源指数档位与提升提示">
+        <div class="zy-grade-main">
+          <span class="zy-grade-kicker">当前档位 · {{ gradeBand.rangeLabel }} 分</span>
+          <strong>{{ gradeBand.name }}</strong>
+          <p>{{ gradeBand.explanation }}</p>
+        </div>
+        <div class="zy-grade-next">
+          <span>{{ nextGradeBand ? '距下一档' : '最高档位' }}</span>
+          <b v-if="nextGradeBand">还差 {{ pointsToNextGrade }} 分</b>
+          <b v-else>已封顶</b>
+          <small v-if="nextGradeBand">{{ nextGradeBand.name }} · {{ nextGradeBand.rangeLabel }}</small>
+          <small v-else>继续保持采集、复用与闭环的正循环</small>
+        </div>
+        <div class="zy-grade-weak">
+          <span>当前最短板</span>
+          <b>{{ weakestDimension.label }} {{ weakestDimension.score }} / {{ weakestDimension.max }}</b>
+          <small>{{ weakestTip }}</small>
+        </div>
+      </section>
+
+      <div class="zy-dims">
+        <div
+          v-for="dim in zhiyuanIndex.dimensions"
+          :key="dim.key"
+          class="zy-dim"
+          :title="`${dim.label}：${dim.score}/${dim.max} 分（${dim.detail}）`"
+        >
+          <span>{{ dim.label }}</span>
+          <b>{{ dim.score }}<small>/{{ dim.max }}</small></b>
+          <i><em :style="{ width: Math.round(dim.score / Math.max(1, dim.max) * 100) + '%' }" /></i>
+        </div>
+      </div>
+
+      <p class="zy-rule-note">{{ zhiyuanIndex.formulaNote }}</p>
+
+      <div class="zy-stock-foot">
+        <div class="pi-pulse-track" aria-hidden="true">
+          <i v-for="item in composition" :key="item.key" :class="`is-${item.key}`" :style="{ width: item.pct + '%' }" />
+        </div>
+        <div class="zy-stock-legend">
+          <div class="pi-pulse-legend">
+            <button v-for="item in composition" :key="item.key" type="button" :title="`打开${item.label}卡明细（${item.count} 张）`"
+              @click="emit('drill', item.drill)">
+              <i :class="`is-${item.key}`" />{{ item.label }} <b>{{ item.count }}</b>
+            </button>
+          </div>
+          <button type="button" class="zy-tag-btn" :title="topTags.length ? `高频标签：${topTags.map(t => t.tag).join(' · ')}` : '查看标签分布'" @click="emit('tag')">
+            标签分布 <b>{{ entropy.toFixed(1) }} bit</b>
           </button>
         </div>
-        <button type="button" class="zy-tag-btn" :title="topTags.length ? `高频标签：${topTags.map(t => t.tag).join(' · ')}` : '查看标签分布'" @click="emit('tag')">
-          标签分布 <b>{{ entropy.toFixed(1) }} bit</b>
-        </button>
       </div>
-    </div>
+    </template>
   </section>
 
   <!-- V4.8.1 §2：2+2 语义分组健康带（资产活水 ↔ 行动对齐，替代 4 张独立白盒） -->
@@ -285,330 +449,9 @@ function emitMetric(key: string): void {
   </section>
 </template>
 
+<style scoped src="./PiLibraryPulse.index.css"></style>
+
 <style scoped>
-/* ===== V4.8.1 右锚：知源指数与在库构成 ===== */
-.pi-index-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-}
-.zy-head-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-}
-.zy-kicker {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--text-3);
-  font-size: var(--fs-tiny);
-  font-weight: 700;
-  letter-spacing: var(--tracking-kicker);
-}
-.zy-kicker-row { display: inline-flex; align-items: center; gap: 5px; }
-.zy-kicker-row .zy-kicker { margin-bottom: 0; }
-.zy-help-btn {
-  width: 22px;
-  height: 22px;
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--text-3);
-  cursor: pointer;
-}
-.zy-help-btn:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
-.zy-score-big {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.zy-score-big strong {
-  color: var(--accent-ink);
-  font-size: clamp(36px, 3.8vw, 44px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -.03em;
-  font-variant-numeric: tabular-nums;
-}
-.zy-score-big span {
-  color: var(--text-3);
-  font-size: var(--fs-caption);
-  font-variant-numeric: tabular-nums;
-}
-.zy-head-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 7px;
-}
-.zy-refresh-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-  min-height: 24px;
-}
-.zy-refresh-time {
-  max-width: 150px;
-  overflow: hidden;
-  color: var(--text-4);
-  font-size: var(--fs-micro);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.zy-refresh-time.is-error { color: var(--warning); }
-.zy-refresh-btn {
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  cursor: pointer;
-  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
-}
-.zy-refresh-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent-light);
-  color: var(--accent-ink);
-}
-.zy-refresh-btn:disabled { opacity: var(--opacity-disabled); cursor: wait; }
-.zy-refresh-dot {
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 36%, var(--border));
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: zy-refresh-spin .8s linear infinite;
-}
-@keyframes zy-refresh-spin { to { transform: rotate(360deg); } }
-.zy-stock-mini {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.zy-stock-total-btn {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-.zy-stock-total-btn:hover { color: var(--accent-ink); }
-.zy-stock-total-btn b {
-  font-size: 22px;
-  font-weight: 750;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.zy-stock-total-btn small {
-  color: var(--text-3);
-  font-size: var(--fs-micro);
-}
-.zy-stock-badges {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.zy-month-pill {
-  padding: 1px 7px;
-  border: 1px solid color-mix(in srgb, var(--success) 32%, var(--border));
-  border-radius: var(--radius-full);
-  background: var(--success-bg-soft);
-  color: var(--success);
-  font: inherit;
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  cursor: pointer;
-}
-.zy-import-pill { cursor: pointer; }
-
-.zy-grade-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(112px, .72fr) minmax(0, 1.1fr);
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
-  border-radius: var(--radius-md);
-  background: var(--border);
-}
-.zy-grade-main,
-.zy-grade-next,
-.zy-grade-weak {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--accent-light) 32%, var(--surface));
-}
-.zy-grade-next,
-.zy-grade-weak {
-  justify-content: center;
-  background: var(--surface);
-}
-.zy-grade-kicker,
-.zy-grade-next > span,
-.zy-grade-weak > span {
-  color: var(--text-3);
-  font-size: var(--fs-micro);
-  font-weight: 650;
-}
-.zy-grade-main > strong {
-  color: var(--accent-ink);
-  font-size: var(--fs-title);
-  font-weight: 780;
-  line-height: 1.2;
-}
-.zy-grade-main > p {
-  margin: 0;
-  color: var(--text-2);
-  font-size: var(--fs-micro);
-  line-height: 1.5;
-}
-.zy-grade-next > b,
-.zy-grade-weak > b {
-  color: var(--text);
-  font-size: var(--fs-caption);
-  font-variant-numeric: tabular-nums;
-}
-.zy-grade-next > small,
-.zy-grade-weak > small {
-  color: var(--text-3);
-  font-size: var(--fs-micro);
-  line-height: 1.45;
-}
-
-.zy-dims {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-}
-.zy-dim {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 7px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font-variant-numeric: tabular-nums;
-}
-.zy-dim span {
-  color: var(--text-3);
-  font-size: var(--fs-micro);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.zy-dim b {
-  color: var(--text);
-  font-size: var(--fs-body);
-  font-weight: 700;
-  line-height: 1.1;
-}
-.zy-dim b small {
-  color: var(--text-4);
-  font-size: 10px;
-  font-weight: 500;
-}
-.zy-dim i {
-  display: block;
-  height: 3px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--surface-3);
-}
-.zy-dim i em {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-}
-.zy-rule-note {
-  margin: 0;
-  color: var(--text-3);
-  font-size: var(--fs-micro);
-  line-height: 1.5;
-}
-.zy-stock-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pi-pulse-track {
-  display: flex;
-  height: 6px;
-  gap: 1px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--surface-3);
-}
-.pi-pulse-track i { display: block; min-width: 2px; height: 100%; }
-.zy-stock-legend {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.pi-pulse-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  color: var(--text-3);
-  font-size: var(--fs-micro);
-}
-.pi-pulse-legend button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 3px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: inherit;
-  cursor: pointer;
-}
-.pi-pulse-legend button:hover { background: var(--surface-2); color: var(--accent-ink); }
-.pi-pulse-legend i { display: block; width: 6px; height: 6px; border-radius: 2px; }
-.pi-pulse-legend b { color: var(--text-2); font-variant-numeric: tabular-nums; }
-.zy-tag-btn {
-  padding: 1px 6px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text-3);
-  font: inherit;
-  font-size: var(--fs-micro);
-  cursor: pointer;
-}
-.zy-tag-btn:hover { background: var(--surface-2); color: var(--accent-ink); }
-.zy-tag-btn b { color: var(--text-2); font-variant-numeric: tabular-nums; }
-
-.is-resource { background: var(--accent); }
-.is-task { background: var(--info-blue); }
-.is-curiosity { background: var(--success); }
-.is-topic { background: color-mix(in srgb, var(--accent) 58%, var(--info-blue)); }
-
 /* ===== V4.8.1 §2：2+2 语义分组健康带 ===== */
 .pi-pulse-strip {
   display: grid;

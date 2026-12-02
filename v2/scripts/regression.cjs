@@ -134,6 +134,8 @@ const SHARDS = [
   '185-v484-resource-time-pinned-split',
   '186-v484-curation-third-view',
   '187-v484-resource-folder-recycle-sync',
+  '188-v485-profile-heatmap-tabs',
+  '189-v486-card-analysis-workbench',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

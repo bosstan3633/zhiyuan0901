@@ -70,7 +70,10 @@ check('V480-U7 策展台 ? 快捷键浮层、去双层渐变与画布高度释�
 
 check('V480-U8（V4.8.1 骨架重构重指备案）画像页知源指数 36px 锚点与 2+2 语义分组健康带左侧语义色轨', () => {
   const pulse = read('/newtab/components/profile/PiLibraryPulse.vue')
-  return pulse.includes('clamp(36px, 3.8vw, 44px)')
+  // V4.8.5 结构性降债：指数卡样式迁至同名 CSS 文件，36px 分数锚点随迁；
+  // 语义色轨仍留在 SFC 的健康带局部样式中。断言能力不变，只换真源。
+  const indexCss = read('/newtab/components/profile/PiLibraryPulse.index.css')
+  return indexCss.includes('clamp(36px, 3.8vw, 44px)')
     && pulse.includes('border-left: 2.5px solid var(--accent);')
 })
 

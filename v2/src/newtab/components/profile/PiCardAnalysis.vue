@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import LifecyclePanel, { type LifecycleCard } from '@/newtab/components/LifecyclePanel.vue'
 import { focusDayUsage, focusWeekRows, focusWindowSummary } from '@/shared/analytics/focusUsage'
@@ -197,6 +197,79 @@ const topicFilterCounts = computed(() => {
   }
   return counts
 })
+
+interface PriorityItem {
+  key: string
+  label: string
+  count: number
+  cta: string
+}
+
+/** 左栏只保留最能推动下一动作的两条缺口，避免把分析区重新堆成一条长墙。 */
+const priorityItems = computed<PriorityItem[]>(() => {
+  if (props.kind === 'task') {
+    return [
+      { key: 'unprojected', label: '尚未挂项目 / 指标', count: taskFilterCounts.value.unprojected, cta: '去挂载' },
+      { key: 'unscheduled', label: '尚未落入计划日期', count: taskFilterCounts.value.unscheduled, cta: '去落图' },
+    ]
+  }
+  if (props.kind === 'resource') {
+    return [
+      { key: 'zero-ref', label: '没有任何引用关系', count: resourceFilterCounts.value['zero-ref'], cta: '去关联' },
+      { key: 'high-cooling', label: '高价值但已冷却', count: resourceFilterCounts.value['high-cooling'], cta: '去唤醒' },
+    ]
+  }
+  if (props.kind === 'curiosity') {
+    return [
+      { key: 'no-source', label: '没有来源链接', count: curiosityFilterCounts.value['no-source'], cta: '去补来源' },
+      { key: 'no-support', label: '没有资源支撑', count: curiosityFilterCounts.value['no-support'], cta: '去补证据' },
+    ]
+  }
+  return [
+    { key: 'unprojected', label: '尚未挂项目 / 指标', count: topicFilterCounts.value.unprojected, cta: '去挂载' },
+    { key: 'unscheduled', label: '尚未落入计划日期', count: topicFilterCounts.value.unscheduled, cta: '去落图' },
+  ]
+})
+
+const priorityTitle = computed(() => {
+  if (props.kind === 'resource') return '优先唤醒'
+  if (props.kind === 'curiosity') return '优先补证'
+  return '优先处理'
+})
+
+const priorityNote = computed(() => {
+  if (props.kind === 'resource') return '先把零引用与高价值冷却的资源重新带回工作面。'
+  if (props.kind === 'curiosity') return '先补来源与证据，让问题从想法变成可检验的判断。'
+  return '先补齐归属，再安排计划；右侧明细会随筛选即时联动。'
+})
+
+const detailTailNote = computed(() => {
+  if (props.kind === 'resource') return '当前筛选下没有更多明细，可以继续在左侧处理零引用与高价值冷却。'
+  if (props.kind === 'curiosity') return '当前筛选下没有更多明细，可以继续在左侧补来源与资源支撑。'
+  return '当前筛选下没有更多明细，可以继续在左侧处理未挂项目与未落计划。'
+})
+
+const leftInnerRef = ref<HTMLElement | null>(null)
+const workbenchHeight = ref<number | null>(null)
+
+/** 工作台高度跟左栏内容走：任务卡约 620，资源卡约 520，避免固定高度制造整块空白。 */
+function measureWorkbench(): void {
+  const height = leftInnerRef.value?.scrollHeight || 0
+  if (height > 0) workbenchHeight.value = Math.min(760, Math.max(520, height))
+}
+
+function scheduleMeasure(): void {
+  nextTick(() => requestAnimationFrame(measureWorkbench))
+}
+
+onMounted(() => {
+  scheduleMeasure()
+  window.addEventListener('resize', scheduleMeasure)
+})
+
+onBeforeUnmount(() => window.removeEventListener('resize', scheduleMeasure))
+
+watch(() => props.kind, scheduleMeasure)
 
 function options(labels: Array<[string, string]>, counts: Record<string, number>): FilterOption[] {
   return labels.map(([key, label]) => ({ key, label, count: counts[key] || 0 }))
@@ -428,6 +501,7 @@ const currentFilters = computed(() => {
 const currentRowCount = computed(() => filters.currentCount.value)
 const currentLoadedCount = computed(() => filters.currentLoaded.value)
 const hasMoreRows = computed(() => filters.hasMore.value)
+const isSparseList = computed(() => !hasMoreRows.value && currentLoadedCount.value <= 8)
 const currentFilterKey = computed(() => filters.filterKey.value)
 const currentFilterLabel = computed(() => filters.filterLabel.value || '全部')
 
@@ -722,6 +796,197 @@ const funnelSteps = computed<FunnelStep[]>(() => {
         </div>
 
         <template v-else>
+        <div class="pi-ca-overview">
+          <div class="pi-ca-funnel" :class="`is-${kind}`">
+            <div class="pi-ca-funnel-head">
+              <b>生命推进链（从存量到闭环）</b>
+              <span>点击任意阶段直接筛选下方明细</span>
+            </div>
+            <div class="pi-ca-funnel-list">
+              <button
+                v-for="(step, idx) in funnelSteps"
+                :key="`${kind}-fn-${idx}`"
+                type="button"
+                class="pi-funnel-step"
+                :class="{ on: isFilterActive(kind, step.filter) }"
+                :data-summary-filter="step.filter"
+                @click="setFilter(kind, step.filter, step.label)"
+              >
+                <span class="pi-funnel-l"><b>{{ step.label }}</b><small>{{ step.note }}</small></span>
+                <span class="pi-funnel-bar"><i :class="step.tone ? `is-${step.tone}` : ''" :style="{ width: step.pct + '%' }" /></span>
+                <span class="pi-funnel-v"><b>{{ step.valueText }}</b><small>{{ step.pct }}%</small></span>
+              </button>
+            </div>
+          </div>
+
+          <section class="pi-ca-quality" :aria-label="`${kind} 关键质量带`">
+            <template v-if="kind === 'task'">
+              <section class="pi-ca-sub soft">
+                <header class="pi-ca-subhead">
+                  <div><h3>状态、计划与兑现</h3><p>完成态读 taskStatuses.bucket；频次只读真实 active slots。</p></div>
+                  <button type="button" class="pi-ca-tag pi-ca-tag-btn"
+                    :class="{ on: isFilterActive('task', 'done') }"
+                    @click="setFilter('task', 'done', '已完成')">
+                    {{ summaryItem('task', '已完成')?.value }} 张已完成
+                  </button>
+                </header>
+                <div class="pi-quality-blocks">
+                  <div>
+                    <span class="pi-quality-title">状态分布</span>
+                    <div class="pi-bar-list compact">
+                      <button v-for="item in analysis.task.statusDistribution" :key="item.key" type="button" class="pi-bar-row"
+                        :class="{ on: isFilterActive('task', `status:${item.key}`) }"
+                        @click="setFilter('task', `status:${item.key}`, item.label)">
+                        <span class="pi-bar-label">{{ item.label }}</span>
+                        <span class="pi-bar-track"><i :class="`tone-${item.tone || 'accent'}`" :style="{ width: item.pct + '%' }" /></span>
+                        <b>{{ item.count }}</b>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="pi-mini-grid">
+                    <div class="pi-mini-block">
+                      <span class="pi-quality-title">计划覆盖</span>
+                      <button v-for="item in analysis.task.planCoverage" :key="item.key" type="button"
+                        class="pi-inline-stat pi-inline-filter"
+                        :class="{ on: isFilterActive('task', item.key) }"
+                        @click="setFilter('task', item.key, item.label)">
+                        <span>{{ item.label }}</span><b>{{ item.count }}</b><small>{{ item.pct }}%</small>
+                      </button>
+                    </div>
+                    <div class="pi-mini-block">
+                      <span class="pi-quality-title">资源支撑</span>
+                      <button v-for="item in analysis.task.supportDistribution" :key="item.key" type="button"
+                        class="pi-inline-stat pi-inline-filter"
+                        :class="{ on: isFilterActive('task', `support:${item.key}`) }"
+                        @click="setFilter('task', `support:${item.key}`, `${item.label}支撑`)">
+                        <span>{{ item.label }}</span><b>{{ item.count }}</b><small>{{ item.pct }}%</small>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="pi-frequency">
+                    <span class="pi-quality-title">进入三件事频次</span>
+                    <div class="pi-segment-track" aria-label="任务进入三件事频次分布">
+                      <i v-for="item in analysis.task.focusDistribution" :key="item.key"
+                        :class="`tone-${item.tone || 'accent'}`" :style="{ width: item.pct + '%' }"
+                        :title="`${item.label} · ${item.count} 张`" />
+                    </div>
+                    <div class="pi-segment-legend">
+                      <button v-for="item in analysis.task.focusDistribution" :key="item.key" type="button"
+                        :class="{ on: isFilterActive('task', `focus:${item.key}`) }"
+                        @click="setFilter('task', `focus:${item.key}`, item.label)">
+                        {{ item.label }} <b>{{ item.count }}</b>
+                      </button>
+                    </div>
+                    <button type="button" class="pi-frequency-max" :class="{ on: isFilterActive('task', 'focus-max') }"
+                      @click="setFilter('task', 'focus-max', `最高进入 ${analysis.task.focusMax} 次`)">
+                      最高进入 {{ analysis.task.focusMax }} 次
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </template>
+
+            <template v-else-if="kind === 'resource'">
+              <section class="pi-ca-sub soft">
+                <header class="pi-ca-subhead">
+                  <div><h3>引用与唤醒</h3><p>同一资源被多类卡引用时分别列数，不相加冒充任务支撑。</p></div>
+                  <button type="button" class="pi-ca-tag warn pi-ca-tag-btn"
+                    :class="{ on: isFilterActive('resource', 'high-cooling') }"
+                    @click="setFilter('resource', 'high-cooling', '高价值冷却')">
+                    {{ analysis.resource.highValueCoolingCount }} 张高价值冷却
+                  </button>
+                </header>
+                <div class="pi-ref-list quality-ref-list">
+                  <button v-for="row in analysis.resource.highFrequency" :key="row.id" type="button" class="pi-ref-row"
+                    @click="emit('open-card', { kind: 'resource', id: row.id })">
+                    <span class="pi-ref-title">{{ row.title }}</span>
+                    <span class="pi-ref-meta">任务 {{ row.taskRefs }} · 选题 {{ row.topicRefs }} · 好奇 {{ row.curioRefs }}</span>
+                    <b>{{ row.totalRefs }} 引用</b>
+                  </button>
+                  <div v-if="!analysis.resource.highFrequency.length" class="pi-inline-empty">当前没有资源被任务、选题或好奇心引用。</div>
+                </div>
+                <div class="pi-module-actions" aria-label="资源引用筛选">
+                  <button type="button" :class="{ on: isFilterActive('resource', 'task-used') }"
+                    @click="setFilter('resource', 'task-used', '支撑任务')">支撑任务 {{ analysis.resource.taskReferencedCount }}</button>
+                  <button type="button" :class="{ on: isFilterActive('resource', 'zero-ref') }"
+                    @click="setFilter('resource', 'zero-ref', '零引用')">零引用 {{ analysis.resource.zeroReferenceCount }}</button>
+                  <button type="button" :class="{ on: isFilterActive('resource', 'recent30') }"
+                    @click="setFilter('resource', 'recent30', '近 30 天调出')">近 30 天调出 {{ analysis.resource.recentCalledCount }}</button>
+                  <button type="button" :class="{ on: isFilterActive('resource', 'never-used') }"
+                    @click="setFilter('resource', 'never-used', '从未调用')">从未调用 {{ analysis.resource.neverCalledCount }}</button>
+                </div>
+                <div class="pi-cooling-note" :class="{ active: analysis.resource.highValueCoolingCount > 0 }">
+                  <Icon name="warn" :size="13" />
+                  <span><b>高价值冷却</b> = 生命周期处于冷却期且历史调用 ≥ 3 次；仍需人工唤醒，不自动判定失效。</span>
+                </div>
+              </section>
+            </template>
+
+            <template v-else-if="kind === 'curiosity'">
+              <section class="pi-ca-sub soft">
+                <header class="pi-ca-subhead">
+                  <div><h3>来源与证据</h3><p>来源、附件与资源支撑都按当前字段 / 关系表计算。</p></div>
+                  <button type="button" class="pi-ca-tag pi-ca-tag-btn"
+                    :class="{ on: isFilterActive('curiosity', 'source') }"
+                    @click="setFilter('curiosity', 'source', '有来源')">
+                    {{ summaryItem('curiosity', '有来源')?.value }} 张有来源
+                  </button>
+                </header>
+                <div class="pi-evidence-grid">
+                  <button v-for="item in analysis.curiosity.evidenceDistribution" :key="item.key" type="button"
+                    :class="{ on: isFilterActive('curiosity', item.key === 'source' ? 'source' : item.key === 'support' ? 'support' : item.key === 'assets' ? 'assets' : 'stale') }"
+                    @click="setFilter('curiosity', item.key === 'source' ? 'source' : item.key === 'support' ? 'support' : item.key === 'assets' ? 'assets' : 'stale', item.label)">
+                    <strong>{{ item.count }}</strong><span>{{ item.label }}</span><small>{{ item.pct }}%</small>
+                  </button>
+                </div>
+                <div class="pi-quality-evidence">
+                  <div class="pi-mini-block support-note">
+                    <span class="pi-quality-title">资源支撑覆盖</span>
+                    <button type="button" class="pi-inline-stat pi-inline-filter"
+                      :class="{ on: isFilterActive('curiosity', 'support') }"
+                      @click="setFilter('curiosity', 'support', '有资源')">
+                      <span>有资源支撑</span><b>{{ analysis.curiosity.supportedCount }}</b><small>{{ analysis.curiosity.liveCount ? Math.round(analysis.curiosity.supportedCount / analysis.curiosity.liveCount * 100) : 0 }}%</small>
+                    </button>
+                    <button type="button" class="pi-inline-stat pi-inline-filter"
+                      :class="{ on: isFilterActive('curiosity', 'stale') }"
+                      @click="setFilter('curiosity', 'stale', '超过 30 天未动')">
+                      <span>超过 30 天未动</span><b>{{ analysis.curiosity.staleCount }}</b><small>需人工判断</small>
+                    </button>
+                  </div>
+                  <div class="pi-module-actions" aria-label="好奇心证据缺口筛选">
+                    <button type="button" :class="{ on: isFilterActive('curiosity', 'no-source') }"
+                      @click="setFilter('curiosity', 'no-source', '无来源')">无来源 {{ curiosityFilterCounts['no-source'] }}</button>
+                    <button type="button" :class="{ on: isFilterActive('curiosity', 'no-support') }"
+                      @click="setFilter('curiosity', 'no-support', '无资源')">无资源 {{ curiosityFilterCounts['no-support'] }}</button>
+                    <button type="button" :class="{ on: isFilterActive('curiosity', 'no-assets') }"
+                      @click="setFilter('curiosity', 'no-assets', '无附件')">无附件 {{ curiosityFilterCounts['no-assets'] }}</button>
+                  </div>
+                </div>
+              </section>
+            </template>
+
+            <template v-else>
+              <section class="pi-ca-sub soft">
+                <header class="pi-ca-subhead">
+                  <div><h3>行动与成果路径</h3><p>这是当前覆盖，不是同一批选题的转化漏斗；不推算真实发布时间。</p></div>
+                </header>
+                <div class="pi-bar-list quality-bar-list">
+                  <button v-for="item in analysis.topic.coverageDistribution" :key="item.key" type="button" class="pi-bar-row"
+                    :class="{ on: isFilterActive('topic', item.key === 'planned' ? 'planned' : item.key === 'focused' ? 'entered' : item.key === 'supported' ? 'supported' : 'outcome') }"
+                    @click="setFilter('topic', item.key === 'planned' ? 'planned' : item.key === 'focused' ? 'entered' : item.key === 'supported' ? 'supported' : 'outcome', item.label)">
+                    <span class="pi-bar-label">{{ item.label }}</span>
+                    <span class="pi-bar-track"><i :class="`tone-${item.tone || 'accent'}`" :style="{ width: item.pct + '%' }" /></span>
+                    <b>{{ item.count }}</b>
+                  </button>
+                </div>
+                <div class="pi-callout">
+                  <b>成果口径：</b>“完成 / 发布态”只读 topicStatuses.terminal；成果链接存在也不反推发布时间，不伪造 publishedAt。
+                </div>
+              </section>
+            </template>
+          </section>
+        </div>
+
         <button type="button" class="pi-filter-drawer-toggle" :aria-expanded="leftOpen"
           aria-controls="pi-card-analysis-filter-drawer" @click="leftOpen = !leftOpen">
           <span><Icon name="filter" :size="13" /> 筛选条件</span>
@@ -729,31 +994,10 @@ const funnelSteps = computed<FunnelStep[]>(() => {
           <b>{{ leftOpen ? '收起' : '展开' }}</b>
         </button>
         <div id="pi-card-analysis-filter-drawer" class="pi-ca-master-detail"
-          :class="{ 'is-filter-open': leftOpen }">
+          :class="{ 'is-filter-open': leftOpen }"
+          :style="{ '--pi-workbench-h': workbenchHeight ? `${workbenchHeight}px` : undefined }">
         <div class="pi-ca-master-left">
-        <!-- V4.8.1：以生命推进链漏斗替代均等平铺的 4×2 指标大表，点击任意阶段下钻筛选明细 -->
-        <div class="pi-ca-funnel" :class="`is-${kind}`">
-          <div class="pi-ca-funnel-head">
-            <b>生命推进链（从存量到闭环）</b>
-            <span>点击任意阶段直接筛选下方明细</span>
-          </div>
-          <div class="pi-ca-funnel-list">
-            <button
-              v-for="(step, idx) in funnelSteps"
-              :key="`${kind}-fn-${idx}`"
-              type="button"
-              class="pi-funnel-step"
-              :class="{ on: isFilterActive(kind, step.filter) }"
-              :data-summary-filter="step.filter"
-              @click="setFilter(kind, step.filter, step.label)"
-            >
-              <span class="pi-funnel-l"><b>{{ step.label }}</b><small>{{ step.note }}</small></span>
-              <span class="pi-funnel-bar"><i :class="step.tone ? `is-${step.tone}` : ''" :style="{ width: step.pct + '%' }" /></span>
-              <span class="pi-funnel-v"><b>{{ step.valueText }}</b><small>{{ step.pct }}%</small></span>
-            </button>
-          </div>
-        </div>
-
+        <div ref="leftInnerRef" class="pi-ca-left-inner">
         <div v-if="currentFilterKey !== 'all'" class="pi-ca-filter-scope" aria-live="polite">
           <span>当前明细筛选：<b>{{ currentFilterLabel }}</b></span>
           <button type="button" @click="setFilter(kind, 'all')">清除筛选</button>
@@ -806,69 +1050,6 @@ const funnelSteps = computed<FunnelStep[]>(() => {
               </div>
             </section>
 
-            <section class="pi-ca-sub soft">
-              <header class="pi-ca-subhead">
-                <div><h3>状态、计划与兑现</h3><p>完成态读 taskStatuses.bucket；频次只读真实 active slots。</p></div>
-                <button type="button" class="pi-ca-tag pi-ca-tag-btn"
-                  :class="{ on: isFilterActive('task', 'done') }"
-                  @click="setFilter('task', 'done', '已完成')">
-                  {{ summaryItem('task', '已完成')?.value }} 张已完成
-                </button>
-              </header>
-              <div class="pi-quality-blocks">
-                <div>
-                  <span class="pi-quality-title">状态分布</span>
-                  <div class="pi-bar-list compact">
-                    <button v-for="item in analysis.task.statusDistribution" :key="item.key" type="button" class="pi-bar-row"
-                      :class="{ on: isFilterActive('task', `status:${item.key}`) }"
-                      @click="setFilter('task', `status:${item.key}`, item.label)">
-                      <span class="pi-bar-label">{{ item.label }}</span>
-                      <span class="pi-bar-track"><i :class="`tone-${item.tone || 'accent'}`" :style="{ width: item.pct + '%' }" /></span>
-                      <b>{{ item.count }}</b>
-                    </button>
-                  </div>
-                </div>
-                <div class="pi-mini-grid">
-                  <div class="pi-mini-block">
-                    <span class="pi-quality-title">计划覆盖</span>
-                    <button v-for="item in analysis.task.planCoverage" :key="item.key" type="button"
-                      class="pi-inline-stat pi-inline-filter"
-                      :class="{ on: isFilterActive('task', item.key) }"
-                      @click="setFilter('task', item.key, item.label)">
-                      <span>{{ item.label }}</span><b>{{ item.count }}</b><small>{{ item.pct }}%</small>
-                    </button>
-                  </div>
-                  <div class="pi-mini-block">
-                    <span class="pi-quality-title">资源支撑</span>
-                    <button v-for="item in analysis.task.supportDistribution" :key="item.key" type="button"
-                      class="pi-inline-stat pi-inline-filter"
-                      :class="{ on: isFilterActive('task', `support:${item.key}`) }"
-                      @click="setFilter('task', `support:${item.key}`, `${item.label}支撑`)">
-                      <span>{{ item.label }}</span><b>{{ item.count }}</b><small>{{ item.pct }}%</small>
-                    </button>
-                  </div>
-                </div>
-                <div class="pi-frequency">
-                  <span class="pi-quality-title">进入三件事频次</span>
-                  <div class="pi-segment-track" aria-label="任务进入三件事频次分布">
-                    <i v-for="item in analysis.task.focusDistribution" :key="item.key"
-                      :class="`tone-${item.tone || 'accent'}`" :style="{ width: item.pct + '%' }"
-                      :title="`${item.label} · ${item.count} 张`" />
-                  </div>
-                  <div class="pi-segment-legend">
-                    <button v-for="item in analysis.task.focusDistribution" :key="item.key" type="button"
-                      :class="{ on: isFilterActive('task', `focus:${item.key}`) }"
-                      @click="setFilter('task', `focus:${item.key}`, item.label)">
-                      {{ item.label }} <b>{{ item.count }}</b>
-                    </button>
-                  </div>
-                  <button type="button" class="pi-frequency-max" :class="{ on: isFilterActive('task', 'focus-max') }"
-                    @click="setFilter('task', 'focus-max', `最高进入 ${analysis.task.focusMax} 次`)">
-                    最高进入 {{ analysis.task.focusMax }} 次
-                  </button>
-                </div>
-              </div>
-            </section>
           </div>
         </template>
 
@@ -909,39 +1090,6 @@ const funnelSteps = computed<FunnelStep[]>(() => {
               </div>
             </section>
 
-            <section class="pi-ca-sub soft">
-              <header class="pi-ca-subhead">
-                <div><h3>引用与唤醒</h3><p>同一资源被多类卡引用时分别列数，不相加冒充任务支撑。</p></div>
-                <button type="button" class="pi-ca-tag warn pi-ca-tag-btn"
-                  :class="{ on: isFilterActive('resource', 'high-cooling') }"
-                  @click="setFilter('resource', 'high-cooling', '高价值冷却')">
-                  {{ analysis.resource.highValueCoolingCount }} 张高价值冷却
-                </button>
-              </header>
-              <div class="pi-ref-list">
-                <button v-for="row in analysis.resource.highFrequency" :key="row.id" type="button" class="pi-ref-row"
-                  @click="emit('open-card', { kind: 'resource', id: row.id })">
-                  <span class="pi-ref-title">{{ row.title }}</span>
-                  <span class="pi-ref-meta">任务 {{ row.taskRefs }} · 选题 {{ row.topicRefs }} · 好奇 {{ row.curioRefs }}</span>
-                  <b>{{ row.totalRefs }} 引用</b>
-                </button>
-                <div v-if="!analysis.resource.highFrequency.length" class="pi-inline-empty">当前没有资源被任务、选题或好奇心引用。</div>
-              </div>
-              <div class="pi-module-actions" aria-label="资源引用筛选">
-                <button type="button" :class="{ on: isFilterActive('resource', 'task-used') }"
-                  @click="setFilter('resource', 'task-used', '支撑任务')">支撑任务 {{ analysis.resource.taskReferencedCount }}</button>
-                <button type="button" :class="{ on: isFilterActive('resource', 'zero-ref') }"
-                  @click="setFilter('resource', 'zero-ref', '零引用')">零引用 {{ analysis.resource.zeroReferenceCount }}</button>
-                <button type="button" :class="{ on: isFilterActive('resource', 'recent30') }"
-                  @click="setFilter('resource', 'recent30', '近 30 天调出')">近 30 天调出 {{ analysis.resource.recentCalledCount }}</button>
-                <button type="button" :class="{ on: isFilterActive('resource', 'never-used') }"
-                  @click="setFilter('resource', 'never-used', '从未调用')">从未调用 {{ analysis.resource.neverCalledCount }}</button>
-              </div>
-              <div class="pi-cooling-note" :class="{ active: analysis.resource.highValueCoolingCount > 0 }">
-                <Icon name="warn" :size="13" />
-                <span><b>高价值冷却</b> = 生命周期处于冷却期且历史调用 ≥ 3 次；仍需人工唤醒，不自动判定失效。</span>
-              </div>
-            </section>
           </div>
         </template>
 
@@ -965,44 +1113,6 @@ const funnelSteps = computed<FunnelStep[]>(() => {
               </div>
             </section>
 
-            <section class="pi-ca-sub soft">
-              <header class="pi-ca-subhead">
-                <div><h3>来源与证据</h3><p>来源、附件与资源支撑都按当前字段 / 关系表计算。</p></div>
-                <button type="button" class="pi-ca-tag pi-ca-tag-btn"
-                  :class="{ on: isFilterActive('curiosity', 'source') }"
-                  @click="setFilter('curiosity', 'source', '有来源')">
-                  {{ summaryItem('curiosity', '有来源')?.value }} 张有来源
-                </button>
-              </header>
-              <div class="pi-evidence-grid">
-                <button v-for="item in analysis.curiosity.evidenceDistribution" :key="item.key" type="button"
-                  :class="{ on: isFilterActive('curiosity', item.key === 'source' ? 'source' : item.key === 'support' ? 'support' : item.key === 'assets' ? 'assets' : 'stale') }"
-                  @click="setFilter('curiosity', item.key === 'source' ? 'source' : item.key === 'support' ? 'support' : item.key === 'assets' ? 'assets' : 'stale', item.label)">
-                  <strong>{{ item.count }}</strong><span>{{ item.label }}</span><small>{{ item.pct }}%</small>
-                </button>
-              </div>
-              <div class="pi-mini-block support-note">
-                <span class="pi-quality-title">资源支撑覆盖</span>
-                <button type="button" class="pi-inline-stat pi-inline-filter"
-                  :class="{ on: isFilterActive('curiosity', 'support') }"
-                  @click="setFilter('curiosity', 'support', '有资源')">
-                  <span>有资源支撑</span><b>{{ analysis.curiosity.supportedCount }}</b><small>{{ analysis.curiosity.liveCount ? Math.round(analysis.curiosity.supportedCount / analysis.curiosity.liveCount * 100) : 0 }}%</small>
-                </button>
-                <button type="button" class="pi-inline-stat pi-inline-filter"
-                  :class="{ on: isFilterActive('curiosity', 'stale') }"
-                  @click="setFilter('curiosity', 'stale', '超过 30 天未动')">
-                  <span>超过 30 天未动</span><b>{{ analysis.curiosity.staleCount }}</b><small>需人工判断</small>
-                </button>
-              </div>
-              <div class="pi-module-actions" aria-label="好奇心证据缺口筛选">
-                <button type="button" :class="{ on: isFilterActive('curiosity', 'no-source') }"
-                  @click="setFilter('curiosity', 'no-source', '无来源')">无来源 {{ curiosityFilterCounts['no-source'] }}</button>
-                <button type="button" :class="{ on: isFilterActive('curiosity', 'no-support') }"
-                  @click="setFilter('curiosity', 'no-support', '无资源')">无资源 {{ curiosityFilterCounts['no-support'] }}</button>
-                <button type="button" :class="{ on: isFilterActive('curiosity', 'no-assets') }"
-                  @click="setFilter('curiosity', 'no-assets', '无附件')">无附件 {{ curiosityFilterCounts['no-assets'] }}</button>
-              </div>
-            </section>
           </div>
         </template>
 
@@ -1047,25 +1157,22 @@ const funnelSteps = computed<FunnelStep[]>(() => {
               </div>
             </section>
 
-            <section class="pi-ca-sub soft">
-              <header class="pi-ca-subhead">
-                <div><h3>行动与成果路径</h3><p>这是当前覆盖，不是同一批选题的转化漏斗；不推算真实发布时间。</p></div>
-              </header>
-              <div class="pi-bar-list">
-                <button v-for="item in analysis.topic.coverageDistribution" :key="item.key" type="button" class="pi-bar-row"
-                  :class="{ on: isFilterActive('topic', item.key === 'planned' ? 'planned' : item.key === 'focused' ? 'entered' : item.key === 'supported' ? 'supported' : 'outcome') }"
-                  @click="setFilter('topic', item.key === 'planned' ? 'planned' : item.key === 'focused' ? 'entered' : item.key === 'supported' ? 'supported' : 'outcome', item.label)">
-                  <span class="pi-bar-label">{{ item.label }}</span>
-                  <span class="pi-bar-track"><i :class="`tone-${item.tone || 'accent'}`" :style="{ width: item.pct + '%' }" /></span>
-                  <b>{{ item.count }}</b>
-                </button>
-              </div>
-              <div class="pi-callout">
-                <b>成果口径：</b>“完成 / 发布态”只读 topicStatuses.terminal；成果链接存在也不反推发布时间，不伪造 publishedAt。
-              </div>
-            </section>
           </div>
         </template>
+
+        <section class="pi-ca-priority" :aria-label="priorityTitle">
+          <header class="pi-ca-subhead">
+            <div><h3>{{ priorityTitle }}</h3><p>{{ priorityNote }}</p></div>
+            <span class="pi-ca-tag warn">{{ priorityItems.length }} 项</span>
+          </header>
+          <button v-for="item in priorityItems" :key="item.key" type="button"
+            class="pi-priority-row" :disabled="item.count === 0"
+            @click="setFilter(kind, item.key, item.label)">
+            <span><b>{{ item.count }}</b><small>{{ item.label }}</small></span>
+            <em>{{ item.cta }} →</em>
+          </button>
+        </section>
+        </div>
         </div>
         <div class="pi-ca-master-right">
         <div class="pi-detail-toolbar" aria-live="polite">
@@ -1077,7 +1184,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
           <button type="button" class="pi-detail-clear" :disabled="currentFilterKey === 'all'"
             @click="setFilter(kind, 'all')">清除筛选</button>
         </div>
-        <section class="pi-evidence-panel">
+        <section class="pi-evidence-panel" :class="{ 'is-complete': isSparseList }">
           <header class="pi-ca-subhead">
             <div><h3>{{ detailListMeta.title }}</h3><p>{{ detailListMeta.desc }}</p></div>
             <span class="pi-result-count">{{ currentRowCount }} / {{ currentLiveCount }} 张</span>
@@ -1108,6 +1215,12 @@ const funnelSteps = computed<FunnelStep[]>(() => {
           <footer v-if="hasMoreRows" class="pi-detail-more">
             <button type="button" @click="loadMoreRows">加载更多</button>
             <span>已显示 {{ currentLoadedCount }} / {{ currentRowCount }} 张</span>
+          </footer>
+          <footer v-else-if="isSparseList" class="pi-detail-tail">
+            <span class="pi-detail-tail-mark"><Icon name="check" :size="13" /></span>
+            <b>已全部展示 {{ currentLoadedCount }} 张</b>
+            <small>{{ detailTailNote }}</small>
+            <button v-if="currentFilterKey !== 'all'" type="button" @click="setFilter(kind, 'all')">回到全部</button>
           </footer>
         </section>
         </div>
@@ -1171,11 +1284,19 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-empty-guide p { max-width: 440px; margin: 0; color: var(--text-3); font-size: var(--fs-caption); line-height: 1.65; }
 .pi-empty-guide-btn { margin-top: 6px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: var(--radius-full); background: var(--accent); color: var(--surface); font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer; }
 .pi-empty-guide-btn:hover { filter: brightness(1.06); }
+.pi-ca-overview { display: grid; gap: 12px; }
 .pi-ca-funnel { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 .pi-ca-funnel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pi-ca-funnel-head b { color: var(--text); font-size: var(--fs-body); font-weight: 700; }
 .pi-ca-funnel-head span { color: var(--text-3); font-size: var(--fs-micro); }
 .pi-ca-funnel-list { display: flex; flex-direction: column; gap: 7px; }
+.pi-ca-overview .pi-ca-funnel-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pi-ca-overview .pi-funnel-step { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: 7px; padding: 10px 11px; border-color: var(--border); }
+.pi-ca-overview .pi-funnel-l b { font-size: var(--fs-caption); }
+.pi-ca-overview .pi-funnel-l small { white-space: nowrap; }
+.pi-ca-overview .pi-funnel-v { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; text-align: left; }
+.pi-ca-overview .pi-funnel-v b { display: inline; font-size: var(--fs-body); }
+.pi-ca-overview .pi-funnel-v small { color: var(--text-3); font-size: var(--fs-micro); }
 .pi-funnel-step { display: grid; grid-template-columns: minmax(140px, 190px) minmax(0, 1fr) 76px; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color var(--dur-fast), background-color var(--dur-fast); }
 .pi-funnel-step:hover { border-color: var(--border-strong); background: color-mix(in srgb, var(--accent-light) 26%, var(--surface)); }
 .pi-funnel-step.on { border-color: var(--accent); background: var(--accent-light); }
@@ -1241,15 +1362,33 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-filter-drawer-toggle { display: none; }
 .pi-ca-master-detail {
   display: grid;
-  grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
-  align-items: start;
+  grid-template-columns: minmax(340px, 34fr) minmax(0, 66fr);
+  align-items: stretch;
   gap: 12px;
+  height: var(--pi-workbench-h, clamp(560px, 58vh, 720px));
 }
 .pi-ca-master-left,
-.pi-ca-master-right { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.pi-ca-master-right { min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+.pi-ca-master-left { overflow-y: auto; scrollbar-width: thin; gap: 0; }
+.pi-ca-left-inner { display: flex; flex-direction: column; gap: 10px; }
+.pi-ca-master-right { overflow: hidden; }
 .pi-ca-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .pi-ca-sub, .pi-evidence-panel { min-width: 0; padding: 13px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 .pi-ca-sub.soft { background: color-mix(in srgb, var(--surface-2) 62%, var(--surface)); }
+.pi-ca-quality .pi-quality-blocks { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.pi-ca-quality .pi-frequency { padding-top: 0; border-top: 0; }
+.pi-ca-quality .quality-ref-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; }
+.pi-ca-quality .quality-bar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 18px; }
+.pi-ca-quality .pi-quality-evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 9px; }
+.pi-ca-quality .support-note { margin-top: 0; }
+.pi-ca-priority { display: flex; flex-direction: column; gap: 7px; padding: 13px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.pi-priority-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pi-priority-row:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-light); }
+.pi-priority-row:disabled { cursor: default; opacity: .48; }
+.pi-priority-row > span { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.pi-priority-row b { color: var(--warning); font-size: 22px; font-variant-numeric: tabular-nums; }
+.pi-priority-row small { color: var(--text-2); font-size: var(--fs-caption); }
+.pi-priority-row em { flex: none; color: var(--accent-ink); font-size: var(--fs-micro); font-style: normal; font-weight: 700; }
 .pi-ca-subhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .pi-ca-subhead h3 { margin: 0; color: var(--text); font-size: var(--fs-body); font-weight: 700; }
 .pi-ca-subhead p { margin: 2px 0 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.5; }
@@ -1351,7 +1490,14 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-evidence-grid small, .pi-topic-state small { color: var(--text-4); font-size: var(--fs-micro); }
 .support-note { margin-top: 8px; }
 .topic-project-list { margin-top: 9px; }
-.pi-evidence-panel { display: flex; flex-direction: column; }
+.pi-evidence-panel { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
+.pi-evidence-panel.is-complete .pi-detail-list-scroll { flex: 0 0 auto; max-height: 55%; }
+.pi-detail-tail { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px; border-top: 1px dashed var(--border); text-align: center; }
+.pi-detail-tail-mark { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--accent-ink); font-size: var(--fs-caption); font-weight: 700; }
+.pi-detail-tail b { color: var(--text-2); font-size: var(--fs-caption); }
+.pi-detail-tail small { max-width: 320px; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
+.pi-detail-tail button { margin-top: 2px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface); color: var(--accent-ink); font: inherit; font-size: var(--fs-micro); font-weight: 700; cursor: pointer; }
+.pi-detail-tail button:hover { border-color: var(--accent); background: var(--accent-light); }
 .pi-detail-toolbar {
   min-height: 46px;
   display: flex;
@@ -1398,8 +1544,8 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-filter-chip.on { border-color: color-mix(in srgb, var(--accent) 46%, var(--border)); background: var(--accent-light); color: var(--accent-ink); font-weight: 700; }
 .pi-filter-chip b { margin-left: 3px; font-variant-numeric: tabular-nums; }
 .pi-detail-list-scroll {
-  max-height: 680px;
-  min-height: 260px;
+  min-height: 0;
+  flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 3px;
@@ -1530,14 +1676,17 @@ const funnelSteps = computed<FunnelStep[]>(() => {
   .pi-filter-drawer-toggle > span { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-caption); font-weight: 700; }
   .pi-filter-drawer-toggle > small { min-width: 0; flex: 1; overflow: hidden; color: var(--text-3); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
   .pi-filter-drawer-toggle > b { flex: none; color: var(--accent-ink); font-size: var(--fs-micro); }
-  .pi-ca-master-detail { display: block; }
+  .pi-ca-master-detail { display: block; height: auto; }
   .pi-ca-master-left { display: none; }
   .pi-ca-master-detail.is-filter-open .pi-ca-master-left { display: flex; margin-bottom: 10px; }
   .pi-ca-master-right { margin-top: 10px; }
+  .pi-evidence-panel { min-height: 520px; }
   .pi-detail-list-scroll { max-height: 560px; }
 }
 @media (max-width: 1120px) {
   .pi-ca-grid { grid-template-columns: 1fr; }
+  .pi-ca-overview .pi-ca-funnel-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pi-ca-quality .pi-quality-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pi-focus-layout { grid-template-columns: minmax(220px, .9fr) minmax(0, 1.2fr); }
   .pi-focus-trend { grid-column: 1 / -1; }
 }
@@ -1549,6 +1698,11 @@ const funnelSteps = computed<FunnelStep[]>(() => {
   .pi-ca-panel { padding: 8px; }
   .pi-kind-tab { padding: 9px 10px; }
   .pi-kind-copy small { display: none; }
+  .pi-ca-overview .pi-ca-funnel-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pi-ca-quality .pi-quality-blocks,
+  .pi-ca-quality .quality-ref-list,
+  .pi-ca-quality .quality-bar-list,
+  .pi-ca-quality .pi-quality-evidence { grid-template-columns: 1fr; }
   .pi-mini-grid { grid-template-columns: 1fr; }
   .pi-evidence-grid, .pi-topic-state { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pi-ref-row { grid-template-columns: 1fr auto; }

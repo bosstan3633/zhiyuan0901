@@ -146,9 +146,66 @@ function onHeatmapSel(day: string | null): void {
 
 <style scoped>
 .pi-annual-heatmap { overflow: visible; }
-.pi-heat-body { position: relative; gap: 6px; padding: 10px 20px 12px; }
+.pi-heat-body {
+  position: relative;
+  gap: 6px;
+  height: 100%;
+  padding: 10px 20px 12px;
+}
+.pi-hmbox {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pi-hmbox :deep(.dz-sec) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+.pi-hmbox :deep(.dz-sec-b) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .pi-hmbox .dz-sec-h { padding: 2px 0 6px; }
 .pi-hmbox .dz-sec-b { padding: 0; }
+/* V4.8.5（用户 2026-12-01 修订）：12 个月保持单行连续，不拆两行；
+   左卡宽度不足时由横向滚动条承接，日期格优先保可读性。 */
+.pi-hmbox :deep(.dz-year-scroll) {
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+.pi-hmbox :deep(.dz-year-scroll::-webkit-scrollbar) {
+  height: 8px;
+}
+.pi-hmbox :deep(.dz-year-scroll::-webkit-scrollbar-track) {
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+}
+.pi-hmbox :deep(.dz-year-scroll::-webkit-scrollbar-thumb) {
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.pi-hmbox :deep(.dz-year-scroll::-webkit-scrollbar-thumb:hover) {
+  background: var(--text-4);
+}
+.pi-hmbox :deep(.dz-legend) {
+  margin-top: 4px;
+  gap: 8px;
+  color: var(--text-4);
+  font-size: var(--fs-micro);
+}
+.pi-hmbox :deep(.dz-legend .lvs) { gap: 8px; }
+.pi-hmbox :deep(.dz-legend .sw),
+.pi-hmbox :deep(.dz-legend .today-key::before) {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.pi-hmbox :deep(.dz-month-head) { gap: 5px; }
 
 .pi-hm-info-anchor {
   position: absolute;
@@ -163,10 +220,10 @@ function onHeatmapSel(day: string | null): void {
   gap: 5px;
   min-height: 26px;
   padding: 3px 9px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
-  background: var(--surface-2);
-  color: var(--text-3);
+  background: transparent;
+  color: var(--text-2);
   font: inherit;
   font-size: var(--fs-micro);
   cursor: pointer;
