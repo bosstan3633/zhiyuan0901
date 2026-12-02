@@ -6,6 +6,8 @@
   gap: 12px;
   padding: 16px 18px;
 }
+/* 档位弹层从分数行向下展开，必须越过模块卡壳的裁切；只放开指数卡自身，不影响其他模块。 */
+.pi-index-card.pi-mod { overflow: visible; }
 .zy-score-line {
   display: flex;
   align-items: baseline;
@@ -349,56 +351,19 @@
   gap: 8px;
   padding: 12px 16px;
 }
-.zy-index-tabbar {
+.zy-index-topbar {
   min-width: 0;
   min-height: 24px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
 }
-.zy-index-tabs {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
-}
-.zy-index-tab {
-  min-height: 20px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-3);
-  font: inherit;
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  cursor: pointer;
-  transition: background-color var(--dur-fast), color var(--dur-fast);
-}
-.zy-index-tab:hover { color: var(--text); }
-.zy-index-tab.on {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
-}
-.zy-index-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.zy-index-tabbar-side {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.pi-index-card.is-tabbed .zy-index-tabbar-side .zy-refresh-time {
+.pi-index-card.is-tabbed .zy-index-topbar .zy-refresh-time {
   max-width: 126px;
   font-size: 10px;
 }
-.pi-index-card.is-tabbed .zy-index-tabbar-side .zy-refresh-btn {
+.pi-index-card.is-tabbed .zy-index-topbar .zy-refresh-btn {
   min-height: 22px;
   padding: 0 7px;
   font-size: 10px;
@@ -435,11 +400,17 @@
   line-height: .9;
 }
 .pi-index-card.is-tabbed .zy-score-max { font-size: 10px; }
-.pi-index-card.is-tabbed .zy-grade-jump {
+.zy-grade-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 5px;
+}
+.zy-grade-badge {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  margin-left: 5px;
   padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
   border-radius: var(--radius-full);
@@ -447,28 +418,143 @@
   color: var(--text-2);
   font: inherit;
   white-space: nowrap;
-  cursor: pointer;
-  transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
-.pi-index-card.is-tabbed .zy-grade-jump:hover {
-  border-color: var(--accent);
-  background: var(--accent-light);
-}
-.pi-index-card.is-tabbed .zy-grade-jump:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.pi-index-card.is-tabbed .zy-grade-jump b {
+.zy-grade-badge b {
   color: var(--accent-ink);
   font-size: 11px;
   font-weight: 750;
 }
-.pi-index-card.is-tabbed .zy-grade-jump span,
-.pi-index-card.is-tabbed .zy-grade-jump em {
+.zy-grade-badge em {
   color: var(--text-3);
   font-size: 10px;
   font-style: normal;
 }
+.zy-grade-help {
+  width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+.zy-grade-wrap:hover .zy-grade-help,
+.zy-grade-wrap:focus-within .zy-grade-help,
+.zy-grade-help.on {
+  opacity: 1;
+}
+.zy-grade-help:hover,
+.zy-grade-help.on {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.zy-grade-help:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; opacity: 1; }
+.zy-grade-popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: var(--z-popover);
+  width: min(340px, 82vw);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  text-align: left;
+  white-space: normal;
+}
+.zy-grade-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+.zy-grade-pop-head button {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.zy-grade-pop-head button:hover { background: var(--surface-2); color: var(--text); }
+.zy-grade-pop-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent-light) 34%, var(--surface));
+}
+.zy-grade-pop-main > span {
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 650;
+}
+.zy-grade-pop-main > strong {
+  color: var(--accent-ink);
+  font-size: var(--fs-sub);
+  font-weight: 780;
+}
+.zy-grade-pop-main > p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  line-height: 1.45;
+}
+.zy-grade-pop-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 2px;
+  border-top: 1px solid var(--border);
+}
+.zy-grade-pop-row > span {
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 650;
+}
+.zy-grade-pop-row > b {
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+.zy-grade-pop-row > small {
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.zy-grade-pop-link {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.zy-grade-pop-link:hover { text-decoration: underline; }
 .pi-index-card.is-tabbed .zy-stock-mini {
   flex: none;
   flex-direction: row;
@@ -480,7 +566,7 @@
 .pi-index-card.is-tabbed .zy-stock-badges { gap: 4px; }
 .pi-index-card.is-tabbed .zy-month-pill,
 .pi-index-card.is-tabbed .zy-import-pill { white-space: nowrap; }
-.pi-index-card.is-tabbed .zy-tab-pane {
+.pi-index-card.is-tabbed .zy-index-body {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -537,46 +623,6 @@
   white-space: nowrap;
 }
 .pi-index-card.is-tabbed .zy-tag-btn { flex: none; white-space: nowrap; }
-.pi-index-card.is-tabbed .zy-grade-pane { gap: 7px; }
-.pi-index-card.is-tabbed .zy-grade-panel { grid-template-columns: minmax(0, 1.3fr) minmax(86px, .62fr) minmax(0, 1.05fr); }
-.pi-index-card.is-tabbed .zy-grade-main,
-.pi-index-card.is-tabbed .zy-grade-next,
-.pi-index-card.is-tabbed .zy-grade-weak { padding: 5px 8px; }
-.pi-index-card.is-tabbed .zy-grade-main > p {
-  font-size: 10px;
-  line-height: 1.35;
-}
-.pi-index-card.is-tabbed .zy-grade-next > small,
-.pi-index-card.is-tabbed .zy-grade-weak > small {
-  font-size: 10px;
-  line-height: 1.35;
-}
-.zy-grade-foot {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--text-3);
-  font-size: 10px;
-}
-.zy-grade-foot span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.zy-grade-foot button {
-  flex: none;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent-ink);
-  font: inherit;
-  font-size: 10px;
-  cursor: pointer;
-}
-.zy-grade-foot button:hover { text-decoration: underline; }
 .zy-sr-only {
   position: absolute !important;
   width: 1px;
@@ -590,16 +636,15 @@
 }
 
 @media (max-width: 1240px) {
-  .pi-index-card.is-tabbed .zy-index-tabbar-side .zy-refresh-time { display: none; }
-  .pi-index-card.is-tabbed .zy-grade-jump em { display: none; }
+  .pi-index-card.is-tabbed .zy-index-topbar .zy-refresh-time { display: none; }
+  .pi-index-card.is-tabbed .zy-grade-badge em { display: none; }
 }
 
 @media (max-width: 640px) {
-  .pi-index-card.is-tabbed .zy-index-tabbar { flex-wrap: wrap; }
   .pi-index-card.is-tabbed .zy-index-brief { align-items: flex-start; flex-wrap: wrap; }
   .pi-index-card.is-tabbed .zy-stock-mini { flex-wrap: wrap; }
   .pi-index-card.is-tabbed .zy-dims { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pi-index-card.is-tabbed .zy-stock-foot { align-items: flex-start; flex-wrap: wrap; }
   .pi-index-card.is-tabbed .zy-stock-foot .pi-pulse-track { width: 100%; }
-  .pi-index-card.is-tabbed .zy-grade-panel { grid-template-columns: 1fr; }
+  .zy-grade-popover { left: auto; right: 0; }
 }

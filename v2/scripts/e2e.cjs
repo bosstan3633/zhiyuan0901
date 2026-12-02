@@ -3604,10 +3604,13 @@ await paOpen()
   const folderPanel = page.locator('.rfd-folder').filter({ hasText: v422FolderName }).first()
   await folderPanel.waitFor({ state: 'visible', timeout: 8000 })
   await folderPanel.locator('button').filter({ hasText: '添加卡片' }).click()
-  await waitForLocator(page, '.md-panel .rfp-row', { visible: true, timeout: 8000 })
-  await page.locator('.md-panel .rfp-row').filter({ hasText: 'E2E V4.2.2 资源 A' }).first().click()
-  await page.locator('.md-panel .rfp-row').filter({ hasText: 'E2E V4.2.2 资源 B' }).first().click()
-  await page.locator('.md-panel .rfp-btn.primary').filter({ hasText: '添加 2 张' }).click()
+  /* ★V4.8.7：按弹层标题定位本夹的选择器。原先只认 `.md-panel .rfp-row`，
+     若上一场残留同一壳的弹层，会拿到别的台的候选行（E2E 实跑曾在这里空等 30s）。 */
+  const v422Picker = page.locator('.md-panel').filter({ hasText: `加入「${v422FolderName}」` }).first()
+  await v422Picker.waitFor({ state: 'visible', timeout: 8000 })
+  await v422Picker.locator('.rfp-row').filter({ hasText: 'E2E V4.2.2 资源 A' }).first().click()
+  await v422Picker.locator('.rfp-row').filter({ hasText: 'E2E V4.2.2 资源 B' }).first().click()
+  await v422Picker.locator('.rfp-btn.primary').filter({ hasText: '添加 2 张' }).click()
   const twoMirrors = await waitForStorage(page, 'zy_data_v2', raw => {
     const folders = raw.zy_data_v2?.resourceFolders || []
     const folder = folders.find(row => row.name === v422FolderName)
@@ -4445,14 +4448,16 @@ await paOpen()
   const topicTimeline = await waitForLocator(page, '.cpt[aria-label="选题时间线"]', { visible: true, timeout: 5000 })
   await page.locator('.hand-tab').filter({ hasText: '好奇心' }).first().click()
   await waitForLocator(page, '.cw-view-switch', { visible: true, timeout: 8000 })
-  /* V4.8.4 重指备案：好奇心卡退役日历/时间线，只保留列表与看板（默认列表）。 */
+  /* V4.8.7 重指备案：好奇心卡退役日历，但保留列表 / 看板 / 时间线。 */
   const curiosityViewButtons = (await page.locator('.cw-view-switch button').allTextContents()).map(text => text.trim())
-  const curiosityTimelineRetired = !curiosityViewButtons.some(text => text.includes('时间线') || text.includes('日历'))
+  const curiosityCalendarRetired = !curiosityViewButtons.some(text => text.includes('日历'))
+  await page.locator('.cw-view-switch button').filter({ hasText: '时间线' }).click()
+  const curiosityTimeline = await waitForLocator(page, '.cpt[aria-label="好奇心时间线"]', { visible: true, timeout: 5000 })
   await page.locator('.cw-view-switch button').filter({ hasText: '看板' }).click()
   const curiosityBoard = await waitForLocator(page, '.cw-board', { visible: true, timeout: 5000 })
-  report('E2E-73 ★V4.7.6（V4.8.4 重指）首页任务列表/看板支持按项目分组并保留未关联项目组，任务/选题时间线可用；好奇心只留列表/看板',
-    listGrouped && kanbanGrouped && !!taskTimeline && !!topicTimeline && curiosityTimelineRetired && !!curiosityBoard,
-    `分组=${listGrouped}/${kanbanGrouped} 时间线=${!!taskTimeline}/${!!topicTimeline} 好奇心视图=${JSON.stringify(curiosityViewButtons)} 退役=${curiosityTimelineRetired} 看板=${!!curiosityBoard}`)
+  report('E2E-73 ★V4.7.6（V4.8.7 重指）首页任务列表/看板支持按项目分组并保留未关联项目组，任务/选题/好奇心时间线可用；好奇心日历仍退役',
+    listGrouped && kanbanGrouped && !!taskTimeline && !!topicTimeline && !!curiosityTimeline && curiosityCalendarRetired && !!curiosityBoard,
+    `分组=${listGrouped}/${kanbanGrouped} 时间线=${!!taskTimeline}/${!!topicTimeline}/${!!curiosityTimeline} 好奇心视图=${JSON.stringify(curiosityViewButtons)} 日历退役=${curiosityCalendarRetired} 看板=${!!curiosityBoard}`)
 
   // ══════════ E2E-74 / 75（V4.7.6）历史镜像、隐藏与今日真实槽位 ══════════
   const mirrorTaskId = 'e2e-v476-mirror-task'
@@ -4670,11 +4675,11 @@ await paOpen()
   }
   const topicPoolLink = await openPoolTimelineLink(topicPoolCard, poolTlTopicUrl)
 
-  /* V4.8.4 重指备案：好奇心不再有日历/时间线，改验列表直达完整详情。 */
+  /* V4.8.7 重指备案：好奇心日历退役；列表与时间线都直达完整详情。 */
   await page.locator('.hand-tab').filter({ hasText: '好奇心' }).first().click()
   await waitForLocator(page, '.cw-view-switch', { visible: true, timeout: 8000 })
   const curioViewButtons = (await page.locator('.cw-view-switch button').allTextContents()).map(text => text.trim())
-  const curioTimelineRetired = !curioViewButtons.some(text => text.includes('时间线') || text.includes('日历'))
+  const curioCalendarRetired = !curioViewButtons.some(text => text.includes('日历'))
   const curioPoolCard = page.locator('.cw-list-item').filter({ hasText: poolTlCurioTitle })
   await pollUntil(async () => (await curioPoolCard.count()) === 1, { timeout: 8000, label: 'curiosity pool list card' })
   await curioPoolCard.click()
@@ -4686,13 +4691,27 @@ await paOpen()
     await page.keyboard.press('Escape')
     await pollUntil(async () => (await page.locator('.drawer').count()) === 0, { timeout: 4000 })
   }
-  report('E2E-76 ★V4.7.6（V4.8.4 重指）任务 / 选题时间线为卡片流；单击开完整详情，双击走链接字段且空链只提示；好奇心列表单击直达完整详情',
+  await page.locator('.cw-view-switch button').filter({ hasText: '时间线' }).click()
+  const curioPoolTimeline = await waitForLocator(page, '.cpt[aria-label="好奇心时间线"]', { visible: true, timeout: 5000 })
+  const curioTimelineCard = page.locator(`.cpt[aria-label="好奇心时间线"] .cpt-card[data-card-id="${poolTlCurioId}"]`)
+  await pollUntil(async () => (await curioTimelineCard.count()) === 1, { timeout: 8000, label: 'curiosity pool timeline card' })
+  await curioTimelineCard.click()
+  const curioTimelineDrawerOpen = await waitForLocator(page, '.drawer', { visible: true, timeout: 5000 })
+  const curioTimelineDrawerTitle = curioTimelineDrawerOpen
+    ? (await page.locator('.drawer .cz-h1q').first().innerText().catch(() => '')).includes(poolTlCurioTitle.slice(0, 20))
+    : false
+  if (curioTimelineDrawerOpen) {
+    await page.keyboard.press('Escape')
+    await pollUntil(async () => (await page.locator('.drawer').count()) === 0, { timeout: 4000 })
+  }
+  report('E2E-76 ★V4.7.6（V4.8.7 重指）任务 / 选题 / 好奇心时间线为卡片流；单击开完整详情，双击走链接字段且空链只提示；好奇心列表与时间线均直达完整详情',
     !!taskPoolTimeline && !!topicPoolTimeline
       && taskPoolCardShape && taskPoolDrawerOpen && taskPoolDrawerTitle
       && taskPoolLink.hit && taskPoolDoubleNoDrawer && noLinkToast && noLinkNoDetail
       && topicPoolDrawerOpen && topicPoolDrawerTitle && topicPoolLink.hit
-      && curioTimelineRetired && curioPoolDrawerOpen && curioPoolDrawerTitle,
-    `两池时间线=${!!taskPoolTimeline}/${!!topicPoolTimeline} 任务=${taskPoolCardShape}/${taskPoolDrawerOpen}/${taskPoolDrawerTitle} 链接=${taskPoolLink.url} 无详情=${taskPoolDoubleNoDrawer} 空链=${noLinkToast}/${noLinkNoDetail} 选题=${topicPoolDrawerOpen}/${topicPoolDrawerTitle}/${topicPoolLink.url} 好奇视图=${JSON.stringify(curioViewButtons)} 退役=${curioTimelineRetired} 详情=${curioPoolDrawerOpen}/${curioPoolDrawerTitle}`)
+      && curioCalendarRetired && curioPoolDrawerOpen && curioPoolDrawerTitle
+      && !!curioPoolTimeline && curioTimelineDrawerOpen && curioTimelineDrawerTitle,
+    `三池时间线=${!!taskPoolTimeline}/${!!topicPoolTimeline}/${!!curioPoolTimeline} 任务=${taskPoolCardShape}/${taskPoolDrawerOpen}/${taskPoolDrawerTitle} 链接=${taskPoolLink.url} 无详情=${taskPoolDoubleNoDrawer} 空链=${noLinkToast}/${noLinkNoDetail} 选题=${topicPoolDrawerOpen}/${topicPoolDrawerTitle}/${topicPoolLink.url} 好奇视图=${JSON.stringify(curioViewButtons)} 日历退役=${curioCalendarRetired} 列表详情=${curioPoolDrawerOpen}/${curioPoolDrawerTitle} 时间线详情=${curioTimelineDrawerOpen}/${curioTimelineDrawerTitle}`)
 
   // ══════════ E2E-77~80（V4.7.7）资源卡池挂载、完成态降噪与选题日历隔离 ══════════
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -5028,13 +5047,16 @@ await paOpen()
   await v484RefreshBtn.click()
   const v484RefreshDone = await pollUntil(async () =>
     !(await v484RefreshBtn.isDisabled().catch(() => true)), { timeout: 5000 })
-  const v485OverviewSelected = (await page.locator('#zy-index-tab-overview').getAttribute('aria-selected')) === 'true'
-  const v485GradePaneBefore = await page.locator('#zy-index-panel-grade').count()
-  await page.locator('#zy-index-tab-grade').click()
-  const v485GradeVisible = await waitForLocator(page, '.pi-index-card .zy-grade-panel', { visible: true, timeout: 3000 })
-  const v485GradeSelected = (await page.locator('#zy-index-tab-grade').getAttribute('aria-selected')) === 'true'
-  const v484Grade = await page.locator('.pi-index-card .zy-grade-panel').innerText().catch(() => '')
-  await page.locator('#zy-index-tab-overview').click()
+  const v487GradeHelp = page.locator('.pi-index-card .zy-grade-help').first()
+  const v487GradeBefore = await page.locator('#zy-grade-popover').count()
+  await v487GradeHelp.click()
+  const v485GradeVisible = await waitForLocator(page, '#zy-grade-popover', { visible: true, timeout: 3000 })
+  const v487GradeExpanded = (await v487GradeHelp.getAttribute('aria-expanded')) === 'true'
+  const v484Grade = await page.locator('#zy-grade-popover').innerText().catch(() => '')
+  /* V4.8.7：档位弹层里也有一个 <strong>，点外关闭必须锚定分数本体这一层。 */
+  await page.locator('.pi-index-card .zy-score-line > strong').click()
+  const v487GradeClosed = await pollUntil(async () => (await page.locator('#zy-grade-popover').count()) === 0,
+    { timeout: 3000, label: '指数档位弹层点外关闭' })
   const v485OverviewVisible = await waitForLocator(page, '.pi-index-card .pi-pulse-legend', { visible: true, timeout: 3000 })
   const v485IndexBox = await page.locator('.pi-index-card').boundingBox().catch(() => null)
   const v485HeatBox = await page.locator('.pi-annual-heatmap').boundingBox().catch(() => null)
@@ -5074,14 +5096,13 @@ await paOpen()
       && v484NarrowToggleVisible && v484NarrowFilterOpen,
     `刷新=${v484RefreshDone} 档位=${v484Grade.includes('当前档位')} 列=${v484MasterCols} 筛选=${v484StepName}→${v484Filtered} 复位=${v484Reset} 窄窗=${v484NarrowToggleVisible}/${v484NarrowFilterOpen}`)
 
-  report('E2E-85 ★V4.8.5 画像指数双页签与热力舞台：总览默认、档位解读按需切换回程；12 个月单行连续，窄于内容时横向滚动',
-    v485OverviewSelected
-      && v485GradePaneBefore === 0
-      && v485GradeVisible && v485GradeSelected
+  report('E2E-85 ★V4.8.5（V4.8.7 重指）画像指数档位弹层与热力舞台：无页签，默认无弹层；悬浮图标点击弹出、点外关闭；12 个月单行连续，窄于内容时横向滚动',
+    v487GradeBefore === 0
+      && v485GradeVisible && v487GradeExpanded && v487GradeClosed
       && v485OverviewVisible
       && v485IndexCompact && v485TopBalanced
       && v485HeatMonths === 12 && v485HeatCols === 12 && v485HeatRows === 1 && v485HeatScrollable,
-    `总览默认=${v485OverviewSelected} 档位首屏隐藏=${v485GradePaneBefore === 0} 档位页签=${v485GradeVisible}/${v485GradeSelected} 回总览=${v485OverviewVisible} 指数高=${v485IndexBox?.height?.toFixed(0) || '—'} 热力高=${v485HeatBox?.height?.toFixed(0) || '—'} 紧凑=${v485IndexCompact} 等高=${v485TopBalanced} 热力月=${v485HeatMonths} 列=${v485HeatCols} 行=${v485HeatRows} 可横滚=${v485HeatScrollable}`)
+    `档位首屏隐藏=${v487GradeBefore === 0} 弹层=${v485GradeVisible}/${v487GradeExpanded} 点外关闭=${v487GradeClosed} 总览=${v485OverviewVisible} 指数高=${v485IndexBox?.height?.toFixed(0) || '—'} 热力高=${v485HeatBox?.height?.toFixed(0) || '—'} 紧凑=${v485IndexCompact} 等高=${v485TopBalanced} 热力月=${v485HeatMonths} 列=${v485HeatCols} 行=${v485HeatRows} 可横滚=${v485HeatScrollable}`)
 
   // ══════════ E2E-86（V4.8.6）卡片分析总览带与双列工作台 ══════════
   const v486FunnelOverview = await page.locator('.pi-card-analysis .pi-ca-overview .pi-ca-funnel').count()
@@ -5115,6 +5136,130 @@ await paOpen()
       && v486EqualHeight && v486ListScrollable
       && v486CurioTailVisible && v486CurioEqualHeight && v486CurioCompact,
     `总览漏斗=${v486FunnelOverview}/左栏旧漏斗=${v486FunnelLeft} 任务等高=${v486EqualHeight}(${v486LeftBox?.height?.toFixed(0) || '—'}/${v486RightBox?.height?.toFixed(0) || '—'}) 明细滚动=${v486ListScrollable}(${v486ListMetrics.scrollHeight}/${v486ListMetrics.clientHeight}) 好奇心收束=${v486CurioTailVisible} 等高=${v486CurioEqualHeight} 紧凑=${v486CurioCompact}(${v486CurioMasterBox?.height?.toFixed(0) || '—'})`)
+
+  // ══════════ E2E-87（V4.8.7）方向台三模式固定位、策展画布手柄、单目标居中 ══════════
+  await page.goto(base + '#/compass', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.hero-tools .view-seg', { visible: true, timeout: 12000 })
+  const v487SegBoxes = []
+  for (const label of ['项目塔', '项目全景', '策展模式']) {
+    const button = page.locator('.hero-tools .view-seg button').filter({ hasText: label }).first()
+    await button.click()
+    await pollUntil(async () => button.evaluate(el => el.classList.contains('on')), { timeout: 5000, label: `切到${label}` })
+    const box = await page.locator('.hero-tools .view-seg').boundingBox().catch(() => null)
+    v487SegBoxes.push(box)
+  }
+  const v487SegBase = v487SegBoxes[0]
+  const v487SegAligned = !!v487SegBase && v487SegBoxes.every(box => !!box
+    && Math.abs(box.x - v487SegBase.x) <= 1
+    && Math.abs(box.y - v487SegBase.y) <= 1)
+
+  const v487Viewport = page.locator('.cw-viewport').first()
+  await waitForLocator(page, '.cw-viewport', { visible: true, timeout: 8000 })
+  /* 单目标居中只存在于树状布局；先把布局切到树状，避免默认金字塔时找不到 .ctl。 */
+  await page.locator('.curation-layout-seg .vs-b').filter({ hasText: '树状' }).first().click()
+  await waitForLocator(page, '.ctl', { visible: true, timeout: 5000 })
+  const v487GoalSelect = page.locator('select[aria-label="按战略目标筛选"]').first()
+  const v487GoalOptions = await v487GoalSelect.locator('option').count().catch(() => 0)
+  let v487SingleCentered = false
+  let v487SingleDelta = -1
+  if (v487GoalOptions > 1) {
+    await v487GoalSelect.selectOption('')
+    await waitForLocator(page, '.cw-viewport', { visible: true, timeout: 5000 })
+    const goalWithProjects = await v487GoalSelect.evaluate(el =>
+      [...el.options].find(option => option.value && /[1-9]\d*\s*项目/.test(option.textContent || ''))?.value || '')
+    if (goalWithProjects) {
+      await v487GoalSelect.selectOption(goalWithProjects)
+      await pollUntil(async () => (await page.locator('.ctl.single').count()) === 1, { timeout: 5000, label: '单目标筛选态' })
+      const centered = await page.evaluate(() => {
+        const goals = document.querySelector('.ctl.single .ctl-goals')
+        const goal = document.querySelector('.ctl.single .ctl-goal')
+        if (!goals || !goal) return null
+        const a = goals.getBoundingClientRect()
+        const b = goal.getBoundingClientRect()
+        return { delta: Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)), width: b.width }
+      })
+      v487SingleCentered = !!centered && centered.delta <= 2 && centered.width >= 500
+      v487SingleDelta = centered?.delta ?? -1
+    }
+    await v487GoalSelect.selectOption('')
+    await pollUntil(async () => (await page.locator('.ctl.single').count()) === 0, { timeout: 5000, label: '清除单目标筛选' })
+  }
+
+  const v487ViewportBox = await v487Viewport.boundingBox().catch(() => null)
+  const v487Metrics = await v487Viewport.evaluate(el => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    scrollTop: el.scrollTop,
+  })).catch(() => ({ scrollHeight: 0, clientHeight: 0, scrollTop: 0 }))
+  const v487Scrollable = v487Metrics.scrollHeight > v487Metrics.clientHeight + 20
+  let v487SpaceCursor = ''
+  let v487DragCursor = ''
+  let v487SpaceDelta = 0
+  let v487MiddleDelta = 0
+  if (v487ViewportBox) {
+    await v487Viewport.focus()
+    await page.keyboard.down('Space')
+    await pollUntil(async () => (await v487Viewport.getAttribute('class') || '').includes('is-pan-ready'),
+      { timeout: 3000, label: '空格手柄就绪' })
+    v487SpaceCursor = await v487Viewport.evaluate(el => getComputedStyle(el).cursor)
+    const x = v487ViewportBox.x + v487ViewportBox.width - 70
+    const y = v487ViewportBox.y + Math.min(170, v487ViewportBox.height / 3)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.waitForTimeout(80)
+    v487DragCursor = await v487Viewport.evaluate(el => getComputedStyle(el).cursor)
+    const spaceBefore = await v487Viewport.evaluate(el => el.scrollTop)
+    await page.mouse.move(x, y - 150, { steps: 8 })
+    await page.mouse.up()
+    await page.keyboard.up('Space')
+    await page.waitForTimeout(80)
+    v487SpaceDelta = Math.abs(await v487Viewport.evaluate(el => el.scrollTop) - spaceBefore)
+
+    const middleBefore = await v487Viewport.evaluate(el => el.scrollTop)
+    await page.mouse.move(x, y)
+    await page.mouse.down({ button: 'middle' })
+    await page.waitForTimeout(50)
+    await page.mouse.move(x, y + 90, { steps: 6 })
+    await page.mouse.up({ button: 'middle' })
+    await page.waitForTimeout(80)
+    v487MiddleDelta = Math.abs(await v487Viewport.evaluate(el => el.scrollTop) - middleBefore)
+  }
+  const v487NoAccidentalDrawer = (await page.locator('.drawer').count()) === 0
+
+  await page.goto(base + '#/profile', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.pi-index-card', { visible: true, timeout: 12000 })
+  const v487ClipHelp = page.locator('.pi-index-card .zy-grade-help').first()
+  await v487ClipHelp.hover()
+  await v487ClipHelp.click()
+  await waitForLocator(page, '#zy-grade-popover', { visible: true, timeout: 5000 })
+  const v487ClipPopover = await page.evaluate(() => {
+    const pop = document.getElementById('zy-grade-popover')
+    const card = document.querySelector('.pi-index-card')
+    if (!pop || !card) return null
+    const pr = pop.getBoundingClientRect()
+    const cr = card.getBoundingClientRect()
+    const hit = document.elementFromPoint(pr.left + 12, pr.bottom - 12)
+    return {
+      height: Math.round(pr.height),
+      extendsCard: pr.bottom > cr.bottom + 10,
+      insideViewport: pr.bottom <= window.innerHeight - 4,
+      fullyVisible: !!hit && (hit === pop || pop.contains(hit)),
+    }
+  })
+  const v487PopoverOk = !!v487ClipPopover && v487ClipPopover.height > 180
+    && v487ClipPopover.extendsCard && v487ClipPopover.insideViewport && v487ClipPopover.fullyVisible
+  await page.keyboard.press('Escape')
+  await pollUntil(async () => (await page.locator('#zy-grade-popover').count()) === 0,
+    { timeout: 3000, label: '档位弹层 Esc 关闭' })
+  report('E2E-87 ★V4.8.7 方向台三模式切换段固定同一位置；策展画布空格+左键与中键均出手柄并移动画布；单目标筛选在树状结构下居中',
+    v487SegAligned
+      && v487SingleCentered
+      && v487SpaceCursor === 'grab' && v487DragCursor === 'grabbing'
+      && (!v487Scrollable || v487SpaceDelta > 30)
+      && (!v487Scrollable || v487MiddleDelta > 20)
+      && v487NoAccidentalDrawer
+      && v487PopoverOk,
+    `切换段=${JSON.stringify(v487SegBoxes.map(b => b ? [Math.round(b.x), Math.round(b.y)] : null))} 单目标居中=${v487SingleCentered}/Δ${v487SingleDelta.toFixed(1)} 可滚动=${v487Scrollable}(${v487Metrics.scrollHeight}/${v487Metrics.clientHeight}) 光标=${v487SpaceCursor}→${v487DragCursor} 空格位移=${v487SpaceDelta} 中键位移=${v487MiddleDelta} 误开详情=${!v487NoAccidentalDrawer} 档位弹层=${v487PopoverOk}/${JSON.stringify(v487ClipPopover)}`)
 
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。

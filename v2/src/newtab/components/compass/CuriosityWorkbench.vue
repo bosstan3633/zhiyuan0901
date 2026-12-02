@@ -5,12 +5,15 @@ import EmptyState from '@/shared/components/EmptyState.vue'
 import { emitOpenDrawer } from '@/shared/utils/bus'
 import { showToast } from '@/shared/components/toast'
 import { CURIOSITY_STATUS, useCuriosity, type CuriStatus } from '../../stores/curiosity'
+import { useCompass } from '../../stores/compass'
 import type { CuriosityCard } from '@/shared/models'
+import CardPoolTimeline from './CardPoolTimeline.vue'
 
 const { curiosities, setStatus } = useCuriosity()
+const { d, wceEvents, refreshWce } = useCompass()
 const search = ref('')
 const statusFilter = ref<CuriStatus | 'all'>('all')
-const viewMode = ref<'list' | 'board'>('list')
+const viewMode = ref<'list' | 'board' | 'timeline'>('list')
 const dragId = ref('')
 const overStatus = ref<CuriStatus | ''>('')
 
@@ -43,8 +46,9 @@ const boardColumns = computed(() =>
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
   })))
 
-function setViewMode(next: 'list' | 'board'): void {
+function setViewMode(next: 'list' | 'board' | 'timeline'): void {
   viewMode.value = next
+  if (next === 'timeline') void refreshWce()
 }
 
 function createdLabel(card: CuriosityCard): string {
@@ -57,6 +61,11 @@ function openCard(card: CuriosityCard): void {
   /* V4.8.4：一级工作面只发定位事件；调出计次由详情宿主 CuriosityPanel 统一落，
      避免“工作面 + 详情宿主”各记一次导致热度虚高。 */
   emitOpenDrawer({ kind: 'curio', id: card.id })
+}
+
+function openCardById(id: string): void {
+  const card = live.value.find(row => row.id === id)
+  if (card) openCard(card)
 }
 
 function onDragStart(event: DragEvent, card: CuriosityCard): void {
@@ -114,6 +123,7 @@ defineExpose({
       <div class="cw-view-switch" role="group" aria-label="好奇心视图">
         <button type="button" :class="{ on: viewMode === 'list' }" :aria-pressed="viewMode === 'list'" @click="setViewMode('list')">列表</button>
         <button type="button" :class="{ on: viewMode === 'board' }" :aria-pressed="viewMode === 'board'" @click="setViewMode('board')">看板</button>
+        <button type="button" :class="{ on: viewMode === 'timeline' }" :aria-pressed="viewMode === 'timeline'" @click="setViewMode('timeline')">时间线</button>
       </div>
     </header>
 
@@ -152,7 +162,7 @@ defineExpose({
       </article>
     </section>
 
-    <section v-else class="cw-board" aria-label="好奇心看板">
+    <section v-else-if="viewMode === 'board'" class="cw-board" aria-label="好奇心看板">
       <section
         v-for="column in boardColumns"
         :key="column.status"
@@ -194,6 +204,15 @@ defineExpose({
         </div>
       </section>
     </section>
+
+    <CardPoolTimeline
+      v-else
+      kind="curiosity"
+      :events="wceEvents"
+      :data="d"
+      :cards="filtered"
+      @select="openCardById"
+    />
   </div>
 </template>
 

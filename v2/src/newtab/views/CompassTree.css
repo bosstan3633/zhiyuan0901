@@ -12,7 +12,12 @@
   flex: 1 1 auto; min-width: 0;
 }
 .hero-from { font-size: var(--fs-micro); color: var(--text-3); }
-.hero-tools { position: relative; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.hero-tools { position: relative; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-left: auto; }
+/* V4.8.7：三模式切换段固定在页头最右；两枚树工具排到它左侧。
+   这样策展模式隐藏树工具时，切换段不会因右侧空出 239px 而整体右移。 */
+.hero-tools { justify-content: flex-end; }
+.hero-tools .view-seg { order: 2; }
+.hero-tools .tree-tool { order: 1; }
 /* ★F6 二次翻转（2026-10-16）：.hero-tools-menu / .menu-item 下拉壳随「⚙ 工具」整壳退役，
    两枚开关回 .hero-tools 内常驻（回流下拉形态即 dead-css + 判据红）。 */
 
@@ -78,7 +83,6 @@
 .compass-layout.is-pano .hero {
   align-items: center; gap: 12px; margin-bottom: 10px;
 }
-.compass-layout.is-pano .hero-acts { flex: 0 1 auto; }
 .compass-layout.is-pano .spine-bar {
   margin-bottom: 10px; padding-bottom: 0; border-bottom: 0;
 }
@@ -476,6 +480,9 @@
 }
 .curation-clear:hover { border-color: var(--lv-mint); color: var(--lv-green-deep); }
 .curation-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.curation-pan-hint {
+  flex: none; color: var(--text-4); font-size: var(--fs-micro); white-space: nowrap;
+}
 .curation-layout-seg { flex: none; }
 .curation-divider { width: 1px; height: 22px; background: var(--border); flex: none; }
 @media (max-width: 800px) {
@@ -483,5 +490,6 @@
   .curation-actions { width: 100%; margin-left: 0; justify-content: flex-start; }
   .curation-select { flex: 1 1 180px; min-width: 0; max-width: 320px; }
   .curation-divider { display: none; }
+  .curation-pan-hint { display: none; }
   .curation-pill { max-width: 100%; }
 }

@@ -12,6 +12,7 @@ import { computed, ref } from 'vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import Icon from '@/shared/components/Icon.vue'
 import { useAppStore } from '@/newtab/stores/app'
+import { useCanvasHandPan } from '@/newtab/composables/useCanvasHandPan'
 import { buildCurationTree, type CurationSel, type CurationTree } from '@/shared/utils/compassCurationModel'
 import { buildCompassExportDocument, compassExportMarkdown, compassExportHtml } from '@/shared/utils/compassExport'
 import { downloadText } from '@/shared/utils/download'
@@ -54,6 +55,8 @@ const hasFilter = computed(() => !!props.goalFilter || !!props.projectFilter)
 const collapsedIds = ref<Set<string>>(new Set())
 const readSel = ref<CurationSel | null>(null)
 const taskDetailRef = ref<InstanceType<typeof TaskDetailDrawer> | null>(null)
+const panViewport = ref<HTMLElement | null>(null)
+const { spaceHeld, panning, onPointerDown, onMouseDown, onAuxClick } = useCanvasHandPan(panViewport)
 
 function openNode(sel: CurationSel): void {
   if (sel.kind === 'task') {
@@ -114,7 +117,7 @@ defineExpose({ expandAll, collapseToGoal, exportTree })
 </script>
 
 <template>
-  <div class="cw">
+  <div class="cw" :class="{ 'is-pan-ready': spaceHeld, 'is-panning': panning }">
     <EmptyState v-if="!tree.goals.length" size="page" icon="compass"
       title="方向树还空着"
       desc="策展模式是方向数据的只读镜像——先写下愿景与战略目标，这里就会长出你的全景。"
@@ -126,11 +129,16 @@ defineExpose({ expandAll, collapseToGoal, exportTree })
       <span>祖先层级仍保留在方向树中；清除项目筛选即可回到全量全景。</span>
       <button type="button" @click="emit('clear-filters')">查看全部</button>
     </div>
-    <div v-else class="cw-canvas" :class="{ 'is-focused': hasFilter }">
-      <CurationTreeLayout v-if="layout === 'tree'" :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter"
-        :embedded="true" @toggle="toggle" @open="openNode" />
-      <CurationPyramidLayout v-else :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter"
-        :embedded="true" :on-task-persist="onTaskRelocated" @open="openNode" />
+    <div v-else ref="panViewport" class="cw-viewport" tabindex="-1"
+      role="region" aria-label="策展画布，可按住空格或鼠标中键拖动画布"
+      title="按住空格 + 左键拖动，或按住鼠标中键拖动"
+      @pointerdown="onPointerDown" @mousedown="onMouseDown" @auxclick="onAuxClick">
+      <div class="cw-canvas" :class="{ 'is-focused': hasFilter }">
+        <CurationTreeLayout v-if="layout === 'tree'" :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter" :single="filteredTree.goals.length === 1"
+          :embedded="true" @toggle="toggle" @open="openNode" />
+        <CurationPyramidLayout v-else :tree="filteredTree" :collapsed="collapsedIds" :focused="!!projectFilter"
+          :embedded="true" :on-task-persist="onTaskRelocated" @open="openNode" />
+      </div>
     </div>
 
     <CurationReadDrawer :open="!!readSel" :sel="readSel" :tree="filteredTree"
@@ -141,6 +149,19 @@ defineExpose({ expandAll, collapseToGoal, exportTree })
 
 <style scoped>
 .cw { width: 100%; min-width: 0; display: flex; flex-direction: column; }
+.cw-viewport {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: clamp(460px, calc(100vh - 250px), 920px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.cw.is-pan-ready .cw-viewport { cursor: grab; user-select: none; }
+.cw.is-pan-ready .cw-viewport :deep(*) { cursor: grab !important; }
+.cw.is-panning .cw-viewport,
+.cw.is-panning .cw-viewport :deep(*) { cursor: grabbing !important; }
 /* 全部视图：吃满方向台内容轴；聚焦单个目标 / 项目：收窄后居中，而不是靠左拉一条长表。 */
 .cw-canvas { width: 100%; min-width: 0; }
 .cw-canvas.is-focused { width: min(100%, 1120px); margin-inline: auto; }
@@ -156,4 +177,7 @@ defineExpose({ expandAll, collapseToGoal, exportTree })
   font: inherit; font-size: var(--fs-caption); font-weight: 650; cursor: pointer;
 }
 .cw-filter-empty button:hover { border-color: var(--lv-mint); color: var(--lv-green-deep); background: var(--lv-green-faint); }
+@media (max-width: 800px) {
+  .cw-viewport { height: clamp(420px, calc(100vh - 210px), 760px); }
+}
 </style>

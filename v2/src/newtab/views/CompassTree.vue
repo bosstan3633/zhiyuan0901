@@ -326,6 +326,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
         </div>
       </div>
       <div class="curation-actions">
+        <span class="curation-pan-hint" title="按住空格 + 左键拖动，或按住鼠标中键拖动">空格 / 中键拖动</span>
         <div class="view-seg curation-layout-seg" role="tablist" aria-label="策展布局">
           <button class="vs-b" role="tab" :class="{ on: curationLayout === 'pyramid' }" :aria-selected="curationLayout === 'pyramid'" @click="curationLayout = 'pyramid'"><Icon name="layers" :size="12"/> 金字塔</button>
           <button class="vs-b" role="tab" :class="{ on: curationLayout === 'tree' }" :aria-selected="curationLayout === 'tree'" @click="curationLayout = 'tree'"><Icon name="tree" :size="12"/> 树状</button>

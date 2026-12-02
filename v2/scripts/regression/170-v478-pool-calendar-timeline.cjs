@@ -81,7 +81,7 @@ check('V478-CAL-4 ★今日三件事优先占用月格前三条：focus 条目�
     && TASK_CALENDAR.includes('v-if="calendarMode === \'week\' && hiddenCalendarEntryCount(cell.entries)"')
 })
 
-check('V478-CAL-5（V4.8.4 随迁备案）★选题日历独立 820–840px 按内容校准；好奇心日历退役，一级工作面只留列表/看板，首页与选题面板的重复 min-height 口径保持清理', () => {
+check('V478-CAL-5（V4.8.7 重指备案）★选题日历独立 820–840px 按内容校准；好奇心日历退役但列表 / 看板 / 时间线保留，首页与选题面板的重复 min-height 口径保持清理', () => {
   const topicHeight = TOPIC_MANAGER.match(/--topic-calendar-height:\s*clamp\((\d+)px,\s*\d+vh,\s*(\d+)px\)/)
   return !!topicHeight
     && Number(topicHeight[1]) >= 820
@@ -95,9 +95,10 @@ check('V478-CAL-5（V4.8.4 随迁备案）★选题日历独立 820–840px 按�
     && TOPIC_CALENDAR.includes('.topic-cal-board { width: 100%; min-width: 0; min-height: 0; }')
     && !CURIO_WORKBENCH.includes('--cw-calendar-height')
     && !CURIO_WORKBENCH.includes("'is-calendar': viewMode === 'calendar'")
-    && CURIO_WORKBENCH.includes("viewMode = ref<'list' | 'board'>('list')")
+    && CURIO_WORKBENCH.includes("viewMode = ref<'list' | 'board' | 'timeline'>('list')")
     && CURIO_WORKBENCH.includes('class="cw-list"')
     && CURIO_WORKBENCH.includes('class="cw-board"')
+    && CURIO_WORKBENCH.includes('CardPoolTimeline')
     && !HOME_CSS.includes('.topic-workbench-home :deep(.topic-workbench)')
     && !HOME_CSS.includes('min-height: 560px')
 })

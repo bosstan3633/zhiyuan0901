@@ -1,10 +1,10 @@
 /**
- * V4.8.5 · 画像洞察首屏：热力图主视觉 + 知源指数双页签。
+ * V4.8.5 · 画像洞察首屏：热力图主视觉 + 知源指数。
  *
  * 用户 2026-12-01 拍板方案 C，追加约束：
  * - 热力图成为首屏主角，12 个月在双栏左卡内保持单行连续，溢出时横向滚动；
  * - 热力图下方只保留弱化图例与今日得分入口，不再用大块指标卡抢焦点；
- * - 右侧指数卡默认「指数总览」，「档位解读」按需切换且双向可达。
+ * - 右侧指数卡不再做双页签；V4.8.7 起档位解释走悬浮图标 + 点击弹层。
  */
 const fs = require('fs')
 const path = require('path')
@@ -67,31 +67,28 @@ check('V485-P3 ★热力图下方降噪：图例缩到 9px / text-4，今日得�
   && !ANNUAL.includes('year-facts')
   && !ANNUAL.includes('year-story'))
 
-check('V485-P4 ★指数卡双页签：总览默认、档位解读按需切换；tablist / tab / tabpanel 语义、左右方向键与回程齐全', () =>
-  PULSE.includes('type IndexTab = \'overview\' | \'grade\'')
-  && PULSE.includes("const indexTab = ref<IndexTab>('overview')")
-  && PULSE.includes('function setIndexTab')
-  && PULSE.includes('function onIndexTabKeydown')
-  && PULSE.includes("event.key === 'ArrowRight'")
-  && PULSE.includes("event.key === 'ArrowLeft'")
-  && PULSE.includes('id="zy-index-tab-overview"')
-  && PULSE.includes('id="zy-index-tab-grade"')
-  && PULSE.includes('role="tablist"')
-  && PULSE.includes(':aria-selected="indexTab === \'overview\'"')
-  && PULSE.includes(':aria-selected="indexTab === \'grade\'"')
-  && PULSE.includes('id="zy-index-panel-overview"')
-  && PULSE.includes('id="zy-index-panel-grade"')
-  && PULSE.includes('@click="setIndexTab(\'grade\')"')
-  && PULSE.includes('@click="setIndexTab(\'overview\')"'))
+check('V485-P4（V4.8.7 重指）★指数卡不再做双页签：档位解释收进悬浮信息图标 + 点击弹层，tablist / tab 状态机整体退役', () =>
+  !PULSE.includes('role="tablist" aria-label="知源指数视图"')
+  && !PULSE.includes('id="zy-index-tab-overview"')
+  && !PULSE.includes('id="zy-index-tab-grade"')
+  && !PULSE.includes('indexTab')
+  && PULSE.includes('const gradeOpen = ref(false)')
+  && PULSE.includes('class="zy-grade-help"')
+  && PULSE.includes(':aria-expanded="gradeOpen"')
+  && PULSE.includes('aria-controls="zy-grade-popover"')
+  && PULSE.includes('id="zy-grade-popover"')
+  && PULSE.includes("document.addEventListener('click', onDocClick, true)")
+  && PULSE.includes("event.key === 'Escape'"))
 
-check('V485-P5 总览保留分数 / 在库 / 五维 / 计算规则 / 在库构成；档位页保留档位解释、下一档、最短板、计算明细入口与刷新', () =>
-  PULSE.includes('zy-grade-jump')
+check('V485-P5（V4.8.7 重指）分数 / 在库 / 五维 / 计算规则 / 在库构成常驻；档位弹层保留当前档位、下一档、最短板、计算明细入口与刷新', () =>
+  PULSE.includes('class="zy-grade-help"')
+  && PULSE.includes('class="zy-grade-popover"')
   && PULSE.includes('{{ gradeBand.name }}')
   && PULSE.includes('{{ pointsToNextGrade }}')
   && PULSE.includes('{{ zhiyuanIndex.formulaNote }}')
   && PULSE.includes('class="zy-dims"')
   && PULSE.includes('class="zy-stock-foot"')
-  && PULSE.includes('class="zy-grade-panel"')
+  && PULSE.includes('当前档位 · {{ gradeBand.rangeLabel }} 分')
   && PULSE.includes('{{ gradeBand.explanation }}')
   && PULSE.includes('{{ weakestTip }}')
   && PULSE.includes('data-pi-index-refresh')
@@ -99,7 +96,7 @@ check('V485-P5 总览保留分数 / 在库 / 五维 / 计算规则 / 在库构�
 
 check('V485-P6 新模板真编译通过，样式只取语义令牌；E2E-85 覆盖默认页签、切档位、回总览与热力单行 12 列可横滑', () => {
   const compiled = compileSfc('/newtab/components/profile/PiLibraryPulse.vue', [
-    'zy-index-tabbar', 'zy-index-tab', 'zy-tab-pane', 'zy-grade-jump', 'zy-grade-panel',
+    'zy-index-topbar', 'zy-grade-help', 'zy-grade-popover', 'zy-grade-badge', 'zy-index-body',
   ]) && compileSfc('/newtab/components/profile/PiAnnualHeatmap.vue', [
     'pi-hm-info-trigger', 'pi-hm-info-trigger',
   ])
@@ -109,15 +106,16 @@ check('V485-P6 新模板真编译通过，样式只取语义令牌；E2E-85 覆�
     && hardcoded.test(PULSE) === false
     && ANNUAL.includes(':deep(.dz-year-scroll)')
     && E2E.includes('E2E-85 ★V4.8.5')
-    && E2E.includes("page.locator('#zy-index-tab-grade').click()")
-    && E2E.includes("page.locator('#zy-index-tab-overview').click()")
+    && E2E.includes("page.locator('.pi-index-card .zy-grade-help').first()")
+    && E2E.includes("waitForLocator(page, '#zy-grade-popover'")
+    && E2E.includes('v487GradeClosed')
     && E2E.includes("'.pi-annual-heatmap .dz-year .dz-month'")
     && E2E.includes('v485HeatCols === 12')
     && E2E.includes('v485HeatRows === 1')
     && E2E.includes('v485HeatScrollable')
 })
 
-check('V485-P7 ★指数卡横向信息带：页签 / 分数 / 五维 / 构成四层压缩，计分长文退出卡面；左卡去掉多余段间距，E2E 守 190px 上限', () =>
+check('V485-P7 ★指数卡横向信息带：刷新 / 分数 / 五维 / 构成四层压缩，计分长文退出卡面；左卡去掉多余段间距，E2E 守 190px 上限', () =>
   PULSE_CSS.includes('.pi-index-card.is-tabbed')
   && PULSE_CSS.includes('justify-content: space-between;')
   && PULSE_CSS.includes('.pi-index-card.is-tabbed .zy-index-brief')

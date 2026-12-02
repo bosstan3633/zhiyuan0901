@@ -12,7 +12,7 @@
  */
 import type { CurationGoalNode, CurationSel, CurationTree } from '@/shared/utils/compassCurationModel'
 
-defineProps<{ tree: CurationTree; collapsed: Set<string>; focused?: boolean; embedded?: boolean }>()
+defineProps<{ tree: CurationTree; collapsed: Set<string>; focused?: boolean; embedded?: boolean; single?: boolean }>()
 
 const emit = defineEmits<{
   (e: 'open', sel: CurationSel): void
@@ -37,7 +37,7 @@ function ringDash(pct: number): string {
 </script>
 
 <template>
-  <div class="ctl" :class="{ focused, embedded }">
+  <div class="ctl" :class="{ focused, embedded, single }">
     <!-- 根脉带：愿景 / 使命（压缩为一条横带，仍是可点节点） -->
     <div class="ctl-rootband">
       <div class="ctl-rootcell" role="button" tabindex="0"
@@ -192,6 +192,8 @@ function ringDash(pct: number): string {
 
 /* ===== 战略目标双列瀑布 ===== */
 .ctl-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
+/* 筛选到只剩一个战略目标时，保留单卡原有阅读宽度并居中，而不是落在双列首格。 */
+.ctl.single .ctl-goals { grid-template-columns: minmax(0, 560px); justify-content: center; }
 .ctl-goal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--lv-card-shadow); overflow: hidden; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
 .ctl-goal:hover { border-color: var(--lv-mint); box-shadow: var(--lv-card-shadow-hover); }
 .ctl-goal-card { display: flex; align-items: center; gap: 14px; padding: 16px 20px; cursor: pointer; }

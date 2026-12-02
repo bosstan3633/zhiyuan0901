@@ -117,6 +117,8 @@ const RECORD_COLLECTION_LABEL: Partial<Record<SyncManifestRecordType, string>> =
   tag: '标签',
   dailyFocus: '今日三件事',
   focusHistoryHidden: '历史镜像隐藏',
+  stats: '使用统计',
+  fieldConfig: '字段配置',
 }
 
 type LabelKind =
@@ -840,7 +842,14 @@ function mergeObject(
       fieldCtx.fieldLabel = '当天隐藏记录'
       fieldCtx.fieldPath = []
     }
-    const next = mergeValue(state, fieldCtx, b, l, r)
+    /**
+     * V4.8.7：根对象此前直接走 mergeValue，绕过了 mergeRecordObject 的 LOCAL_ONLY_FIELDS 判定。
+     * stats / activityLogs 只描述当前设备，不属于业务字段；一旦参与三方冲突，
+     * 活跃设备每次同步都会把「累计唤醒 / 本周次数 / 统计更新时间」推成人工冲突。
+     */
+    const next = LOCAL_ONLY_FIELDS.has(key)
+      ? clone(l)
+      : mergeValue(state, fieldCtx, b, l, r)
     if (!missingOf(next)) out[key] = next
   }
   return out

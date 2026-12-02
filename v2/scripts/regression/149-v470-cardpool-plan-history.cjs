@@ -110,12 +110,13 @@ check('PLAN470-2（V4.8.4 随迁备案）好奇心计划排期退役（旧 dueDa
     && !segOf(PLAN, 'export function removePlanEvent', 'export function restorePlanEvent').includes('dueDate =')
 })
 
-check('CURIO470-1（V4.8.4 随迁备案）★好奇心一级工作面只保留列表/看板（默认列表），日历、时间线、落图入口全部退役；看板拖拽仍改状态，单击进入完整好奇心详情', () => {
-  return CURIO_WB.includes("viewMode = ref<'list' | 'board'>('list')")
+check('CURIO470-1（V4.8.7 重指备案）★好奇心一级工作面保留列表 / 看板 / 时间线（默认列表），日历与落图入口退役；看板拖拽仍改状态，单击进入完整好奇心详情', () => {
+  return CURIO_WB.includes("viewMode = ref<'list' | 'board' | 'timeline'>('list')")
     && CURIO_WB.includes('class="cw-list"')
     && CURIO_WB.includes('class="cw-board"')
     && !CURIO_WB.includes('class="cw-calendar"')
-    && !CURIO_WB.includes('class="cw-timeline"')
+    && CURIO_WB.includes('CardPoolTimeline')
+    && CURIO_WB.includes('kind="curiosity"')
     && !CURIO_WB.includes('scheduleCardDate(')
     && CURIO_WB.includes('function openCard(card: CuriosityCard): void {')
     && CURIO_WB.includes("emitOpenDrawer({ kind: 'curio', id: card.id })")

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import type { DailyStats } from '@/shared/utils/dailyStats'
 import { longestStreak, yearAgg } from '@/shared/utils/reviewReport'
@@ -74,32 +74,28 @@ const refreshTimeLabel = computed(() => {
   })}`
 })
 
-type IndexTab = 'overview' | 'grade'
-const indexTab = ref<IndexTab>('overview')
-const INDEX_TABS: IndexTab[] = ['overview', 'grade']
+const gradeOpen = ref(false)
+const gradeWrapRef = ref<HTMLElement | null>(null)
 
-function setIndexTab(tab: IndexTab, moveFocus = false): void {
-  indexTab.value = tab
-  if (!moveFocus) return
-  requestAnimationFrame(() => document.getElementById(`zy-index-tab-${tab}`)?.focus())
+function onDocClick(event: MouseEvent): void {
+  if (!gradeOpen.value) return
+  const target = event.target as Node | null
+  if (target && gradeWrapRef.value?.contains(target)) return
+  gradeOpen.value = false
 }
 
-function onIndexTabKeydown(event: KeyboardEvent, current: IndexTab): void {
-  const index = INDEX_TABS.indexOf(current)
-  if (event.key === 'ArrowRight') {
-    event.preventDefault()
-    setIndexTab(INDEX_TABS[(index + 1) % INDEX_TABS.length], true)
-  } else if (event.key === 'ArrowLeft') {
-    event.preventDefault()
-    setIndexTab(INDEX_TABS[(index - 1 + INDEX_TABS.length) % INDEX_TABS.length], true)
-  } else if (event.key === 'Home') {
-    event.preventDefault()
-    setIndexTab(INDEX_TABS[0], true)
-  } else if (event.key === 'End') {
-    event.preventDefault()
-    setIndexTab(INDEX_TABS[INDEX_TABS.length - 1], true)
-  }
+function onDocKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && gradeOpen.value) gradeOpen.value = false
 }
+
+onMounted(() => {
+  document.addEventListener('click', onDocClick, true)
+  document.addEventListener('keydown', onDocKey, true)
+})
+onUnmounted(() => {
+  document.removeEventListener('click', onDocClick, true)
+  document.removeEventListener('keydown', onDocKey, true)
+})
 
 const composition = computed(() => {
   const sum = Math.max(1, total.value)
@@ -170,33 +166,17 @@ function emitMetric(key: string): void {
   <section v-if="section === 'index' || section === 'full'" class="pi-mod pi-index-card"
     :class="{ 'is-tabbed': section === 'index' }" aria-label="知源指数与全库卡片总览">
     <template v-if="section === 'index'">
-      <div class="zy-index-tabbar">
-        <div class="zy-index-tabs" role="tablist" aria-label="知源指数视图">
-          <button id="zy-index-tab-overview" type="button" class="zy-index-tab" :class="{ on: indexTab === 'overview' }"
-            role="tab" :aria-selected="indexTab === 'overview'" aria-controls="zy-index-panel-overview"
-            :tabindex="indexTab === 'overview' ? 0 : -1" @click="setIndexTab('overview')"
-            @keydown="onIndexTabKeydown($event, 'overview')">
-            指数总览
-          </button>
-          <button id="zy-index-tab-grade" type="button" class="zy-index-tab" :class="{ on: indexTab === 'grade' }"
-            role="tab" :aria-selected="indexTab === 'grade'" aria-controls="zy-index-panel-grade"
-            :tabindex="indexTab === 'grade' ? 0 : -1" @click="setIndexTab('grade')"
-            @keydown="onIndexTabKeydown($event, 'grade')">
-            档位解读
-          </button>
-        </div>
-        <div class="zy-index-tabbar-side">
-          <span class="zy-refresh-time" :class="{ 'is-error': refreshError }" :title="refreshError || refreshTimeLabel">
-            {{ refreshError ? '刷新失败 · 已保留旧数据' : refreshTimeLabel }}
-          </span>
-          <button type="button" class="zy-refresh-btn" data-pi-index-refresh
-            :disabled="refreshing" :aria-busy="refreshing"
-            :title="refreshing ? '正在重读事件与错误日志' : '重读事件与错误日志，刷新指数卡数据'"
-            @click="emit('refresh')">
-            <span v-if="refreshing" class="zy-refresh-dot" aria-hidden="true" />
-            {{ refreshing ? '刷新中…' : '⟳ 刷新' }}
-          </button>
-        </div>
+      <div class="zy-index-topbar">
+        <span class="zy-refresh-time" :class="{ 'is-error': refreshError }" :title="refreshError || refreshTimeLabel">
+          {{ refreshError ? '刷新失败 · 已保留旧数据' : refreshTimeLabel }}
+        </span>
+        <button type="button" class="zy-refresh-btn" data-pi-index-refresh
+          :disabled="refreshing" :aria-busy="refreshing"
+          :title="refreshing ? '正在重读事件与错误日志' : '重读事件与错误日志，刷新指数卡数据'"
+          @click="emit('refresh')">
+          <span v-if="refreshing" class="zy-refresh-dot" aria-hidden="true" />
+          {{ refreshing ? '刷新中…' : '⟳ 刷新' }}
+        </button>
       </div>
 
       <div class="zy-index-brief">
@@ -211,12 +191,44 @@ function emitMetric(key: string): void {
           <div class="zy-score-line">
             <strong>{{ zhiyuanIndex.score }}</strong>
             <span class="zy-score-max">/100</span>
-            <button type="button" class="zy-grade-jump"
-              :title="`当前档位 ${gradeBand.name}（${gradeBand.rangeLabel} 分）；点击查看档位解读`"
-              @click="setIndexTab('grade')">
-              <b>{{ gradeBand.name }}</b>
-              <em>{{ nextGradeBand ? `距下一档 ${pointsToNextGrade} 分` : '已封顶' }}</em>
-            </button>
+            <div ref="gradeWrapRef" class="zy-grade-wrap">
+              <span class="zy-grade-badge" :title="`当前档位 ${gradeBand.name}（${gradeBand.rangeLabel} 分）`">
+                <b>{{ gradeBand.name }}</b>
+                <em>{{ nextGradeBand ? `距下一档 ${pointsToNextGrade} 分` : '已封顶' }}</em>
+              </span>
+              <button type="button" class="zy-grade-help" :class="{ on: gradeOpen }"
+                :aria-expanded="gradeOpen" aria-controls="zy-grade-popover"
+                title="查看档位解读" aria-label="查看档位解读"
+                @click.stop="gradeOpen = !gradeOpen">
+                <Icon name="info" :size="11" />
+              </button>
+              <transition name="fade">
+                <div v-if="gradeOpen" id="zy-grade-popover" class="zy-grade-popover" role="dialog" aria-label="知源指数档位解读">
+                  <div class="zy-grade-pop-head">
+                    <span>知源指数 · 档位解读</span>
+                    <button type="button" aria-label="关闭档位解读" @click="gradeOpen = false">×</button>
+                  </div>
+                  <div class="zy-grade-pop-main">
+                    <span>当前档位 · {{ gradeBand.rangeLabel }} 分</span>
+                    <strong>{{ gradeBand.name }}</strong>
+                    <p>{{ gradeBand.explanation }}</p>
+                  </div>
+                  <div class="zy-grade-pop-row">
+                    <span>{{ nextGradeBand ? '距下一档' : '最高档位' }}</span>
+                    <b v-if="nextGradeBand">还差 {{ pointsToNextGrade }} 分 · {{ nextGradeBand.name }} {{ nextGradeBand.rangeLabel }}</b>
+                    <b v-else>已封顶 · 保持采集、复用与闭环的正循环</b>
+                  </div>
+                  <div class="zy-grade-pop-row">
+                    <span>当前最短板</span>
+                    <b>{{ weakestDimension.label }} {{ weakestDimension.score }} / {{ weakestDimension.max }}</b>
+                    <small>{{ weakestTip }}</small>
+                  </div>
+                  <button type="button" class="zy-grade-pop-link" @click="emit('index-help', zhiyuanIndex); gradeOpen = false">
+                    查看 {{ zhiyuanIndex.score }} 分怎么来的 ›
+                  </button>
+                </div>
+              </transition>
+            </div>
           </div>
         </div>
         <div class="zy-stock-mini">
@@ -237,8 +249,7 @@ function emitMetric(key: string): void {
         </div>
       </div>
 
-      <div v-if="indexTab === 'overview'" id="zy-index-panel-overview" class="zy-tab-pane"
-        role="tabpanel" aria-labelledby="zy-index-tab-overview">
+      <div class="zy-index-body">
         <div class="zy-dims">
           <div
             v-for="dim in zhiyuanIndex.dimensions"
@@ -272,35 +283,6 @@ function emitMetric(key: string): void {
         </div>
       </div>
 
-      <div v-else id="zy-index-panel-grade" class="zy-tab-pane zy-grade-pane"
-        role="tabpanel" aria-labelledby="zy-index-tab-grade">
-        <section class="zy-grade-panel" aria-label="知源指数档位与提升提示">
-          <div class="zy-grade-main">
-            <span class="zy-grade-kicker">当前档位 · {{ gradeBand.rangeLabel }} 分</span>
-            <strong>{{ gradeBand.name }}</strong>
-            <p>{{ gradeBand.explanation }}</p>
-          </div>
-          <div class="zy-grade-next">
-            <span>{{ nextGradeBand ? '距下一档' : '最高档位' }}</span>
-            <b v-if="nextGradeBand">还差 {{ pointsToNextGrade }} 分</b>
-            <b v-else>已封顶</b>
-            <small v-if="nextGradeBand">{{ nextGradeBand.name }} · {{ nextGradeBand.rangeLabel }}</small>
-            <small v-else>继续保持采集、复用与闭环的正循环</small>
-          </div>
-          <div class="zy-grade-weak">
-            <span>当前最短板</span>
-            <b>{{ weakestDimension.label }} {{ weakestDimension.score }} / {{ weakestDimension.max }}</b>
-            <small>{{ weakestTip }}</small>
-          </div>
-        </section>
-
-        <div class="zy-grade-foot">
-          <span title="本轮优先动作">本轮优先：{{ weakestTip }}</span>
-          <button type="button" @click="emit('index-help', zhiyuanIndex)">查看 {{ zhiyuanIndex.score }} 分怎么来的 ›</button>
-        </div>
-
-        <p class="zy-rule-note zy-sr-only" :title="zhiyuanIndex.formulaNote">{{ zhiyuanIndex.formulaNote }}</p>
-      </div>
     </template>
 
     <template v-else>

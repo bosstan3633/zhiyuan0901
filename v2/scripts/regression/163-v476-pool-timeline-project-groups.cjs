@@ -52,14 +52,16 @@ check('V476-POOL-3 ★任务时间线使用当前筛选任务，选择后打开�
     && HOME_LOGIC.includes("if (view === 'timeline') refreshWce?.()")
 })
 
-check('V476-POOL-4（V4.8.4 随迁备案）好奇心时间线退役：一级工作面只留列表/看板（默认列表），旧 card/timeline 偏好回落列表，单击进入完整好奇心详情', () => {
+check('V476-POOL-4（V4.8.7 重指备案）好奇心时间线恢复：一级工作面保留列表 / 看板 / 时间线（默认列表），日历仍退役，单击进入完整好奇心详情', () => {
   return !CURIO.includes("{ id: 'timeline'")
     && !CURIO.includes('CardPoolTimeline')
     && CURIO.includes("const CURIO_VIEWS = [{ id: 'list'")
     && CURIO.includes("{ id: 'kanban', label: '▥ 看板'")
-    && CURIO_WORKBENCH.includes("viewMode = ref<'list' | 'board'>('list')")
+    && CURIO_WORKBENCH.includes("viewMode = ref<'list' | 'board' | 'timeline'>('list')")
     && CURIO_WORKBENCH.includes('class="cw-list"')
     && CURIO_WORKBENCH.includes('class="cw-board"')
+    && CURIO_WORKBENCH.includes('CardPoolTimeline')
+    && CURIO_WORKBENCH.includes('kind="curiosity"')
     && CURIO_WORKBENCH.includes('function openCard(card: CuriosityCard): void {')
     && CURIO_WORKBENCH.includes("emitOpenDrawer({ kind: 'curio', id: card.id })")
     && MODELS.includes("curioViewMode?: 'list' | 'kanban'")
@@ -89,11 +91,13 @@ check('V476-POOL-6 ★任务列表与看板均提供按项目分组，保留未�
     && BOARD.includes('groupByProject')
 })
 
-check('V476-POOL-7（V4.8.4 随迁备案）★任务/选题时间线继续共用同一事件缓存；好奇心时间线退役后不再消费事件流，也不另建存储键或重复日志', () => {
+check('V476-POOL-7（V4.8.7 重指备案）★任务/选题/好奇心时间线共用同一事件缓存；好奇心时间线恢复消费 wceEvents，不另建存储键或重复日志', () => {
   return COMPASS.includes('wceEvents,')
     && TASK_LOGIC.includes('wceEvents, refreshWce')
     && TOPIC.includes('const { d, allProjects, wceEvents, refreshWce } = useCompass()')
-    && !CURIO_WORKBENCH.includes('useCompass')
+    && CURIO_WORKBENCH.includes('useCompass')
+    && CURIO_WORKBENCH.includes('wceEvents')
+    && CURIO_WORKBENCH.includes('refreshWce')
     && !CURIO_WORKBENCH.includes('zy_event_log')
     && !TIMELINE.includes('zy_event_log')
 })

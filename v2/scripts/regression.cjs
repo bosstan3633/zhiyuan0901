@@ -136,6 +136,8 @@ const SHARDS = [
   '187-v484-resource-folder-recycle-sync',
   '188-v485-profile-heatmap-tabs',
   '189-v486-card-analysis-workbench',
+  '190-v487-cloud-curio-alignment',
+  '191-v487-curation-pan-index-popover',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

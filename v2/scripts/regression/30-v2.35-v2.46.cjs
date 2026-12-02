@@ -449,11 +449,12 @@ check('R72-3 共享列数选择器组件（4/5/6/7 分段控件，样式全走 t
     && s.includes('var(--accent)') && s.includes('var(--surface-2)')
     && !/#[0-9a-fA-F]{6}\b/.test(s);
 });
-check('R72-4（V4.8.4 随迁备案）好奇心卡片网格退役：一级工作面只留列表/看板，列数选择器不再出现，旧卡片视图偏好回落列表', () => {
+check('R72-4（V4.8.7 重指备案）好奇心卡片网格退役：一级工作面保留列表 / 看板 / 时间线，列数选择器不再出现，旧卡片视图偏好回落列表', () => {
   const s = read('/newtab/components/compass/CuriosityPanel.vue'), wb = read('/newtab/components/compass/CuriosityWorkbench.vue');
   return !s.includes("useCardCols('curio'") && !s.includes('v-model="curioCols"') && !s.includes('ColsPicker') && !s.includes('class="cz-grid"')
     && s.includes("const CURIO_VIEWS = [{ id: 'list'") && s.includes("{ id: 'kanban'")
-    && wb.includes("viewMode = ref<'list' | 'board'>('list')") && wb.includes('class="cw-list"') && wb.includes('class="cw-board"');
+    && wb.includes("viewMode = ref<'list' | 'board' | 'timeline'>('list')") && wb.includes('class="cw-list"') && wb.includes('class="cw-board"')
+    && wb.includes('CardPoolTimeline') && wb.includes('kind="curiosity"');
 });
 check('R72-5 任务调度：列数选择器 + tm-grid-inner 变量驱动（写死 minmax(240px,1fr) 退役）', () => {
   const s = read('/newtab/components/compass/TaskManagerPanel.vue');
@@ -481,11 +482,11 @@ check('R72-7（R74 重写；R88 重指：门控可落在包裹行上）列数选
     && pool.includes(":groups=\"viewMode === 'list' ? POOL_GROUP_OPTIONS : []\"")
     && !pool.includes('<ColsPicker');
 });
-check('R72-8（V4.8.4 随迁备案）好奇心卡片网格退役后只留列表/看板；任务 tm-grid-inner 继续精确 N 列，资源池网格走 auto-fill、列表走 pcp-list', () => {
+check('R72-8（V4.8.7 重指备案）好奇心卡片网格退役后保留列表 / 看板 / 时间线；任务 tm-grid-inner 继续精确 N 列，资源池网格走 auto-fill、列表走 pcp-list', () => {
   const host = codeOnly(fs.readFileSync(base + '/newtab/views/Workspace.vue', 'utf8')), curio = read('/newtab/components/compass/CuriosityPanel.vue'), curioWb = read('/newtab/components/compass/CuriosityWorkbench.vue'), task = read('/newtab/components/compass/TaskManagerPanel.vue'), pool = read('/newtab/components/compass/PoolCardsPanel.vue');
   return !curio.includes('repeat(var(--grid-cols, 4), minmax(0, 1fr))') && !curio.includes('class="cz-grid"')
     && curio.includes('class="cz-list"') && curio.includes('class="cz-kanban"')
-    && curioWb.includes("viewMode = ref<'list' | 'board'>('list')")
+    && curioWb.includes("viewMode = ref<'list' | 'board' | 'timeline'>('list')") && curioWb.includes('CardPoolTimeline')
     && task.includes('repeat(var(--grid-cols, 5), minmax(0, 1fr))')
     && !host.includes('class="card-grid"') && !host.includes('repeat(var(--grid-cols, 5), minmax(0, 1fr))')
     && pool.includes("const viewMode = ref<'card' | 'list'>('list')") && pool.includes('class="pcp-grid"')

@@ -142,7 +142,7 @@ function onMetricDrop(e: DragEvent, m: CurationMetricNode) {
         </div>
       </div>
     </div>
-    <p class="cap">连线即隶属：战略目标 → 项目 → 成功指标 · 任务 ×{{ allTasks }}（明细切「树状」）· 横向滚动查看全局 · 点击节点看只读详情</p>
+    <p class="cap">连线即隶属：战略目标 → 项目 → 成功指标 · 任务 ×{{ allTasks }}（明细切「树状」）· 空格 / 中键拖动画布查看全局 · 点击节点看只读详情</p>
   </div>
 </template>
 
@@ -155,6 +155,9 @@ function onMetricDrop(e: DragEvent, m: CurationMetricNode) {
   overscroll-behavior-inline: contain;
 }
 .cpl.embedded { padding-top: 0; }
+/* 嵌入方向台第三视图后，横向平移交给外层画布视口统一处理；
+   否则内层横向滚动会吃掉手柄拖拽，表现为“竖向能拖、横向不动”。 */
+.cpl.embedded { overflow: visible; }
 .tier { display: flex; justify-content: center; margin: 0 0 6px; }
 /* V4.3.6 根脉带 */
 .cpl-rootband { position: relative; display: flex; max-width: 100%; margin: 0 auto;
