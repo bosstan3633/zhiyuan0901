@@ -291,7 +291,7 @@ node scripts/regression.cjs   # 静态回归：必须全绿（V4.8.7 为 2,741 /
 
 - 新增 UI 必须只用令牌（`--bg/--surface*/--border/--text*/--accent*/--radius*/--shadow*` 等），禁止硬编码色值
 - 每个新界面必须在四套正式主题下逐一走查（重点：深色下禁止白底白字、浅色块突兀）
-- 圆角体系 12/8/6；阴影弱化为「1px 边框 + 深投影」；Inter + 系统中文字体；tabular-nums 全局
+- 圆角体系 `xl 24 / lg 18 / 16 / md 13 / sm 10 / xs 8`（面板取 `lg`、卡片取 `sm`、控件取 `xs`）；阴影弱化为「1px 边框 + 深投影」；Inter + 系统中文字体；tabular-nums 全局
 
 ---
 

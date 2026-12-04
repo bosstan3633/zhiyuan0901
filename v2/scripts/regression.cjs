@@ -4,7 +4,14 @@
  * 基建（check/read/codeOnly/版本锚）在 scripts/regression/helpers.cjs。
  * 纪律：分片是搬运不是重写，断言只增不减；每轮新断言写进对应时代分片。
  */
-const { getTally, getSliceMisses } = require('./regression/helpers.cjs');
+const { spawn } = require('node:child_process');
+const { check, path, SCRIPTS_DIR, getTally, getSliceMisses } = require('./regression/helpers.cjs');
+
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 3 || args[0] !== '--visual' || args.slice(1).some(arg => !arg.trim() || arg.startsWith('--')))) {
+  console.error('用法：node scripts/regression.cjs [--visual <基线截图目录> <候选截图目录>]');
+  process.exit(2);
+}
 
 const SHARDS = [
   '01-w7-focus',
@@ -126,6 +133,9 @@ const SHARDS = [
   '174-v481-skeleton-refactor',
   '175-v482-profile-index',
   '176-v482-curation-agent-export',
+  '177-ui-design-gates',
+  '178-ownway-website',
+  '179-ownway-standalone',
   '180-v483-index-weights',
   '181-v483-cloud-conflict-display',
   '182-v483-cloud-sync-perf',
@@ -151,7 +161,23 @@ if (misses.length) {
   for (const m of misses) console.log('   - ' + m);
   console.log('   处置：把标记改指到**现役边界**并在判据标题写「★随迁备案」；不要为了这条绿而删掉记账，也不要留着空切片。');
 }
-const { pass, fail } = getTally();
-console.log('回归结果：' + pass + ' 通过 / ' + (fail + misses.length) + ' 失败'
-  + (misses.length ? '（含切片漂移 ' + misses.length + ' 处）' : ''));
-process.exit(fail || misses.length ? 1 : 0);
+function report() {
+  const { pass, fail } = getTally();
+  console.log('回归结果：' + pass + ' 通过 / ' + (fail + misses.length) + ' 失败'
+    + (misses.length ? '（含切片漂移 ' + misses.length + ' 处）' : ''));
+  process.exitCode = fail || misses.length ? 1 : 0;
+}
+
+if (args.length) {
+  const child = spawn(process.execPath, [
+    path.join(SCRIPTS_DIR, 'img-diff.cjs'), '--batch', ...args.slice(1).map(dir => path.resolve(dir))
+  ], { stdio: 'inherit' });
+  child.once('error', error => console.error('像素 A/B 启动失败：' + error.message));
+  child.once('close', status => {
+    check('像素 A/B 门禁', () => status === 0);
+    report();
+  });
+} else {
+  console.log('像素 A/B 未启用（传入 --visual <基线截图目录> <候选截图目录> 执行）');
+  report();
+}

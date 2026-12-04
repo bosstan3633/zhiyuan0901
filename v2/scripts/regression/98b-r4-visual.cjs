@@ -29,11 +29,13 @@ check('R4-Ex② ★采集面板那四张的噪声在取景侧消掉，而不是�
     && iPin < t.indexOf('await sc.judge(ovPage, appAccent)')
     && /^\s*await new Promise\(r => ovServer\.listen\(0, '127\.0\.0\.1', r\)\)/m.test(t);
 });
-check('R4-Ex③ ★像素对照要能一次判整归档（逐张起浏览器时 104 张根本没法当门禁跑）：img-diff 的 --batch 分支在位、两侧张数不齐即红、退出码由有变化的张数决定；且逐张算式只有 DIFF_FN 一份——批量、单对、以及 R4-Fd 的位移抵消三处**共用同一把尺子**（调用点 3 个），getImageData 出现第二次就是有人另抄了一份（★R4-Fd 实测被自己咬一次：--why 第一版抄了逐像素循环，这条当场红）', () => {
+check('R4-Ex③ ★像素对照一次判整归档：两侧张数不齐或存在变化即红，批量、单对和位移归因共用唯一的 DIFF_FN。★随迁备案：批量判定返回退出码，入口关闭浏览器后退出', () => {
   const t = codeOnly(fs.readFileSync(path.resolve(SCRIPTS_DIR, 'img-diff.cjs'), 'utf8'));
-  return /const DIFF_FN = async/.test(t) && /^\s*async function runBatch\(page, dirA, dirB\) \{$/m.test(t)
+  return /const DIFF_FN = async/.test(t) && /^\s*async function runBatch\(page, dirA, dirB, \{ both, only, missing \}\) \{$/m.test(t)
     && t.includes("argv.includes('--batch')") && t.includes('张数不齐')
-    && /^\s*process\.exit\(changed\.length \|\| 不齐 \? 1 : 0\)$/m.test(t)
+    && /^\s*return changed\.length \|\| missing \? 1 : 0$/m.test(t)
+    && t.includes('missing: onlyA.length + onlyB.length')
+    && t.includes('process.exitCode = await runBatch(page, a, b, batch)')
     && (t.match(/getImageData/g) || []).length === 1
     /* ★R4-Fd 随迁备案：调用点从 2 个变 3 个——--why 的位移抵消测试**不另抄算式**，而是把 B 平移后
        再喂给同一把 DIFF_FN（第三个调用点）。这条判据真正在守的是"逐像素算式只有一份"，
@@ -173,12 +175,13 @@ check('R4-Fd② ★img-diff 必须能自己回答「这张为什么算变化」�
     && t.includes('if (Math.abs(d2[i] - d2[i + 2]) > 3) chromaB++')
     && t.includes("argv.includes('--why')");
 });
-check('R4-Fd③ ★归因只许「多说话」，不许「改判」：--why 必须挂在已经判成「有变化」的分支里（changed.push 在前、归因在后），且**不能动退出码**——一张「整片挪 1px」的图仍然是红（要人拍板是不是布局回退），只是红的时候直接告诉你它红在哪一类。锚三件：changed.push 早于位移循环、退出码那行仍是 `changed.length || 不齐`、兜底分支必须明写「要人看」并给 --crop 坐标（归因不明的图**不许**被判成噪声放过去）', () => {
+check('R4-Fd③ ★归因只许「多说话」，不许「改判」：changed.push 早于位移循环，变化或缺图仍决定最终退出码，归因不明时仍给出裁图坐标。★随迁备案：批量判定返回退出码，入口关闭浏览器后退出', () => {
   const t = codeOnly(fs.readFileSync(path.resolve(SCRIPTS_DIR, 'img-diff.cjs'), 'utf8'));
-  const iP = t.indexOf('changed.push('), iW = t.indexOf('for (const [dx, dy] of WHY_SHIFTS)'), iE = t.indexOf('process.exit(changed.length || 不齐 ? 1 : 0)');
+  const iP = t.indexOf('changed.push('), iW = t.indexOf('for (const [dx, dy] of WHY_SHIFTS)'), iE = t.indexOf('return changed.length || missing ? 1 : 0');
   return iP > 0 && iW > iP && iE > iW
     && t.includes('非位移、非单侧色偏') && t.includes('要人看：--crop=')
-    && /^\s*process\.exit\(changed\.length \|\| 不齐 \? 1 : 0\)$/m.test(t);
+    && /^\s*return changed\.length \|\| missing \? 1 : 0$/m.test(t)
+    && t.includes('process.exitCode = await runBatch(page, a, b, batch)');
 });
 
 // ============== R4-Fe 证据面补齐：每张截图都要有 DOM 态可对（scene-state） ==============

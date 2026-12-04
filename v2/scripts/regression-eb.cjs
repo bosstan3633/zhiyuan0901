@@ -16,6 +16,8 @@ const GATES = [
   'entry-matrix.cjs',
   'entry-literals.cjs',
   ['gen-pinyin-table.cjs', ['--check']],
+  ['gen-design-doc.cjs', ['--check']],
+  'theme-contrast.cjs',
   /* ★W11(V3.8.11)新增：R4-Ev①（死 CSS 棘轮）要 --json 的**全文**才能判，
      而原缓存只存末 3 行 tail ⇒ JSON.parse 失败 → out=null → 那条判据恒红。
      而 dead-css-scan 直跑**不需要 Chromium**（V3.8.7 时误以为要浏览器链，导致这条挂了三个版本）。
@@ -66,8 +68,8 @@ async function main() {
   fs.writeFileSync(path.join(__dirname, '.gate-cache.json'), JSON.stringify({ ts: Date.now(), gates }, null, 2), 'utf8');
 
   // 缓存落盘后立刻异步启动回归主程序（同一命令内完成，杜绝缓存与回归脱节）
-  const c = spawn(process.execPath, [path.join(__dirname, 'regression.cjs')], { stdio: 'inherit' });
+  const c = spawn(process.execPath, [path.join(__dirname, 'regression.cjs'), ...process.argv.slice(2)], { stdio: 'inherit' });
   c.on('error', (e) => { console.error('❌ 回归主程序启动失败：', e.message); process.exit(2); });
-  c.on('exit', (code) => process.exit(code || 0));
+  c.on('exit', (code) => process.exit(code ?? 1));
 }
 main();

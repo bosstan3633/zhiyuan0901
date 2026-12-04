@@ -322,6 +322,7 @@ const scriptNotes = {
   'img-diff.cjs': '逐像素差异（md5 会骗人）',
   'gen-pinyin-table.cjs': '生成拼音两层表',
   'gen-code-index.cjs': '生成本索引',
+  'gen-design-doc.cjs': '从设计令牌与主题选择器生成或校验设计规范',
   'probe-f.cjs': '真实交付包 7 项复测',
   'perf-longtask.cjs': '长任务打点',
   'perf-live.cjs': '浏览器实测',

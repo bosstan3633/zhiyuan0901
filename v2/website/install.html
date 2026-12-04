@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="如何在桌面 Chromium 浏览器安装知源调度台并收录第一张卡。">
+  <title>安装指南 · 知源调度台</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="topbar"><div class="wrap masthead"><a class="brand" href="index.html"><img src="assets/logo.png" width="38" height="38" alt=""><span>知源调度台 <small>Ownway</small></span></a><a href="index.html" class="button button-outline">返回首页</a></div></header>
+  <main id="main" class="inner-page">
+    <header><h1>安装知源调度台</h1><p>准备一台电脑和桌面 Chromium 浏览器。安装后，打开新标签页就能进入知源。</p></header>
+    <p class="notice">请先取得知源的已解压扩展包，或准备知源项目源码。使用已有扩展包时，可以直接从加载步骤开始。</p>
+    <section class="inner-section">
+      <h2>从源码准备扩展</h2>
+      <p>在首次解压的项目根目录运行以下命令。若之前构建过，先清理旧的 <code>v2/dist</code> 构建输出。成功后，扩展文件位于 <code>v2/dist</code>。</p>
+      <div class="code-block"><pre>cd v2
+npm ci
+npm run build</pre><button class="button button-outline" data-copy type="button">复制命令</button><span class="copy-feedback" role="status"></span></div>
+    </section>
+    <section class="inner-section">
+      <h2>加载已解压扩展</h2>
+      <ol>
+        <li>在地址栏打开扩展程序管理页。Chrome 使用 <code>chrome://extensions/</code>，Edge 使用 <code>edge://extensions/</code>。</li>
+        <li>开启「开发者模式」，点击「加载已解压的扩展程序」。</li>
+        <li>选择直接包含 <code>manifest.json</code> 的目录。如果从源码准备，选择 <code>v2/dist</code>。</li>
+        <li>打开一个新标签页。</li>
+      </ol>
+    </section>
+    <section class="inner-section">
+      <h2>收录第一张卡</h2>
+      <p>选一个最近重复遇到的问题，在浏览器里打开一份以后还需要核实的资料，把原始出处收成资源卡。再用全局搜索找回这张卡，打开原文确认它能为下一次工作所用。</p>
+      <div class="inner-actions"><a class="button button-primary" href="index.html#dispatch">查看资源调度演示</a></div>
+    </section>
+  </main>
+</body>
+</html>

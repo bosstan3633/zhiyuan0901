@@ -456,14 +456,15 @@ check('R4-Et④ ★退役选择器登记表（本轮删掉的 150 条里挑出�
 });
 
 // ============== R4-Eu 切片闸扩到 segOf，并把闸本身钉进门禁 ==============
+// 随迁备案：回归等待可选的像素对照结束后设置 exitCode，切片漂移仍会使整次回归失败。
 console.log('【R4-Eu · 切片漂移闸（83 处全覆盖）】');
 check('R4-Eu① ★闸必须装在收口处而不是某条分片里：segOf 的 69 处调用大多在判据体内惰性求值，任何分片里判"账本为空"都只覆盖到那一刻之前 ⇒ 由 regression.cjs 在**全部跑完之后**统一收口并影响退出码；helpers 侧的记账要覆盖 fnBody 与 segOf 两个工具的四条失败路径。★这条判据第一轮差点写成"文件里有 getSliceMisses 这个词"——那是 R4-Dl 那族失效的第五次，所以锚点全部取行首可执行语句，并负锚 runner 退回旧退出码写法', () => {
   const r = fs.readFileSync(path.resolve(SCRIPTS_DIR, 'regression.cjs'), 'utf8');
   const h = fs.readFileSync(path.resolve(SCRIPTS_DIR, 'regression/helpers.cjs'), 'utf8');
   const at = (re) => re.test(r) || re.test(h);
   return /^\s*const misses = \[\.\.\.new Set\(getSliceMisses\(\)\)\];/m.test(r)
-    && /^\s*process\.exit\(fail \|\| misses\.length \? 1 : 0\);/m.test(r)
-    && !/^\s*process\.exit\(fail \? 1 : 0\);/m.test(r)
+    && /^\s*process\.exitCode = fail \|\| misses\.length \? 1 : 0;/m.test(r)
+    && !/^\s*process\.exit(?:Code = |\()fail \? 1 : 0/m.test(r)
     && at(/^\s*if \(i < 0\) \{ SLICE_MISS\.push\('segOf 起点缺失/m)
     && at(/^\s*if \(j < 0\) \{ SLICE_MISS\.push\('segOf 终点缺失/m)
     && getSliceMisses().length === 0;

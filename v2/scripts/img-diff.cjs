@@ -45,8 +45,13 @@ const HARD = 6
 
 /** 浏览器侧算式（单对与批量共用同一把尺子，不许各抄一份）：三通道差求和 > TOL 才算这个像素变了 */
 const DIFF_FN = async ([s1, s2, tol, hard]) => {
-  const load = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = src })
-  const [i1, i2] = await Promise.all([load(s1), load(s2)])
+  const load = (src, side) => new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error(`${side} 侧 PNG 无法解码`))
+    image.src = src
+  })
+  const [i1, i2] = await Promise.all([load(s1, 'A'), load(s2, 'B')])
   const w = Math.max(i1.width, i2.width), h = Math.max(i1.height, i2.height)
   const px = (img) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h
@@ -165,24 +170,36 @@ function 归因(r, best, crop) {
   return `非位移、非单侧色偏（幅度 ${maxD}）⇒ 要人看：--crop=${crop}`
 }
 
-async function runBatch(page, dirA, dirB) {
+function readBatch(dirA, dirB) {
+  if (!fs.statSync(dirA).isDirectory() || !fs.statSync(dirB).isDirectory()) {
+    throw new Error('--batch 需要两个截图目录')
+  }
+  const only = argv.find(arg => arg.startsWith('--only='))?.slice('--only='.length) ?? ''
+  const names = dir => new Set(fs.readdirSync(dir).filter(name => name.endsWith('.png') && name.includes(only)))
+  const inA = names(dirA)
+  const inB = names(dirB)
+  const both = [...inA].filter(name => inB.has(name))
+  const onlyA = [...inA].filter(name => !inB.has(name))
+  const onlyB = [...inB].filter(name => !inA.has(name))
+  if (onlyA.length || onlyB.length) {
+    console.log(`❌ 两侧张数不齐：A 独有 ${onlyA.join(',') || '无'} ｜ B 独有 ${onlyB.join(',') || '无'}`)
+  }
+  if (!both.length) throw new Error('两个目录没有可对照的同名 PNG' + (only ? `（--only=${only}）` : ''))
+  return { both, only, missing: onlyA.length + onlyB.length }
+}
+
+async function runBatch(page, dirA, dirB, { both, only, missing }) {
   const strict = argv.includes('--strict')
   const why = argv.includes('--why')
-  const only = (argv.find(a => a.startsWith('--only=')) || '').split('=')[1] || ''
-  const inA = fs.readdirSync(dirA).filter(f => f.endsWith('.png') && (!only || f.includes(only)))
-  const inB = new Set(fs.readdirSync(dirB).filter(f => f.endsWith('.png')))
-  const both = inA.filter(f => inB.has(f))
-  const missA = [...inB].filter(f => !inA.includes(f))
-  console.log(`批量像素对照：A=${dirA}  B=${dirB}  TOL=${TOL}  变化=单通道>${HARD} 或差异带高>${JITTER_BAND_ROWS} 行${strict ? '  --strict（抖动也算红）' : ''}  成对 ${both.length} 张` +
+  console.log(`批量像素对照：A=${dirA}  B=${dirB}  TOL=${TOL}  变化=单通道>${HARD}${strict ? '  --strict（抖动也算红）' : ''}  成对 ${both.length} 张` +
     (only ? `（--only=${only}）` : ''))
-  if (inA.length - both.length || missA.length) {
-    console.log(`❌ 两侧张数不齐：A 独有 ${inA.filter(f => !inB.has(f)).join(',') || '无'} ｜ B 独有 ${missA.join(',') || '无'}`)
-  }
   const stA = readState(dirA), stB = readState(dirB)
   if (why) console.log(`  DOM 态对照：${stA && stB ? '两侧都有 scene-state（' + Object.keys(stA).length + ' 张）' : '缺 scene-state.json（跑 theme-audit 时会生成）⇒ 只判像素'}`)
   const changed = [], jittered = []
   for (const f of both) {
-    const r = await page.evaluate(DIFF_FN, [b64(path.join(dirA, f)), b64(path.join(dirB, f)), TOL, HARD])
+    const r = await page.evaluate(DIFF_FN, [b64(path.join(dirA, f)), b64(path.join(dirB, f)), TOL, HARD]).catch(error => {
+      throw new Error(`${f}：${error.message}`)
+    })
     const c = classify(r)
     const 尺寸变了 = r.sizeA.join('x') !== r.sizeB.join('x')
     if (尺寸变了 || c.档 === 'changed' || (strict && c.档 === 'jitter')) {
@@ -215,33 +232,17 @@ async function runBatch(page, dirA, dirB) {
       jittered.push({ 图: f, 抖动: r.diffPixels, 带高: c.rows, 单通道最大差: r.maxChannelDelta, 带宽超阈: !!c.带宽超阈 })
     }
   }
-  const 不齐 = (inA.length - both.length) + missA.length
-  console.log(`\n⇒ 成对 ${both.length} 张：0 差 ${both.length - changed.length - jittered.length}，抖动 ${jittered.length}，有变化 ${changed.length}；张数不齐 ${不齐}`)
+  console.log(`\n⇒ 成对 ${both.length} 张：0 差 ${both.length - changed.length - jittered.length}，抖动 ${jittered.length}，有变化 ${changed.length}；张数不齐 ${missing}`)
   if (jittered.length) {
     console.log('  抖动档（同构建边线取整，不算变化）：')
     for (const j of jittered) console.log(`    ${j.图.padEnd(32)} ${j.抖动} px  差异带高 ${j.带高} 行  单通道最大差 ${j.单通道最大差}${j.带宽超阈 ? `  带宽超阈(>${JITTER_BAND_ROWS} 行，A 案计入抖动；要严用 --strict)` : ''}`)
   }
   if (changed.length) console.log('  变化像素合计 ' + changed.reduce((s, x) => s + x.变化, 0))
-  process.exit(changed.length || 不齐 ? 1 : 0)
+  return changed.length || missing ? 1 : 0
 }
 
-async function main() {
-  if (files.length !== 2) throw new Error('用法：node scripts/img-diff.cjs <A.png> <B.png> [--crop=x,y,w,h,scale,out.png] ｜ --batch <目录A> <目录B> [--only=子串] [--max-pixels=N]')
-  const [a, b] = files
-  for (const f of [a, b]) if (!fs.existsSync(f)) throw new Error('文件不存在：' + f)
-
-  const ctx = await chromium.launchPersistentContext('', { headless: true, executablePath: CHROME })
-  const page = await ctx.newPage()
-  const load = (p) => 'data:image/png;base64,' + fs.readFileSync(p).toString('base64')
-
-  if (argv.includes('--batch') || fs.existsSync(a) && fs.statSync(a).isDirectory()) {
-    if (!fs.existsSync(a) || !fs.existsSync(b) || !fs.statSync(a).isDirectory() || !fs.statSync(b).isDirectory()) {
-      throw new Error('--batch 需要两个已存在的目录：node scripts/img-diff.cjs --batch <目录A> <目录B>')
-    }
-    await runBatch(page, a, b)
-  }
-
-  const res = await page.evaluate(DIFF_FN, [load(a), load(b), TOL, HARD])
+async function runSingle(page, a, b) {
+  const res = await page.evaluate(DIFF_FN, [b64(a), b64(b), TOL, HARD])
 
   const pct = (res.diffPixels / res.total * 100).toFixed(4)
   console.log(`A: ${a}  ${res.sizeA.join('x')}`)
@@ -264,10 +265,27 @@ async function main() {
       const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false
       cx.drawImage(img, x, y, w, h, 0, 0, w * s, h * s)
       return c.toDataURL('image/png')
-    }, [load(a), +x, +y, +w, +h, +s])
+    }, [b64(a), +x, +y, +w, +h, +s])
     fs.writeFileSync(out, Buffer.from(dataUrl.split(',')[1], 'base64'))
     console.log('已裁出 ' + out + `（A 的 ${x},${y} ${w}x${h} 放大 ×${s}）`)
   }
-  await ctx.close()
 }
-main().catch(e => { console.error('img-diff 失败：' + e.message); process.exit(1) })
+
+async function main() {
+  if (files.length !== 2) throw new Error('用法：node scripts/img-diff.cjs <A.png> <B.png> [--crop=x,y,w,h,scale,out.png] ｜ --batch <目录A> <目录B> [--only=子串] [--strict] [--why]')
+  const [a, b] = files
+  for (const f of files) if (!fs.existsSync(f)) throw new Error('文件不存在：' + f)
+  const batch = argv.includes('--batch') || fs.statSync(a).isDirectory() ? readBatch(a, b) : null
+  const ctx = await chromium.launchPersistentContext('', { headless: true, executablePath: CHROME })
+  try {
+    const page = await ctx.newPage()
+    if (batch) process.exitCode = await runBatch(page, a, b, batch)
+    else await runSingle(page, a, b)
+  } finally {
+    await ctx.close()
+  }
+}
+main().catch(error => {
+  console.error('img-diff 失败：' + error.message)
+  process.exitCode = 1
+})

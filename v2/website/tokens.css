@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light;
+  --paper: #f7f6f1;
+  --surface: #fffefa;
+  --paper-deep: #f1efe7;
+  --ink: #211f1a;
+  --muted: #57564d;
+  --line: #d9d5ca;
+  --brand: #0e7aa6;
+  --brand-dark: #085e82;
+  --brand-press: #0a678e;
+  --brand-light: #e2f2f8;
+  --brand-line: #a8cedd;
+  --brand-wash: #eff7f9;
+  --on-brand: #ffffff;
+  --shadow: rgba(31, 62, 75, .13);
+  --shadow-card: rgba(28, 45, 49, .14);
+  --backdrop: rgba(22, 28, 28, .66);
+  --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-brand: "Avenir Next", "Helvetica Neue", var(--font);
+  --width: 1260px;
+}
