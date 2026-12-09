@@ -2990,8 +2990,11 @@ await paOpen()
       deckTabs: [...document.querySelectorAll('.deck-kind-seg button')].map(node => (node.textContent || '').trim()),
     }
   })
-  report('E2E-55 ★V4.5.0 调度台手边的卡保留任务 / 选题 / 好奇心 / 资源四池：今日新增角标不改变页签身份，默认任务是唯一选中页签，Inbox 入口与行内组件均不回流',
-    JSON.stringify(homePoolState.labels) === JSON.stringify(['任务', '选题', '好奇心', '资源'])
+  /* V4.9.0 重指：四池 → 五池（+AI 洞察卡）。★为什么不放宽成 `includes`：这条守的是
+     「页签身份不被角标或行内组件污染」，如果只查四个名字在里面，将来有人把第五个页签
+     换成任意字符串也照样绿。按完整顺序钉死，新增页签必须显式改这里。 */
+  report('E2E-55 ★V4.5.0（V4.9.0 重指）调度台手边的卡保留任务 / 选题 / 好奇心 / 资源 / AI 洞察五池：今日新增角标不改变页签身份，默认任务是唯一选中页签，Inbox 入口与行内组件均不回流',
+    JSON.stringify(homePoolState.labels) === JSON.stringify(['任务', '选题', '好奇心', '资源', 'AI 洞察'])
       && homePoolState.selected.length === 1 && homePoolState.selected[0] === '任务'
       && homePoolState.ariaSelected.length === 1 && homePoolState.ariaSelected[0] === '任务'
       && !homePoolState.hasInboxClass && homePoolState.deckTabs.length === 0,
@@ -5260,6 +5263,60 @@ await paOpen()
       && v487NoAccidentalDrawer
       && v487PopoverOk,
     `切换段=${JSON.stringify(v487SegBoxes.map(b => b ? [Math.round(b.x), Math.round(b.y)] : null))} 单目标居中=${v487SingleCentered}/Δ${v487SingleDelta.toFixed(1)} 可滚动=${v487Scrollable}(${v487Metrics.scrollHeight}/${v487Metrics.clientHeight}) 光标=${v487SpaceCursor}→${v487DragCursor} 空格位移=${v487SpaceDelta} 中键位移=${v487MiddleDelta} 误开详情=${!v487NoAccidentalDrawer} 档位弹层=${v487PopoverOk}/${JSON.stringify(v487ClipPopover)}`)
+
+  // ══════════ E2E-88（V4.9.0）指数留白收口 / AI 洞察卡池页签 / 洞察模板设置页 ══════════
+  /* ★为什么必须实测而不是读 CSS：留白的病根是 flex 分配结果（`space-between` 把自由空间
+     均分进层间距），改 padding 也能让数字变好看，但空白带还在。这里量的是**层间距本身**
+     与首行是否真有标题——只有这两样同时成立，"看起来不空"才是真的不空。 */
+  await page.goto(base + '#/profile', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.pi-index-card', { visible: true, timeout: 12000 })
+  const v490IndexLayout = await page.evaluate(() => {
+    const card = document.querySelector('.pi-index-card')
+    if (!card) return null
+    const kids = [...card.children].filter(el => el.getBoundingClientRect().height > 0)
+    const gaps = []
+    for (let i = 1; i < kids.length; i++) {
+      gaps.push(Math.round(kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom))
+    }
+    const topbar = card.querySelector('.zy-index-topbar')
+    const title = topbar?.querySelector('.zy-kicker')
+    const cardRect = card.getBoundingClientRect()
+    const lastRect = kids.length ? kids[kids.length - 1].getBoundingClientRect() : null
+    return {
+      gaps,
+      hasTitle: !!title && (title.textContent || '').includes('知源指数'),
+      titleLeft: title ? Math.round(title.getBoundingClientRect().left - cardRect.left) : -1,
+      bottomSlack: lastRect ? Math.round(cardRect.bottom - lastRect.bottom) : -1,
+      justify: getComputedStyle(card).justifyContent,
+    }
+  })
+  const v490NoGapStretch = !!v490IndexLayout
+    && v490IndexLayout.gaps.every(g => g <= 12)
+    && v490IndexLayout.justify !== 'space-between'
+  const v490TitleAligned = !!v490IndexLayout && v490IndexLayout.hasTitle && v490IndexLayout.titleLeft <= 24
+
+  /* 卡池第五页签：洞察卡独立成类，必须真的能点开、真有空态文案，且不与资源页串台。 */
+  await page.goto(base + '#/', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.hand-tabs', { visible: true, timeout: 12000 })
+  const v490TabCount = await page.locator('.hand-tabs .hand-tab').count()
+  const v490InsightTab = page.locator('.hand-tabs .hand-tab').filter({ hasText: 'AI 洞察' }).first()
+  await v490InsightTab.click()
+  const v490PanelShown = await waitForLocator(page, '.ai-insight-panel', { visible: true, timeout: 5000 })
+  const v490ResourceGone = (await page.locator('.resource-split-grid').count()) === 0
+  const v490EmptyHint = await page.locator('.ai-insight-panel').innerText().catch(() => '')
+
+  /* 洞察报告模板设置页：navGroups 加了条目就必须真的可达，否则等于没加。 */
+  await page.goto(base + '#/settings?page=insightTemplate', { waitUntil: 'domcontentloaded' })
+  const v490TemplatePanel = await waitForLocator(page, '.gs-panel', { visible: true, timeout: 10000 })
+  const v490TemplateText = await page.locator('.gs-content').innerText().catch(() => '')
+  const v490TemplateReachable = v490TemplatePanel
+    && v490TemplateText.includes('洞察报告模板')
+
+  report('E2E-88 ★V4.9.0 指数卡层间距不再被 space-between 撑开且首行有标题；卡池第五页签「AI 洞察」独立可开；洞察报告模板设置页可达',
+    v490NoGapStretch && v490TitleAligned
+      && v490TabCount === 5 && v490PanelShown && v490ResourceGone
+      && v490TemplateReachable,
+    `层间距=${JSON.stringify(v490IndexLayout?.gaps)} 分布=${v490IndexLayout?.justify} 首行标题=${v490IndexLayout?.hasTitle}(左${v490IndexLayout?.titleLeft}) 卡底余量=${v490IndexLayout?.bottomSlack} 页签数=${v490TabCount} 洞察面板=${v490PanelShown} 资源页未串台=${v490ResourceGone} 空态=${v490EmptyHint.includes('还没有 AI 洞察卡')} 模板页=${v490TemplateReachable}`)
 
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。

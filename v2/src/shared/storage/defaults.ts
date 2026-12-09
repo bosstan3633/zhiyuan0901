@@ -61,7 +61,19 @@ function defaultFieldDefs() {
     { key: 'link', label: '链接', type: 'text', visible: false, order: 4 },
     { key: 'assets', label: '附件', type: 'text', visible: false, order: 5 }
   ]
-  return { resource, task, curiosity, topic, thesis, argument }
+  /* V4.9.0：AI 洞察卡字段组。
+     为什么只放 6 个系统字段：报告正文在 `sections`（章节数组）里，不走 FieldDef 那一套行内编辑；
+     FieldDef 只负责「卡面/列表上展示哪几项、什么顺序」，所以这里登记的是卡面摘要字段。
+     `generatedAt` 是归档时写的时间戳（auto），默认隐藏 —— 卡面上「生成时间」由洞察面板自己按需展示。 */
+  const aiInsight: FieldDef[] = [
+    { key: 'title', label: '报告标题', type: 'text', visible: true, order: 0 },
+    { key: 'summary', label: '一句话结论', type: 'text', visible: true, order: 1 },
+    { key: 'reportType', label: '报告类型', type: 'select', options: ['resource-weekly', 'profile-insight', 'project-diagnose', 'daily-battle'], visible: true, order: 2 },
+    { key: 'scopeLabel', label: '分析范围', type: 'text', visible: true, order: 3 },
+    { key: 'tags', label: '标签', type: 'tags', visible: false, order: 4 },
+    { key: 'generatedAt', label: '生成时间', type: 'date', visible: false, order: 5 }
+  ]
+  return { resource, task, curiosity, topic, thesis, argument, aiInsight }
 }
 
 /** 老库/裁剪夹具缺失整块字段配置时的默认组；与首次安装共用同一份定义。 */
@@ -77,6 +89,11 @@ export function defaultThesisFieldDefs(): FieldDef[] {
 /** V3.7.0：老数据归一化用——argument 字段组缺省补齐 */
 export function defaultArgumentFieldDefs(): FieldDef[] {
   return defaultFieldDefs().argument!
+}
+
+/** V4.9.0：老数据归一化用——aiInsight 字段组缺省补齐（老库无此组，加载期补默认） */
+export function defaultAiInsightFieldDefs(): FieldDef[] {
+  return defaultFieldDefs().aiInsight!
 }
 
 /** V4.5.0：选题卡默认状态。ID 固定，改名/改色不破坏已有卡片引用。 */

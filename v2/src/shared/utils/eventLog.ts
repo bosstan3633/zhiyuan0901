@@ -16,7 +16,7 @@
 import type { AppData } from '@/shared/models'
 import { K, LOCAL_KEYS } from '@/shared/storage/keys'
 
-export type CardKind = 'resource' | 'task' | 'curiosity' | 'topic'
+export type CardKind = 'resource' | 'task' | 'curiosity' | 'topic' | 'aiInsight'
 /**
  * R117（04-61 C3）：新增 `status` —— 好奇心卡**探索状态变更**（待探索/探索中/已求证/已搁置）。
  * 动机：用户要求「好奇心探索指标把采集 / 状态变更 / 删除都计入并取累计值」，
@@ -213,6 +213,9 @@ function collectCards(d: AppData): { id: string; kind: CardKind; title: string; 
   push('task', d.tasks)
   push('curiosity', d.curiosities)
   push('topic', d.topics)
+  /* V4.9.0：AI 洞察报告卡入流水 —— 时间轴要能单独筛选它。
+     与 `flushCardEvents` 的 scan 是一对，只改一处会漏。 */
+  push('aiInsight', d.aiInsights)
   return out
 }
 
@@ -286,6 +289,7 @@ export function flushCardEvents(d: AppData): void {
   scan('task', d.tasks)
   scan('curiosity', d.curiosities)
   scan('topic', d.topics)
+  scan('aiInsight', d.aiInsights)
   for (const [id, prev] of prevSnap) {
     if (!seen.has(id)) purges.push(mk('purge', prev.kind, prev.title, id, prev.updatedAt || now))
   }

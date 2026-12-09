@@ -24,7 +24,9 @@ import { clearedFocusSlot, detachFocusTopicFromDate, normalizedFocusSlots } from
 import type { AiJob } from '@/shared/ai/job'
 import type { AssetMeta, ResourceCard, TopicCard } from '@/shared/models'
 import { scheduleCardDate } from '@/shared/storage/planSchedule'
-import { buildFocusUsage, focusUsageOfCard } from '@/shared/analytics/focusUsage'
+import { focusUsageOfCard } from '@/shared/analytics/focusUsage'
+/* V4.9.0：改走带记忆层的统一入口（与 TaskDetailDrawer 同一处理）。 */
+import { focusUsageIndex } from '@/shared/analytics/indexes'
 import { hasUsableResourceLink } from '@/shared/analytics/cardInventory'
 import CardResourcePickerModal from './CardResourcePickerModal.vue'
 import CardFocusHistory from './CardFocusHistory.vue'
@@ -101,7 +103,7 @@ const effectiveSupportCount = computed(() =>
     .map(row => row.resource.id)).size)
 const focusUsage = computed(() => {
   if (!topic.value) return { count: 0, doneCount: 0, lastDate: '' }
-  return focusUsageOfCard(buildFocusUsage(d.value), 'topic', topic.value.id)
+  return focusUsageOfCard(focusUsageIndex(d.value), 'topic', topic.value.id)
 })
 
 

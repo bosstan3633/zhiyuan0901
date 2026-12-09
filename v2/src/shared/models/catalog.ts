@@ -9,10 +9,17 @@
  */
 import type { FieldDef } from './index'
 
-/** 卡型（thesis = 策展主题卡字段组；topic = V4.5 选题卡） */
-export type CardKind = 'resource' | 'task' | 'curiosity' | 'topic' | 'thesis'
+/**
+ * 卡型（thesis = 策展主题卡字段组；topic = V4.5 选题卡；aiInsight = V4.9.0 AI 洞察卡）。
+ *
+ * ★本轮备案：`argument` 仍不在此列（V3.7.0 论证节点卡有 FieldConfig.argument 分区与
+ * defaultArgumentFieldDefs()，却从未登记进本目录）——这是既有漂移，本轮**不顺手补**：
+ * 补进去会让 FieldEditor 突然对 argument 组显示一批目录推导出的徽标与可删性规则，
+ * 属于本轮范围外的行为变更，另行拍板。
+ */
+export type CardKind = 'resource' | 'task' | 'curiosity' | 'topic' | 'thesis' | 'aiInsight'
 
-export const CARD_KINDS: CardKind[] = ['resource', 'task', 'curiosity', 'topic', 'thesis']
+export const CARD_KINDS: CardKind[] = ['resource', 'task', 'curiosity', 'topic', 'thesis', 'aiInsight']
 
 /** 目录字段分类（FieldEditor 徽章 + 可删性规则） */
 export type FieldCat = 'required' | 'system' | 'auto' | 'optional'
@@ -65,7 +72,18 @@ export const FIELD_CATALOG: CatalogField[] = [
   { key: 'dueDate', label: '计划执行日期', type: 'date', scope: 'type', kinds: ['topic'], cat: 'optional', icon: '📅' },
   // ===== type · 策展主题卡（R62-3：字段组界面层，实体仍是 isThesis 资源卡） =====
   { key: 'title', label: '论点', type: 'text', scope: 'type', kinds: ['thesis'], cat: 'required', locked: true, icon: '🏛' },
-  { key: 'link', label: '链接', type: 'text', scope: 'type', kinds: ['thesis'], cat: 'optional', icon: '🔗' }
+  { key: 'link', label: '链接', type: 'text', scope: 'type', kinds: ['thesis'], cat: 'optional', icon: '🔗' },
+  // ===== type · AI 洞察卡（V4.9.0：第五类池卡，实体是 AiInsightCard） =====
+  /* 为什么整组都是 system/auto/required 而没有 optional：
+     洞察卡的字段是**程序产出**（报告由模板生成后归档），不是用户填的表单。
+     目录里登记它们是为了让 FieldEditor 有徽标可显示、而不是把它们当可删的自定义字段 ——
+     删掉 reportType/scopeLabel 就等于把归档键拆了（见 insightArchive.ts 的 `reportType::scopeKey`）。 */
+  { key: 'title', label: '报告标题', type: 'text', scope: 'type', kinds: ['aiInsight'], cat: 'required', locked: true, icon: '📝' },
+  { key: 'reportType', label: '报告类型', type: 'select', options: ['resource-weekly', 'profile-insight', 'project-diagnose', 'daily-battle'], scope: 'type', kinds: ['aiInsight'], cat: 'system', icon: '🧭' },
+  { key: 'scopeLabel', label: '分析范围', type: 'text', scope: 'type', kinds: ['aiInsight'], cat: 'system', icon: '🎯' },
+  { key: 'summary', label: '一句话结论', type: 'text', scope: 'type', kinds: ['aiInsight'], cat: 'system', icon: '💡' },
+  { key: 'generatedAt', label: '生成时间', type: 'date', scope: 'type', kinds: ['aiInsight'], cat: 'auto', icon: '🕐' },
+  { key: 'tags', label: '标签', type: 'tags', scope: 'type', kinds: ['aiInsight'], cat: 'system', icon: '#' }
 ]
 
 /** 取某卡型的目录条目（含 base + type） */

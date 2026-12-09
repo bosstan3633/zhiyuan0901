@@ -208,6 +208,12 @@ export function buildDailyStats(data: AppData, events: CardEvent[], base?: Stock
   /* ---- pass 1：事件折叠 ---- */
   for (const e of events) {
     if (e.kind === 'system') continue
+    /* V4.9.0：AI 洞察报告是**系统自己写的产物**，不是用户的采集/推进行为 —— 整段跳过。
+       ★为什么必须在这里拦而不是只让 `createWeightOf` 返回 0：`kindKeyOf` 对未知卡型兜底落
+       `task` 桶，所以只把权重归零仍会 `r.c.task++` / `r.x.add++` / `r.edit++`，「持续活跃」
+       与库容读数照样被一张洞察卡顶高。权重归零是**不够的**，件数也必须不入账。
+       时间轴与卡池仍能单独筛选洞察卡（走 `eventLog` 的流水，不经过本引擎）。 */
+    if (e.kind === 'aiInsight') continue
     const kind = e.kind as CardKind
     const kk = kindKeyOf(kind)
     const r = rec(dayOf(e.ts))
@@ -338,9 +344,15 @@ const SCORE_KIND_LABEL: Record<CardKind, string> = {
   curiosity: '好奇心',
   task: '任务',
   topic: '选题',
+  /* V4.9.0：AI 洞察卡**不参与热力计分** —— 用户拍板「热力与知源指数业务读数继续使用现役口径」。
+     标签留着只为让 `Record<CardKind, …>` 穷举通过；`createWeightOf` 对它返回 0，
+     且 `flushCardEvents` 之外的计分入口不会喂进 aiInsight。 */
+  aiInsight: 'AI 洞察',
 }
 
 function createWeightOf(kind: CardKind): number {
+  /* V4.9.0：AI 洞察报告是系统自己写的产物，不是用户采集行为 ⇒ 采集权重 0，不进热力。 */
+  if (kind === 'aiInsight') return 0
   return kind === 'resource' ? W.cRes : kind === 'curiosity' ? W.cCurio : W.cTask
 }
 

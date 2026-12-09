@@ -836,7 +836,9 @@ check('R4-Pa（V4.3.0 退役重指）★运行时覆盖补第二档：e2e 必须
     && e.includes("page.goto(base + '#/deck/inbox'")
     && e.includes('captureInboxRequests.length === 0')
     && e.includes("page.locator('.inbox-row').count() === 0")
-    && e.includes("JSON.stringify(homePoolState.labels) === JSON.stringify(['任务', '选题', '好奇心', '资源'])")
+    /* V4.9.0 重指：四池 → 五池（+AI 洞察卡）。判据钉的是 E2E 里那条**完整顺序**的字面量，
+       所以页签一变这里必须同步改——这正是它该有的行为：新增页签要显式过一遍门禁。 */
+    && e.includes("JSON.stringify(homePoolState.labels) === JSON.stringify(['任务', '选题', '好奇心', '资源', 'AI 洞察'])")
     && e.includes('matched.length === 1')
     && !e.includes('.icd-actions button');
 });

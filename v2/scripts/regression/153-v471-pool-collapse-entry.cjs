@@ -10,10 +10,10 @@ const HOME = read('/newtab/views/CompassHome.vue')
 const GRID = read('/newtab/components/compass/HomeResourceFolderGrid.vue')
 const ROUTER = read('/newtab/router.ts')
 
-check('POOL471-1 页头「进入卡片池 →」整块退役：hand-head-actions 与文案零残留，四枚页签仍在同一 hand-head', () => {
+check('POOL471-1（V4.9.0 重指）页头「进入卡片池 →」整块退役：hand-head-actions 与文案零残留，页签仍在同一 hand-head（四枚 → 五枚，+AI 洞察卡）', () => {
   const head = segOf(HOME, '<header class="hand-head">', '</header>')
   return head.includes('class="hand-tabs"')
-    && (head.match(/class="hand-tab(?=[ "])/g) || []).length === 4
+    && (head.match(/class="hand-tab(?=[ "])/g) || []).length === 5
     && !head.includes('hand-head-actions')
     && !head.includes('进入卡片池')
     && !head.includes('goDeck(')

@@ -29,6 +29,12 @@ export interface PiTimelineEntry {
   count: number
   link?: string
   linkType?: LinkType
+  /**
+   * V4.9.0：历史记录标记（V4.7.8 口径 —— 同一张卡更早的记录统一虚线灰阶、不响应悬停上浮）。
+   * 只有洞察卡会置位：它的入轴日是**首次归档日** `generatedAt`，同范围重跑只更新正文
+   * 不新增条目，所以「历史 vs 当前」按 `generatedAt` 与当天比较即可判定。
+   */
+  isHistory?: boolean
 }
 
 const props = defineProps<{
@@ -52,6 +58,8 @@ const KIND_META: Record<CardKind, { label: string; icon: string; color: string }
   task: { label: '任务', icon: 'check', color: 'var(--success)' },
   topic: { label: '选题', icon: 'layers', color: 'var(--warning)' },
   curiosity: { label: '好奇', icon: 'bulb', color: 'var(--accent-2)' },
+  /* V4.9.0：AI 洞察卡在时间轴上单独成段、单独筛选，不混进资源卡 —— 用户拍板。 */
+  aiInsight: { label: 'AI 洞察', icon: 'sparkle', color: 'var(--info-blue)' },
 }
 const KIND_FILTERS: { key: TimelineFilter; label: string }[] = [
   { key: 'all', label: '全部' },
@@ -59,6 +67,7 @@ const KIND_FILTERS: { key: TimelineFilter; label: string }[] = [
   { key: 'task', label: '任务' },
   { key: 'topic', label: '选题' },
   { key: 'curiosity', label: '好奇' },
+  { key: 'aiInsight', label: 'AI 洞察' },
   { key: 'focus', label: '三件事' },
 ]
 const DENSITY_STORAGE_KEY = 'zy.profile.timeline.density'
@@ -125,6 +134,10 @@ function cardOf(kind: CardKind, id: string): { title: string; projectId?: string
     const card = (props.data.topics || []).find(row => row.id === id)
     return card ? { title: card.title, projectId: card.projectId, metricId: card.metricId, deletedAt: card.deletedAt, link: card.link, linkType: card.linkType } : null
   }
+  if (kind === 'aiInsight') {
+    const card = (props.data.aiInsights || []).find(row => row.id === id)
+    return card ? { title: card.title || '（无标题洞察）', deletedAt: card.deletedAt } : null
+  }
   const card = (props.data.curiosities || []).find(row => row.id === id)
   return card ? { title: card.question || '（无标题好奇）', deletedAt: card.deletedAt } : null
 }
@@ -152,6 +165,9 @@ function statusOf(kind: CardKind, id: string): { name: string; color: string; do
           : 'var(--accent-2)'
     return { name, color, done: card?.status === 'done' }
   }
+  /* V4.9.0：洞察卡没有状态语义（它不是待推进的工作项），只标报告类型；
+     不加这一支会落进下面的「资源卡」兜底，时间轴上把它显示成资源卡。 */
+  if (kind === 'aiInsight') return { name: 'AI 洞察', color: 'var(--info-blue)', done: false }
   return { name: '资源卡', color: 'var(--accent)', done: false }
 }
 
@@ -168,6 +184,10 @@ function actionText(event: CardEvent): string {
 const allEntries = computed(() => {
   const byDayAndCard = new Map<string, PiTimelineEntry>()
   for (const event of props.events) {
+    /* V4.9.0：洞察卡**不经事件流水入轴** —— 它的入轴日是首次归档日 `generatedAt`，
+       同范围重跑只刷新正文、不该在重跑日再冒一条；而且事件流水为空（老数据 / 日志被淘汰）
+       时洞察卡会整段消失。所以洞察卡走下面的 `insightEntries`，这里直接跳过。 */
+    if (event.kind === 'aiInsight') continue
     if (!TRACKED_ACTIONS.has(event.action) || event.kind === 'system' || event.ts < windowStart) continue
     const card = cardOf(event.kind, event.cardId)
     if (!card || card.deletedAt) continue
@@ -205,6 +225,41 @@ const allEntries = computed(() => {
   return [...byDayAndCard.values()].sort((a, b) => b.ts - a.ts || a.key.localeCompare(b.key))
 })
 
+/**
+ * V4.9.0：洞察卡入轴 —— 一张卡恒定一条，按 `generatedAt`（首次归档日）落位。
+ *
+ * 为什么不用事件流水：`archiveInsight` 同键重跑是**更新同一张卡**（正文 / 覆盖明细 /
+ * 生成时间刷新），事件流水会为每次重跑各记一条 `edit`，时间轴上就成了「同一天同一范围
+ * 好几条」。按 `generatedAt` 入轴则天然满足「同范围重跑更新同一条而不是新增一条」。
+ * 软删卡不进时间轴（与四类卡同口径）。
+ */
+const insightEntries = computed<PiTimelineEntry[]>(() => {
+  const rows: PiTimelineEntry[] = []
+  for (const card of props.data.aiInsights || []) {
+    if (card.deletedAt) continue
+    const at = Number(card.generatedAt) || Number(card.createdAt) || 0
+    if (!at || at < windowStart) continue
+    const day = dayKey(at)
+    rows.push({
+      key: `${day}:aiInsight:${card.id}`,
+      kind: 'aiInsight',
+      id: card.id,
+      title: card.title || '（无标题洞察）',
+      status: 'AI 洞察',
+      statusColor: 'var(--info-blue)',
+      done: false,
+      project: '',
+      metric: '',
+      /* 入轴日 = 首次归档日；重跑不改这一行，所以措辞固定为「新增」而非「修改」。 */
+      action: '新增',
+      ts: at,
+      day,
+      count: 1,
+    })
+  }
+  return rows
+})
+
 const focusEntries = computed(() => {
   const rows: PiTimelineEntry[] = []
   const start = dayKey(windowStart)
@@ -232,8 +287,13 @@ const focusEntries = computed(() => {
   return rows.sort((a, b) => b.ts - a.ts || a.key.localeCompare(b.key))
 })
 
-const filteredEntries = computed(() => allEntries.value.filter(entry =>
-  kindFilter.value !== 'focus' && (kindFilter.value === 'all' || entry.kind === kindFilter.value)))
+const filteredEntries = computed(() => {
+  /* 洞察卡与四类卡的事件流水同源合并后统一过滤；分组与排序口径不变。 */
+  const rows = [...allEntries.value, ...insightEntries.value]
+    .sort((a, b) => b.ts - a.ts || a.key.localeCompare(b.key))
+  return rows.filter(entry =>
+    kindFilter.value !== 'focus' && (kindFilter.value === 'all' || entry.kind === kindFilter.value))
+})
 const visibleEntries = computed(() => kindFilter.value === 'focus' ? focusEntries.value : filteredEntries.value)
 
 const groupedEntries = computed(() => {
@@ -243,16 +303,25 @@ const groupedEntries = computed(() => {
     rows.push(entry)
     days.set(entry.day, rows)
   }
+  const today = dayKey(Date.now())
   return [...days.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([day, entries]) => ({ day, entries }))
+    .map(([day, entries]) => ({
+      day,
+      entries: entries.map(entry => ({
+        ...entry,
+        /* V4.7.8 口径：历史记录虚线灰阶、不响应悬停上浮，避免旧记录干扰当前阅读。
+           洞察卡的「当前记录」= 入轴日就是今天；更早的归档日一律灰显。 */
+        isHistory: entry.kind === 'aiInsight' && entry.day !== today,
+      })),
+    }))
 })
 
 const totalCards = computed(() => groupedEntries.value.reduce((sum, group) => sum + group.entries.length, 0))
 
 function segmentsOf(entries: PiTimelineEntry[]): TimelineSegment[] {
   if (!groupByKind.value) return [{ key: 'all', kind: 'all', entries }]
-  return (['resource', 'task', 'topic', 'curiosity'] as CardKind[])
+  return (['resource', 'task', 'topic', 'curiosity', 'aiInsight'] as CardKind[])
     .map(kind => ({
       key: kind,
       kind,
@@ -412,9 +481,11 @@ function metaOf(entry: PiTimelineEntry): string {
                   v-for="entry in segment.entries"
                   :key="entry.key"
                   class="pit-card"
-                  :class="{ 'is-done': entry.done }"
+                  :class="{ 'is-done': entry.done, 'is-history': entry.isHistory }"
                   type="button"
-                  :title="entry.kind === 'resource' ? '单击查看详情 · 双击打开资源链接' : '单击查看详情'"
+                  :title="entry.kind === 'resource' ? '单击查看详情 · 双击打开资源链接'
+                    : entry.kind === 'aiInsight' ? `${entry.isHistory ? '历史记录' : '当前记录'} · 单击查看洞察全文`
+                      : '单击查看详情'"
                   :style="{
                     '--kind-color': kindMeta(entry.kind).color,
                     '--status-color': entry.statusColor,
@@ -659,6 +730,26 @@ function metaOf(entry: PiTimelineEntry): string {
 }
 .pit-card.is-done .pit-status { color: var(--text-3); }
 .pit-card.is-done .pit-status i { background: var(--text-4); }
+/* V4.7.8 口径：历史记录统一虚线灰阶 + 不响应悬停上浮，避免旧记录干扰当前阅读。 */
+.pit-card.is-history {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  border-left-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+  color: var(--text-3);
+  box-shadow: none;
+}
+.pit-card.is-history:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  box-shadow: none;
+  transform: none;
+}
+.pit-card.is-history .pit-card-title,
+.pit-card.is-history .pit-action,
+.pit-card.is-history .pit-status { color: var(--text-3); }
+.pit-card.is-history .pit-kind { background: var(--surface-3); color: var(--text-3); }
+.pit-card.is-history .pit-status i { background: var(--text-4); }
 .pit-kind {
   display: inline-flex;
   width: fit-content;

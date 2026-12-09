@@ -26,7 +26,10 @@ import AiTouchedChip from '@/shared/components/AiTouchedChip.vue'
 import AiEntryButton from '@/shared/components/AiEntryButton.vue'
 import { isTaskDone, setTaskStatusById, sortedTaskStatuses, taskStatusOf, toggleTaskDone } from '@/shared/utils/taskStatus'
 import { scheduleCardDate } from '@/shared/storage/planSchedule'
-import { buildFocusUsage, focusUsageOfCard } from '@/shared/analytics/focusUsage'
+import { focusUsageOfCard } from '@/shared/analytics/focusUsage'
+/* V4.9.0：改走带记忆层的统一入口 —— 原先为取一张卡的 O(1) 数据在这里全量重建
+   `buildFocusUsage`（含逐卡排序），打开一张任务详情等于白算一遍整库索引。 */
+import { focusUsageIndex } from '@/shared/analytics/indexes'
 import { hasUsableResourceLink } from '@/shared/analytics/cardInventory'
 import CardFocusHistory from './CardFocusHistory.vue'
 
@@ -147,7 +150,7 @@ const supportIdx = computed(() => buildSupportIndex(d.value))
 const resourcePickerOpen = ref(false)
 const focusUsage = computed(() => {
   if (!selectedTask.value) return { count: 0, doneCount: 0, lastDate: '' }
-  return focusUsageOfCard(buildFocusUsage(d.value), 'task', selectedTask.value.id)
+  return focusUsageOfCard(focusUsageIndex(d.value), 'task', selectedTask.value.id)
 })
 
 /** 本任务的关联行；资源查不到的一律不显（软删过滤已在索引里做过） */

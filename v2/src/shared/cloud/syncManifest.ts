@@ -119,6 +119,8 @@ const MANIFEST_FIELDS: Partial<Record<SyncManifestRecordType, readonly string[]>
   topicResourceLink: ['topicId', 'resourceId', 'from', 'why', 'createdAt', 'snapshot'],
   planScheduleEvent: ['cardId', 'cardKind', 'at', 'date', 'fromDate', 'source', 'removedAt'],
   argument: ['title', 'content', 'workspaceId', 'order', 'linkedResourceIds', 'assets'],
+  /* V4.9.0：洞察卡的字段级 digest。漏了这一行，冲突粒度会从「逐字段」退化成「整条」。 */
+  aiInsight: ['title', 'summary', 'reportType', 'scopeKey', 'scopeLabel', 'sections', 'sources', 'coverage', 'templateVersion', 'generatedAt', 'userNote', 'tags', 'customFields'],
   workspace: ['name', 'icon', 'color', 'coverTheme', 'desc', 'order', 'archived', 'kind', 'hidden'],
   category: ['workspaceId', 'name', 'parentId', 'order', 'icon', 'color', 'desc', 'assets', 'linkedTopicIds'],
   direction: ['name', 'term', 'content', 'reason', 'order', 'calibratedAt', 'archivedAt', 'vision', 'mission'],
@@ -182,7 +184,7 @@ export function buildSyncManifest(snapshot: SnapshotState, revision: number, fin
   const records: SyncManifestRecord[] = []
   const counts: SyncManifestCounts = {
     workspaces: 0, categories: 0, resources: 0, tasks: 0, curiosities: 0, topics: 0,
-    topicStatuses: 0, taskStatuses: 0, topicResourceLinks: 0, arguments: 0,
+    topicStatuses: 0, taskStatuses: 0, topicResourceLinks: 0, arguments: 0, aiInsights: 0,
     directions: 0, projects: 0, metrics: 0, dailyFocus: 0, supportLinks: 0,
     curationProjections: 0, resourceFolders: 0, resourceFolderMirrors: 0, planScheduleEvents: 0,
     tags: 0, activities: 0, events: clean.eventLog.length,
@@ -256,6 +258,11 @@ export function buildSyncManifest(snapshot: SnapshotState, revision: number, fin
   for (const card of data.argCards || []) {
     counts.arguments += 1
     add(manifestRecord('argument', card.id, card.title, card, card.updatedAt, !!card.deletedAt))
+  }
+  /* V4.9.0：AI 洞察报告卡。**不进 collectAssets** —— 洞察卡不带附件（只存结构化正文 + 出处链接）。 */
+  for (const card of data.aiInsights || []) {
+    counts.aiInsights += 1
+    add(manifestRecord('aiInsight', card.id, card.title, card, card.updatedAt, !!card.deletedAt))
   }
   for (const direction of data.compass?.directions || []) {
     counts.directions += 1
@@ -366,7 +373,7 @@ export function buildSyncManifest(snapshot: SnapshotState, revision: number, fin
   collectAssets(data.argCards || [])
   counts.businessTotal = counts.workspaces + counts.categories + counts.resources + counts.tasks
     + counts.curiosities + counts.topics + counts.topicStatuses + counts.taskStatuses + counts.topicResourceLinks
-    + counts.arguments + counts.directions + counts.projects + counts.metrics
+    + counts.arguments + counts.aiInsights + counts.directions + counts.projects + counts.metrics
     + counts.dailyFocus + counts.supportLinks + counts.curationProjections
     + counts.resourceFolders + counts.resourceFolderMirrors + counts.tags
     + counts.activities

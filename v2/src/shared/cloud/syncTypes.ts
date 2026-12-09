@@ -37,7 +37,7 @@ export interface CloudMeta {
 
 export interface SnapshotState { data: AppData; ui: UIPrefs | null; eventLog: CardEvent[] }
 export type SyncManifestRecordType =
-  | 'workspace' | 'category' | 'resource' | 'task' | 'curiosity' | 'topic' | 'argument'
+  | 'workspace' | 'category' | 'resource' | 'task' | 'curiosity' | 'topic' | 'argument' | 'aiInsight'
   | 'direction' | 'project' | 'metric' | 'dailyFocus' | 'focusHistoryHidden' | 'supportLink'
   | 'topicResourceLink' | 'topicStatus' | 'taskStatus'
   | 'curationProjection' | 'resourceFolder' | 'resourceFolderMirror'
@@ -70,6 +70,8 @@ export interface SyncManifestCounts {
   taskStatuses: number
   topicResourceLinks: number
   arguments: number
+  /** V4.9.0：AI 洞察报告卡。漏了这一项 `buildSyncManifest` 的 counts 字面量会 TS 红。 */
+  aiInsights: number
   directions: number
   projects: number
   metrics: number

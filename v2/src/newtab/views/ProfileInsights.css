@@ -96,6 +96,37 @@
 .pi-ai-copy, .pi-ai-loading, .pi-ai-empty { margin: 8px 0 0; color: var(--text-2); font-size: var(--fs-body); line-height: 1.8; }
 .pi-ai-loading, .pi-ai-empty { color: var(--text-3); }
 .pi-ai-insight small { display: block; margin-top: 7px; color: var(--text-3); font-size: var(--fs-micro); }
+/* V4.9.0：归档回执 —— 落盘结果必须可确认，成功与失败都要看得见。 */
+.pi-ai-insight small.pi-ai-saved { color: var(--accent-ink); font-weight: 600; }
+
+/* ===== V4.9.0：时间轴洞察卡全文弹层（只读；洞察卡没有四类池卡的详情宿主） ===== */
+.pi-insight-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pi-insight-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0;
+  color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums;
+}
+.pi-insight-summary { margin: 0; color: var(--text); font-size: var(--fs-body); line-height: 1.75; }
+.pi-insight-section { margin: 0; }
+.pi-insight-section h4 {
+  margin: 0 0 4px; color: var(--text-3); font-size: var(--fs-micro); font-weight: 700;
+  letter-spacing: var(--tracking-kicker);
+}
+.pi-insight-section p {
+  margin: 0; color: var(--text-2); font-size: var(--fs-caption); line-height: 1.7; white-space: pre-wrap;
+}
+.pi-insight-coverage {
+  margin: 0; padding-top: 10px; border-top: 1px solid var(--border);
+  color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums;
+}
+.pi-insight-sources { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.pi-insight-sources li { display: flex; align-items: baseline; gap: 7px; color: var(--text-2); font-size: var(--fs-micro); }
+.pi-insight-src-status {
+  flex: none; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+  background: var(--surface-2); color: var(--text-3); font-size: var(--fs-tiny); font-weight: 650;
+}
+.pi-insight-src-status[data-status="ok"] { color: var(--success); }
+.pi-insight-src-status[data-status="failed"] { color: var(--warning); }
+.pi-insight-sources em { color: var(--text-4); font-style: normal; }
 
 @media (max-width: 1080px) {
   .pi-top-grid { grid-template-columns: 1fr; }

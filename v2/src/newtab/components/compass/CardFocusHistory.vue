@@ -3,10 +3,11 @@ import { computed, ref } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import { useAppStore } from '@/newtab/stores/app'
 import {
-  buildFocusUsage,
   focusUsageOfCard,
   type FocusCardKind,
 } from '@/shared/analytics/focusUsage'
+/* V4.9.0：改走带记忆层的统一入口 —— 此前每次挂载都全量重建 `buildFocusUsage`。 */
+import { focusUsageIndex } from '@/shared/analytics/indexes'
 
 const props = defineProps<{
   cardId: string
@@ -19,7 +20,7 @@ const expanded = ref(false)
 const usage = computed(() => {
   const data = store.data
   if (!data) return { cardId: props.cardId, kind: props.cardKind, occurrences: [], count: 0, doneCount: 0, lastDate: '' }
-  return focusUsageOfCard(buildFocusUsage(data), props.cardKind, props.cardId)
+  return focusUsageOfCard(focusUsageIndex(data), props.cardKind, props.cardId)
 })
 const cardCreatedAt = computed<number | undefined>(() => {
   if (props.createdAt) return props.createdAt

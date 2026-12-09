@@ -16,7 +16,6 @@ import { sortedTaskStatuses } from '@/shared/utils/taskStatus'
 import { sortedTopicStatuses } from '@/shared/utils/topicStatus'
 import { topicOutcomeLink } from '@/shared/utils/topicOutcome'
 import {
-  buildCardInventory,
   DAY_MS,
   hasUsableResourceLink,
   monthStartAt,
@@ -24,15 +23,22 @@ import {
   type CardInventoryIndex,
   type ResourceLinkKind,
 } from '@/shared/analytics/cardInventory'
-import { buildTaskOwnership, type TaskOwnershipIndex } from '@/shared/analytics/taskOwnership'
-import { buildTaskEvidence, type TaskEvidenceIndex } from '@/shared/analytics/taskEvidence'
+import type { TaskOwnershipIndex } from '@/shared/analytics/taskOwnership'
+import type { TaskEvidenceIndex } from '@/shared/analytics/taskEvidence'
 import {
-  buildFocusUsage,
   focusCardSummary,
   focusUsageOfCard,
   type FocusCardSummary,
   type FocusUsageIndex,
 } from '@/shared/analytics/focusUsage'
+/* V4.9.0：四个基础索引改走带记忆层的统一入口 —— `useProfileInsights` 与三个详情抽屉
+   此前各自重建同一份索引（注释写「共用」实际未共用），画像页一次交互约 22 个 computed 全量重算。 */
+import {
+  cardInventoryIndex,
+  focusUsageIndex,
+  taskEvidenceIndex,
+  taskOwnershipIndex,
+} from '@/shared/analytics/indexes'
 
 export type CardAnalysisKind = 'task' | 'resource' | 'curiosity' | 'topic'
 
@@ -420,10 +426,10 @@ export function useCardAnalysis(
   data: ComputedRef<AppData>,
   events: ComputedRef<CardEvent[]>,
 ) {
-  const inventory = computed(() => buildCardInventory(data.value, Date.now()))
-  const ownership = computed(() => buildTaskOwnership(data.value))
-  const evidence = computed(() => buildTaskEvidence(data.value))
-  const focus = computed(() => buildFocusUsage(data.value))
+  const inventory = computed(() => cardInventoryIndex(data.value, Date.now()))
+  const ownership = computed(() => taskOwnershipIndex(data.value))
+  const evidence = computed(() => taskEvidenceIndex(data.value))
+  const focus = computed(() => focusUsageIndex(data.value))
   const focusShare = computed(() => {
     const now = Date.now()
     const from = now - 30 * DAY_MS

@@ -533,7 +533,7 @@ check('R32-16 REQ-007 三视图均提供排序方向切换按钮', () => read('/
 check('R32-17 REQ-008 工作台实体进入搜索类型 Tab 与分组计数（双端）', () => read('/content/search-overlay.ts').includes("key: 'ws'") && read('/content/overlay-impl.ts').includes("label: '🗂 策展台'") && read('/newtab/components/GlobalPopups.vue').includes("{ type: 'ws', label: '策展台' }"));
 
 console.log('【第卅三轮 · V2.12 需求包第一批：模型/Bug · REQ-023 + BUG-A~D】');
-check('R33-2 REQ-023 星标字段 starred（CardBase 一份 + 卡 extends，零迁移；V4.5.0 备案：四卡 → 五卡，+选题卡 TopicCard）', () => read('/shared/models/index.ts').split('export interface CardBase').length - 1 >= 1 && read('/shared/models/index.ts').split('extends CardBase').length - 1 === 5 && read('/shared/models/index.ts').includes('starred?: boolean'));
+check('R33-2 REQ-023 星标字段 starred（CardBase 一份 + 卡 extends，零迁移；V4.5.0 备案：四卡 → 五卡，+选题卡 TopicCard；V4.9.0 再重指：五卡 → 六卡，+AiInsightCard 洞察卡）', () => read('/shared/models/index.ts').split('export interface CardBase').length - 1 >= 1 && read('/shared/models/index.ts').split('extends CardBase').length - 1 === 6 && read('/shared/models/index.ts').includes('starred?: boolean'));
 check('R33-2b ★随迁备案：REQ-023 的置顶/星标字段与卡面能力仍在；依赖旧设置页/任务列表 CSV 的两列导出随数据包收敛退役', () => {
   const model = read('/shared/models/index.ts');
   const dm = codeOnly(read('/newtab/views/settings/SettingsDataManagement.vue'));

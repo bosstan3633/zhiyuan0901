@@ -116,6 +116,20 @@
       </div>
 
       <!-- ===== 标签管理（N4 · 行内编辑） ===== -->
+      <!-- ===== V4.9.0 · AI 洞察卡字段（第五类池卡；与四类池卡同一套字段体系） ===== -->
+      <div v-if="activePage === 'aiInsight'" class="gs-panel">
+        <div class="gs-page-header">
+          <div class="gs-page-title"><Icon name="sparkle" :size="13"/> AI 洞察卡字段</div>
+          <div class="gs-page-desc">洞察报告卡是第五类池卡：只读展示 + 可移入回收站，不进四卡池统计；字段顺序与显隐作用于卡池面板与时间轴详情</div>
+        </div>
+        <div class="gs-card">
+          <div class="gs-card-header"><span class="gs-card-title">字段列表</span><span class="gs-card-desc">顺序即展示顺序</span></div>
+          <div class="gs-card-body">
+            <FieldEditor :fields="fields.aiInsight || []" card-type="aiInsight" @change="onFieldChange" @notify="showToast" />
+          </div>
+        </div>
+      </div>
+
       <div v-if="activePage === 'tags'" class="gs-panel">
         <div class="gs-page-header">
           <div class="gs-page-title"><Icon name="tag" :size="13"/> 标签管理 <button class="gs-btn ai-batch-btn" :disabled="!aiReady" title="AI 体检标签体系：同义合并 + 裸标签归位（勾选采纳才级联改卡与树）" @click="aiTagGovern"><AiEntryButton variant="inline" label="标签体检" /></button><button class="gs-btn ai-batch-btn" :disabled="!aiReady" title="AI 整体梳理：盘点全库三类卡（只看卡面字段，不读链接正文）→ 结合愿景/目标重建标签树蓝图（每个标签标出预计收几张卡）→ 采纳即整树替换并同步改写卡标签 → 全卡补全打标，两道评审门 + 自动快照可还原" @click="aiTagRevise"><AiEntryButton variant="inline" label="整体梳理" /></button><button v-if="aiReviseBak" class="gs-btn ai-batch-btn" title="回滚到上次整体梳理之前（标签树与卡片标签全还原）" @click="aiRestoreRevise"><Icon name="rotateccw" :size="13"/> 还原上次梳理</button></div>
@@ -353,6 +367,20 @@
         <p class="gs-field-hint">隐私与性能口径：仅投本场景相关实体文本（KB 级），附件本体与其它数据不出本机；全部手动触发、无常驻轮询；AI 建议不入库，勾选采纳才落。</p>
       </div>
 
+      <!-- ===== V4.9.0 · 洞察报告模板（用户拍板：模板设置要可自定义） ===== -->
+      <div v-if="activePage === 'insightTemplate'" class="gs-panel">
+        <div class="gs-page-header">
+          <div class="gs-page-title"><AiEntryButton variant="inline" large label="洞察报告模板" /> <span class="gs-dash-en">TEMPLATE</span></div>
+          <div class="gs-page-desc">定义 AI 洞察报告的标题格式、章节结构与写作要求 · 模板只影响之后生成的报告，历史报告按生成时的版本阅读</div>
+        </div>
+        <div class="gs-card">
+          <div class="gs-card-header"><span class="gs-card-title"><Icon name="sparkle" :size="12"/> 模板结构</span><span class="gs-card-desc">模板存本机独立键，不随数据导出包外发、不进云同步</span></div>
+          <div class="gs-card-body">
+            <InsightTemplateEditor />
+          </div>
+        </div>
+      </div>
+
 
 
       <!-- ===== 数据管理 ===== 数据包 / 附件 / 云同步 合并单页；内部用分段切换。 -->
@@ -430,6 +458,7 @@ import RecycleBin from './RecycleBin.vue'
 import SettingsShortcutsPanel from './settings/SettingsShortcutsPanel.vue'
 import TopicStatusEditor from './settings/TopicStatusEditor.vue'
 import TaskStatusEditor from './settings/TaskStatusEditor.vue'
+import InsightTemplateEditor from './settings/InsightTemplateEditor.vue'
 import MigrateReportCard from '../components/MigrateReportCard.vue'
 import Drawer from '@/shared/components/Drawer.vue'
 import AiSuggestionDrawer from '@/newtab/components/AiSuggestionDrawer.vue'

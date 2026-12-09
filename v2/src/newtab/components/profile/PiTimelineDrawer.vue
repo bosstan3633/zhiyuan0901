@@ -20,6 +20,7 @@ const KIND_LABEL: Record<PiTimelineEntry['kind'], string> = {
   task: '任务卡',
   topic: '选题卡',
   curiosity: '好奇心卡',
+  aiInsight: 'AI 洞察卡',
 }
 
 const updatedLabel = computed(() => props.entry

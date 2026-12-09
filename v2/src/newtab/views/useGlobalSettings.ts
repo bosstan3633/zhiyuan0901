@@ -153,6 +153,8 @@ const navGroups: { title: string; items: NavItem[] }[] = [
     { key: 'curiosity', icon: 'bulb', label: '好奇心卡' },
     // R62-3：策展主题卡字段组（isThesis 资源卡专用）
     { key: 'thesis', icon: 'landmark', label: '策展主题卡' },
+    // V4.9.0：AI 洞察卡字段组（第五类池卡；与四类池卡同一套字段体系）
+    { key: 'aiInsight', icon: 'sparkle', label: 'AI 洞察卡' },
     // 第卌四轮 Q-6：标签管理上移——它服务卡片呈现，与三卡同组
     { key: 'tags', icon: 'tag', label: '标签管理' },
   ]},
@@ -160,6 +162,9 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   { title: 'AI 认知协作者', items: [
     // R134-F：AI 助手（接入配置 + 沉睡唤醒 + 一键诊断）· R146/R152：入口徽标统一（真源 AiMark.vue）
     { key: 'ai', mark: true, label: 'AI 助手' },
+    // V4.9.0：洞察报告模板（用户拍板「卡片的字段和洞察报告的模板设置，需要提供自定义的设置模块」）。
+    // 挂在 ai 之后：它改的是「AI 写报告的结构」，是 AI 助手的下游配置，不是卡片字段那一组。
+    { key: 'insightTemplate', mark: true, label: '洞察报告模板' },
   ]},
   { title: '数据与信任', items: [
     { key: 'data', icon: 'database', label: '数据管理' },

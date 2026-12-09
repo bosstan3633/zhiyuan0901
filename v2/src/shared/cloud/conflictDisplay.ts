@@ -8,6 +8,8 @@ export interface ConflictLookupTable {
   curiosities?: Record<string, string>
   topics?: Record<string, string>
   arguments?: Record<string, string>
+  /** V4.9.0：AI 洞察卡标题查表（冲突列表要显示可读标题，不显示 id）。 */
+  aiInsights?: Record<string, string>
   projects?: Record<string, string>
   metrics?: Record<string, string>
   directions?: Record<string, string>
@@ -217,6 +219,7 @@ export function buildConflictLookup(data?: AppData | null): ConflictLookupTable 
     curiosities: labelsFromRows(data.curiosities),
     topics: labelsFromRows(data.topics),
     arguments: labelsFromRows(data.argCards),
+    aiInsights: labelsFromRows(data.aiInsights),
     directions: labelsFromRows(data.compass?.directions),
     workspaces: labelsFromRows(data.workspaces),
     categories: labelsFromRows(data.categories),

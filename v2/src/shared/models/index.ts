@@ -141,7 +141,8 @@ export interface Compass {
 export interface CardBase {
   id: ID
   /** V4.5.0：新增 'topic'（选题卡，同时具备任务推进与资源承载语义） */
-  kind: 'resource' | 'task' | 'curiosity' | 'topic' | 'argument'
+  /** V4.9.0：新增 'aiInsight'（AI 洞察报告卡，独立第五类池卡对象，不进四卡池统计）。 */
+  kind: 'resource' | 'task' | 'curiosity' | 'topic' | 'argument' | 'aiInsight'
   /** 描述（资源采集时自动填入选中文本；任务/好奇手动补充） */
   description?: string
   /** N4：标签（从标签管理体系选择） */
@@ -491,6 +492,47 @@ export interface ArgumentCard extends CardBase {
   linkedResourceIds?: ID[]
 }
 
+// ============ V4.9.0 · AI 洞察报告卡 ============
+
+/**
+ * AI 洞察报告卡（第五类池卡对象）。
+ *
+ * 为什么不写进资源卡：报告落资源卡会污染资源统计口径 —— 采集量、调出、周报输入、
+ * 热力与知源指数读数都会把「AI 自己写的报告」当成「用户采集的资源」。用户 2026-12-09
+ * 拍板独立成卡型，时间轴单独筛选，资源统计读数前后不变。
+ *
+ * 归档键 = `reportType` + `scopeKey`（报告类型 + 分析对象 + 时间范围），**不是**标题：
+ * 周报以周一起始日为键，项目诊断以「项目 + 诊断日」为键。同键重跑更新同一张卡，
+ * 保留用户备注、标题修改与额外标签。
+ *
+ * 卡间零挂载：`sources` 存取证时的**快照**（标题 + 安全链接），不持有其他池卡的 id 引用。
+ */
+export interface AiInsightCard extends CardBase {
+  kind: 'aiInsight'
+  /** 报告标题（程序按模板生成；用户可改，重跑时保留） */
+  title: string
+  /** 报告类型：决定模板与归档键形态 */
+  reportType: 'resource-weekly' | 'profile-insight' | 'project-diagnose' | 'daily-battle'
+  /** 归档键里的对象与范围部分（周一起始日 / 项目 id + 诊断日 / 视图 + 卡型 + 日期） */
+  scopeKey: string
+  /** 人可读的分析范围（展示用，如「2026-12-02 ~ 2026-12-08」） */
+  scopeLabel: string
+  /** 一句话结论 */
+  summary: string
+  /** 结构化正文：章节数组，模板版本决定章节顺序与必含项 */
+  sections: Array<{ key: string; title: string; body: string }>
+  /** 可核实的出处快照（标题 + 安全链接 + 取证状态），不持有池卡 id */
+  sources: Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }>
+  /** 覆盖程度：应处理 / 已读原文 / 资料不足 / 抓取失败 */
+  coverage: { expected: number; read: number; partial: number; failed: number }
+  /** 生成时使用的模板版本（模板更新在重新生成时生效，历史报告按生成时结构阅读） */
+  templateVersion: number
+  /** 首次生成时间（时间轴按此入轴） */
+  generatedAt: number
+  /** 用户备注（重跑保留） */
+  userNote?: string
+}
+
 // ============ 策展台与分类 ============
 
 export interface Workspace {
@@ -606,6 +648,8 @@ export interface FieldConfig {
   thesis?: FieldDef[]
   /** V3.7.0：论证节点卡字段组（老数据无此组，消费方按默认组兜底） */
   argument?: FieldDef[]
+  /** V4.9.0：AI 洞察卡字段组（第五类池卡；可选零迁移——老数据无此组，normalizeAppData 加载期补默认） */
+  aiInsight?: FieldDef[]
 }
 
 // ============ 统计指标 ============
@@ -701,6 +745,12 @@ export interface AppData {
   tagsVisibleMigratedAt?: number
   /** V3.7.0：论证节点卡（策展台专用、四类池卡之外的第 5 类卡片对象；导入合并同 curationProjections 走 mergeByIdArr） */
   argCards?: ArgumentCard[]
+  /**
+   * V4.9.0：AI 洞察报告卡（第五类池卡对象，可选零迁移）。
+   * 独立数组 = 不进四卡池统计；`normalizeAppData` 与 `mergeExternalData` **两处**都要兜底/合并，
+   * 漏 `mergeExternalData` 会让跨上下文外部写入把整段覆盖掉。
+   */
+  aiInsights?: AiInsightCard[]
   /** V4.7：计划执行安排事件（任务/选题/好奇心共用；独立表，removedAt 为删除墓碑）。 */
   planScheduleEvents?: PlanScheduleEvent[]
   /** V3.7.0：分类 → 标签迁移完成时间戳（幂等标记——有值即跳过；备份见 K.MIGRATE_BACKUP） */

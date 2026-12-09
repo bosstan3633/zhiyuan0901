@@ -346,8 +346,14 @@
    用户反馈：右侧指数卡仍决定首屏行高，热力图单行后左卡出现大面积留白。
    本版把指数卡压成「页签行 / 分数行 / 五维行 / 构成行」四层，
    计分长文不再常驻卡面，统一由标题旁的信息图标打开明细抽屉。 */
+/* ===== V4.9.0：留白根因收口 =====
+   实测（1440 档 / 371 资源种子）：指数卡内容区由左卡 stretch 撑到 145.6px，而三层内容合计只有
+   104.2px，`justify-content: space-between` 把多出的 41.4px 平均分给两条层间距，
+   把本该 8px 的 gap 撑到 19.7px —— 用户看到的「指数模块上方大面积留白」就是这条被撑开的首行。
+   改法：① 首行补「知源指数」标题，与左卡「年度热力图」标题同基线；② 顶层改 flex-start + 固定
+   gap，让多余空间落到卡底而不是层间。 */
 .pi-index-card.is-tabbed {
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   padding: 12px 16px;
 }
@@ -356,8 +362,14 @@
   min-height: 24px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 12px;
+}
+.zy-topbar-spacer { flex: 1; min-width: 0; }
+.pi-index-card.is-tabbed .zy-index-topbar .zy-kicker {
+  margin: 0;
+  font-size: var(--fs-tiny);
+  white-space: nowrap;
 }
 .pi-index-card.is-tabbed .zy-index-topbar .zy-refresh-time {
   max-width: 126px;

@@ -499,7 +499,15 @@ check('R131-8 C3 ★R4-Da 退役重指带备案：原守「全景右栏增量渲
     && urv.includes('const RENDER_STEP = 32')
     && urv.includes('if (el.scrollHeight - el.scrollTop - el.clientHeight < 400) renderLimit.value += RENDER_STEP')
     && urv.includes('watch([workspaceId, viewMode, activeCategory, debouncedQuery, sortBy, sortDir], () => { renderLimit.value = RENDER_STEP')
-    && pcp.includes('const PAGE = 60') && pcp.includes("rootMargin: '240px'") && pcp.includes('watch(query, () => { visibleCount.value = PAGE })') && pcp.includes('function renderMore()');
+    && pcp.includes('const PAGE = 60') && pcp.includes("rootMargin: '240px'") && pcp.includes('function renderMore()')
+    /* ★V4.9.0 重指备案：池面板的搜索复位由 `watch(query)` 改为 `watch(debouncedQuery)` ——
+       V4.9.0 给资源池搜索补了 150ms 防抖（原先每次 keystroke 触发 6 趟全量 filter），
+       复位必须跟着防抖后的值走，否则键入过程中分页上限会在旧词上反复复位。
+       守的口径不变：仍是「换筛选词即把增量渲染上限复位到 PAGE=60」。 */
+    && pcp.includes('watch(debouncedQuery, () => { visibleCount.value = PAGE })')
+    && pcp.includes('const debouncedQuery = ref(')
+    && pcp.includes('searchDebounceTimer = setTimeout(() => { debouncedQuery.value = v }, 150)')
+    && pcp.includes('function clearQueryNow()');
 });
 check('R131-9 C5 事件流水 shallowRef：wceEvents（compass store）+ eventLog（画像洞察页）整组替换不再逐元素建 Proxy（★W9 退役重指带备案：eventLog 宿主由 GlobalSettings 改指 ProfileInsights；「shallowRef 整组替换」这条性能红线一字未动）', () => { const c = read('/newtab/stores/compass.ts'); const g = read('/newtab/views/ProfileInsights.vue'); return c.includes('const wceEvents = shallowRef<CardEvent[]>([])') && g.includes('const eventLog = shallowRef<CardEvent[]>([])') && g.includes('eventLog.value = log.slice().reverse()') && !codeOnly(read('/newtab/views/GlobalSettings.vue')).includes('shallowRef<CardEvent[]>'); });
 check('R131-10 C6b 启动迁移链尾单次落盘：migrated 累积标记 + 初始化段仅一次 if (migrated) saveData()（三段各自落盘退役；云恢复后的独立收敛落盘不混入启动链）', () => { const a = read('/newtab/stores/app.ts'); const start = a.indexOf('async function init()'); const end = a.indexOf('async function refreshAfterCloudRestore'); const init = start >= 0 && end > start ? a.slice(start, end) : ''; return a.includes('let migrated = false') && (init.match(/saveData\(\)/g) || []).length === 1 && init.includes('if (migrated) saveData()') && a.includes('reconcileTodayFocusSchedule(d) > 0) saveData()'); });

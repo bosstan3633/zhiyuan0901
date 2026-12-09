@@ -80,6 +80,8 @@ const RECORD_TYPES: Record<string, SyncManifestRecordType> = {
   taskStatuses: 'taskStatus',
   topicResourceLinks: 'topicResourceLink',
   argCards: 'argument',
+  /* V4.9.0：漏了这一行，洞察卡的冲突类型会退化成 `fieldConfig`，冲突面板显示错乱且不报错。 */
+  aiInsights: 'aiInsight',
   workspaces: 'workspace',
   categories: 'category',
   directions: 'direction',
@@ -103,6 +105,7 @@ const RECORD_COLLECTION_LABEL: Partial<Record<SyncManifestRecordType, string>> =
   taskStatus: '任务状态',
   topicResourceLink: '选题资源关系',
   argument: '策展节点',
+  aiInsight: 'AI 洞察卡',
   workspace: '策展台',
   category: '策展分类',
   direction: '方向',
@@ -127,6 +130,7 @@ type LabelKind =
   | 'curiosity'
   | 'topic'
   | 'argument'
+  | 'aiInsight'
   | 'workspace'
   | 'category'
   | 'direction'
@@ -360,7 +364,7 @@ function publicValue(value: MaybeMissing): unknown {
 
 function deletionFlag(type: SyncManifestRecordType, value: MaybeMissing): boolean {
   if (missingOf(value) || !isObject(value)) return false
-  if (type === 'resource' || type === 'task' || type === 'curiosity' || type === 'topic' || type === 'argument' || type === 'category' || type === 'resourceFolder') {
+  if (type === 'resource' || type === 'task' || type === 'curiosity' || type === 'topic' || type === 'argument' || type === 'aiInsight' || type === 'category' || type === 'resourceFolder') {
     return typeof value.deletedAt === 'number'
   }
   if (type === 'workspace') return value.archived === true

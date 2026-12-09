@@ -25,7 +25,9 @@ import {
   objectivesOf
 } from '@/shared/utils/reviewReport'
 import type { DirLike, TaskLike } from '@/shared/utils/reviewReport'
-import { buildTaskEvidence } from '@/shared/analytics/taskEvidence'
+/* V4.9.0：改走带记忆层的统一入口。此前这里自建一份 `buildTaskEvidence`，与 `useCardAnalysis`
+   的那份完全同构却互不共享（注释写着「共用同一证据索引」，实际没有）。 */
+import { taskEvidenceIndex } from '@/shared/analytics/indexes'
 import { actsOf, aggregateRange, levelName, levelOf } from '@/shared/utils/dailyStats'
 import PiHero from '@/newtab/components/profile/PiHero.vue'
 import PiToday from '@/newtab/components/profile/PiToday.vue'
@@ -132,7 +134,7 @@ const gTaskLive = computed(() => gd.value.tasks.filter(t => !t.deletedAt))
 const gCurioLive = computed(() => gd.value.curiosities.filter(c => !c.deletedAt))
 const gTopicLive = computed(() => (gd.value.topics || []).filter(t => !t.deletedAt))
 /** 与卡片分析 / 总览共用同一证据索引；软删或链接清空都即时回落。 */
-const taskEvidence = computed(() => buildTaskEvidence(gd.value))
+const taskEvidence = computed(() => taskEvidenceIndex(gd.value))
 const linkCardCount = computed(() => gResLive.value.filter(r => (r.link || '').trim()).length)
 const dash = useDashboardStats(
   () => gd.value,

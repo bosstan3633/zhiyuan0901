@@ -54,6 +54,18 @@ const props = withDefaults(defineProps<{
 }>(), { secondaryMode: false, hideFolderEntry: false })
 
 const query = ref('')
+/* V4.9.0：搜索 150ms 防抖（照 useResourceView 的 P-031-5 同口径）。
+   原先 `query` 直接驱动 `poolCards`，每次 keystroke 触发全库重算（6 趟全量 filter）；
+   输入框仍即时回显（绑 `query`），过滤计算走 `debouncedQuery`。 */
+const debouncedQuery = ref('')
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
+watch(query, (v) => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => { debouncedQuery.value = v }, 150)
+})
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) { clearTimeout(searchDebounceTimer); searchDebounceTimer = null }
+})
 const freshMode = ref(false)
 const todayOnly = ref(route.query.today === '1')
 const rootEl = ref<HTMLElement | null>(null)
@@ -109,7 +121,7 @@ function toggleSortDir() {
   sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc'
 }
 const poolCards = computed(() => {
-  const q = query.value.trim().toLowerCase()
+  const q = debouncedQuery.value.trim().toLowerCase()
   const dirMul = sortDir.value === 'asc' ? 1 : -1
   const keyOf = (r: ResourceCard): number =>
     sortBy.value === 'created' ? (r.createdAt || 0)
@@ -336,8 +348,14 @@ const poolFilters = computed(() => [
   { id: 'never', label: '从未调出', count: (store.data?.resources || []).filter(r => !r.deletedAt && r.workspaceId === CURATION_WS_ID && !r.lastCalledAt).length, title: '还没有被打开过的卡' }
 ])
 const activeFilter = computed(() => todayOnly.value ? 'today' : onlyUntagged.value ? 'untagged' : calledFilter.value)
-function clearPoolFilter(): void {
+/** V4.9.0：清空过滤词要**立即**生效——防抖只该拖慢键入，不该让「清空筛选」等 150ms。 */
+function clearQueryNow(): void {
+  if (searchDebounceTimer) { clearTimeout(searchDebounceTimer); searchDebounceTimer = null }
   query.value = ''
+  debouncedQuery.value = ''
+}
+function clearPoolFilter(): void {
+  clearQueryNow()
   todayOnly.value = false
   onlyUntagged.value = false
   calledFilter.value = 'all'
@@ -347,7 +365,7 @@ function clearPoolFilter(): void {
    但线性上涨到 500+ 就是首屏成本——上限先立住，不必等它变慢再补） ===== */
 const PAGE = 60
 const visibleCount = ref(PAGE)
-watch(query, () => { visibleCount.value = PAGE })
+watch(debouncedQuery, () => { visibleCount.value = PAGE })
 watch([sortBy, sortDir], () => { visibleCount.value = PAGE })
 const rendered = computed(() => poolCards.value.slice(0, visibleCount.value))
 const hasMore = computed(() => poolCards.value.length > visibleCount.value)
@@ -376,7 +394,7 @@ watch(() => route.query.hl, (hl) => {
   const hit = (store.data?.resources || []).find(r => r.id === hl && !r.deletedAt)
   if (!hit) return
   if (hit.workspaceId !== CURATION_WS_ID) { showToast('这张卡不在资源卡池（在策展台内）'); return }
-  query.value = '' // 过滤态下目标卡可能根本不在渲染列表里，定位先清过滤
+  clearQueryNow() // 过滤态下目标卡可能根本不在渲染列表里，定位先清过滤（必须立即生效，不能等防抖）
   visibleCount.value = Math.max(visibleCount.value, poolCards.value.findIndex(r => r.id === hl) + 1) // 目标卡在分页之外时先把它渲出来
   highlightId.value = hl
   nextTick(() => {
@@ -496,7 +514,7 @@ function createCard() {
   store.data!.resources.unshift(card)
   store.persist()
   newOpen.value = false
-  query.value = ''
+  clearQueryNow()
   showToast(`已入池「${title.slice(0, 20)}」`)
 }
 
@@ -516,7 +534,7 @@ const { selected, size: selSize, allSelected, toggle: toggleSel, selectAll, inve
 async function resetForFresh() {
   freshMode.value = true
   viewMode.value = 'list'
-  query.value = ''
+  clearQueryNow()
   todayOnly.value = route.query.today === '1'
   onlyUntagged.value = false
   calledFilter.value = 'all'

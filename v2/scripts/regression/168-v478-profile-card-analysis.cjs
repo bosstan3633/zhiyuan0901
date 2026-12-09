@@ -28,6 +28,8 @@ const PROFILE_TAGS = read('/newtab/views/useProfileInsightsTags.ts')
 const CARD_INVENTORY = read('/shared/analytics/cardInventory.ts')
 const TASK_OWNERSHIP = read('/shared/analytics/taskOwnership.ts')
 const TASK_EVIDENCE = read('/shared/analytics/taskEvidence.ts')
+/* V4.9.0：记忆层入口与实现体的对照读数（V478-CA-7 / CA-18 重指用）。 */
+const INDEXES = read('/shared/analytics/indexes.ts')
 const FOCUS_USAGE = read('/shared/analytics/focusUsage.ts')
 const TASK_DRAWER = read('/newtab/components/compass/TaskDetailDrawer.vue')
 const TOPIC_DRAWER = read('/newtab/components/compass/TopicDetailDrawer.vue')
@@ -387,11 +389,21 @@ check('V478-CA-6 平均进入次数分母只算曾进入过三件事的任务；
 
 /* ============ ② useCardAnalysis / 页面结构 ============ */
 
-check('V478-CA-7 useCardAnalysis 一次物化四卡模型：任务完成态读 status.bucket、选题只读 topicStatuses.terminal，不伪造 publishedAt；状态 Map 索引避免列表 N+1', () =>
-  USE.includes('const inventory = computed(() => buildCardInventory')
-  && USE.includes('const ownership = computed(() => buildTaskOwnership')
-  && USE.includes('const evidence = computed(() => buildTaskEvidence')
-  && USE.includes('const focus = computed(() => buildFocusUsage')
+/* ★V4.9.0 重指备案：四个基础索引改走 `@/shared/analytics/indexes` 的记忆层入口
+   （`cardInventoryIndex` / `taskOwnershipIndex` / `taskEvidenceIndex` / `focusUsageIndex`）。
+   守的口径不变——仍是「useCardAnalysis 一次物化四卡模型、状态 Map 索引避免列表 N+1」；
+   变的只是 builder 从裸函数换成了带脏计数失效的同一函数。原文案里的 `buildXxx` 字面量
+   随迁到 `indexes.ts` 的实现体，判据改为同时核两处：视图层用记忆层入口、实现层仍是那四个 builder。 */
+check('V478-CA-7（V4.9.0 重指）useCardAnalysis 一次物化四卡模型：任务完成态读 status.bucket、选题只读 topicStatuses.terminal，不伪造 publishedAt；状态 Map 索引避免列表 N+1；四个基础索引走记忆层入口', () =>
+  USE.includes('const inventory = computed(() => cardInventoryIndex')
+  && USE.includes('const ownership = computed(() => taskOwnershipIndex')
+  && USE.includes('const evidence = computed(() => taskEvidenceIndex')
+  && USE.includes('const focus = computed(() => focusUsageIndex')
+  && USE.includes("from '@/shared/analytics/indexes'")
+  && INDEXES.includes('memoIndex(`inventory:')
+  && INDEXES.includes("memoIndex('ownership', data, buildTaskOwnership)")
+  && INDEXES.includes("memoIndex('evidence', data, buildTaskEvidence)")
+  && INDEXES.includes("memoIndex('focus', data, buildFocusUsage)")
   && USE.includes('function buildTaskStatusLookup')
   && USE.includes('function buildTopicStatusLookup')
   && USE.includes("const bucket = status?.bucket || card.status || 'todo'")
@@ -580,12 +592,18 @@ check('V478-CA-17（V4.8.4 重指备案）审计修复锁：主攻投入只走 o
   && ANALYSIS.includes('@click.stop="emit(\'open-card\', { kind: row.kind, id: row.id })"')
   && ANALYSIS.includes(':data-summary-filter="step.filter"'))
 
-check('V478-CA-18 有效支撑下钻与全库总览同源：活任务 × 活资源 × 可用链接；标题、清单行数、支撑率与对账条共用同一任务证据索引', () =>
+/* ★V4.9.0 重指备案：`useProfileInsights` 的 `taskEvidence` 原先自建一份 `buildTaskEvidence`，
+   与 `useCardAnalysis` 的那份同构却互不共享 —— 注释写着「共用同一证据索引」，实际没有。
+   本轮改为 `taskEvidenceIndex(gd.value)`，真正与卡片分析共用同一份。守的口径不变（仍是
+   「有效支撑下钻与全库总览同源」），负锚钉住「不得再出现裸 `buildTaskEvidence(gd.value)`」。 */
+check('V478-CA-18（V4.9.0 重指）有效支撑下钻与全库总览同源：活任务 × 活资源 × 可用链接；标题、清单行数、支撑率与对账条共用同一任务证据索引（★V4.9.0 起必须走记忆层，不得再自建）', () =>
   PULSE.includes("drill: 'effective-support'")
   && PULSE.includes("key === 'effective-support'")
   && PROFILE.includes("if (key === 'effective-support') { openStatDrawer('effective-support'); return }")
   && PROFILE_USE.includes("| 'effective-support'")
-  && PROFILE_USE.includes('const taskEvidence = computed(() => buildTaskEvidence(gd.value))')
+  && PROFILE_USE.includes('const taskEvidence = computed(() => taskEvidenceIndex(gd.value))')
+  && !PROFILE_USE.includes('buildTaskEvidence(gd.value)')
+  && INDEXES.includes("memoIndex('evidence', data, buildTaskEvidence)")
   && PROFILE_USE.includes('const heroSupportRate = computed(() => taskEvidence.value.effectiveTaskSupportRate)')
   && PROFILE_USE.includes('const supportedTaskIds = computed(() => taskEvidence.value.taskIdsWithEffectiveSupport)')
   && PROFILE_USE.includes("case 'effective-support': return gTaskLive.value")

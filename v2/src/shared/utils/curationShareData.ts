@@ -126,6 +126,20 @@ export function assertCurationRenderLimits(tree: Pick<CurationRenderTree, 'nodeC
 }
 
 /**
+ * V4.9.0：渲染树缓存。
+ * 病根：`buildCurationRenderTree` 每次调用都全量递归建树（每层 sort、每卡 renderCard 新建对象、
+ * 每附件新建对象、三趟 reduce 统计），分享抽屉打开时实测 Long Task 峰值 290ms 且 5/5 样本全中。
+ * 抽屉的 `renderState` 是 computed，输入不变时本来就不会重算；真正的浪费是**关掉再打开**、
+ * 以及同一份 nodes/cards 被 `curationShare.ts` / `curationAgentExport.ts` / `curationImage.ts`
+ * 各建一次。键 = 三份输入的引用身份；任一引用变了即失效。
+ *
+ * 校验闸不被绕过：`assertCurationRenderLimits` 在 `buildCurationRenderTree` 内部，
+ * 缓存只在**成功返回后**才写入 —— 超限抛错时不会留下缓存。
+ */
+let cachedKey: { nodes: Category[]; cards: ResourceCard[]; thesis: ResourceCard | null | undefined } | null = null
+let cachedTree: CurationRenderTree | null = null
+
+/**
  * 唯一层级构建器：所有消费方都从这里拿节点、层级、排序与挂卡结果。
  * 只读输入，不修改 Category / ResourceCard。
  */
@@ -134,6 +148,15 @@ export function buildCurationRenderTree(input: {
   cards: ResourceCard[]
   thesis?: ResourceCard | null
 }): CurationRenderTree {
+  if (
+    cachedTree
+    && cachedKey
+    && cachedKey.nodes === input.nodes
+    && cachedKey.cards === input.cards
+    && cachedKey.thesis === input.thesis
+  ) {
+    return cachedTree
+  }
   const byParent = new Map<string, Category[]>()
   const seenCat = new Set<string>()
   for (const node of input.nodes) {
@@ -224,6 +247,8 @@ export function buildCurationRenderTree(input: {
   const maxLevel = flat.reduce((n, node) => Math.max(n, node.level), input.thesis ? 1 : 0)
   const tree = { roots, flat, thesisAssets, thesisCards, nodeCount, cardCount, attachmentCount, maxLevel }
   assertCurationRenderLimits(tree)
+  cachedKey = { nodes: input.nodes, cards: input.cards, thesis: input.thesis }
+  cachedTree = tree
   return tree
 }
 

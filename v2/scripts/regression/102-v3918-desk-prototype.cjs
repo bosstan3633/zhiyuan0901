@@ -49,14 +49,16 @@ check('D18-2（V4.3.1 重指）主栏主攻面板与右栏均退役；主攻改�
     && !CH_C.includes('focusMeta.get(');
 });
 
-check('D18-3（V4.8.7 重指备案）卡片池四页签：任务 / 选题 / 好奇心 / 资源四枚 hand-tab（role=tablist + aria-selected）；任务页完整工作面、选题页复用选题管理器、好奇心页保留列表/看板/时间线、资源页顶置+我的常用夹+采集时间分栏；页头进入卡片池入口退役，资源「查看全部」直达抽屉', () => {
+check('D18-3（V4.8.7 重指备案 · V4.9.0 再重指）卡片池五页签：任务 / 选题 / 好奇心 / 资源 / AI 洞察五枚 hand-tab（role=tablist + aria-selected）；任务页完整工作面、选题页复用选题管理器、好奇心页保留列表/看板/时间线、资源页顶置+我的常用夹+采集时间分栏、AI 洞察页独立成卡型；页头进入卡片池入口退役，资源「查看全部」直达抽屉', () => {
   return CH.includes('class="hand-tabs"')
-    && (CH.match(/class="hand-tab(?=[ "])/g) || []).length === 4
+    && (CH.match(/class="hand-tab(?=[ "])/g) || []).length === 5
     && CH.includes('role="tablist" aria-label="手边的卡类型"')
     && !CH.includes('hand-tab-inbox')
     && CH.includes(`v-if="handTab === 'task'"`)
     && CH.includes(`v-else-if="handTab === 'topic'"`)
     && CH.includes(`v-else-if="handTab === 'curiosity'"`)
+    && CH.includes(`v-else-if="handTab === 'aiInsight'"`)
+    && CH.includes('<AiInsightPanel />')
     && /v-else[\s\S]{0,140}class="hand-grid hand-grid-aux resource-tab-grid resource-split-grid"/.test(CH)
     && !CH_C.includes(`handTab === 'inbox'`)
     && CH_C.includes(`const handTab = ref<HandKind>('task')`)

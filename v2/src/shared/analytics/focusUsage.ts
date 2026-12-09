@@ -79,8 +79,17 @@ function slotSourceOf(slot: FocusSlot): FocusCardKind | null {
   return null
 }
 
+/**
+ * V4.9.0：倒序排 occurrences。
+ * 原实现两段都用 `localeCompare`（ICU 排序），而 `byCard` 有多少张卡就要调多少次 ——
+ * 实测（400 天 × 3 槽 / 400 张被追踪卡）单次 `buildFocusUsage` 8.92ms，其中绝大部分在这里。
+ * `date` 是定长 `YYYY-MM-DD`，字典序即时间序；`slotId` 是 `uid()` 生成的定长随机串，
+ * 两者都不含需要 ICU 归并的字符 ⇒ 直接 `<`/`>` 比较与原口径逐位等价。
+ */
 function sortOccurrences(rows: FocusOccurrence[]): FocusOccurrence[] {
-  return rows.sort((a, b) => b.date.localeCompare(a.date) || b.slotId.localeCompare(a.slotId))
+  return rows.sort((a, b) => (a.date === b.date
+    ? (a.slotId < b.slotId ? 1 : a.slotId > b.slotId ? -1 : 0)
+    : (a.date < b.date ? 1 : -1)))
 }
 
 /**

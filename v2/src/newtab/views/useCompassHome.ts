@@ -47,7 +47,7 @@ import { useCompassHomeDetail } from './useCompassHomeDetail'
 import { useCompassHomeTaskWork } from './useCompassHomeTaskWork'
 
 export interface FocusCell { idx: number; slot?: FocusSlot; task?: TaskCard; topic?: TopicCard }
-export type HandKind = 'task' | 'topic' | 'curiosity' | 'resource'
+export type HandKind = 'task' | 'topic' | 'curiosity' | 'resource' | 'aiInsight'
 
 export function useCompassHome() {
 const router = useRouter()
@@ -1063,6 +1063,8 @@ const handNewCounts = computed(() => {
     curiosity: liveCuriosities.value.filter(card => createdToday(card.createdAt)).length,
     resource: liveResources.value.filter(card =>
       card.workspaceId === CURATION_WS_ID && createdToday(card.createdAt)).length,
+    /* V4.9.0：AI 洞察卡今日新增（独立卡型，不混进资源卡读数）。 */
+    aiInsight: (d.value.aiInsights || []).filter(card => !card.deletedAt && createdToday(card.createdAt)).length,
   }
 })
 const hasAnyPreview = computed(() =>

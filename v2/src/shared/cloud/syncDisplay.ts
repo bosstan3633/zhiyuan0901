@@ -30,6 +30,7 @@ const TYPE_LABEL: Record<SyncManifestRecordType, string> = {
   topicStatus: '选题状态',
   taskStatus: '任务状态',
   argument: '论证节点',
+  aiInsight: 'AI 洞察卡',
   direction: '方向',
   project: '项目',
   metric: '成功指标',
@@ -53,6 +54,17 @@ const FIELD_LABEL: Record<string, string> = {
   title: '标题',
   text: '事项内容',
   question: '问题',
+  /* V4.9.0：AI 洞察卡字段中文名 —— 冲突列表要给用户看人话，不给字段代码。 */
+  summary: '一句话结论',
+  reportType: '报告类型',
+  scopeKey: '分析范围键',
+  scopeLabel: '分析范围',
+  sections: '报告正文',
+  sources: '出处',
+  coverage: '覆盖程度',
+  templateVersion: '模板版本',
+  generatedAt: '首次生成时间',
+  userNote: '用户备注',
   description: '描述',
   content: '正文',
   tags: '标签',
@@ -193,6 +205,8 @@ export function syncFieldLabel(field: string): string {
 
 export function syncGroupOf(type: SyncManifestRecordType): Exclude<SyncRecordGroup, 'all'> {
   if (type === 'resource' || type === 'task' || type === 'curiosity' || type === 'topic' || type === 'topicStatus' || type === 'taskStatus') return 'cards'
+  /* V4.9.0：洞察卡归「卡片」组 —— 不加会落进下面的 'system'，冲突列表里与业务卡片分家。 */
+  if (type === 'aiInsight') return 'cards'
   if (type === 'workspace' || type === 'category' || type === 'argument' || type === 'attachment') return 'curation'
   if (type === 'direction' || type === 'project' || type === 'metric') return 'direction'
   if (type === 'dailyFocus' || type === 'focusHistoryHidden') return 'dailyFocus'

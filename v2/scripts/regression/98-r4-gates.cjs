@@ -712,13 +712,13 @@ check('W6-1 ★日详情完全按原型（用户拍板：完全按原型裁剪 +
     && !css.includes('.dz-mcols') && !css.includes('.dz-dstock') && !css.includes('.dz-hintline') && !css.includes('.dz-badge.hi')
     && ta.includes("dz-stats > .dz-stat") && ta.includes('dz-heat-band');
 });
-check('W6-2（V4.5.0 重指）卡片池四页签：任务页默认展示完整任务池 + 月历，选题/好奇心/资源按需呈现；四页共用 .hand-board 外壳与框内头部，Inbox 与旧底部 tab 零回流', () => {
+check('W6-2（V4.5.0 重指 · V4.9.0 再重指）卡片池五页签：任务页默认展示完整任务池 + 月历，选题/好奇心/资源按需呈现，AI 洞察页独立成卡型；五页共用 .hand-board 外壳与框内头部，Inbox 与旧底部 tab 零回流', () => {
   const ch = codeOnly(read('/newtab/views/CompassHome.vue'));
   return /class="[^"]*\bhand-board\b/.test(ch) && ch.includes('class="hand-head"')
     && ch.includes('class="task-workbench"')
     && /class="[^"]*\bhand-grid\b[^"]*\bhand-grid-aux\b/.test(ch)
     && ch.includes('class="hand-col"')
-    && (ch.match(/class="hand-tab(?=[ "])/g) || []).length === 4
+    && (ch.match(/class="hand-tab(?=[ "])/g) || []).length === 5
     && ch.includes('采集的起点，任务的调度场')
     && !ch.includes('hand-tab-inbox') && !ch.includes('previewInbox')
     && !ch.includes('deck-frame') && !ch.includes('bottom-tabs') && !ch.includes('bt-tab');

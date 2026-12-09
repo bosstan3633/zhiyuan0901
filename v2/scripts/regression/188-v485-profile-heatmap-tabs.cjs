@@ -5,6 +5,12 @@
  * - 热力图成为首屏主角，12 个月在双栏左卡内保持单行连续，溢出时横向滚动；
  * - 热力图下方只保留弱化图例与今日得分入口，不再用大块指标卡抢焦点；
  * - 右侧指数卡不再做双页签；V4.8.7 起档位解释走悬浮图标 + 点击弹层。
+ *
+ * ★V4.9.0 重指备案：`space-between` 正是「指数模块上方大面积留白」的成因
+ * （实测 1440 档：三层内容 104.2px / 内容区 145.6px，41.4px 自由空间被均分到两条层间距，
+ * 把 8px 的 gap 撑到 19.7px）。用户 2026-12-09 主诉即此，故 V485-P7 的 `justify-content:
+ * space-between;` 正锚改为负锚，并要求顶层落 `flex-start` + 首行补标题。守的仍是
+ * 「指数卡必须压成横向信息带、不得把计分长文常驻卡面」这一口径，不因改排版而放宽。
  */
 const fs = require('fs')
 const path = require('path')
@@ -115,9 +121,14 @@ check('V485-P6 新模板真编译通过，样式只取语义令牌；E2E-85 覆�
     && E2E.includes('v485HeatScrollable')
 })
 
-check('V485-P7 ★指数卡横向信息带：刷新 / 分数 / 五维 / 构成四层压缩，计分长文退出卡面；左卡去掉多余段间距，E2E 守 190px 上限', () =>
+check('V485-P7 ★（V4.9.0 重指）指数卡横向信息带：刷新 / 分数 / 五维 / 构成四层压缩，计分长文退出卡面；左卡去掉多余段间距，E2E 守 190px 上限；★V4.9.0 起顶层不得用 space-between（留白成因）', () =>
   PULSE_CSS.includes('.pi-index-card.is-tabbed')
-  && PULSE_CSS.includes('justify-content: space-between;')
+  /* ★负锚只钉**顶层那一条**：`space-between` 在 `.zy-head-row` / `.zy-index-brief` /
+     `.zy-grade-pop-head` / `.zy-stock-legend` 四处是正当的左右对齐，判全文件零命中会误伤。
+     留白成因只发生在 `.pi-index-card.is-tabbed` 这一层（实测 41.4px 自由空间被均分到层间距）。 */
+  && !PULSE_CSS.includes('.pi-index-card.is-tabbed {\n  justify-content: space-between;')
+  && PULSE_CSS.includes('.pi-index-card.is-tabbed {\n  justify-content: flex-start;')
+  && PULSE_CSS.includes('.zy-topbar-spacer { flex: 1; min-width: 0; }')
   && PULSE_CSS.includes('.pi-index-card.is-tabbed .zy-index-brief')
   && PULSE_CSS.includes('.pi-index-card.is-tabbed .zy-dim {')
   && PULSE_CSS.includes('grid-template-columns: minmax(0, 1fr) auto;')

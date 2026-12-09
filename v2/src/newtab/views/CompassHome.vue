@@ -39,6 +39,8 @@ import TaskCalendarView from '../components/compass/TaskCalendarView.vue'
 import TaskBoardView from '../components/compass/TaskBoardView.vue'
 import CardPoolTimeline from '../components/compass/CardPoolTimeline.vue'
 import CuriosityWorkbench from '../components/compass/CuriosityWorkbench.vue'
+/* V4.9.0：AI 洞察卡池面板（第五类池卡）。 */
+import AiInsightPanel from '../components/compass/AiInsightPanel.vue'
 import TopicManagerPanel from '../components/compass/TopicManagerPanel.vue'
 import HomeResourceFolderGrid from '../components/compass/HomeResourceFolderGrid.vue'
 import CompassStatusModal, { type StatusDetailKey, type StatusDetailItem } from '../components/compass/CompassStatusModal.vue'
@@ -229,6 +231,9 @@ const TAB_ALIAS: Record<string, HandKind> = {
   resource: 'resource',
   res: 'resource',
   pool: 'resource',
+  /* V4.9.0：AI 洞察卡深链别名。 */
+  aiInsight: 'aiInsight',
+  insight: 'aiInsight',
 }
 let lastDeepLinkId = ''
 watch(
@@ -264,7 +269,7 @@ watch(
     if (!hl || hl === lastDeepLinkId) return
     lastDeepLinkId = hl
     const hk = typeof hkRaw === 'string' ? hkRaw : ''
-    const kind = hk === 'task' ? 'task' : hk === 'topic' ? 'topic' : hk === 'curio' ? 'curiosity' : hk === 'res' ? 'resource' : ''
+    const kind = hk === 'task' ? 'task' : hk === 'topic' ? 'topic' : hk === 'curio' ? 'curiosity' : hk === 'res' ? 'resource' : hk === 'aiInsight' ? 'aiInsight' : ''
     if (kind) handTab.value = kind
     await nextTick()
     setTimeout(() => {
@@ -499,6 +504,10 @@ watch(
                   <button class="hand-tab" :class="{ on: handTab === 'resource' }" role="tab" :aria-selected="handTab === 'resource'" type="button" @click="handTab = 'resource'">
                     资源 <span v-if="handNewCounts.resource" class="hand-new-badge" :aria-label="`${handNewCounts.resource} 张今日新增资源卡`">{{ handNewCounts.resource > 99 ? '99+' : handNewCounts.resource }}</span>
                   </button>
+                  <!-- V4.9.0：AI 洞察卡 —— 第五类池卡，与资源卡并列但独立统计。 -->
+                  <button class="hand-tab" :class="{ on: handTab === 'aiInsight' }" role="tab" :aria-selected="handTab === 'aiInsight'" type="button" @click="handTab = 'aiInsight'">
+                    AI 洞察 <span v-if="handNewCounts.aiInsight" class="hand-new-badge" :aria-label="`${handNewCounts.aiInsight} 张今日新增 AI 洞察卡`">{{ handNewCounts.aiInsight > 99 ? '99+' : handNewCounts.aiInsight }}</span>
+                  </button>
                 </div>
               </div>
               <div v-if="handTab === 'task'" class="task-work-view-switch" role="group" aria-label="任务视图">
@@ -645,6 +654,10 @@ watch(
 
           <div v-else-if="handTab === 'curiosity'" class="curiosity-workbench-home">
             <CuriosityWorkbench />
+          </div>
+
+          <div v-else-if="handTab === 'aiInsight'" class="ai-insight-workbench-home">
+            <AiInsightPanel />
           </div>
 
           <div

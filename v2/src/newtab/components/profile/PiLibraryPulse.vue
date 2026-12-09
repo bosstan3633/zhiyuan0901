@@ -167,6 +167,12 @@ function emitMetric(key: string): void {
     :class="{ 'is-tabbed': section === 'index' }" aria-label="知源指数与全库卡片总览">
     <template v-if="section === 'index'">
       <div class="zy-index-topbar">
+        <!-- V4.9.0：首行补「知源指数」标题，与左卡「年度热力图」标题同一基线。
+             原先首行只有右对齐的刷新组，左侧整片空，而左卡同一行是标题 —— 这就是用户截图里
+             那条「空白带」的来源（实测 1440 档 freeSpace 41.4px 被 space-between 均分到层间距，
+             把本该 8px 的 gap 撑到 19.7px）。 -->
+        <span class="zy-kicker">知源指数 · 全库构成</span>
+        <span class="zy-topbar-spacer" aria-hidden="true" />
         <span class="zy-refresh-time" :class="{ 'is-error': refreshError }" :title="refreshError || refreshTimeLabel">
           {{ refreshError ? '刷新失败 · 已保留旧数据' : refreshTimeLabel }}
         </span>
@@ -182,7 +188,6 @@ function emitMetric(key: string): void {
       <div class="zy-index-brief">
         <div class="zy-score-block">
           <span class="zy-kicker-row">
-            <span class="zy-kicker">知源指数</span>
             <button type="button" class="zy-help-btn" title="查看知源指数计算明细" aria-label="查看知源指数计算明细"
               @click="emit('index-help', zhiyuanIndex)">
               <Icon name="info" :size="12" />

@@ -265,7 +265,7 @@ check('DOC460-15 ★母版 §15 质量基线必须与代码生成物同源（索
     && cur.includes('权威工程读数以 `评审交接包/01_项目透视卡.md`')
 })
 
-check('DOC460-16 ★架构总览目录规模必须是 maxdepth 1 口径的实测值，且写明 components 的 33 是直属文件不是组件总数 —— 旧表把递归总数 113 混进 maxdepth 1 口径，两个口径混用比数字过时更难发现', () => {
+check('DOC460-16 ★架构总览目录规模必须是 maxdepth 1 口径的实测值，且写明 components 的直属文件数不是组件总数 —— 旧表把递归总数 113 混进 maxdepth 1 口径，两个口径混用比数字过时更难发现（V4.9.0 重指：33 → 38，直属文件数随新增面板增长，不写死）', () => {
   const fs = require('fs')
   const path = require('path')
   const srcRoot = path.resolve(__dirname, '..', '..', 'src')
@@ -289,7 +289,7 @@ check('DOC460-16 ★架构总览目录规模必须是 maxdepth 1 口径的实测
     if (!re.test(ARCH)) { console.log(`     架构总览 ${label} 应为 ${n} 文件`); return false }
   }
   return ARCH.includes('maxdepth 1')
-    && ARCH.includes('33 是「直属文件」不是组件总数')
+    && /components\/` 的 \d+ 是「直属文件」不是组件总数/.test(ARCH)
     && ARCH.includes('src/mobile/` 已于 V4.3.0 删除')
 })
 

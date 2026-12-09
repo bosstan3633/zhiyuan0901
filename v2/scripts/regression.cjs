@@ -148,6 +148,7 @@ const SHARDS = [
   '189-v486-card-analysis-workbench',
   '190-v487-cloud-curio-alignment',
   '191-v487-curation-pan-index-popover',
+  '192-v490-insight-cards-perf',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

@@ -46,6 +46,7 @@ const SUPPORTED_TYPES = new Set<SyncManifestRecordType>([
   'taskStatus',
   'topicResourceLink',
   'argument',
+  'aiInsight',
   'direction',
   'project',
   'metric',
@@ -63,6 +64,7 @@ const SOFT_DELETE_TYPES = new Set<SyncManifestRecordType>([
   'curiosity',
   'topic',
   'argument',
+  'aiInsight',
   'resourceFolder',
 ])
 
@@ -100,6 +102,7 @@ function objectOf(data: AppData, type: SyncManifestRecordType, id: string): unkn
     case 'taskStatus': return byId(data.taskStatuses)
     case 'topicResourceLink': return byId(data.topicResourceLinks)
     case 'argument': return byId(data.argCards)
+    case 'aiInsight': return byId(data.aiInsights)
     case 'supportLink': return byId(data.supportLinks)
     case 'curationProjection': return byId(data.curationProjections)
     case 'resourceFolder': return byId(data.resourceFolders)
@@ -178,6 +181,7 @@ function locationOf(data: AppData, type: SyncManifestRecordType, id: string): Mu
     case 'taskStatus': return arrayLocation(data.taskStatuses as unknown as Array<Record<string, unknown>>, id)
     case 'topicResourceLink': return arrayLocation(data.topicResourceLinks as unknown as Array<Record<string, unknown>>, id)
     case 'argument': return arrayLocation(data.argCards as unknown as Array<Record<string, unknown>>, id)
+    case 'aiInsight': return arrayLocation(data.aiInsights as unknown as Array<Record<string, unknown>>, id)
     case 'supportLink': return arrayLocation(data.supportLinks as unknown as Array<Record<string, unknown>>, id)
     case 'curationProjection': return arrayLocation(data.curationProjections as unknown as Array<Record<string, unknown>>, id)
     case 'resourceFolder': return arrayLocation(data.resourceFolders as unknown as Array<Record<string, unknown>>, id)

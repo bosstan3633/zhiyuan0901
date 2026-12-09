@@ -69,6 +69,15 @@ check('P0-C6-B ★AI 字面量入口白名单：系统组件内凡出现 AI 入�
     '/newtab/components/ResourceEditForm.vue',
     // 计划执行历程里的「AI 采纳」是历史事件来源标签，不是 AI 功能入口。
     '/newtab/components/compass/PlanScheduleHistory.vue',
+    // V4.9.0：洞察卡池面板的「AI 洞察卡」是**卡型名**（第五类池卡的标题），不是 AI 功能入口；
+    // 该面板只读展示已归档的报告，生成入口在各自的洞察宿主里由 AiEntryButton 承担。
+    '/newtab/components/compass/AiInsightPanel.vue',
+    // V4.9.0：同口径 —— 时间轴 / 时间轴抽屉 / 日志抽屉里的「AI 洞察」是**卡型枚举名**
+    // （KIND_META / KIND_FILTERS / 日志 kind 文案表），属非入口文本；这三处都不渲染任何
+    // AI 触发按钮，生成入口仍在洞察宿主里由 AiEntryButton 承担。
+    '/newtab/components/profile/PiTimeline.vue',
+    '/newtab/components/profile/PiTimelineDrawer.vue',
+    '/newtab/components/dashboard/DashboardLogDrawer.vue',
   ]);
   const ENTRY_RE = /(>AI |'AI |"AI |label="AI |>AI 建议|>AI 检索|>AI 补全|>AI 诊断|>AI 整理|AI 填表|AI 研判|AI 拆解|AI 通读|AI 提炼|：AI )/;
   const viol = [];

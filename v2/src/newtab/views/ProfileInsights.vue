@@ -27,6 +27,7 @@
    ★W13-T7：周期四尺度诊断入口随后整体退役，宿主不再构造 concise/conciseCtx，导出只保留事实读数。 */
 
 import Icon from '@/shared/components/Icon.vue'
+import Modal from '@/shared/components/Modal.vue'
 import '@/newtab/components/dashboard/dashboard.css'
 import '@/newtab/components/profile/pi-timeline.css'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
@@ -159,6 +160,16 @@ function openTimelineEntry(entry: PiTimelineEntry): void {
       return
     }
   }
+  /* V4.9.0：洞察卡没有四类池卡那种详情宿主（`emitOpenDrawer` 的 kind 枚举里没有它），
+     落进下面兜底会被误报「该卡片已不在库中」。点条目要能读到全文 —— 走洞察详情弹层。
+     注意：V4.7.6 退役的摘要抽屉不得回挂（159 / 163 两枚负锚在盯），所以这里另起只读弹层。 */
+  if (entry.kind === 'aiInsight') {
+    const card = (gd.value.aiInsights || []).find(row => row.id === entry.id && !row.deletedAt)
+    if (card) {
+      insightDetailId.value = card.id
+      return
+    }
+  }
   const drawerKind = entry.kind === 'resource' ? 'res' : entry.kind === 'topic' ? 'topic' : entry.kind === 'curiosity' ? 'curio' : ''
   if (drawerKind) {
     emitOpenDrawer({ kind: drawerKind, id: entry.id })
@@ -168,6 +179,12 @@ function openTimelineEntry(entry: PiTimelineEntry): void {
 }
 
 function openTimelineEntryLink(entry: PiTimelineEntry): void {
+  /* V4.9.0：洞察卡本体没有链接（出处链接在 sources 里），双击不该报「没有可打开的链接」——
+     引导用户单击看全文，那里才列出可核实的出处。 */
+  if (entry.kind === 'aiInsight') {
+    showToast('洞察卡的出处链接在详情里，单击卡片查看全文')
+    return
+  }
   if (entry.kind === 'resource') {
     const resource = (gd.value.resources || []).find(row => row.id === entry.id)
     if (resource) {
@@ -295,6 +312,23 @@ function openZhiyuanIndexHelp(index: ZhiyuanIndexResult): void {
   zhiyuanIndexHelpOpen.value = true
 }
 
+/**
+ * V4.9.0：时间轴点洞察卡 → 全文弹层。
+ *
+ * 为什么不能回挂已退役的摘要抽屉：V4.7.6 拍板「时间轴单击一律进完整详情，摘要抽屉退役」，
+ * 两枚回归负锚（159 / 163）明确禁止本页再出现那个组件标签。
+ * 洞察卡没有四类池卡的详情宿主，所以给它一个只读全文弹层，不动既有抽屉链路。
+ */
+const insightDetailId = ref('')
+const insightDetail = computed(() =>
+  (gd.value.aiInsights || []).find(row => row.id === insightDetailId.value && !row.deletedAt) || null)
+function fmtInsightAt(ts?: number): string {
+  if (!ts) return '—'
+  return new Date(ts).toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+  })
+}
+
 function onLibraryPulseDrill(key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high'
   | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'): void {
   if (key === 'all') { openStatDrawer('all'); return }
@@ -305,15 +339,106 @@ function onLibraryPulseDrill(key: 'all' | 'effective-support' | 'focus' | 'yr-ac
 }
 
 /* V4.4.0：周期控制与模块级 AI 洞察放在同一个控制条里。
-   洞察只读当前范围事实，手动触发、临时展示，不写回 AppData。 */
+   洞察只读当前范围事实，手动触发。
+   ★V4.9.0：不再「临时展示、不写回 AppData」—— 生成成功后归档成独立的 AI 洞察卡
+   （`AppData.aiInsights`），用户可在卡片池与时间轴复读。 */
 const profileInsight = ref('')
 const profileInsightState = ref<'idle' | 'run' | 'done' | 'off'>('idle')
 const profileInsightError = ref('')
+/** V4.9.0：归档回执（成功 / 失败都要回显 —— 落盘结果必须可确认）。 */
+const profileInsightSaved = ref('')
 let profileInsightAbort: AbortController | null = null
 
 const profileRangeLabel = computed(() =>
   profileView.value === 'timeline' ? '时间轴' : `${CARD_KIND_LABEL[activeCardKind.value]}分析`)
 const timelineWindowStart = Date.now() - 30 * 24 * 60 * 60 * 1000
+
+/**
+ * V4.9.0：归档用的出处快照 + 覆盖明细。
+ *
+ * 为什么不在归档时现算：`archiveInsight` 的 `sources` 约定是**取证快照**（标题 + 安全链接 +
+ * status），不持有任何池卡 id —— 卡间零挂载红线要求这里只能落字符串。所以先把当前范围
+ * 真正读到的那几张卡定下来，再让 `coverage` 如实反映「应处理 / 已读 / 资料不足 / 失败」，
+ * 免得报告永远写着「应处理 1 · 已读 1」这种自欺读数。
+ *
+ * 取证口径与 `profileInsightFacts` 同源：时间轴视图读近 30 天事件里出现过的活卡，
+ * 卡片分析视图读当前卡型的在库活卡。链接只留 `toOpenableRawLink` 认可的安全形式，
+ * 其余（本地路径 / 脏串）一律丢链接只留标题。
+ */
+const profileInsightSources = computed<Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }>>(() => {
+  const rows: Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }> = []
+  if (profileView.value === 'timeline') {
+    const seen = new Set<string>()
+    for (const event of timelineEvents.value) {
+      if (event.kind === 'system' || event.ts < timelineWindowStart) continue
+      if (!['create', 'status'].includes(event.action)) continue
+      const key = `${event.kind}:${event.cardId}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const card = cardSnapshotOf(event.kind, event.cardId)
+      if (!card) continue
+      rows.push(card)
+      if (rows.length >= 12) break
+    }
+    return rows
+  }
+  const live = activeCardKind.value === 'task' ? gTaskLive.value
+    : activeCardKind.value === 'resource' ? gResLive.value
+      : activeCardKind.value === 'curiosity' ? gCurioLive.value
+        : gTopicLive.value
+  for (const card of live.slice(0, 12)) {
+    const title = card.kind === 'curiosity' ? (card.question || '（无标题好奇）') : (card.title || '（无标题卡片）')
+    const url = toOpenableRawLink(card.kind === 'curiosity' ? card.sourceUrl : card.link)
+    rows.push({ title, ...(url ? { url } : {}), status: url ? 'ok' : 'partial', ...(url ? {} : { note: '无可打开链接，仅取标题' }) })
+  }
+  return rows
+})
+const profileInsightCoverage = computed(() => {
+  const rows = profileInsightSources.value
+  return {
+    expected: rows.length,
+    read: rows.filter(row => row.status === 'ok').length,
+    partial: rows.filter(row => row.status === 'partial').length,
+    failed: rows.filter(row => row.status === 'failed').length,
+  }
+})
+
+/**
+ * 取一张活卡的出处快照（标题 + 安全链接 + status）；软删或不在库返回 null。
+ *
+ * 为什么不直接复用 PiTimeline 的 `cardOf`：那一支只服务时间轴渲染、返回的是
+ * `projectId` / `metricId` 这类**指向别的卡的 id**，拿去做归档出处就破了零挂载。
+ * 这里只产出字符串快照，与 `AiInsightCard.sources` 的约定一一对应。
+ */
+function cardSnapshotOf(kind: string, id: string): { title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string } | null {
+  let title = ''
+  let rawLink = ''
+  if (kind === 'resource') {
+    const row = (gd.value.resources || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.title || '（无标题资源）'
+    rawLink = row.link
+  } else if (kind === 'task') {
+    const row = (gd.value.tasks || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.title || '（无标题任务）'
+    rawLink = row.link || ''
+  } else if (kind === 'topic') {
+    const row = (gd.value.topics || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.title || '（无标题选题）'
+    rawLink = row.link || ''
+  } else if (kind === 'curiosity') {
+    const row = (gd.value.curiosities || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.question || '（无标题好奇）'
+    rawLink = row.sourceUrl || ''
+  } else {
+    return null
+  }
+  const url = toOpenableRawLink(rawLink)
+  return { title, ...(url ? { url } : {}), status: url ? 'ok' : 'partial', ...(url ? {} : { note: '无可打开链接，仅取标题' }) }
+}
 
 const directionContext = computed(() => {
   const compass = gd.value.compass
@@ -417,6 +542,7 @@ function resetProfileInsight(): void {
   profileInsightAbort = null
   profileInsight.value = ''
   profileInsightError.value = ''
+  profileInsightSaved.value = ''
   profileInsightState.value = 'idle'
 }
 
@@ -440,6 +566,18 @@ async function generateProfileInsight(): Promise<void> {
     const focusText = heroFocusProjects.value.length
       ? heroFocusProjects.value.map(p => `${p.name}（${p.progress}%，未完成 ${p.open} 项）`).join('；')
       : '暂无主攻项目'
+    /* 模板在**提问前**就要读到：用户在设置里自定义的章节要求与额外问题必须进 prompt，
+       否则改了模板只换归档壳子、生成内容仍是旧口径。模板表未落盘时回落空（不影响生成）。 */
+    let templateExtra: string[] = []
+    let templateSectionPrompts: string[] = []
+    try {
+      const templates = await import('@/shared/ai/insightTemplates')
+      const tpl = templates.templateFor('profile-insight')
+      templateExtra = tpl.extraQuestions || []
+      templateSectionPrompts = tpl.sections
+        .slice().sort((a, b) => a.order - b.order)
+        .map(section => section.prompt).filter(Boolean)
+    } catch { /* 模板表未落盘：按内置 prompt 生成 */ }
     const raw = await llm.chat({
       messages: [
         {
@@ -456,6 +594,8 @@ async function generateProfileInsight(): Promise<void> {
             ...directionContext.value.map(line => `- ${line}`),
             `当前范围事实：`,
             ...profileInsightFacts.value.map(line => `- ${line}`),
+            ...(templateSectionPrompts.length ? ['本次报告各段要求：', ...templateSectionPrompts.map(line => `- ${line}`)] : []),
+            ...(templateExtra.length ? ['用户追加的问题（逐条回答）：', ...templateExtra.map(line => `- ${line}`)] : []),
           ].join('\n'),
         },
       ],
@@ -466,6 +606,68 @@ async function generateProfileInsight(): Promise<void> {
     const clean = raw.replace(/\s+/g, ' ').trim()
     profileInsight.value = clean.length > 200 ? `${clean.slice(0, 199)}…` : clean
     profileInsightState.value = profileInsight.value ? 'done' : 'idle'
+    /* V4.9.0：归档成独立 AI 洞察卡。
+       走 dynamic import —— 入口 chunk 禁 AI 字面量（entry-literals 门禁），
+       与 useDashboardReport 的落卡通道同一处理。归档失败不影响本次展示，但要回显原因。 */
+    try {
+      const archive = await import('@/shared/ai/insightArchive')
+      const dayKey = new Date().toLocaleDateString('sv-SE')
+      /* 归档键 = 视图 + 日期（+ 卡型）：同一天同一视图重跑**更新同一张卡**，不另起新卡。 */
+      const scopeKey = profileView.value === 'timeline'
+        ? `timeline:${dayKey}`
+        : `analysis:${activeCardKind.value}:${dayKey}`
+      /* 模板版本与章节结构都从模板表读 —— 用户自定义的章节顺序 / 标题 / 额外问题在这里生效。
+         dynamic import 与归档同批，入口 chunk 不带 AI 字面量。 */
+      let templateVersion = 1
+      let sectionKeys = ['scope-conclusion', 'next-steps', 'sources-gaps'] as string[]
+      let titleFormat = '画像洞察 · {date}'
+      try {
+        const templates = await import('@/shared/ai/insightTemplates')
+        const tpl = templates.templateFor('profile-insight')
+        templateVersion = tpl.version
+        titleFormat = tpl.titleFormat || titleFormat
+        sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
+      } catch { /* 模板表未落盘：按 InsightPayload 约定回落内置三段与版本 1 */ }
+      const scopeLabel = `${profileRangeLabel.value} · ${dayKey}`
+      const sectionBody: Record<string, string> = {
+        'scope-conclusion': `观察范围：${profileRangeLabel.value}\n${profileInsight.value}`,
+        'next-steps': '见「范围与结论」中的行动指示；执行由用户决定。',
+        /* 事实清单不单独成段（模板三段必含里没有它），挂在「来源与缺口」尾 ——
+           报告要可核对，但不该为了留事实去破坏用户自定义的章节结构。 */
+        'sources-gaps': [
+          `主攻项目：${focusText}`,
+          `取证 ${profileInsightSources.value.length} 张卡（已读链接 ${profileInsightCoverage.value.read} · 仅标题 ${profileInsightCoverage.value.partial} · 失败 ${profileInsightCoverage.value.failed}）`,
+          '事实依据：',
+          ...profileInsightFacts.value.map(line => `- ${line}`),
+        ].join('\n'),
+      }
+      const sectionTitle: Record<string, string> = {
+        'scope-conclusion': '范围与结论',
+        'next-steps': '下一步',
+        'sources-gaps': '来源与缺口',
+      }
+      const result = archive.archiveInsight(
+        { d: gd.value, persist: () => store.persist() },
+        {
+          reportType: 'profile-insight',
+          scopeKey,
+          scopeLabel,
+          title: titleFormat.replace('{scope}', scopeLabel).replace('{date}', dayKey).slice(0, 80),
+          summary: profileInsight.value,
+          /* 章节顺序与 key 跟模板走（用户改了模板，重跑即生效）；模板没列的 key 不出现。 */
+          sections: sectionKeys
+            .filter(key => key in sectionBody)
+            .map(key => ({ key, title: sectionTitle[key] || key, body: sectionBody[key] })),
+          /* 出处只存快照（标题 + 安全链接 + status），不持有任何池卡 id —— 卡间零挂载。 */
+          sources: profileInsightSources.value,
+          coverage: profileInsightCoverage.value,
+          templateVersion,
+        },
+      )
+      profileInsightSaved.value = result.receipt
+    } catch (archiveError) {
+      profileInsightSaved.value = `洞察已生成，但归档失败：${archiveError instanceof Error ? archiveError.message : String(archiveError)}`
+    }
   } catch (error) {
     if ((error as Error).name === 'AbortError') return
     profileInsightError.value = error instanceof Error ? error.message : String(error)
@@ -577,7 +779,8 @@ watch(() => route.query.view, value => {
           <p v-if="profileInsightState === 'run'" class="pi-ai-loading">正在基于当前{{ profileRangeLabel }}的模块数据形成行为洞察与深层剖析…</p>
           <p v-else-if="profileInsight" class="pi-ai-copy">{{ profileInsight }}</p>
           <p v-else class="pi-ai-empty">{{ profileInsightError || '请先在设置中完成 AI 接入。' }}</p>
-          <small>临时分析，不写入任务或画像真源。</small>
+          <small v-if="profileInsightSaved" class="pi-ai-saved">{{ profileInsightSaved }}</small>
+          <small v-else>生成后自动归档为「AI 洞察卡」，可在卡片池与时间轴复读。</small>
         </section>
 
         <section v-if="profileView === 'timeline'" id="pi-view-panel-timeline" class="pi-view-panel"
@@ -658,6 +861,37 @@ watch(() => route.query.view, value => {
 
     <!-- ===== 今日战报：与调度台共用同一宿主（事件桥 / 日详情 / 全量记录 / 导出均为单源） ===== -->
     <TodayBattleHost ref="battleHost" />
+
+    <!-- ===== V4.9.0：时间轴洞察卡全文（只读；洞察卡无四类池卡详情宿主） ===== -->
+    <Modal :open="!!insightDetail" :title="insightDetail?.title || 'AI 洞察'" width="min(760px, 92vw)"
+      @close="insightDetailId = ''">
+      <div v-if="insightDetail" class="pi-insight-detail">
+        <p class="pi-insight-meta">
+          <span>{{ insightDetail.scopeLabel }}</span>
+          <span>首次生成 {{ fmtInsightAt(insightDetail.generatedAt) }}</span>
+          <span>最近更新 {{ fmtInsightAt(insightDetail.updatedAt) }}</span>
+          <span>模板 v{{ insightDetail.templateVersion }}</span>
+        </p>
+        <p class="pi-insight-summary">{{ insightDetail.summary }}</p>
+        <section v-for="section in insightDetail.sections" :key="section.key" class="pi-insight-section">
+          <h4>{{ section.title }}</h4>
+          <p>{{ section.body }}</p>
+        </section>
+        <p class="pi-insight-coverage">
+          应处理 {{ insightDetail.coverage.expected }} · 已读 {{ insightDetail.coverage.read }} ·
+          资料不足 {{ insightDetail.coverage.partial }} · 失败 {{ insightDetail.coverage.failed }}
+        </p>
+        <ul v-if="insightDetail.sources?.length" class="pi-insight-sources">
+          <li v-for="(src, i) in insightDetail.sources" :key="i">
+            <span class="pi-insight-src-status" :data-status="src.status">{{
+              src.status === 'ok' ? '已核实' : src.status === 'partial' ? '仅标题' : '失败'
+            }}</span>
+            <span>{{ src.title }}</span>
+            <em v-if="src.note">{{ src.note }}</em>
+          </li>
+        </ul>
+      </div>
+    </Modal>
   </div>
 </template>
 

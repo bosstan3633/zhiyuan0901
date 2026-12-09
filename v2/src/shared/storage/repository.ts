@@ -8,7 +8,7 @@ import { STORAGE_KEY, UI_KEY } from '@/shared/models'
 import { HOT_KEY, applyHot, pickHot, writeHot, extractHot } from './hotStats'
 import { setCoolingDefaultDays } from '@/shared/utils/lifecycle'
 import { K } from './keys'
-import { createDefaultData, defaultFieldConfig, defaultTaskStatuses, defaultThesisFieldDefs, defaultTopicStatuses } from './defaults'
+import { createDefaultData, defaultAiInsightFieldDefs, defaultFieldConfig, defaultTaskStatuses, defaultThesisFieldDefs, defaultTopicStatuses } from './defaults'
 import { normalizeTaskStatusDomain } from '@/shared/utils/taskStatus'
 import { safeDecodeText } from '@/shared/utils'
 import { pruneDanglingProjections, scrubHubMirrorMarkers } from './hub'
@@ -157,6 +157,10 @@ export function normalizeAppData(data: AppData): AppData {
   data.resourceFolders = Array.isArray(data.resourceFolders) ? data.resourceFolders : []
   data.resourceFolderMirrors = Array.isArray(data.resourceFolderMirrors) ? data.resourceFolderMirrors : []
   data.argCards = Array.isArray(data.argCards) ? data.argCards : []
+  /* V4.9.0：AI 洞察报告卡（可选零迁移）。
+     ★这里只是**兜底**；`mergeExternalData` 里必须有对应合并行 ——
+     漏了那里，跨上下文外部写入会把整段覆盖，用户报告无声消失。 */
+  data.aiInsights = Array.isArray(data.aiInsights) ? data.aiInsights : []
   data.curationProjections = Array.isArray(data.curationProjections) ? data.curationProjections : []
   data.supportLinks = Array.isArray(data.supportLinks) ? data.supportLinks : []
   data.curioSupportLinks = Array.isArray(data.curioSupportLinks) ? data.curioSupportLinks : []
@@ -211,7 +215,13 @@ export function normalizeAppData(data: AppData): AppData {
   }
   if (data.fieldConfig && !data.fieldConfig.thesis) data.fieldConfig.thesis = defaultThesisFieldDefs()
   if (data.fieldConfig && !data.fieldConfig.topic) data.fieldConfig.topic = defaultFieldConfig().topic
+  /* V4.9.0：AI 洞察卡字段组兜底（可选字段 + 老数据零迁移）。
+     与 thesis / topic 同一写法：只在整组缺失时补默认，已有的组**一个字都不动** ——
+     洞察卡字段组是用户可调的配置，回填会把手工排序/显隐冲掉。 */
+  if (data.fieldConfig && !data.fieldConfig.aiInsight) data.fieldConfig.aiInsight = defaultAiInsightFieldDefs()
   // REQ-049：老数据字段配置补 assets
+  /* ★aiInsight 不在下面的 assets 回填名单里：洞察卡没有附件语义（报告是程序产出，
+     sources 存的是取证快照，不是 AssetMeta），硬塞一行 assets 会让 FieldEditor 显示一个不存在的字段。 */
   for (const key of ['resource', 'task', 'curiosity', 'topic', 'thesis'] as const) {
     if (data.fieldConfig?.[key] && !data.fieldConfig[key].some(f => f.key === 'assets')) {
       data.fieldConfig[key].push({ key: 'assets', label: '附件', type: 'text', visible: true, order: data.fieldConfig[key].length })
@@ -684,7 +694,10 @@ export function mergeExternalData(ext: AppData): AppData {
     supportLinks: mergeByIdArr(cur.supportLinks || [], snap.supportLinks || [], ext.supportLinks || []),
     curioSupportLinks: mergeByIdArr(cur.curioSupportLinks || [], snap.curioSupportLinks || [], ext.curioSupportLinks || []),
     /* V3.7.0：论证节点卡——同为"无 updatedAt 必比"的实体段（新建/改名/排序），按 id 并集。 */
-    argCards: mergeByIdArr(cur.argCards || [], snap.argCards || [], ext.argCards || [])
+    argCards: mergeByIdArr(cur.argCards || [], snap.argCards || [], ext.argCards || []),
+    /* V4.9.0：AI 洞察报告卡按 id 并集（与 argCards 同法）。
+       ★这一行与 normalizeAppData 的兜底必须成对存在，回归有负锚钉住。 */
+    aiInsights: mergeByIdArr(cur.aiInsights || [], snap.aiInsights || [], ext.aiInsights || [])
   }
   normalizeTaskStatusDomain(merged)
   // 合并结果与外部全等 = 本页没有需要保全的改动（例如自有写入的回声）→ 只同步不回写，杜绝写环
