@@ -149,6 +149,9 @@ const SHARDS = [
   '190-v487-cloud-curio-alignment',
   '191-v487-curation-pan-index-popover',
   '192-v490-insight-cards-perf',
+  '193-v490-usage-scenario',
+  '194-v490-insight-entry-archive',
+  '195-v490-insight-panorama',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

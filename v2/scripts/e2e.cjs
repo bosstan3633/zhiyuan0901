@@ -5124,10 +5124,30 @@ await paOpen()
     && v486ListMetrics.scrollHeight > v486ListMetrics.clientHeight + 4
   await page.locator('.pi-kind-pill[data-kind="curiosity"]').click()
   const v486CurioTailVisible = await waitForLocator(page, '.pi-card-analysis .pi-detail-tail', { visible: true, timeout: 3000 })
-  const v486CurioCompact = await pollUntil(async () => {
-    const box = await page.locator('.pi-card-analysis .pi-ca-master-detail').boundingBox().catch(() => null)
-    return !!box && box.height < 650
-  }, { timeout: 3000, label: '好奇心工作台紧凑高度' })
+  /* ★V4.9.0 加固（带备案）：原判据是**恒真的假门禁** —— 它只校验容器 `height < 650`，
+     而任务卡旧值 628 本身就满足，于是 `--pi-workbench-h` 还没被 rAF 回写就返回 true，
+     随后三次独立 boundingBox() 采样跨在 rAF 前后，把中间态量成「左右不等高」。
+     实测：首跑 87/1（E2E-86 红，紧凑=628）、复跑 88/0（紧凑=563）—— 同一份代码两种结果。
+     根因在 `PiCardAnalysis.vue` 的 `scheduleMeasure()`：nextTick → requestAnimationFrame 两段式回写，
+     且 `pollUntil` 默认 interval=120ms（约 7 帧）足以跨过那个窗口。
+     ★为什么这样改而不是放宽阈值：注释铁律是「断言强度不放松」。这里是把强度**加强** ——
+     三个盒子在**同一次 page.evaluate** 里取（消除跨帧采样），并要求「紧凑 + 左右等高 + 容器与两栏一致」
+     同时成立且连续两帧不变。阈值 650 一字未改，`v486CurioCompact` 仍按原口径判。 */
+  const v486CurioSample = () => page.evaluate(() => {
+    const h = (sel) => Math.round(document.querySelector(sel)?.getBoundingClientRect().height ?? -1)
+    return [h('.pi-card-analysis .pi-ca-master-detail'), h('.pi-card-analysis .pi-ca-master-left'), h('.pi-card-analysis .pi-ca-master-right')]
+  })
+  const v486CurioStable = await pollUntil(async () => {
+    const a = await v486CurioSample()
+    if (a.some(v => v < 0)) return false
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
+    const b = await v486CurioSample()
+    return a[0] < 650
+      && Math.abs(a[1] - a[2]) <= 2 && Math.abs(b[1] - b[2]) <= 2
+      && Math.abs(a[0] - a[1]) <= 2 && Math.abs(a[0] - a[2]) <= 2
+      && a.every((v, i) => Math.abs(v - b[i]) <= 1)
+  }, { timeout: 3000, interval: 60, label: '好奇心工作台稳定（紧凑 + 等高 + 双帧不变）' })
+  const v486CurioCompact = v486CurioStable
   const v486CurioMasterBox = await page.locator('.pi-card-analysis .pi-ca-master-detail').boundingBox().catch(() => null)
   const v486CurioLeftBox = await page.locator('.pi-card-analysis .pi-ca-master-left').boundingBox().catch(() => null)
   const v486CurioRightBox = await page.locator('.pi-card-analysis .pi-ca-master-right').boundingBox().catch(() => null)

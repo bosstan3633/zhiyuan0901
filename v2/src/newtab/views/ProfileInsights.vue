@@ -68,6 +68,7 @@ import TaskDetailDrawer from '@/newtab/components/compass/TaskDetailDrawer.vue'
 import { recordCardOpen } from '@/shared/storage/stats'
 import { useDashboardStats } from '@/newtab/components/dashboard/useDashboardStats'
 import TodayBattleHost from '@/newtab/components/dashboard/TodayBattleHost.vue'
+import InsightPanorama from '@/newtab/components/insight/InsightPanorama.vue'
 import { useResourceOpen } from '@/newtab/composables/useResourceOpen'
 import { emitOpenDrawer } from '@/shared/utils/bus'
 import PiTagDistributionDrawer from '@/newtab/components/profile/PiTagDistributionDrawer.vue'
@@ -318,16 +319,12 @@ function openZhiyuanIndexHelp(index: ZhiyuanIndexResult): void {
  * 为什么不能回挂已退役的摘要抽屉：V4.7.6 拍板「时间轴单击一律进完整详情，摘要抽屉退役」，
  * 两枚回归负锚（159 / 163）明确禁止本页再出现那个组件标签。
  * 洞察卡没有四类池卡的详情宿主，所以给它一个只读全文弹层，不动既有抽屉链路。
+ * ★V4.9.0：弹层正文已换成 `InsightPanorama`（全景图 + 逻辑引导线），时间与覆盖度读数
+ * 由该组件从卡片自读 —— 本文件不再各排一套（原 `fmtInsightAt` 随迁退役）。
  */
 const insightDetailId = ref('')
 const insightDetail = computed(() =>
   (gd.value.aiInsights || []).find(row => row.id === insightDetailId.value && !row.deletedAt) || null)
-function fmtInsightAt(ts?: number): string {
-  if (!ts) return '—'
-  return new Date(ts).toLocaleString('zh-CN', {
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
-  })
-}
 
 function onLibraryPulseDrill(key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high'
   | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'): void {
@@ -865,32 +862,9 @@ watch(() => route.query.view, value => {
     <!-- ===== V4.9.0：时间轴洞察卡全文（只读；洞察卡无四类池卡详情宿主） ===== -->
     <Modal :open="!!insightDetail" :title="insightDetail?.title || 'AI 洞察'" width="min(760px, 92vw)"
       @close="insightDetailId = ''">
-      <div v-if="insightDetail" class="pi-insight-detail">
-        <p class="pi-insight-meta">
-          <span>{{ insightDetail.scopeLabel }}</span>
-          <span>首次生成 {{ fmtInsightAt(insightDetail.generatedAt) }}</span>
-          <span>最近更新 {{ fmtInsightAt(insightDetail.updatedAt) }}</span>
-          <span>模板 v{{ insightDetail.templateVersion }}</span>
-        </p>
-        <p class="pi-insight-summary">{{ insightDetail.summary }}</p>
-        <section v-for="section in insightDetail.sections" :key="section.key" class="pi-insight-section">
-          <h4>{{ section.title }}</h4>
-          <p>{{ section.body }}</p>
-        </section>
-        <p class="pi-insight-coverage">
-          应处理 {{ insightDetail.coverage.expected }} · 已读 {{ insightDetail.coverage.read }} ·
-          资料不足 {{ insightDetail.coverage.partial }} · 失败 {{ insightDetail.coverage.failed }}
-        </p>
-        <ul v-if="insightDetail.sources?.length" class="pi-insight-sources">
-          <li v-for="(src, i) in insightDetail.sources" :key="i">
-            <span class="pi-insight-src-status" :data-status="src.status">{{
-              src.status === 'ok' ? '已核实' : src.status === 'partial' ? '仅标题' : '失败'
-            }}</span>
-            <span>{{ src.title }}</span>
-            <em v-if="src.note">{{ src.note }}</em>
-          </li>
-        </ul>
-      </div>
+      <!-- ★V4.9.0：纯文本堆叠 → 全景图 + 逻辑引导线。切分口径单源在 insightPanorama.ts，
+           与卡池面板（AiInsightPanel）共用同一组件，两处不再各排一套。 -->
+      <InsightPanorama v-if="insightDetail" :card="insightDetail" />
     </Modal>
   </div>
 </template>

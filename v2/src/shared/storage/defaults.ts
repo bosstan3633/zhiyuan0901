@@ -10,10 +10,13 @@ function defaultFieldDefs() {
     { key: 'link', label: '链接', type: 'text', visible: true, order: 1 },
     { key: 'description', label: '描述', type: 'text', visible: true, order: 2 },
     { key: 'sourceType', label: '来源类型', type: 'select', options: ['官方', '学术', '媒体', '个人', 'AI工具', '个人成果'], visible: false, order: 3 },
+    // V4.9.0：使用场景 —— 默认可见。它是「这张卡怎么用」的落点，用户 2026-12-09 拍板由 AI 补全；
+    // 默认藏起来等于 AI 写了用户也看不到，所以与 title/link/description 同级默认可见。
+    { key: 'usageScenario', label: '使用场景', type: 'text', visible: true, order: 4 },
     // R80（R1 遗留）：tags 改默认可见——R1「补齐 #标签」此前在默认配置下根本不显示
-    { key: 'tags', label: '标签', type: 'tags', visible: true, order: 4 },
-    { key: 'createdAt', label: '创建时间', type: 'date', visible: false, order: 5 },
-    { key: 'assets', label: '附件', type: 'text', visible: true, order: 6 }
+    { key: 'tags', label: '标签', type: 'tags', visible: true, order: 5 },
+    { key: 'createdAt', label: '创建时间', type: 'date', visible: false, order: 6 },
+    { key: 'assets', label: '附件', type: 'text', visible: true, order: 7 }
   ]
   const task: FieldDef[] = [
     { key: 'title', label: '任务名', type: 'text', visible: true, order: 0 },

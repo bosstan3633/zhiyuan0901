@@ -10,12 +10,18 @@
  *     V4.4.0 起诊断只依据现役能力：计划排期覆盖、停滞、逾期、任务承接与归属，不再检查验收标准或子任务。
  *     这些都是确定性的，交给模型只会引入漂移（今天判停滞、明天判不停滞），而且**无法断言**。
  *  ② **AI 只写「建议动作」那一段**——自然语言、需要权衡取舍、写死没意思的部分。
- *  ③ **报告存 chrome.storage.session**——会话缓存，关浏览器即失效，不进主数据、不进导出链、不落卡片池。
+ *  ③ **报告存 chrome.storage.session**——会话缓存，关浏览器即失效，不进导出链。
+ *     ★V4.9.0：除了 session 通道，采纳时**额外**归档一份进独立的 AI 洞察卡池（`AppData.aiInsights`，
+ *     走 dynamic import 的 `insightArchive`）—— session 通道仍是项目舱标签与中央弹窗的现役数据源，
+ *     一字不动；洞察卡只多一份可复读、可核对的报告副本。归档键 = `项目 id + 诊断日`，
+ *     同项目同日重跑更新同一张卡；出处在 `sources` 里只存字符串快照，**不持任何池卡 id**（卡间零挂载）。
  *
  * 为什么手动触发：AI 全部手动触发是红线——不自动跑、不预生成。
  */
 import type { AppData, Project, TaskCard } from '@/shared/models'
 import { K } from '@/shared/storage/keys'
+import { saveData } from '@/shared/storage/repository'
+import { useConfirm } from '@/shared/components/confirm'
 import type { AiJob, AiRow } from './job'
 import { projectDiagSystem } from './scenarios'
 
@@ -343,6 +349,91 @@ export interface ProjectDiagnoseCtx {
 }
 
 /**
+ * V4.9.0：把一份诊断报告归档成 AI 洞察卡（session 通道之外的**第二落点**）。
+ *
+ * 为什么独立成函数而不是塞进 `apply`：归档要读模板（dynamic import）、要拼章节正文，
+ * 与「重算一份 fresh 报告」是两件事；拆开后 `apply` 只多一行调用，回执失败也不影响诊断本体。
+ *
+ * 边界：
+ *  - 归档键 `scopeKey = ${projId}:${dayKey}` —— 项目 id 只进**归档键字符串**（它是键不是引用），
+ *    `sources` 里绝不放 projectId / metricId / 任何池卡 id（卡间零挂载红线）。
+ *  - `sections` 按模板三段必含 key 组织；模型只产「建议动作」，所以「下一步」是唯一有模型内容的段。
+ *  - `coverage` 如实：只统计规则引擎现算的五维度 findings（标签是枚举名，不是链接），
+ *    链接一律 `sources: []` —— 诊断不抓任何链接正文，不编造「已读原文」读数。
+ */
+async function archiveDiagnosisInsight(d: AppData, rep: ProjectDiagnosis, advice: string[]): Promise<string | null> {
+  try {
+    /* dynamic import：归档服务与模板都不得静态进 AI 入口 chunk（entry-literals 门禁）。 */
+    const [archive, templates] = await Promise.all([
+      import('./insightArchive'),
+      import('./insightTemplates'),
+    ])
+    const tpl = templates.templateFor('project-diagnose')
+    const dayKey = new Date(rep.genAt).toLocaleDateString('sv-SE')
+    const scopeKey = `${rep.projId}:${dayKey}`
+    const scopeLabel = `${rep.projName} · ${dayKey}`
+    const findingCount = rep.dims.reduce((sum, dim) => sum + dim.findings.length, 0)
+    const sectionBody: Record<string, string> = {
+      'scope-conclusion': [
+        `项目：${rep.projName}`,
+        `总评：${rep.verdictLabel}（${String(rep.summary).replace(/<\/?b>/g, '')}）`,
+        `快照：${rep.snapshot.metrics} 指标 / ${rep.snapshot.tasks} 任务 · 数据指纹 ${rep.fingerprint}`,
+        '五维度实测结论（规则算出）：',
+        ...rep.dims.flatMap(dim => [
+          `- [${dim.label}] ${dim.status}`,
+          ...dim.findings.map(x => `    · 【${x.tag}】${x.text}（${x.evidence}）`),
+        ]),
+      ].join('\n'),
+      /* 模型只写「建议动作」，这一段是唯一带模型产出的章节；没有建议就如实说没有。 */
+      'next-steps': advice.length
+        ? advice.map((row, i) => `${i + 1}. ${row}`).join('\n')
+        : '本次未单独产出：模型没有给出可用的建议动作（不是数组 / 全是空串 / 超长被丢）。',
+      'sources-gaps': [
+        `取证 ${findingCount} 条规则结论（来自本机项目结构，不抓链接正文）`,
+        `需处理维度 ${rep.dims.filter(dim => dim.status !== 'ok').length} 个`,
+        '缺口：诊断只读本机项目 / 指标 / 任务结构，任务与指标正文未逐条读取；',
+        '「建议动作」是模型产出，不是查证结论，采纳与否由用户决定。',
+      ].join('\n'),
+    }
+    const sectionTitle: Record<string, string> = {
+      'scope-conclusion': '范围与结论',
+      'next-steps': '下一步',
+      'sources-gaps': '来源与缺口',
+    }
+    const sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
+    const payload = {
+      reportType: 'project-diagnose' as const,
+      scopeKey,
+      scopeLabel,
+      title: (tpl.titleFormat || '项目诊断 · {scope}').replace('{scope}', scopeLabel).replace('{date}', dayKey).slice(0, 80),
+      summary: `${rep.verdictLabel} · ${String(rep.summary).replace(/<\/?b>/g, '')}`,
+      sections: sectionKeys
+        .filter(key => key in sectionBody)
+        .map(key => ({ key, title: sectionTitle[key] || key, body: sectionBody[key] })),
+      /* 诊断不抓任何链接正文 ⇒ 没有可核实的链接，如实留空。 */
+      sources: [],
+      coverage: { expected: findingCount, read: 0, partial: 0, failed: 0 },
+      templateVersion: tpl.version,
+    }
+    const result = archive.archiveInsight({ d, persist: () => saveData() }, payload)
+    if (!result.needsRestore) return result.receipt
+    /* 删除一律软删：同键卡在回收站时不静默复活，把选择权交回用户（禁原生 confirm）。 */
+    const ok = await useConfirm({
+      title: '恢复并更新洞察卡',
+      message: `${result.receipt}\n恢复后会把回收站里的那张卡更新为本次诊断。`,
+      confirmText: '恢复并更新',
+      cancelText: '暂不恢复',
+      danger: false,
+    })
+    if (!ok) return '已保留在回收站，本次诊断未归档（可稍后在卡片池恢复）。'
+    return archive.restoreAndUpdateInsight({ d, persist: () => saveData() }, result.cardId, payload).receipt
+  } catch {
+    /* 归档失败不该打断诊断本体：报告已写进 session，项目舱标签照常更新。 */
+    return null
+  }
+}
+
+/**
  * AI 只产「建议动作」——五维度结论与标签一律由 `runProjectDiagnosis` 现算，
  * 模型给的建议必须是纯文本数组，parse 里做长度与数量消毒（越界整条丢）。
  */
@@ -357,7 +448,31 @@ export function buildProjectDiagnoseJob(ctx: ProjectDiagnoseCtx): AiJob | null {
     subject: `📌 ${rep.projName}`,
     hint: '结论由规则算死（五维度枚举不可自造），模型只写「建议动作」。勾选后采纳即生成诊断报告。',
     paneMode: 'context',
-    build: () => ({ messages: [{ role: 'system', content: projectDiagSystem() }, { role: 'user', content: facts }], jsonMode: true }),
+    /* V4.9.0：模板必须**在提问前**读到 —— 用户在设置里自定义的章节写作要求与额外问题
+       不进 prompt，就等于「改了模板没效果」（与画像洞察 / 每日战报同一条纪律）。
+       `build` 因此从同步改为 async（模板走 dynamic import，入口 chunk 不带 AI 字面量）。 */
+    build: async () => {
+      const { templateFor } = await import('./insightTemplates')
+      const tpl = templateFor('project-diagnose')
+      const sectionPrompts = tpl.sections
+        .slice().sort((a, b) => a.order - b.order)
+        .map(section => section.prompt).filter(Boolean)
+      const extra = tpl.extraQuestions || []
+      return {
+        messages: [
+          { role: 'system', content: projectDiagSystem() },
+          {
+            role: 'user',
+            content: [
+              facts,
+              ...(sectionPrompts.length ? ['本次报告各段要求：', ...sectionPrompts.map(line => `- ${line}`)] : []),
+              ...(extra.length ? ['用户追加的问题（逐条回答）：', ...extra.map(line => `- ${line}`)] : []),
+            ].join('\n'),
+          },
+        ],
+        jsonMode: true,
+      }
+    },
     parse: (raw) => {
       const bag = (raw || {}) as { advice?: unknown }
       const arr = Array.isArray(bag.advice) ? bag.advice : []
@@ -375,12 +490,15 @@ export function buildProjectDiagnoseJob(ctx: ProjectDiagnoseCtx): AiJob | null {
       if (!kept.length) bag.push('模型没有给出可用的建议（不是数组 / 全是空串 / 超长被丢）')
       return bag.length ? bag.join('；') : null
     },
-    apply: (rows) => {
+    apply: async (rows) => {
       const advice = rows.map(r => String(r.main || '').trim()).filter(Boolean).slice(0, 5)
       const fresh = runProjectDiagnosis(ctx.d, ctx.projId) || rep
       fresh.advice = advice
       void saveDiagnosis(fresh)
-      return `✓ 诊断完成：${fresh.verdictLabel} · ${fresh.dims.filter(x => x.status !== 'ok').length} 个维度需要看 · 建议 ${advice.length} 条`
+      /* V4.9.0：session 通道之外**额外**归档进 AI 洞察卡（失败静默，不影响诊断回执）。 */
+      const receipt = await archiveDiagnosisInsight(ctx.d, fresh, advice)
+      const base = `✓ 诊断完成：${fresh.verdictLabel} · ${fresh.dims.filter(x => x.status !== 'ok').length} 个维度需要看 · 建议 ${advice.length} 条`
+      return receipt ? `${base}｜${receipt}` : base
     },
     adoptLabel: '生成诊断报告',
   }

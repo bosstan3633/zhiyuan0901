@@ -166,10 +166,13 @@ export const fullOptimizeSystem = (opts: { personaText?: string; hasCats: boolea
   'sourceType 只能取 official|academic|media|personal|ai-tool|own-work，无法判断时留空字符串；' +
   `categoryId 只在现分类明显不对时给，必须逐字取自【分类候选】里的 categoryId${opts.hasCats ? '' : '（无候选时必须留空）'}；` +
   'customFields=逐项复核当前已有的自定义字段，只返回当前键的最终值：键集合不得新增或删除；值类型必须与当前值一致；无法改进时原样返回；' +
+  'usageScenario=这张卡的**使用场景**，用一段中文说清三件事并按此顺序：①触发时机（什么时候会想起它）②如何调用（怎么用、用哪一部分）③预期产物（用它能产出什么）；' +
+  '若【六层方向链】里有明显对应的战略目标/项目/成功指标，在段末补一句「对应：目标 › 项目 › 指标」——**只写名称，不许编造不存在的目标，也不许输出任何 id**；' +
+  '材料不足以判断时写「（资料不足，暂无法判断使用场景）」，不要硬凑；正文读不到时句首加「（未读正文）」。≤200字。' +
   'assess=一句参谋评估：这张卡值不值得留在库里、还缺什么（≤40字）。' +
   '★ 每个字段都要与现有值比较；现有值已经最优时原样返回，不要为了制造差异而改写。' +
   '★ 不许改链接、附件、置顶、星标、归档或个人控制状态；不许编造正文里没有的功能、数据与结论。' +
-  '输出 JSON：{"title":"最终标题","description":"≤160字","tags":["最终标签"],"sourceType":"official|academic|media|personal|ai-tool|own-work|空串","categoryId":"可选","customFields":{"现有键":"最终值"},"assess":"一句话评估"}。只输出 JSON。'
+  '输出 JSON：{"title":"最终标题","description":"≤160字","usageScenario":"使用场景","tags":["最终标签"],"sourceType":"official|academic|media|personal|ai-tool|own-work|空串","categoryId":"可选","customFields":{"现有键":"最终值"},"assess":"一句话评估"}。只输出 JSON。'
 )
 
 // ---------- R143：标签整体梳理（蓝图 → 全卡归类打标） ----------

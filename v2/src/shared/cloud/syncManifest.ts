@@ -110,7 +110,7 @@ export function sanitizeCloudSnapshot(snapshot: SnapshotState): SnapshotState {
 }
 
 const MANIFEST_FIELDS: Partial<Record<SyncManifestRecordType, readonly string[]>> = {
-  resource: ['title', 'description', 'tags', 'linkType', 'link', 'linkSlots', 'workspaceId', 'categoryId', 'sourceType', 'pinned', 'starred', 'lifecycleArchived', 'customFields'],
+  resource: ['title', 'description', 'usageScenario', 'tags', 'linkType', 'link', 'linkSlots', 'workspaceId', 'categoryId', 'sourceType', 'pinned', 'starred', 'lifecycleArchived', 'customFields'],
   task: ['title', 'description', 'tags', 'projectId', 'metricId', 'statusId', 'status', 'statusBeforeDone', 'priority', 'dueDate', 'estimatedMinutes', 'link', 'completedAt', 'subtasks', 'pinned', 'starred', 'customFields'],
   curiosity: ['question', 'description', 'tags', 'sourceUrl', 'sourceTitle', 'status', 'pinned', 'starred', 'customFields'],
   topic: ['title', 'description', 'tags', 'projectId', 'metricId', 'statusId', 'dueDate', 'link', 'linkType', 'sourceType', 'completedAt', 'pinned', 'starred', 'customFields'],

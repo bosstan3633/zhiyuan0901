@@ -66,6 +66,8 @@ const FIELD_LABEL: Record<string, string> = {
   generatedAt: '首次生成时间',
   userNote: '用户备注',
   description: '描述',
+  /* V4.9.0：使用场景。漏了中文名，冲突列表会把它显示成字段代码 `usageScenario`。 */
+  usageScenario: '使用场景',
   content: '正文',
   tags: '标签',
   categoryId: '分类',

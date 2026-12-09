@@ -169,6 +169,19 @@ function fmtTs(ts?: number): string {
       </div>
     </section>
 
+    <!-- V4.9.0：使用场景。独立一块而不是塞进「我的注解」——两者语义不同：
+         注解是「我为什么收藏它」（主观），使用场景是「这张卡什么时候用、怎么用、能产出什么」（可执行）。
+         混在一个 textarea 里，AI 补全的内容会跟用户自己的注解缠在一起，用户改不动也分不清。
+         内容由「AI 优化」补全，用户可随时手改；空着不挡任何事（字段可选，读取处一律兜底）。 -->
+    <section class="ds-pnl">
+      <div class="ds-pnl-h"><b>使用场景</b><i>什么时候用 · 怎么用 · 能产出什么</i><span class="r">{{ (model.usageScenario || '').length }} 字</span></div>
+      <textarea class="ds-in ref-usage" v-model="model.usageScenario" rows="4"
+        placeholder="触发时机 → 如何调用 → 预期产物；可补「对应：目标 › 项目 › 指标」。留空可点「AI 优化」自动补全。"
+        aria-label="使用场景"
+        @keydown.ctrl.enter.prevent="emit('save')" @keydown.meta.enter.prevent="emit('save')"></textarea>
+      <p class="ref-usage-note">「AI 优化」会结合卡面、链接正文与六层方向链补全本栏；已填内容默认不覆盖，需你勾选才改。</p>
+    </section>
+
     <section class="ds-pnl">
       <div class="ds-pnl-h"><b>关联与凭证</b><i>附件、使用记录与时间</i></div>
       <!-- 宿主差异内容（RDD：使用统计 + 支持的任务只读反查） -->
@@ -223,6 +236,10 @@ function fmtTs(ts?: number): string {
 .ref-custom-list code { overflow: hidden; color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
 .ref-custom-note { margin: 0 0 7px; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
 .ref-ta-wrap { position: relative; display: flex; flex: 1; min-height: 0; }
+/* V4.9.0：使用场景输入框。宽度占满、允许纵向拉伸；与 .ds-in 同族但要多行排版，
+   所以不用 ds-in 的单行高度，改用 min-height + resize-y。 */
+.ref-usage { width: 100%; min-height: 76px; padding: 8px 10px; line-height: 1.7; resize: vertical; }
+.ref-usage-note { margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
 .ref-ta-resize {
   position: absolute; right: 4px; bottom: 2px; width: 14px; height: 14px; cursor: ns-resize;
   opacity: .5; background: linear-gradient(135deg, transparent 50%, var(--text-3) 50%);

@@ -332,6 +332,7 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
   const fullCardFace = [
     `标题：${card.title || '（空）'}`,
     `描述：${String(card.description || '（空）').slice(0, 6000)}`,
+    `使用场景：${String(card.usageScenario || '（空）').slice(0, 1200)}`,
     `当前链接：${card.link || '（空）'}`,
     `链接槽：${Object.entries(card.linkSlots || {}).map(([key, value]) => `${key}=${value || '（空）'}`).join(' · ') || '（无额外槽位）'}`,
     `标签：${(card.tags || []).join('、') || '（无）'}`,
@@ -350,6 +351,7 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
     before: () => [
       { key: 'title', label: '标题', main: card.title || '（无名卡）' },
       { key: 'desc', label: '描述', main: card.description || '' },
+      { key: 'usage', label: '使用场景', main: card.usageScenario || '（空）' },
       { key: 'tags', label: '标签', main: (card.tags || []).join('、') },
       { key: 'source', label: '来源类型', main: sourceTypeLabel(card.sourceType) },
       { key: 'cat', label: '分类', main: catName() },
@@ -369,10 +371,15 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
       }
       const cats = ctx.d.categories.filter(c => !c.deletedAt && c.workspaceId === card.workspaceId)
       const catList = cats.slice(0, 60).map(c => `categoryId=${c.id}：${catPathOf(ctx.d, c.id)}`).join('\n')
+      /* V4.9.0：使用场景要落到「对应哪个目标/项目/指标」上，所以必须给六层方向链。
+         ★为什么不用 `projectCard`：它被批量补全等场景共用（只投卡面 + 同分类邻居 + 标签词表），
+         在这里加六层会外溢到那些场景。单独投影一份，只服务本 job。 */
+      const { projectUsageChain } = await import('./project')
       return { messages: [
         { role: 'system', content: fullOptimizeSystem({ personaText, hasCats: cats.length > 0 }) },
         { role: 'user', content: projectCard(ctx.d, card, ctx.depth)
           + `\n\n【完整卡面（逐字段复核以此为准）】\n${fullCardFace}`
+          + `\n\n${projectUsageChain(ctx.d, ctx.depth)}`
           + (attachmentText ? `\n\n【附件清单（只用于理解卡片，不许改写）】\n${attachmentText}` : '')
           + linkBlock
           + (catList ? `\n\n【分类候选】\n${catList}` : '') },
@@ -382,6 +389,7 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
       const s = sanitizeRefs((raw || {}) as {
         title?: string
         description?: string
+        usageScenario?: string
         tags?: string[]
         sourceType?: string
         categoryId?: string
@@ -400,6 +408,14 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
       if (desc && !card.description) rows.push({ key: 'desc', badge: '补描述', main: desc, pair: 'desc', edit: descEdit, data: { description: desc } })
       else if (desc && desc !== card.description) rows.push({ key: 'desc', badge: '优化描述', main: desc, sub: '原：' + (card.description || '').slice(0, 60), pair: 'desc', edit: descEdit, data: { description: desc } })
       else rows.push({ key: 'desc:same', badge: '描述', main: card.description || '（空，AI 没给）', pair: 'desc', changeType: 'same', data: {} })
+      /* V4.9.0：使用场景。★覆盖用户已填内容必须 `optIn: true`（默认不勾）——
+         「这张卡怎么用」是用户的判断，AI 只能给建议；空字段才默认勾上由 AI 补全。
+         （registry.ts 的 card-enrich note 声称已有 optIn，实装此前一处都没有，本行是首个。） */
+      const usage = String(s.usageScenario || '').trim().slice(0, 400)
+      const usageEdit = { main: true, toRow: (r: AiRow, t: { main?: string }) => ({ ...r, main: t.main || '', data: { usageScenario: (t.main || '').trim().slice(0, 400) } }) }
+      if (usage && !card.usageScenario) rows.push({ key: 'usage', badge: '补使用场景', main: usage, pair: 'usage', edit: usageEdit, data: { usageScenario: usage } })
+      else if (usage && usage !== card.usageScenario) rows.push({ key: 'usage', badge: '改使用场景', optIn: true, main: usage, sub: '原：' + String(card.usageScenario || '').slice(0, 60), pair: 'usage', edit: usageEdit, data: { usageScenario: usage } })
+      else rows.push({ key: 'usage:same', badge: '使用场景', main: card.usageScenario || '（空，AI 没给）', pair: 'usage', changeType: 'same', data: {} })
       const nextTags = canonicalTagsOf(ctx.d, (s.tags || []).filter(t => typeof t === 'string' && t.trim())).slice(0, 4)
       const fresh = freshTagsOf(nextTags, known)
       const inSys = nextTags.filter(t => fresh.indexOf(t) < 0)
@@ -487,6 +503,7 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
         const s = r.data as {
           title?: string
           description?: string
+          usageScenario?: string
           tags?: string[]
           replaceTags?: boolean
           sourceType?: string
@@ -499,6 +516,7 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
         let changed = false
         if (s.title && s.title !== live.title) { live.title = s.title; changed = true }
         if (s.description && s.description !== live.description) { live.description = s.description; changed = true }
+        if (s.usageScenario && s.usageScenario !== live.usageScenario) { live.usageScenario = s.usageScenario; changed = true }
         if (s.tags) {
           const tags = canonicalTagsOf(ctx.d, s.tags).slice(0, 10)
           const nextTags = s.replaceTags ? tags : [...new Set([...(live.tags || []), ...tags])].slice(0, 10)

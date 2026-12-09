@@ -206,6 +206,8 @@
 .dz-ai-placeholder { color: var(--text-3); }
 .dz-ai-placeholder.error { color: var(--danger); }
 .dz-ai-insight[data-state="run"] .dz-ai-placeholder { color: var(--accent-ink); }
+/* V4.9.0：归档回执（与画像洞察的 .pi-ai-saved 同口径 —— 落盘结果必须可确认）。 */
+.dz-ai-insight .dz-ai-saved { display: block; margin: 7px 0 0 39px; color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 600; }
 /* 原型 md-stats：四格彩色大数（新增=success / 调出=accent / 推进=info / 清理=danger），零值压淡
    ★W6增补：改为 button 可点击下钻（DayDetail.toggleDrill），激活时边框高亮。 */
 .dz-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 22px 0; }

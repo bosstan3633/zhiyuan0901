@@ -11,6 +11,8 @@
 import { computed, ref } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import DeckControls from './DeckControls.vue'
+import InsightPanorama from '@/newtab/components/insight/InsightPanorama.vue'
 import { showToast } from '@/shared/components/toast'
 import { pushUndo } from '@/shared/utils/undo'
 import { useAppStore } from '../../stores/app'
@@ -53,15 +55,17 @@ const counts = computed(() => {
   return out
 })
 
+/* 控制行收归 DeckControls：值域（五个报告类型）以数据传入，顺序与样式跟四类卡池同源。 */
+const typeFilters = computed(() => [
+  { id: 'all', label: '全部', count: counts.value.all || 0 },
+  ...Object.entries(REPORT_TYPE_LABEL).map(([key, label]) => ({
+    id: key, label, count: counts.value[key] || 0,
+  })),
+])
+
 function fmtDay(ts?: number): string {
   if (!ts) return '—'
   return new Date(ts).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
-}
-
-function coverageText(card: AiInsightCard): string {
-  const c = card.coverage
-  if (!c) return ''
-  return `应处理 ${c.expected} · 已读 ${c.read} · 资料不足 ${c.partial} · 失败 ${c.failed}`
 }
 
 function toggle(id: string): void {
@@ -96,19 +100,13 @@ function removeCard(card: AiInsightCard): void {
         <span class="aip-count">{{ live.length }}</span>
         <span class="aip-tag">{{ INSIGHT_TAG }}</span>
       </div>
-      <div class="aip-filters" role="tablist" aria-label="报告类型">
-        <button type="button" class="aip-pill" :class="{ on: typeFilter === 'all' }"
-          role="tab" :aria-selected="typeFilter === 'all'" @click="typeFilter = 'all'">
-          全部 <b>{{ counts.all }}</b>
-        </button>
-        <button v-for="(label, type) in REPORT_TYPE_LABEL" :key="type" type="button" class="aip-pill"
-          :class="{ on: typeFilter === type }" role="tab" :aria-selected="typeFilter === type"
-          @click="typeFilter = type as AiInsightCard['reportType']">
-          {{ label }} <b>{{ counts[type] || 0 }}</b>
-        </button>
-      </div>
-      <input v-model="search" class="aip-search" type="search" placeholder="过滤标题 / 结论 / 标签…" aria-label="过滤洞察卡">
     </header>
+
+    <!-- 控制行与四类卡池同源：搜索 → 类型筛选（胶囊带计数）；标题行只留标题与总数，两行不再挤在一起。 -->
+    <DeckControls panel="aiInsight" search search-ph="过滤标题 / 结论 / 标签…" :query="search"
+      @search="search = $event"
+      :filters="typeFilters" filter-kind="pills" :filter="typeFilter"
+      @filter="typeFilter = $event as AiInsightCard['reportType'] | 'all'" />
 
     <EmptyState v-if="!filtered.length"
       size="section"
@@ -124,18 +122,9 @@ function removeCard(card: AiInsightCard): void {
           <span class="aip-date">{{ fmtDay(card.generatedAt || card.createdAt) }}</span>
         </button>
         <div v-if="expandedId === card.id" class="aip-body">
-          <p class="aip-summary">{{ card.summary }}</p>
-          <section v-for="section in card.sections" :key="section.key" class="aip-section">
-            <h4>{{ section.title }}</h4>
-            <p>{{ section.body }}</p>
-          </section>
-          <p v-if="coverageText(card)" class="aip-coverage">{{ coverageText(card) }}</p>
-          <ul v-if="card.sources?.length" class="aip-sources">
-            <li v-for="(src, i) in card.sources" :key="i">
-              <span class="aip-src-status" :data-status="src.status">{{ src.status === 'ok' ? '已核实' : src.status === 'partial' ? '部分' : '失败' }}</span>
-              <span>{{ src.title }}</span>
-            </li>
-          </ul>
+          <!-- ★V4.9.0：纯文本堆叠 → 全景图 + 逻辑引导线（与画像洞察弹层共用同一组件）。
+               切分口径单源在 insightPanorama.ts；这里只保留卡池自己的页脚（模板版本 / 备注 / 移入回收站）。 -->
+          <InsightPanorama :card="card" />
           <footer class="aip-foot">
             <span>模板 v{{ card.templateVersion }}</span>
             <span v-if="card.userNote">备注：{{ card.userNote }}</span>
@@ -149,7 +138,16 @@ function removeCard(card: AiInsightCard): void {
 
 <style scoped>
 .ai-insight-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.aip-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* V4.9.0：隐藏共用控制行里的「批量管理」钮。
+   ★为什么用 CSS 而不是不传 prop：`DeckControls` 给 batchLabels 的是 `withDefaults` 默认元组
+   `['批量管理','完成']`，模板里是 `v-if="batchLabels"` —— **实跑验证过**（vue/server-renderer 渲染）：
+   省略与显式传 `undefined` 都会取到默认元组，按钮照样渲染，所以 prop 层关不掉。
+   ★为什么不去改 DeckControls 的默认值：任务面板与好奇心面板都**依赖**这枚默认批次钮
+   （两者都不传 batch-labels），改默认值会一次打掉两处既有功能。
+   ★为什么能用 `[data-panel]` 精确选中：`DeckControls` 把 panel prop 落到 `data-panel`，
+   就是为了「三张卡同页挂载时裸类名一次命中多枚」这个问题（见该组件文件头注释）。 */
+.ai-insight-panel :deep(.dk-row[data-panel='aiInsight'] .dk-batch) { display: none; }
+.aip-head { display: flex; align-items: center; gap: 10px; }
 .aip-title { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: var(--fs-caption); }
 .aip-count { color: var(--text-3); font-variant-numeric: tabular-nums; }
 .aip-tag {
@@ -157,25 +155,6 @@ function removeCard(card: AiInsightCard): void {
   border-radius: var(--radius-full); background: var(--surface-2); color: var(--info-blue);
   font-size: var(--fs-micro); font-weight: 650;
 }
-.aip-filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.aip-pill {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px;
-  border: 1px solid var(--border); border-radius: var(--radius-full);
-  background: var(--surface); color: var(--text-2);
-  font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
-  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
-}
-.aip-pill:hover { border-color: var(--border-strong); background: var(--surface-2); color: var(--text); }
-.aip-pill.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
-.aip-pill b { color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
-.aip-pill.on b { color: var(--accent-ink); }
-.aip-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.aip-search {
-  flex: 1; min-width: 160px; min-height: 30px; padding: 0 10px;
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-caption);
-}
-.aip-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .aip-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .aip-item {
   border: 1px solid var(--border); border-radius: var(--radius-md);
@@ -196,19 +175,9 @@ function removeCard(card: AiInsightCard): void {
 .aip-scope { flex: none; color: var(--text-3); font-size: var(--fs-micro); }
 .aip-date { flex: none; color: var(--text-4); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
 .aip-body { padding: 0 12px 12px; border-top: 1px solid var(--border); }
-.aip-summary { margin: 10px 0 0; color: var(--text); font-size: var(--fs-body); line-height: 1.75; }
-.aip-section { margin-top: 10px; }
-.aip-section h4 { margin: 0 0 3px; color: var(--text-3); font-size: var(--fs-micro); font-weight: 700; letter-spacing: var(--tracking-kicker); }
-.aip-section p { margin: 0; color: var(--text-2); font-size: var(--fs-caption); line-height: 1.7; white-space: pre-wrap; }
-.aip-coverage { margin: 10px 0 0; color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
-.aip-sources { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.aip-sources li { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-micro); }
-.aip-src-status {
-  flex: none; padding: 0 5px; border-radius: var(--radius-xs);
-  background: var(--surface-2); color: var(--text-3); font-size: 10px; font-weight: 650;
-}
-.aip-src-status[data-status="ok"] { color: var(--success); }
-.aip-src-status[data-status="failed"] { color: var(--warning); }
+/* ★V4.9.0：正文改由 InsightPanorama 承接 —— 原 .aip-summary / .aip-section / .aip-coverage /
+   .aip-sources / .aip-src-status 随模板零引用一并删除（留着会被 dead-css-scan 判死样式）。 */
+.aip-body > .izp-root { padding-top: 12px; }
 .aip-foot {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;
   padding-top: 8px; border-top: 1px solid var(--border);

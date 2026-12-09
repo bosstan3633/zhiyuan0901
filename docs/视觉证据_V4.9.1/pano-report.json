@@ -1,0 +1,182 @@
+[
+  {
+    "theme": "oppo",
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "metrics": {
+      "rows": 4,
+      "steps": 4,
+      "metrics": 6,
+      "points": 14,
+      "actions": 0,
+      "srcs": 5,
+      "covBar": true,
+      "flow": [
+        "主线",
+        "→",
+        "① 现状",
+        "→",
+        "② 症结",
+        "→",
+        "③ 行动",
+        "→",
+        "④ 证据"
+      ],
+      "w": 710,
+      "h": 1443,
+      "rowAlign": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "bottom": {
+      "scrollTop": 764,
+      "clientH": 727,
+      "baseVisible": true,
+      "flowVisible": true,
+      "covBar": true,
+      "srcCount": 5
+    },
+    "file": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-oppo.png",
+    "bottomFile": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-oppo-bottom.png"
+  },
+  {
+    "theme": "notion",
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "metrics": {
+      "rows": 4,
+      "steps": 4,
+      "metrics": 6,
+      "points": 14,
+      "actions": 0,
+      "srcs": 5,
+      "covBar": true,
+      "flow": [
+        "主线",
+        "→",
+        "① 现状",
+        "→",
+        "② 症结",
+        "→",
+        "③ 行动",
+        "→",
+        "④ 证据"
+      ],
+      "w": 710,
+      "h": 1443,
+      "rowAlign": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "bottom": {
+      "scrollTop": 764,
+      "clientH": 727,
+      "baseVisible": true,
+      "flowVisible": true,
+      "covBar": true,
+      "srcCount": 5
+    },
+    "file": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-notion.png",
+    "bottomFile": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-notion-bottom.png"
+  },
+  {
+    "theme": "raycast",
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "metrics": {
+      "rows": 4,
+      "steps": 4,
+      "metrics": 6,
+      "points": 14,
+      "actions": 0,
+      "srcs": 5,
+      "covBar": true,
+      "flow": [
+        "主线",
+        "→",
+        "① 现状",
+        "→",
+        "② 症结",
+        "→",
+        "③ 行动",
+        "→",
+        "④ 证据"
+      ],
+      "w": 710,
+      "h": 1443,
+      "rowAlign": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "bottom": {
+      "scrollTop": 764,
+      "clientH": 727,
+      "baseVisible": true,
+      "flowVisible": true,
+      "covBar": true,
+      "srcCount": 5
+    },
+    "file": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-raycast.png",
+    "bottomFile": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-raycast-bottom.png"
+  },
+  {
+    "theme": "mono",
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "metrics": {
+      "rows": 4,
+      "steps": 4,
+      "metrics": 6,
+      "points": 14,
+      "actions": 0,
+      "srcs": 5,
+      "covBar": true,
+      "flow": [
+        "主线",
+        "→",
+        "① 现状",
+        "→",
+        "② 症结",
+        "→",
+        "③ 行动",
+        "→",
+        "④ 证据"
+      ],
+      "w": 710,
+      "h": 1443,
+      "rowAlign": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "bottom": {
+      "scrollTop": 764,
+      "clientH": 727,
+      "baseVisible": true,
+      "flowVisible": true,
+      "covBar": true,
+      "srcCount": 5
+    },
+    "file": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-mono.png",
+    "bottomFile": "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.1/pano-mono-bottom.png"
+  }
+]

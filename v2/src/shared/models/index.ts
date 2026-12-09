@@ -181,6 +181,18 @@ export interface ResourceCard extends CardBase {
   linkType: LinkType
   link: string
   /**
+   * V4.9.0（可选，零迁移）：**使用场景** —— 这张资源卡在什么时机、用在什么产出上。
+   *
+   * 为什么是一等字段而不是 `customFields`：AI 优化对自定义字段的纪律是「只改已有键、不得新增」
+   * （`scenarios.ts` 的输出契约 + `select.ts` 的 `hasOwnProperty` 硬判），走自定义字段等于
+   * AI 永远写不进来 —— 而本字段的语义就是**由 AI 补全**（用户 2026-12-09 拍板）。
+   *
+   * 内容约定（AI 写入时遵守）：**触发时机 → 如何调用 → 预期产物**，再给「对应项目/指标」与
+   * 「依据与限制」。只写名称字符串，不写 projectId / metricId —— 卡间零挂载红线。
+   * 读不到链接正文时必须在句首标「（未读正文）」，不许编造正文里没有的功能与结论。
+   */
+  usageScenario?: string
+  /**
    * R169-T2（可选，零迁移）：**另外两条槽的值**——URL / 本地 / Obsidian 三槽各自存一条链接。
    *
    * 语义（关键，别改）：`linkType` 仍是"当前用哪一槽"，`link` 仍是"**当前槽的值**"。

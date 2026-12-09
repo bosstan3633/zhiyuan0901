@@ -7,13 +7,18 @@
 const { fs, base, check, read, codeOnly, exists } = require('./helpers.cjs')
 
 console.log('【R167 · 两卡详情 OPPO 质感重排 / AI 入口共享化 / 弹窗下半部主导】');
-check('R167-1（V4.8.4 随迁备案）★分组面板体系是真源不是各写各的：detail-sheet.css 的 ds-* 七件套在位，资源详情三块面板，好奇详情为来源与标签 / 问题原文 / 流转与凭证三块（计划执行随排期退役，旧 dueDate 字段仍兼容），焦点面板整块撑高', () => {
+/* ★V4.9.0 重指（资源详情 3 → 4 块面板，带备案）：新增独立的「使用场景」面板。
+   好奇心详情的三块口径不变（来源与标签 / 问题原文 / 流转与凭证）。
+   计数保持写死而非放宽成 `>= 3`：这条守的是「面板体系用 detail-sheet.css 的 ds-* 真源，
+   不是各写各的」，放宽会让私造壳体失去抓手。 */
+check('R167-1（V4.8.4 随迁备案 · V4.9.0 重指）★分组面板体系是真源不是各写各的：detail-sheet.css 的 ds-* 七件套在位，资源详情四块面板（新增「使用场景」），好奇详情为来源与标签 / 问题原文 / 流转与凭证三块（计划执行随排期退役，旧 dueDate 字段仍兼容），焦点面板整块撑高', () => {
   const css = read('/shared/styles/detail-sheet.css')
   const f = read('/newtab/components/ResourceEditForm.vue'); const c = read('/newtab/components/compass/CuriosityPanel.vue')
   const curioPanels = c.match(/class="ds-pnl( hero)?"/g) || []
   return ['.ds-pnl', '.ds-pnl-h', '.ds-kv', '.ds-ai-strip', '.ds-hero-note', '.ds-h1', '.ds-kicker'].every(k => css.includes(k))
     && css.includes('.ds-pnl.hero') && /min-height:\s*34vh/.test(css)
-    && (f.match(/class="ds-pnl( hero)?"/g) || []).length === 3
+    && (f.match(/class="ds-pnl( hero)?"/g) || []).length === 4
+    && f.includes('<b>使用场景</b>')
     && curioPanels.length === 3
     && curioPanels.filter(x => x === 'class="ds-pnl"').length === 2
     && curioPanels.filter(x => x === 'class="ds-pnl hero"').length === 1

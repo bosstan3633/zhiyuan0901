@@ -29,7 +29,7 @@ import {
 } from '@/shared/utils/dailyStats'
 import { hm, dayOfTs, groupEventRows, type DrillRow } from '@/shared/utils/drillRows'
 import { locateTargetOf, asLocateKind } from '@/shared/utils/locate'
-import { toOpenableUrl, openExternalLink } from '@/shared/utils/link'
+import { toOpenableUrl, toOpenableRawLink, openExternalLink } from '@/shared/utils/link'
 import { buildCurationTree } from '@/shared/utils/compassCurationModel'
 import { activeFocusSlots } from '@/shared/utils/focusSlots'
 import DrillCardList from './DrillCardList.vue'
@@ -38,6 +38,7 @@ import { dailyReportShareHtml, sectionsToMd, exportName } from '@/shared/utils/e
 import { downloadText } from '@/shared/utils/download'
 import { escapeMarkdown, safeExportLink } from '@/shared/utils/cardExport'
 import { showToast } from '@/shared/components/toast'
+import { useConfirm } from '@/shared/components/confirm'
 import Icon from '@/shared/components/Icon.vue'
 import AiEntryButton from '@/shared/components/AiEntryButton.vue'
 
@@ -133,16 +134,96 @@ function toggleDrill(k: DrillKey) {
   drill.value = drill.value === k ? '' : k
 }
 
-/** AI 洞察只在当前弹窗内临时生成，不写库、不进入战报导出。 */
+/**
+ * AI 洞察：用户手动触发，生成成功后归档成独立的 AI 洞察卡（`AppData.aiInsights`）。
+ * ★V4.9.0：不再「只在弹窗内临时展示」—— 报告本体进洞察卡池，但**不进战报导出文案**
+ * （导出仍是战报事实，不带模型的话）。
+ */
 const aiInsight = ref('')
 const aiInsightState = ref<'idle' | 'run' | 'done' | 'off'>('idle')
 const aiInsightError = ref('')
+/** V4.9.0：归档回执（成功 / 失败 / 待确认都要回显 —— 落盘结果必须可确认）。 */
+const aiInsightSaved = ref('')
 let aiInsightAbort: AbortController | null = null
+
+/**
+ * V4.9.0：归档用的出处快照 + 覆盖明细。
+ *
+ * 为什么按「当日事件里出现过的卡」算：`archiveInsight` 的 `sources` 约定是**取证快照**
+ * （标题 + 安全链接 + status），不持有任何池卡 id —— 卡间零挂载红线要求这里只能落字符串。
+ * 战报的事实来源就是当天的事件流水，所以取证范围 = 当日事件涉及的活卡（去重、封顶 12 张）。
+ * 链接只留 `toOpenableRawLink` 认可的安全形式，其余（本地路径 / 脏串）一律丢链接只留标题，
+ * 并按「有没有链接」如实标 `ok` / `partial`；软删或已不在库的卡不进快照。
+ */
+const aiInsightSources = computed<Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }>>(() => {
+  const data = store.data
+  if (!data) return []
+  const rows: Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }> = []
+  const seen = new Set<string>()
+  for (const e of [...dayEvents.value].sort((a, b) => b.ts - a.ts)) {
+    if (!e.cardId || e.kind === 'system') continue
+    const key = `${e.kind}:${e.cardId}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const snap = insightSourceOf(data, e.kind, e.cardId)
+    if (!snap) continue
+    rows.push(snap)
+    if (rows.length >= 12) break
+  }
+  return rows
+})
+const aiInsightCoverage = computed(() => {
+  const rows = aiInsightSources.value
+  return {
+    expected: rows.length,
+    read: rows.filter(row => row.status === 'ok').length,
+    partial: rows.filter(row => row.status === 'partial').length,
+    failed: rows.filter(row => row.status === 'failed').length,
+  }
+})
+
+/**
+ * 取一张活卡的出处快照（标题 + 安全链接 + status）；软删或不在库返回 null。
+ *
+ * 为什么不直接复用 `resourceHref`：那一支服务战报导出，会按 `linkType` 归一化出
+ * `file:///` 这类导出可点击形式；归档出处的口径与画像洞察一致（`toOpenableRawLink` 白名单），
+ * 且**只产出字符串**，不返回 `projectId` / `metricId` 这类指向别的卡的 id。
+ */
+function insightSourceOf(data: AppData, kind: string, id: string): { title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string } | null {
+  let title = ''
+  let rawLink = ''
+  if (kind === 'resource') {
+    const row = (data.resources || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.title || '（无标题资源）'
+    rawLink = row.link
+  } else if (kind === 'task') {
+    const row = (data.tasks || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.title || '（无标题任务）'
+    rawLink = row.link || ''
+  } else if (kind === 'curiosity') {
+    const row = (data.curiosities || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.question || '（无标题好奇）'
+    rawLink = row.sourceUrl || ''
+  } else if (kind === 'topic') {
+    const row = (data.topics || []).find(card => card.id === id)
+    if (!row || row.deletedAt) return null
+    title = row.title || '（无标题选题）'
+    rawLink = row.link || ''
+  } else {
+    return null
+  }
+  const url = toOpenableRawLink(rawLink)
+  return { title, ...(url ? { url } : {}), status: url ? 'ok' : 'partial', ...(url ? {} : { note: '无可打开链接，仅取标题' }) }
+}
 
 async function generateAiInsight(): Promise<void> {
   if (aiInsightState.value === 'run') return
   aiInsightState.value = 'run'
   aiInsightError.value = ''
+  aiInsightSaved.value = ''
   aiInsightAbort?.abort()
   aiInsightAbort = new AbortController()
   try {
@@ -163,6 +244,18 @@ async function generateAiInsight(): Promise<void> {
       .slice(0, 30)
       .map(e => `${hm(e.ts)} ${EVENT_ACT_LABEL[e.action]} ${KIND_LABEL[e.kind] || e.kind}：${e.title}`)
       .join('\n')
+    /* 模板在**提问前**就要读到：用户在设置里自定义的章节要求与额外问题必须进 prompt，
+       否则改了模板只换归档壳子、生成内容仍是旧口径。模板表未落盘时回落空（不影响生成）。 */
+    let templateExtra: string[] = []
+    let templateSectionPrompts: string[] = []
+    try {
+      const templates = await import('@/shared/ai/insightTemplates')
+      const tpl = templates.templateFor('daily-battle')
+      templateExtra = tpl.extraQuestions || []
+      templateSectionPrompts = tpl.sections
+        .slice().sort((a, b) => a.order - b.order)
+        .map(section => section.prompt).filter(Boolean)
+    } catch { /* 模板表未落盘：按内置 prompt 生成 */ }
     const raw = await llm.chat({
       messages: [
         {
@@ -178,6 +271,8 @@ async function generateAiInsight(): Promise<void> {
             `加权活跃分：${rec.value.w}；强度：${intensity.value}%`,
             `方向树上下文：\n${directionContext.value}`,
             eventSample ? `主要操作：\n${eventSample}` : '没有操作流水。',
+            ...(templateSectionPrompts.length ? ['本次报告各段要求：', ...templateSectionPrompts.map(line => `- ${line}`)] : []),
+            ...(templateExtra.length ? ['用户追加的问题（逐条回答）：', ...templateExtra.map(line => `- ${line}`)] : []),
           ].join('\n'),
         },
       ],
@@ -188,6 +283,86 @@ async function generateAiInsight(): Promise<void> {
     const clean = raw.replace(/\s+/g, ' ').trim()
     aiInsight.value = clean.length > 200 ? `${clean.slice(0, 199)}…` : clean
     aiInsightState.value = aiInsight.value ? 'done' : 'idle'
+    /* V4.9.0：归档成独立 AI 洞察卡。
+       走 dynamic import —— 入口 chunk 禁 AI 字面量（entry-literals 门禁），
+       与画像洞察的落卡通道同一处理。归档失败不影响本次展示，但要回显原因。 */
+    try {
+      const archive = await import('@/shared/ai/insightArchive')
+      /* 模板版本与章节结构都从模板表读 —— 用户自定义的章节顺序 / 标题 / 额外问题在这里生效。 */
+      let templateVersion = 1
+      let sectionKeys = ['scope-conclusion', 'next-steps', 'sources-gaps'] as string[]
+      let titleFormat = '每日战报 · {date}'
+      try {
+        const templates = await import('@/shared/ai/insightTemplates')
+        const tpl = templates.templateFor('daily-battle')
+        templateVersion = tpl.version
+        titleFormat = tpl.titleFormat || titleFormat
+        sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
+      } catch { /* 模板表未落盘：按 InsightPayload 约定回落内置三段与版本 1 */ }
+      /* 归档键 = 这一天：同一天重跑**更新同一张卡**，不另起新卡。 */
+      const scopeKey = `day:${props.day}`
+      const scopeLabel = props.day
+      const sectionBody: Record<string, string> = {
+        'scope-conclusion': `日期：${props.day}\n${aiInsight.value}`,
+        /* 模型被要求「一段中文依次含①洞察②剖析③建议」—— 没有单独成段的下一步，
+           如实说明它与结论同段，不替模型把一段拆成两段来充数。 */
+        'next-steps': '本次未单独产出：模型按「一段中文」给出，下一步建议与结论同段（见「范围与结论」），执行由用户决定。',
+        'sources-gaps': [
+          `当日操作 ${dlSum.value.n} 项，涉及 ${dlSum.value.cards} 张卡片`,
+          `取证 ${aiInsightSources.value.length} 张卡（已读链接 ${aiInsightCoverage.value.read} · 仅标题 ${aiInsightCoverage.value.partial} · 失败 ${aiInsightCoverage.value.failed}）`,
+          '事实依据：',
+          ...directionContext.value.split('\n').map(line => `- ${line}`),
+        ].join('\n'),
+      }
+      const sectionTitle: Record<string, string> = {
+        'scope-conclusion': '范围与结论',
+        'next-steps': '下一步',
+        'sources-gaps': '来源与缺口',
+      }
+      const payload = {
+        reportType: 'daily-battle' as const,
+        scopeKey,
+        scopeLabel,
+        title: titleFormat.replace('{scope}', scopeLabel).replace('{date}', props.day).slice(0, 80),
+        summary: aiInsight.value,
+        /* 章节顺序与 key 跟模板走（用户改了模板，重跑即生效）；模板没列的 key 不出现。 */
+        sections: sectionKeys
+          .filter(key => key in sectionBody)
+          .map(key => ({ key, title: sectionTitle[key] || key, body: sectionBody[key] })),
+        /* 出处只存快照（标题 + 安全链接 + status），不持有任何池卡 id —— 卡间零挂载。 */
+        sources: aiInsightSources.value,
+        coverage: aiInsightCoverage.value,
+        templateVersion,
+      }
+      const result = archive.archiveInsight(
+        { d: store.data!, persist: () => store.persist() },
+        payload,
+      )
+      if (result.needsRestore) {
+        /* 删除一律软删：同键卡在回收站时不静默复活，把选择权交回用户（禁原生 confirm）。 */
+        const ok = await useConfirm({
+          title: '恢复并更新洞察卡',
+          message: `${result.receipt}\n恢复后会把回收站里的那张卡更新为本次报告。`,
+          confirmText: '恢复并更新',
+          cancelText: '暂不恢复',
+          danger: false,
+        })
+        if (ok) {
+          const restored = archive.restoreAndUpdateInsight(
+            { d: store.data!, persist: () => store.persist() },
+            result.cardId,
+            payload,
+          )
+          aiInsightSaved.value = restored.receipt
+        } else {
+          aiInsightSaved.value = '已保留在回收站，本次洞察未归档（可稍后在卡片池恢复）。'
+        }
+      } else {
+        aiInsightSaved.value = result.receipt
+      }
+    } catch (archiveError) {
+      aiInsightSaved.value = `洞察已生成，但归档失败：${archiveError instanceof Error ? archiveError.message : String(archiveError)}`
+    }
   } catch (error) {
     if ((error as Error).name === 'AbortError') return
     aiInsightError.value = error instanceof Error ? error.message : String(error)
@@ -200,6 +375,7 @@ watch(() => props.day, () => {
   aiInsightAbort = null
   aiInsight.value = ''
   aiInsightError.value = ''
+  aiInsightSaved.value = ''
   aiInsightState.value = 'idle'
 })
 /** 下钻行：按四格口径过滤当天事件 → groupEventRows 聚合（同卡多次 ×N，与全库单一实现） */
@@ -392,7 +568,7 @@ function onExport(fmt: ExportFmt): void {
       <div v-if="dlSum.last" class="dz-dl-recent">最近一次操作：{{ hm(dlSum.last) }}<template v-if="dlSum.last">（{{ dayOfTs(dlSum.last) === day ? '' : dayOfTs(dlSum.last) + ' ' }}{{ Math.round((Date.now() - dlSum.last) / 3600000) }} 小时前）</template></div>
     </div>
 
-    <!-- ③ AI 洞察：用户手动触发，只在当前战报弹窗临时展示，不写入任务真源。 -->
+    <!-- ③ AI 洞察：用户手动触发，生成后归档成 AI 洞察卡（不写入任务真源，不进战报导出）。 -->
     <section class="dz-ai-insight" :data-state="aiInsightState" aria-label="AI 洞察">
       <header>
         <span class="dz-ai-mark" aria-hidden="true"><Icon name="sparkles" :size="15" /></span>
@@ -408,7 +584,8 @@ function onExport(fmt: ExportFmt): void {
       <p v-else-if="aiInsightState === 'run'" class="dz-ai-placeholder">正在读取当天操作结构，分析行为模式与背后的注意力分配…</p>
       <p v-else-if="aiInsightState === 'off'" class="dz-ai-placeholder">AI 尚未接入。完成设置后，可随时回到这里重新生成。</p>
       <p v-else-if="aiInsightError" class="dz-ai-placeholder error">生成失败：{{ aiInsightError }}</p>
-      <p v-else class="dz-ai-placeholder">当下方出现操作数据后，可点击“生成洞察”。分析只在本次弹窗内临时展示，不自动保存。</p>
+      <p v-else class="dz-ai-placeholder">当下方出现操作数据后，可点击“生成洞察”。生成后自动归档为「AI 洞察卡」，可在卡片池复读。</p>
+      <small v-if="aiInsightSaved" class="dz-ai-saved">{{ aiInsightSaved }}</small>
     </section>
 
     <!-- ③ 四格统计（原型 md-stats：新增 / 调出 / 推进 / 清理，零值压淡；★W6.1 可点击下钻） -->

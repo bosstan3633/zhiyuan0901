@@ -86,14 +86,24 @@ check('V435-6 同步明细只展示业务记录，事件流水不重复出现，
     && receipt.includes('本次共有 ${total} 条业务记录变化')
 })
 
-check('V435-7 今日战报 AI 洞察结合方向树与三件事，仅临时展示，不写业务真源', () => {
+/* ★V4.9.0 重指备案（2026-12-09）：本条原名「仅临时展示，不写业务真源」，两条负锚分别守
+   ① `!day.includes('store.persist()')` ——「洞察不落库」；
+   ② `!exportBody.includes('aiInsight')` ——「洞察文本不进战报导出」。
+   V4.9.0 用户拍板洞察独立成第五类池卡后，①的语义**整体翻面**：今日战报生成成功后要归档成
+   AI 洞察卡（`AppData.aiInsights`），落库通道就是 `store.persist()` —— 该锚由负转正
+   （改为钉「确实经 persist 落库」，防止下轮有人把归档悄悄删掉却仍叫 V4.9.0）。
+   ②**一字不动**：归档只多写一张洞察卡，战报导出（exportHtml / exportMd）仍是纯事实口径，
+   不带模型的话 —— 实测 `exportBody` 切片里零 `aiInsight`，原判据继续成立。
+   其余四条正锚（aria-label="AI 洞察" / buildCurationTree(data) / 当日三件事： / clean.length > 200）
+   一条不减：AI 洞察区块、方向树投料、三件事上下文与 200 字截断口径全部保持现役。 */
+check('V435-7（V4.9.0 重指）今日战报 AI 洞察结合方向树与三件事，生成后归档成 AI 洞察卡（经 store.persist 落库）；洞察文本仍不进战报导出', () => {
   const day = read('/newtab/components/dashboard/DayDetail.vue')
   const exportBody = day.slice(day.indexOf('function onExport'), day.indexOf('</script>'))
   return day.includes("aria-label=\"AI 洞察\"")
     && day.includes('buildCurationTree(data)')
     && day.includes('当日三件事：')
     && day.includes('clean.length > 200')
-    && !day.includes('store.persist()')
+    && day.includes('store.persist()')
     && !!exportBody
     && !exportBody.includes('aiInsight')
 })

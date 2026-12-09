@@ -76,6 +76,37 @@ export function projectCard(d: AppData, card: ResourceCard, depth: AiDepth): str
   ].filter(Boolean).join('\n\n')
 }
 
+/**
+ * V4.9.0 · 使用场景专用的六层方向链投影。
+ *
+ * 为什么另开一个而不改 `projectCard`：`projectCard` 被批量补全等场景共用（只投卡面 +
+ * 同分类邻居 + 标签词表），在那里加六层会把「目标/项目/指标」外溢进那些场景的 prompt，
+ * 改变它们既有的输出口径。本函数只服务「资源卡全字段优化」这一个 job。
+ *
+ * 为什么需要它：使用场景要回答「这张卡能用在哪个目标/项目/指标上」，没有方向链模型
+ * 只能凭空编造对应关系 —— 而 `sanitizeRefs` 只校验 cardId / categoryId，**校验不了
+ * 「目标 › 项目 › 指标」这种名称串**，所以必须在投料阶段就把真实链条给它，并明确
+ * 「只写名称、不许编造不存在的目标」。
+ *
+ * 纪律：只投影名称字符串，**不投影任何 id**（卡间零挂载：AI 写回的是资源卡自己的
+ * `usageScenario` 文本，不允许它把 projectId / metricId 塞进去）。
+ */
+export function projectUsageChain(d: AppData, depth: AiDepth): string {
+  const c = CAP[depth]
+  const L: string[] = []
+  L.push(`【愿景】${cut(d.compass?.vision?.content, c.desc) || '（未填）'}`)
+  L.push(`【使命】${cut(d.compass?.mission?.content, c.desc) || '（未填）'}`)
+  const dirs = (d.compass?.directions || []).filter(x => x.status !== 'archived').slice(0, 6).map(x => {
+    const ps = (x.projects || []).slice(0, 8).map(p => {
+      const ms = (p.metrics || []).slice(0, 4).map(m => cut(m.title, 18)).join('、')
+      return `    · 项目「${cut(p.name, 20)}」${p.isFocused ? '[主攻]' : ''}${p.status ? `·${p.status}` : ''}${ms ? `｜成功指标：${ms}` : '｜（无成功指标）'}`
+    })
+    return `- 战略目标「${cut(x.name, 22)}」${x.term ? `（${x.term}）` : ''}\n${ps.join('\n') || '    （暂无项目）'}`
+  })
+  L.push(`【六层方向链（判断「对应哪个目标/项目/指标」只能从这里选，不许编造）】\n${dirs.join('\n') || '（暂无战略目标——使用场景里不要写「对应：」这一段）'}`)
+  return L.join('\n')
+}
+
 /** 批量补全投影：选中的 N 张卡逐行画像 */
 export function projectCards(d: AppData, ids: Set<string> | string[], depth: AiDepth): { text: string; cards: ResourceCard[] } {
   const c = CAP[depth]

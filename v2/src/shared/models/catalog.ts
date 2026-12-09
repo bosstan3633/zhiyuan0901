@@ -54,6 +54,10 @@ export const FIELD_CATALOG: CatalogField[] = [
   { key: 'title', label: '标题', type: 'text', scope: 'type', kinds: ['resource'], cat: 'required', locked: true, icon: '📝' },
   { key: 'link', label: '链接', type: 'text', scope: 'type', kinds: ['resource'], cat: 'required', icon: '🔗' },
   { key: 'sourceType', label: '来源类型', type: 'select', options: ['官方', '学术', '媒体', '个人', 'AI工具', '个人成果'], scope: 'type', kinds: ['resource'], cat: 'system', icon: '🏷' },
+  /* V4.9.0：使用场景。cat=optional —— 用户可以自己写，也可以由「AI 优化」补全。
+     放在 sourceType 之后而不是与 title/link 并列，是因为它描述的是「这张卡怎么用」，
+     语义上紧跟来源之后、进入描述与自定义字段之前。 */
+  { key: 'usageScenario', label: '使用场景', type: 'text', scope: 'type', kinds: ['resource'], cat: 'optional', icon: '🧭' },
   // ===== type · 任务卡 =====
   { key: 'title', label: '任务名', type: 'text', scope: 'type', kinds: ['task'], cat: 'required', locked: true, icon: '📝' },
   { key: 'projectId', label: '所属项目', type: 'text', scope: 'type', kinds: ['task'], cat: 'system', icon: '📦' },

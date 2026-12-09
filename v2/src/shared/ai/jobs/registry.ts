@@ -179,7 +179,9 @@ export const AI_ENTRIES: AiEntryDecl[] = [
     hosts: ['newtab/components/GlobalPopups.vue', 'newtab/components/ResourceAiStrip.vue', 'newtab/components/CardAiEntry.vue', 'newtab/components/useGlobalPopupsCapture.ts'],
     caps: { apply: true, before: true, promptScope: 'enrich:card', persona: true },
     panel: { icon: 'copy', mode: 'nav', route: '/', hint: '选中卡后从卡面 AI 徽标 / 详情抽屉 AI 行 / 采集浮层发起' },
-    note: '★ R167：原「单卡补全」与「全方位优化」并成一枚工厂——http(s) 链接点了才抓正文；空字段直接补，已填字段只给 optIn 建议（默认不勾）；R147-a 新词闸与分类消毒同装（合并入口不得再留下"没装闸的那条"）',
+    note: '★ R167：原「单卡补全」与「全方位优化」并成一枚工厂——http(s) 链接点了才抓正文；空字段直接补，已填字段只给 optIn 建议（默认不勾）；R147-a 新词闸与分类消毒同装（合并入口不得再留下"没装闸的那条"）。' +
+      '★ V4.9.0：新增「使用场景」字段（usageScenario）——投料含六层方向链投影（projectUsageChain，不改 projectCard 以免外溢到批量场景），' +
+      '空值默认勾选由 AI 补全、已填值 optIn 默认不勾（本行是全仓首个真正设 optIn 的地方，此前 note 声称有、实装一处都没有）。',
   },
   {
     id: 'task-enrich', title: 'AI 补全任务', family: 'proactive', kind: 'job',
