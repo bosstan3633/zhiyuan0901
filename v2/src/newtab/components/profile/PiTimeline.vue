@@ -45,13 +45,16 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'open', entry: PiTimelineEntry): void
   (e: 'open-link', entry: PiTimelineEntry): void
+  /* V4.9.2：时间轴的分域选择要能被宿主读到 —— 「时间轴上的 AI 洞察」必须按用户
+     当前选中的卡型分析（选资源就只分析资源），而不是永远全量。 */
+  (e: 'filter', kind: TimelineFilter): void
 }>()
 
 const TRACKED_ACTIONS = new Set<EventAction>(['create', 'status'])
 const TIMELINE_WINDOW_DAYS = 30
 const DENSITY_OPTIONS = [4, 5, 6] as const
 type TimelineDensity = typeof DENSITY_OPTIONS[number]
-type TimelineFilter = 'all' | 'focus' | CardKind
+export type TimelineFilter = 'all' | 'focus' | CardKind
 type TimelineSegment = { key: string; kind: TimelineFilter; entries: PiTimelineEntry[] }
 const KIND_META: Record<CardKind, { label: string; icon: string; color: string }> = {
   resource: { label: '资源', icon: 'filetext', color: 'var(--accent)' },
@@ -90,6 +93,7 @@ function setDensity(next: TimelineDensity): void {
 
 function setKindFilter(next: TimelineFilter): void {
   kindFilter.value = next
+  emit('filter', next)
 }
 
 function toggleKindGroup(kind: CardKind): void {

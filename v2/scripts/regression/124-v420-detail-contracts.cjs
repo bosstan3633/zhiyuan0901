@@ -78,12 +78,16 @@ check('R167-7 ★评审弹窗"下半部主导"：上半部压成一行头 + 三�
     && w.includes('Math.min(70, Math.max(22,') && w.includes('e.preventDefault()') && !w.includes('pointer-events: none')
     && /@media[^{]*\{[\s\S]{0,400}\.ai-drag \{ display: none \}/.test(w)
 });
-check('R167-8（V4.2.0 退役重指）★好奇心单卡研判整体退役：batchG 不再产出 curio-triage / verdict 单卡态，好奇心面板无 AI 入口与转化入口；通用评审抽屉的 verdict 能力保留给非好奇心场景，但不得被注册表声明成好奇心入口', () => {
+check('R167-8（V4.9.2 重指备案）★好奇心单卡研判整体退役：batchG 不再产出 curio-triage / verdict 单卡态，好奇心面板无转化入口；V4.9.2 用户拍板「四类卡都要能 AI 优化」，好奇心抽屉新增**只补客观缺项**的 AI 补全（来源标题 + 体系内标签），故旧「零 AI 入口」判据改判「零研判入口」——不得出现 aiTriage / verdict / 判词，通用评审抽屉的 verdict 能力保留给非好奇心场景，但不得被注册表声明成好奇心入口', () => {
   const bg = read('/shared/ai/batchG.ts')
   const c = codeOnly(read('/newtab/components/compass/CuriosityPanel.vue'))
   const reg = read('/shared/ai/jobs/registry.ts')
   return !bg.includes('curio-triage') && !bg.includes("layout: 'verdict'")
-    && !bg.includes('判词写进详情') && !c.includes('aiTriage') && !c.includes('AiEntryButton')
+    && !bg.includes('判词写进详情') && !c.includes('aiTriage') && !c.includes('verdict') && !c.includes('判词')
+    /* AI 入口只允许是「补全」这一枚，且工厂必须住懒加载侧（启动链零 AI） */
+    && (c.match(/<AiEntryButton/g) || []).length === 1 && c.includes('label="AI 补全"')
+    && c.includes("import('@/shared/ai/curiosityEnrich')") && !c.includes("from '@/shared/ai/curiosityEnrich'")
+    && !c.includes('openConvert(')
     && !reg.includes('curio-triage') && !reg.includes('好奇心研判')
 });
 check('R167-9 ★抽屉宽度与视觉走查判据同频：两代资源详情与好奇详情一律 520px；theme-audit 的卡详情判据必须同时含「AI 格数」与「主标题处数」，并核弹窗三件套（对照区/指令条/分栏把手）——走查判据落后于版式等于白跑', () => {
@@ -98,8 +102,11 @@ check('R167-9 ★抽屉宽度与视觉走查判据同频：两代资源详情与
     && drawer.includes("mode?: 'drawer' | 'modal'")
     && g.includes("h1: '.ds-h1'")
     && (g.match(/aiCount: 1/g) || []).length >= 1
-    && g.includes('aiCount: 0')
     && g.includes('aiCount: 2')
+    /* ★V4.9.2 重指（带备案）：好奇心抽屉补「AI 补全」后，全站已无 aiCount:0 场景；
+       改守「好奇心场景声明为 1 格」——旧 0 格口径随用户拍板退役，格数判据本身不放宽。 */
+    && /id: 'drawer-curio'[\s\S]{0,600}?aiCount: 1/.test(g)
+    && !/aiCount: 0/.test(g)
     && g.includes("class=\"ai-dir\"") === false && g.includes('.ai-dir') && g.includes('.ai-drag') && g.includes('if (modalFail.length)')
     && g.includes('const wantDrag = m.width >= 1200')
 });

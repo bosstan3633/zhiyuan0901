@@ -44,6 +44,12 @@ export interface AiRow {
    * "你要不要覆盖自己"说成"AI 觉得它没把握"——那是把决策责任推给模型，正是要防的事（AI 不替决策）。
    */
   optIn?: boolean
+  /**
+   * V4.9.2：提示行——**不是建议、不可勾选**，用于"AI 该给却没给"的显式告警
+   * （如资源卡 usageScenario 为空且模型省略该键）。与 `same` 的区别：`same` 是"看了、不用改"，
+   * `notice` 是"这一项没做成，需要你重试或手填"——两者混用会让失败看起来像成功。
+   */
+  notice?: boolean
   /** R154：指向左栏 `AiPaneLine.key`（由 pairRows 统一算，工厂不必逐条手写） */
   pair?: string
   /** R154：与左栏对照的变化类型；`same` 行默认不勾、勾选框禁用 */

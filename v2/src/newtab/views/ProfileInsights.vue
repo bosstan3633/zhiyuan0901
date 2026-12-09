@@ -59,7 +59,7 @@ import PiCardAnalysis from '@/newtab/components/profile/PiCardAnalysis.vue'
 import PiLibraryPulse from '@/newtab/components/profile/PiLibraryPulse.vue'
 import PiYearMetricDrawer from '@/newtab/components/profile/PiYearMetricDrawer.vue'
 import { useCompass } from '@/newtab/stores/compass'
-import PiTimeline, { type PiTimelineEntry } from '@/newtab/components/profile/PiTimeline.vue'
+import PiTimeline, { type PiTimelineEntry, type TimelineFilter } from '@/newtab/components/profile/PiTimeline.vue'
 import { openTopicOutcome } from '@/shared/utils/topicOutcome'
 import { openExternalLink, toOpenableRawLink } from '@/shared/utils/link'
 import { AiDrawer } from '@/newtab/components/lazyAiDrawer'
@@ -346,8 +346,31 @@ const profileInsightError = ref('')
 const profileInsightSaved = ref('')
 let profileInsightAbort: AbortController | null = null
 
-const profileRangeLabel = computed(() =>
-  profileView.value === 'timeline' ? '时间轴' : `${CARD_KIND_LABEL[activeCardKind.value]}分析`)
+/**
+ * V4.9.2：时间轴的分域（用户在时间轴上选了哪类卡）。
+ *
+ * 为什么必须接出来：用户点「资源」再看 AI 洞察，要的是「这段时间的资源卡发生了什么」，
+ * 而不是把任务卡和好奇心卡一起倒进模型。分域同时决定三件事：
+ * 投料事实（`profileInsightFacts`）、取证清单（`profileInsightSources`）、归档键
+ * （`timeline:${kind}:${day}`）—— 归档键带卡型，同一天换一个 tab 再生成不会互相覆盖。
+ */
+const timelineKind = ref<TimelineFilter>('all')
+const TIMELINE_KIND_LABEL: Partial<Record<TimelineFilter, string>> = {
+  resource: '资源卡',
+  task: '任务卡',
+  topic: '选题卡',
+  curiosity: '好奇心卡',
+  aiInsight: 'AI 洞察卡',
+  focus: '今日三件事',
+}
+const timelineKindLabel = computed(() => timelineKind.value === 'all'
+  ? ''
+  : TIMELINE_KIND_LABEL[timelineKind.value] || '')
+
+const profileRangeLabel = computed(() => {
+  if (profileView.value !== 'timeline') return `${CARD_KIND_LABEL[activeCardKind.value]}分析`
+  return timelineKindLabel.value ? `时间轴 · ${timelineKindLabel.value}` : '时间轴'
+})
 const timelineWindowStart = Date.now() - 30 * 24 * 60 * 60 * 1000
 
 /**
@@ -365,9 +388,17 @@ const timelineWindowStart = Date.now() - 30 * 24 * 60 * 60 * 1000
 const profileInsightSources = computed<Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }>>(() => {
   const rows: Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }> = []
   if (profileView.value === 'timeline') {
+    /* V4.9.2：只取当前时间轴分域内的卡。选「资源」就只取证资源卡，
+       不把任务卡 / 好奇心卡混进资源分析的出处清单。 */
+    const scoped = (kind: string): boolean => {
+      if (timelineKind.value === 'all') return true
+      if (timelineKind.value === 'focus') return kind === 'task' || kind === 'topic'
+      return kind === timelineKind.value
+    }
     const seen = new Set<string>()
     for (const event of timelineEvents.value) {
       if (event.kind === 'system' || event.ts < timelineWindowStart) continue
+      if (!scoped(event.kind)) continue
       if (!['create', 'status'].includes(event.action)) continue
       const key = `${event.kind}:${event.cardId}`
       if (seen.has(key)) continue
@@ -456,6 +487,11 @@ const directionContext = computed(() => {
 
 const profileInsightFacts = computed(() => {
   if (profileView.value === 'timeline') {
+    const scoped = (kind: string): boolean => {
+      if (timelineKind.value === 'all') return true
+      if (timelineKind.value === 'focus') return kind === 'task' || kind === 'topic'
+      return kind === timelineKind.value
+    }
     const liveIds = new Set<string>([
       ...(gd.value.resources || []).filter(card => !card.deletedAt).map(card => `resource:${card.id}`),
       ...(gd.value.tasks || []).filter(card => !card.deletedAt).map(card => `task:${card.id}`),
@@ -465,6 +501,7 @@ const profileInsightFacts = computed(() => {
     const tracked = timelineEvents.value.filter(event =>
       event.ts >= timelineWindowStart
       && event.kind !== 'system'
+      && scoped(event.kind)
       && ['create', 'status'].includes(event.action)
       && liveIds.has(`${event.kind}:${event.cardId}`))
     const days = new Set(tracked.map(event => new Date(event.ts).toLocaleDateString('sv-SE')))
@@ -476,7 +513,7 @@ const profileInsightFacts = computed(() => {
     const statusChanges = tracked.filter(event => event.action === 'status').length
     const recent = tracked.slice(0, 5).map(event => `${event.title}（${event.kind}）`)
     return [
-      `时间轴覆盖：近 30 天 ${days.size} 个活跃日，${cardIds.size} 张卡片`,
+      `时间轴覆盖：近 30 天 ${days.size} 个活跃日，${cardIds.size} 张卡片${timelineKindLabel.value ? `（只看${timelineKindLabel.value}）` : ''}`,
       `写入与修改事件：${tracked.length} 次`,
       `状态变化：${statusChanges} 次；类型分布：${Object.entries(kindCounts).map(([kind, count]) => `${kind} ${count}`).join(' / ') || '暂无'}`,
       `最近动作：${recent.length ? recent.join('；') : '暂无'}`,
@@ -563,23 +600,46 @@ async function generateProfileInsight(): Promise<void> {
     const focusText = heroFocusProjects.value.length
       ? heroFocusProjects.value.map(p => `${p.name}（${p.progress}%，未完成 ${p.open} 项）`).join('；')
       : '暂无主攻项目'
-    /* 模板在**提问前**就要读到：用户在设置里自定义的章节要求与额外问题必须进 prompt，
-       否则改了模板只换归档壳子、生成内容仍是旧口径。模板表未落盘时回落空（不影响生成）。 */
-    let templateExtra: string[] = []
-    let templateSectionPrompts: string[] = []
-    try {
-      const templates = await import('@/shared/ai/insightTemplates')
-      const tpl = templates.templateFor('profile-insight')
-      templateExtra = tpl.extraQuestions || []
-      templateSectionPrompts = tpl.sections
-        .slice().sort((a, b) => a.order - b.order)
-        .map(section => section.prompt).filter(Boolean)
-    } catch { /* 模板表未落盘：按内置 prompt 生成 */ }
+    /* 模板在**提问前**就要读到：用户在设置里自定义的章节必须逐段进 prompt、逐段落卡。
+       V4.9.2 之前只把各段要求拼成一段自然语言，模型只能写一大段，落卡时再硬拆三段 ——
+       用户自定义的第 4、5 段因此永远没有正文（被 `.filter` 静默丢掉）。 */
+    const templates = await import('@/shared/ai/insightTemplates')
+    const tpl = templates.templateFor('profile-insight')
+    const templateExtra = tpl.extraQuestions || []
+    const sectionBlock = templates.sectionPromptBlock(tpl)
+
+    /* V4.9.2：时间轴选了资源卡时，先读链接正文再分析。
+       纪律沿用 `linkFetch`：仅 http(s)、10s 超时、1500 字截断、会话缓存；
+       最多 12 张（与取证清单上限一致），失败只记缺口，不阻断生成。 */
+    let linkDigest: string[] = []
+    let linkRead = 0
+    let linkFailed = 0
+    if (profileView.value === 'timeline' && timelineKind.value === 'resource') {
+      const linkMod = await import('@/shared/ai/linkFetch')
+      const targets = profileInsightSources.value.filter(row => row.url).slice(0, 12)
+      const reads = await Promise.all(targets.map(async row => {
+        const hit = await linkMod.fetchLinkText(row.url!)
+        return { row, hit }
+      }))
+      for (const { row, hit } of reads) {
+        if (hit.text) {
+          linkRead += 1
+          linkDigest.push(`【${row.title}】${hit.text.slice(0, 600)}`)
+        } else {
+          linkFailed += 1
+        }
+      }
+    }
+
     const raw = await llm.chat({
       messages: [
         {
           role: 'system',
-          content: '你是一名严谨、克制的中文数据分析师与行动教练。只根据给定画像事实和方向树上下文分析，不编造数字、不做人格评判；数据不足时明确说明。输出 200—260 字的一段中文，依次包含：①当前观察视图最值得注意的事实；②这些事实与方向树愿景、使命、主攻项目或成功指标的匹配/偏离；③一条可立即执行、能在下一张卡或下一小时落地的行动指示。不要标题、不要 Markdown、不要客套话。',
+          content: [
+            '你是一名严谨、克制的中文数据分析师与行动教练。只根据给定画像事实和方向树上下文分析，不编造数字、不做人格评判；数据不足时明确说明。',
+            '不要标题、不要 Markdown、不要客套话。',
+            sectionBlock,
+          ].join('\n'),
         },
         {
           role: 'user',
@@ -587,21 +647,31 @@ async function generateProfileInsight(): Promise<void> {
             `观察范围：${profileRangeLabel.value}`,
             `使命主线：${heroMission.value || '未填写'}`,
             `主攻项目：${focusText}`,
-            '方向树上下文：',
+            cfgMod.aiConfig.value.aboutMe ? `用户自述：${cfgMod.aiConfig.value.aboutMe}` : '',
+            '方向树上下文（六层：愿景 / 使命 / 战略目标 / 项目 / 成功指标 / 任务）：',
             ...directionContext.value.map(line => `- ${line}`),
-            `当前范围事实：`,
+            '当前范围事实：',
             ...profileInsightFacts.value.map(line => `- ${line}`),
-            ...(templateSectionPrompts.length ? ['本次报告各段要求：', ...templateSectionPrompts.map(line => `- ${line}`)] : []),
+            ...(linkDigest.length ? [`已读取的资源卡正文（${linkRead} 张，失败 ${linkFailed} 张）：`, ...linkDigest] : []),
             ...(templateExtra.length ? ['用户追加的问题（逐条回答）：', ...templateExtra.map(line => `- ${line}`)] : []),
-          ].join('\n'),
+          ].filter(Boolean).join('\n'),
         },
       ],
-      maxTokens: 420,
+      jsonMode: true,
+      maxTokens: 1400,
       temperature: 0.35,
       signal: profileInsightAbort.signal,
     })
-    const clean = raw.replace(/\s+/g, ' ').trim()
-    profileInsight.value = clean.length > 200 ? `${clean.slice(0, 199)}…` : clean
+    const parsed = llm.extractJson<unknown>(raw)
+    const modelBodies = templates.sectionBodiesFrom(parsed, tpl)
+    const clean = String(modelBodies['scope-conclusion'] || '').trim()
+      || Object.values(modelBodies)[0]
+      || raw.replace(/\s+/g, ' ').trim()
+    /* ★V4.9.2：不再把结论截到 200 字。
+       原先这里 `clean.length > 200 ? clean.slice(0,199)+'…'` 与 prompt 要求的
+       「200—260 字」直接冲突：模型正常写完就被砍掉尾巴，用户看到的是半句话。
+       结论是这张卡的主线，必须完整；长度控制交给 prompt 与 maxTokens，不在落库前静默截断。 */
+    profileInsight.value = clean
     profileInsightState.value = profileInsight.value ? 'done' : 'idle'
     /* V4.9.0：归档成独立 AI 洞察卡。
        走 dynamic import —— 入口 chunk 禁 AI 字面量（entry-literals 门禁），
@@ -609,40 +679,43 @@ async function generateProfileInsight(): Promise<void> {
     try {
       const archive = await import('@/shared/ai/insightArchive')
       const dayKey = new Date().toLocaleDateString('sv-SE')
-      /* 归档键 = 视图 + 日期（+ 卡型）：同一天同一视图重跑**更新同一张卡**，不另起新卡。 */
+      /* 归档键 = 视图 + 日期（+ 时间轴分域 / 卡型）：同一天同一范围重跑**更新同一张卡**。
+         V4.9.2：时间轴带上分域 —— 同一天先看资源再改看任务，两张报告各自成卡，不互相覆盖。 */
       const scopeKey = profileView.value === 'timeline'
-        ? `timeline:${dayKey}`
+        ? `timeline:${timelineKind.value}:${dayKey}`
         : `analysis:${activeCardKind.value}:${dayKey}`
-      /* 模板版本与章节结构都从模板表读 —— 用户自定义的章节顺序 / 标题 / 额外问题在这里生效。
-         dynamic import 与归档同批，入口 chunk 不带 AI 字面量。 */
-      let templateVersion = 1
-      let sectionKeys = ['scope-conclusion', 'next-steps', 'sources-gaps'] as string[]
-      let titleFormat = '画像洞察 · {date}'
-      try {
-        const templates = await import('@/shared/ai/insightTemplates')
-        const tpl = templates.templateFor('profile-insight')
-        templateVersion = tpl.version
-        titleFormat = tpl.titleFormat || titleFormat
-        sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
-      } catch { /* 模板表未落盘：按 InsightPayload 约定回落内置三段与版本 1 */ }
+      /* 模板版本与章节结构都从模板表读 —— 用户自定义的章节顺序 / 标题 / 额外问题在这里生效。 */
+      const templateVersion = tpl.version
+      const titleFormat = tpl.titleFormat || '画像洞察 · {date}'
+      const sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
       const scopeLabel = `${profileRangeLabel.value} · ${dayKey}`
-      const sectionBody: Record<string, string> = {
-        'scope-conclusion': `观察范围：${profileRangeLabel.value}\n${profileInsight.value}`,
-        'next-steps': '见「范围与结论」中的行动指示；执行由用户决定。',
-        /* 事实清单不单独成段（模板三段必含里没有它），挂在「来源与缺口」尾 ——
-           报告要可核对，但不该为了留事实去破坏用户自定义的章节结构。 */
-        'sources-gaps': [
-          `主攻项目：${focusText}`,
-          `取证 ${profileInsightSources.value.length} 张卡（已读链接 ${profileInsightCoverage.value.read} · 仅标题 ${profileInsightCoverage.value.partial} · 失败 ${profileInsightCoverage.value.failed}）`,
-          '事实依据：',
-          ...profileInsightFacts.value.map(line => `- ${line}`),
-        ].join('\n'),
+      /**
+       * 章节正文：模型逐段给的就用模型的；模型漏写的段按**可见兜底**补，
+       * 并在正文里点名「模型未单独产出」—— 绝不静默删段，也绝不拿空串冒充。
+       * `sources-gaps` 始终追加取证与事实清单，保证报告可核对。
+       */
+      const fallbackOf = (key: string): string => {
+        if (key === 'sources-gaps') {
+          return [
+            `主攻项目：${focusText}`,
+            `取证 ${profileInsightSources.value.length} 张卡（已读链接 ${profileInsightCoverage.value.read} · 仅标题 ${profileInsightCoverage.value.partial} · 失败 ${profileInsightCoverage.value.failed}${linkRead ? ` · 本次读正文 ${linkRead}` : ''}${linkFailed ? ` · 正文失败 ${linkFailed}` : ''}）`,
+            '事实依据：',
+            ...profileInsightFacts.value.map(line => `- ${line}`),
+          ].join('\n')
+        }
+        return '模型本次未单独产出这一段。可按上方结论与下方事实依据自行判断；重新生成一次通常能补齐。'
       }
-      const sectionTitle: Record<string, string> = {
-        'scope-conclusion': '范围与结论',
-        'next-steps': '下一步',
-        'sources-gaps': '来源与缺口',
+      const sectionBody: Record<string, string> = {}
+      for (const key of sectionKeys) {
+        const modelBody = modelBodies[key]
+        if (key === 'sources-gaps') {
+          sectionBody[key] = [modelBody, fallbackOf(key)].filter(Boolean).join('\n\n')
+        } else {
+          sectionBody[key] = modelBody || fallbackOf(key)
+        }
       }
+      const sectionTitle: Record<string, string> = {}
+      for (const section of tpl.sections) sectionTitle[section.key] = section.title
       const result = archive.archiveInsight(
         { d: gd.value, persist: () => store.persist() },
         {
@@ -651,9 +724,8 @@ async function generateProfileInsight(): Promise<void> {
           scopeLabel,
           title: titleFormat.replace('{scope}', scopeLabel).replace('{date}', dayKey).slice(0, 80),
           summary: profileInsight.value,
-          /* 章节顺序与 key 跟模板走（用户改了模板，重跑即生效）；模板没列的 key 不出现。 */
+          /* 章节顺序与 key 跟模板走（用户改了模板，重跑即生效）；自定义章节现在也有正文。 */
           sections: sectionKeys
-            .filter(key => key in sectionBody)
             .map(key => ({ key, title: sectionTitle[key] || key, body: sectionBody[key] })),
           /* 出处只存快照（标题 + 安全链接 + status），不持有任何池卡 id —— 卡间零挂载。 */
           sources: profileInsightSources.value,
@@ -672,7 +744,7 @@ async function generateProfileInsight(): Promise<void> {
   }
 }
 
-watch([profileView, activeCardKind], resetProfileInsight)
+watch([profileView, activeCardKind, timelineKind], resetProfileInsight)
 watch(() => route.query.view, value => {
   if (value === 'timeline' || value === 'analysis') profileView.value = value
   else if (value === 'heatmap') profileView.value = 'analysis'
@@ -787,6 +859,7 @@ watch(() => route.query.view, value => {
             :data="gd"
             @open="openTimelineEntry"
             @open-link="openTimelineEntryLink"
+            @filter="timelineKind = $event"
           />
         </section>
 

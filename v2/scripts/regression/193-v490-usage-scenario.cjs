@@ -194,3 +194,131 @@ check('V490-U15 ★真跑 apply：只写 usageScenario，不动链接 / 附件 /
     && live.pinned === false
     && live.assets === undefined
 })
+
+/* ═══════════ ⑥ 宿主回填（V4.9.1 实测缺陷） ═══════════ */
+
+const RDD = read('/newtab/components/ResourceDetailDrawer.vue')
+const DRAWER_COMPOSABLE = read('/newtab/composables/useResourceDrawer.ts')
+
+check('V490-U16 ★两宿主采纳后回填 usageScenario：否则写库成功但抽屉显示旧值，用户再点保存会把 AI 结果覆盖回空', () => {
+  /* 真因不是 apply 没写，而是 `editing` 副本没同步：RDD 的 syncForm 与
+     useResourceDrawer 的 syncEditingFromStore 都漏了这一行。 */
+  const syncOf = (src, fn) => {
+    const i = src.indexOf(fn)
+    if (i < 0) return ''
+    const end = src.indexOf('\n  }', i)
+    return end < 0 ? src.slice(i, i + 900) : src.slice(i, end)
+  }
+  const rddSync = syncOf(RDD, 'function syncForm()')
+  const compSync = syncOf(DRAWER_COMPOSABLE, 'function syncEditingFromStore()')
+  return /editing\.usageScenario = live\.usageScenario/.test(rddSync)
+    && /editingResource\.usageScenario = live\.usageScenario/.test(compSync)
+})
+
+/* ═══════════ ⑦ V4.9.2：模型省略 usageScenario 时不再静默 ═══════════ */
+
+const AI_DRAWER = read('/newtab/components/AiSuggestionDrawer.vue')
+const AI_DRAWER_CSS = read('/newtab/components/AiSuggestionDrawer.css')
+
+check('V490-U17 ★prompt 两处都硬性要求 usageScenario 非空 ≤400 字、不得省略该键', () =>
+  /usageScenario \*\*必须非空且不超过 400 字\*\*/.test(SCENARIOS)
+  && SCENARIOS.includes('不得省略该键')
+  && SELECT.includes('【输出硬要求】usageScenario 必须非空')
+  && SELECT.includes('不得省略该键、不得给空串'))
+
+check('V490-U18 ★真跑 parse：空卡 + 模型省略 usageScenario → notice 行（不可勾、不淡出），而非「未变」静默', () => {
+  if (!selectTool?.buildResourceEnrichJob) {
+    return SELECT.includes("key: 'usage:missing'")
+      && /usage:missing[\s\S]{0,160}notice: true/.test(SELECT)
+  }
+  const now = Date.now()
+  const card = {
+    id: 'r1', kind: 'resource', title: '某产品官网', link: '', linkType: 'url',
+    workspaceId: 'w1', tags: [], pinned: false, callCount: 0,
+    customFields: {}, createdAt: now, updatedAt: now,
+  }
+  const d = {
+    resources: [card], tasks: [], curiosities: [], topics: [], categories: [], workspaces: [],
+    tagTree: [], compass: { vision: { content: '' }, mission: { content: '' }, directions: [] },
+    aiInsights: [], supportLinks: [],
+  }
+  const mk = (raw) => selectTool.buildResourceEnrichJob(card, { d, depth: 'std', persist: () => {} }).parse(raw)
+
+  /* ① 整个键省略：必须是 notice，不能落成普通 same 行 */
+  const omitted = mk({ title: '某产品官网' }).find(r => String(r.key).startsWith('usage'))
+  /* ② 模型照抄占位句（含「（未读正文）」前缀）：同样不能写进卡里 */
+  const placeholder = mk({ usageScenario: '（未读正文）（资料不足，暂无法判断使用场景）' }).find(r => String(r.key).startsWith('usage'))
+  const ok = (r) => !!r && r.notice === true && r.changeType === 'same'
+    && !(r.data && r.data.usageScenario)
+    && /重试|手填/.test(String(r.sub || ''))
+  /* 资源卡入口是一次性 job：抽屉底部没有「重新运行」，提示不能指向不存在的按钮 */
+  return ok(omitted) && ok(placeholder) && !/点「重新运行」/.test(String(omitted?.sub || ''))
+})
+
+check('V490-U19 ★真跑 parse：模型用别名键（usage / 使用场景）也要认，不能落成 0 字', () => {
+  if (!selectTool?.buildResourceEnrichJob) {
+    return SELECT.includes("'usage_scenario'") && SELECT.includes("'使用场景'")
+  }
+  const now = Date.now()
+  const card = {
+    id: 'r1', kind: 'resource', title: '某产品官网', link: '', linkType: 'url',
+    workspaceId: 'w1', tags: [], pinned: false, callCount: 0,
+    customFields: {}, createdAt: now, updatedAt: now,
+  }
+  const d = {
+    resources: [card], tasks: [], curiosities: [], topics: [], categories: [], workspaces: [],
+    tagTree: [], compass: { vision: { content: '' }, mission: { content: '' }, directions: [] },
+    aiInsights: [], supportLinks: [],
+  }
+  const mk = (raw) => selectTool.buildResourceEnrichJob(card, { d, depth: 'std', persist: () => {} }).parse(raw)
+  const rowsOf = (raw) => mk(raw).find(r => String(r.key).startsWith('usage'))
+
+  const byUsage = rowsOf({ usage: '需要选型时打开，用对比表，产出候选清单' })
+  const byCn = rowsOf({ 使用场景: '写周报时调用，产出素材清单' })
+  /* 主键给了对象（不是字符串）时不能 String() 成 "[object Object]" 写进卡里 */
+  const byObj = rowsOf({ usageScenario: { text: '坏数据' } })
+  const wrote = (r) => !!r && r.key === 'usage' && !!r.data && !!r.data.usageScenario && r.data.usageScenario !== '[object Object]'
+  return wrote(byUsage) && wrote(byCn) && !!byObj && byObj.key === 'usage:missing'
+})
+
+check('V490-U20 ★抽屉：notice 行不进默认勾选/可采纳数，且默认勾选规则仍只勾「空值补全」', () => {
+  /* defaultPicks 排除 same（notice 行是 same），所以不会被默认勾；
+     adopt 提交的是 pickedRows（= picked 命中的行），notice 不在其中。
+     同时确认空卡 usage 行（无 optIn、非 same）仍会被默认勾。 */
+  const i = AI_DRAWER.indexOf('function defaultPicks')
+  const body = i < 0 ? '' : AI_DRAWER.slice(i, AI_DRAWER.indexOf('\n}', i))
+  return /r\.changeType !== 'same'/.test(body)
+    && !/notice/.test(body)
+    && AI_DRAWER.includes('const pickedRows = computed(() => shown.value.filter(r => picked.value.has(r.key) && !r.advisory))')
+    && AI_DRAWER.includes('noticeN ? noticeRows[0].main')
+    && /notice: r\.notice/.test(AI_DRAWER)
+    && /dim: onlyDiff && r\.changeType === 'same' && !r\.notice/.test(AI_DRAWER)
+    /* notice 行借 same 排除勾选，界面不得再打「未变」；「缺失」标签必须有语义令牌上色 */
+    && /v-if="r\.notice" class="ai-chg-tag t-missing">缺失/.test(AI_DRAWER)
+    && /\.ai-card\.notice \{[^}]*opacity: 1/.test(AI_DRAWER_CSS)
+    && /\.ai-chg-tag\.t-missing \{[^}]*var\(--warning\)/.test(AI_DRAWER_CSS)
+})
+
+check('V490-U21 ★真跑 apply：勾选的 usage 行写入 usageScenario（端到端最后一公里）', () => {
+  if (!selectTool?.buildResourceEnrichJob) {
+    return SELECT.includes('if (s.usageScenario && s.usageScenario !== live.usageScenario)')
+  }
+  const now = Date.now()
+  const card = {
+    id: 'r1', kind: 'resource', title: '某产品官网', link: '', linkType: 'url',
+    workspaceId: 'w1', tags: [], pinned: false, callCount: 0,
+    customFields: {}, createdAt: now, updatedAt: now,
+  }
+  const d = {
+    resources: [card], tasks: [], curiosities: [], topics: [], categories: [], workspaces: [],
+    tagTree: [], compass: { vision: { content: '' }, mission: { content: '' }, directions: [] },
+    aiInsights: [], supportLinks: [],
+  }
+  const job = selectTool.buildResourceEnrichJob(card, { d, depth: 'std', persist: () => {} })
+  const rows = job.parse({ usageScenario: '需要复盘时打开，用清单页，产出周报', description: 'AI 描述' })
+  /* 模拟抽屉：只提交「非 advisory、非 same」的默认勾选行 */
+  job.apply(rows.filter(r => !r.advisory && r.changeType !== 'same'))
+  const live = d.resources[0]
+  return live.usageScenario === '需要复盘时打开，用清单页，产出周报'
+    && live.description === 'AI 描述'
+})

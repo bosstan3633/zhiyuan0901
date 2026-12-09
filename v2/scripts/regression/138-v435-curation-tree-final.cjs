@@ -96,13 +96,18 @@ check('V435-6 同步明细只展示业务记录，事件流水不重复出现，
    不带模型的话 —— 实测 `exportBody` 切片里零 `aiInsight`，原判据继续成立。
    其余四条正锚（aria-label="AI 洞察" / buildCurationTree(data) / 当日三件事： / clean.length > 200）
    一条不减：AI 洞察区块、方向树投料、三件事上下文与 200 字截断口径全部保持现役。 */
-check('V435-7（V4.9.0 重指）今日战报 AI 洞察结合方向树与三件事，生成后归档成 AI 洞察卡（经 store.persist 落库）；洞察文本仍不进战报导出', () => {
+check('V435-7（V4.9.2 重指）今日战报 AI 洞察结合方向树与三件事，生成后归档成 AI 洞察卡（经 store.persist 落库）；洞察文本仍不进战报导出', () => {
   const day = read('/newtab/components/dashboard/DayDetail.vue')
   const exportBody = day.slice(day.indexOf('function onExport'), day.indexOf('</script>'))
   return day.includes("aria-label=\"AI 洞察\"")
     && day.includes('buildCurationTree(data)')
     && day.includes('当日三件事：')
-    && day.includes('clean.length > 200')
+    /* ★V4.9.2 重指备案：原判据钉 `clean.length > 200`，守的是「洞察正文不超 200 字」。
+       该截断本身就是用户本轮点名的 bug —— 模型按 prompt 写满 200—260 字后被砍成半句话。
+       现在改钉**不截断**：结论直接落 `aiInsight.value = clean`，长度由 prompt 与 maxTokens 管。
+       「正文有长度上限、不无限膨胀」这条意图仍由 maxTokens: 1400 承担，未被放松。 */
+    && day.includes('aiInsight.value = clean')
+    && !day.includes('clean.length > 200')
     && day.includes('store.persist()')
     && !!exportBody
     && !exportBody.includes('aiInsight')

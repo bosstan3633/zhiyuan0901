@@ -214,6 +214,7 @@ export function useResourceDrawer(ctx: ResourceDrawerCtx) {
     if (!live) return
     editingResource.title = live.title
     editingResource.description = live.description
+    editingResource.usageScenario = live.usageScenario
     editingResource.tags = [...(live.tags || [])]
     editingResource.sourceType = live.sourceType
     editingResource.categoryId = live.categoryId

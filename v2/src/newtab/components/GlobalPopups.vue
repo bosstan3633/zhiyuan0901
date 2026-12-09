@@ -33,6 +33,8 @@
         <!-- R49-G：策展台（分类树定位）/ 项目（直达项目详情）双类型 -->
         <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='ws'" :class="{active: currentType==='ws'}" @click="setType('ws')">策展台 <span class="gp-tt-count">{{ counts.ws }}</span></div>
         <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='proj'" :class="{active: currentType==='proj'}" @click="setType('proj')">项目 <span class="gp-tt-count">{{ counts.proj }}</span></div>
+        <!-- V4.9.1：AI 洞察卡（第五类池卡）此前搜不到；单列一枚 tab，避免混进资源卡口径 -->
+        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='aiInsight'" :class="{active: currentType==='aiInsight'}" @click="setType('aiInsight')">AI 洞察 <span class="gp-tt-count">{{ counts.aiInsight }}</span></div>
         <!-- R150：AI 检索（自然语言 → 三类卡语义召回，只读；跑动中再点=取消；键入路径零 AI） -->
         <div class="gp-type-tab gp-ai-tab" role="tab" v-pressable :aria-selected="!!aiSearch" :class="{active: !!aiSearch, busy: aiBusy}" @click="aiSearchRun(false)"
           :title="aiBusy ? '点击取消本次 AI 检索（不写任何数据）' : 'AI 读懂你这句话，从库内资源卡/任务/好奇卡里按相关度取一批投料，挑出真正贴合的（只读不改数据；结果出来后会写明扫了多少张/库内共多少张；再点=清除）'">
@@ -198,6 +200,11 @@
                 <button class="gp-ri-act" :class="{on: isStarred(item)}" :title="isStarred(item)?'取消星标':'星标（搜索优先）'" @click.stop="toggleStar(item)"><Icon name="star" :size="13"/></button>
                 <button class="gp-ri-act del" title="删除" @click.stop="deleteItem(item)"><Icon name="trash" :size="13"/></button>
                 <button class="gp-ri-act go" title="定位到选题卡片" @click.stop="openItem(item)"><Icon name="external" :size="13"/></button>
+              </template>
+              <template v-else-if="item.type==='aiInsight'">
+                <button class="gp-ri-act" :class="{on: isStarred(item)}" :title="isStarred(item)?'取消星标':'星标（搜索优先）'" @click.stop="toggleStar(item)"><Icon name="star" :size="13"/></button>
+                <button class="gp-ri-act del" title="移入回收站" @click.stop="deleteItem(item)"><Icon name="trash" :size="13"/></button>
+                <button class="gp-ri-act go" title="定位到 AI 洞察卡" @click.stop="openItem(item)"><Icon name="external" :size="13"/></button>
               </template>
             </div>
           </div><!-- /gp-result-item -->

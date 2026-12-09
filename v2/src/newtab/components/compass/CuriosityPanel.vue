@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Icon from '@/shared/components/Icon.vue'
-import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated, nextTick } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCuriosity, type CuriStatus } from '../../stores/curiosity'
 // R129-B5：链接协议白名单与打开通道全站唯一实现
@@ -29,6 +29,9 @@ import { useTaHeight } from '@/shared/utils/taHeight'
 import { onOpenDrawer } from '@/shared/utils/bus'
 import { recordCardOpen } from '@/shared/storage/stats'
 import ArmDeleteButton from '@/shared/components/ArmDeleteButton.vue'
+import AiEntryButton from '@/shared/components/AiEntryButton.vue'
+import { AiDrawer } from '../lazyAiDrawer'
+import type { AiJob } from '@/shared/ai/job'
 import {
   archivedHintCount as archivedHintCountOf,
   curioExtValue,
@@ -204,6 +207,30 @@ const curioStatusMenuOpen = ref(false)
 const { taH: detailH, startTaResize: startDetailResize } = useTaHeight('curio-detail', store.ui)
 const detailItem = computed(() => curiosities.value.find(c => c.id === detailId.value) || null)
 const editDraft = ref('')
+/** V4.9.2：好奇心卡 AI 补全（只补来源标题与体系内标签，不研判、不改问题原文与状态）。 */
+const aiJob = shallowRef<AiJob | null>(null)
+const aiBusy = ref(false)
+async function runAiEnrich(): Promise<void> {
+  const c = detailItem.value
+  if (!c || aiBusy.value) return
+  aiBusy.value = true
+  try {
+    const [{ loadAiConfig, aiReady, aiConfig }] = await Promise.all([import('@/shared/ai/config')])
+    await loadAiConfig()
+    if (!aiReady.value) {
+      showToast('请先在 设置 → AI 助手 完成接入（地址/Key/模型）')
+      return
+    }
+    const { buildCuriosityEnrichJob } = await import('@/shared/ai/curiosityEnrich')
+    aiJob.value = buildCuriosityEnrichJob(c, {
+      d: d.value,
+      depth: aiConfig.value.depth,
+      persist: () => store.persist(),
+    })
+  } finally {
+    aiBusy.value = false
+  }
+}
 function openDetail(id: string) {
   detailId.value = id
   const c = curiosities.value.find(x => x.id === id)
@@ -468,7 +495,7 @@ function srcShort(url: string): string {
       <!-- 零结果空态独立于视图链，避免打断 v-if / v-else 导致列表与看板同时渲染。 -->
       <EmptyState v-if="!filtered.length" class="cz-empty" size="section" icon="bulb"
         :title="searchQuery.trim() ? '没有匹配的好奇心' : '还没有好奇心'"
-        :hint="secondaryMode ? '当前搜索或状态筛选没有结果。清空筛选后可继续浏览全部好奇心。' : '按 Ctrl+Shift+I 一键采集；选中网页文本再采集，会自动带上原文。'"
+        :hint="secondaryMode ? '当前搜索或状态筛选没有结果。清空筛选后可继续浏览全部好奇心。' : '按 Ctrl+Shift+I 一键采集；选中网页文本再采集，会自动带上原文。好奇心卡不做 AI 预判：它记录的是你自己的问题，AI 替你下判断会污染这条线索。'"
         :action-label="secondaryMode ? '清空筛选' : ''" @action="clearCurioFilter" />
 
       <!-- 列表视图 -->
@@ -595,7 +622,15 @@ function srcShort(url: string): string {
       </template>
       <template v-if="detailItem">
         <section class="ds-pnl">
-          <div class="ds-pnl-h"><b>来源与标签</b><i>编辑后自动保存</i><span class="r" v-if="detailItem.callCount">打开 {{ detailItem.callCount }} 次</span></div>
+          <div class="ds-pnl-h">
+            <b>来源与标签</b><i>编辑后自动保存</i>
+            <span class="r" v-if="detailItem.callCount">打开 {{ detailItem.callCount }} 次</span>
+            <button type="button" class="cz-ai-inline" :disabled="aiBusy" title="AI 只补空的来源标题与体系内标签；不研判、不改问题原文与状态"
+              @click.stop="runAiEnrich">
+              <AiEntryButton variant="inline" label="AI 补全" :spin="aiBusy" />
+            </button>
+          </div>
+          <p class="ds-noai-note">好奇心卡不做 AI 预判：它记录的是你自己的问题，AI 替你下判断会污染这条线索。AI 只帮你补来源标题与标签这类客观缺项。</p>
           <div class="ds-kv"><span class="k">来源</span><span class="v">
             <input v-model="detailItem.sourceUrl" placeholder="来源链接（网页 / 本地路径 / obsidian://，失焦即保存）…" class="ds-in"
               @change="update(detailItem.id, { sourceUrl: detailItem.sourceUrl })" />
@@ -636,6 +671,7 @@ function srcShort(url: string): string {
       </template>
     </Drawer>
 
+    <AiDrawer v-if="aiJob" :job="aiJob" @close="aiJob = null" />
     <ContextMenu :state="ctx" :items="ctxItems" @close="ctx.open = false" />
   </ModuleCard>
 </template>

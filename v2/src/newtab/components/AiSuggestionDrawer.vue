@@ -119,6 +119,9 @@ const recDetail = computed(() => shown.value.some(r => (r.data as { recommend?: 
 const weakN = computed(() => shown.value.filter(r => r.weak && !r.advisory).length)
 /** R167：optIn 行＝建议覆盖用户已填的字段，默认不勾（理由与"不可信"不同，所以另记一笔账） */
 const optInN = computed(() => shown.value.filter(r => r.optIn && !r.advisory).length)
+/** V4.9.2：notice 行＝AI 该给却没给（如使用场景为空且模型省略）——必须显式告警，不能装成「未变」 */
+const noticeRows = computed(() => shown.value.filter(r => r.notice))
+const noticeN = computed(() => noticeRows.value.length)
 /** R147-c：消毒账（工厂闭包自己攒的丢弃计数），空态与工具条共用 */
 const auditLine = ref('')
 const impactLine = computed(() => cur.value?.impact?.(pickedRows.value) || '')
@@ -601,10 +604,10 @@ onUnmounted(() => { document.removeEventListener('keydown', onDocKey, true); job
               </div>
               <!-- R167：采纳前须知合成一条（影响面 + 弱相关/覆盖账 + 消毒 + 跑完的步骤），
                    原先是"黄条 impact + 橙字 flags + 灰字消毒"三堆并排，读起来像三段报错 -->
-              <div v-if="impactLine || weakN || optInN || auditLine || stepsLine" class="ai-note">
+              <div v-if="impactLine || weakN || optInN || noticeN || auditLine || stepsLine" class="ai-note">
                 <span class="ai-note-dot"></span>
                 <span class="ai-note-tx">
-                  <b>{{ impactLine || '采纳前须知' }}</b>
+                  <b>{{ noticeN ? noticeRows[0].main + '：' + (noticeRows[0].sub || '可重试或手填') : (impactLine || '采纳前须知') }}</b>
                   <span v-if="weakN || optInN || auditLine || stepsLine" class="ai-note-sub">
                     {{ [stepsLine, weakN && picksSomething ? `${weakN} 条判为弱相关已默认不勾` : '', optInN && picksSomething ? `${optInN} 条要覆盖你已写的内容、同样默认不勾` : '', auditLine ? `消毒：${auditLine}` : ''].filter(Boolean).join(' · ') }}
                   </span>
@@ -615,7 +618,7 @@ onUnmounted(() => { document.removeEventListener('keydown', onDocKey, true); job
                    次行=建议正文；判词用 hairline 隔开单独成行；未变行不给勾选框（原先挂着一个点不动的空框） -->
               <div class="ai-rows">
                 <label v-for="r in shown" :key="r.key" class="ai-card"
-                  :class="{ on: picksSomething && !r.advisory && picked.has(r.key), advisory: r.advisory || !picksSomething, weak: picksSomething && r.weak, same: r.changeType === 'same', edited: drafts.has(r.key), dim: onlyDiff && r.changeType === 'same', hot: hotPair === r.key, ['ct-' + (r.changeType || 'new')]: true }"
+                  :class="{ on: picksSomething && !r.advisory && picked.has(r.key), advisory: r.advisory || !picksSomething, weak: picksSomething && r.weak, same: r.changeType === 'same', notice: r.notice, edited: drafts.has(r.key), dim: onlyDiff && r.changeType === 'same' && !r.notice, hot: hotPair === r.key, ['ct-' + (r.changeType || 'new')]: true }"
                   @mouseenter="hover(r)" @mouseleave="unhover">
                   <input v-if="!r.advisory && picksSomething && r.changeType !== 'same'" type="checkbox" :checked="picked.has(r.key)" @change="toggle(r.key)" />
                   <span v-else-if="r.advisory" class="ai-adv-mark" title="参谋建议（只读）"><Icon name="compass" :size="13"/></span>
@@ -626,7 +629,9 @@ onUnmounted(() => { document.removeEventListener('keydown', onDocKey, true); job
                       <span class="ai-card-sp"></span>
                       <span v-if="r.weak && !r.advisory && picksSomething" class="ai-conf warn" title="模型没给理由 / id 靠猜 / 不在既有体系——默认不勾，判定权在你">低置信</span>
                       <span v-else-if="r.optIn && !r.advisory && picksSomething" class="ai-conf" title="这条要覆盖你已经写过的内容——默认不勾，勾上才替换（AI 不替你改主意）">覆盖需勾</span>
-                      <span v-if="dual && r.changeType" class="ai-chg-tag" :class="'t-' + r.changeType">{{
+                      <!-- V4.9.2：notice 行借 `same` 排除默认勾选，但绝不能显示成「未变」——那是把失败说成没变化 -->
+                      <span v-if="r.notice" class="ai-chg-tag t-missing">缺失</span>
+                      <span v-else-if="dual && r.changeType" class="ai-chg-tag" :class="'t-' + r.changeType">{{
                         { new: '新增', edit: '改写', move: '移动', same: '未变' }[r.changeType] }}</span>
                     </span>
                     <span class="ai-row-main">

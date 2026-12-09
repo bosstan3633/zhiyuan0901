@@ -18,11 +18,13 @@ check('R144-3 ★G1 论点契约与消毒：提示词要「一句可被反驳的
     && w.includes('<CurationThesisDrawer') && w.includes(':ws-id="workspaceId"') && w.includes(':ws-name="wsDisplayName"')
     && !w.includes('编辑中心论点') && !w.includes('AI 提炼骨架');
 });
-check('R144-4（V4.3.0 退役重指）★好奇心单卡研判与三判决整体退役：好奇心详情零 AI、零转化；PC Inbox 中间层也整体移除，浏览器采集直接生成任务 / 好奇心 / 资源三型', () => {
+check('R144-4（V4.9.2 重指备案）★好奇心单卡研判与三判决整体退役：好奇心详情零研判、零转化（V4.9.2 用户拍板「四类卡都要能 AI 优化」，新增只补来源标题/标签的「AI 补全」，故旧「零 AI」改为「零研判」）；PC Inbox 中间层也整体移除，浏览器采集直接生成任务 / 好奇心 / 资源三型', () => {
   const cp = codeOnly(read('/newtab/components/compass/CuriosityPanel.vue'))
   const capture = codeOnly(read('/content/overlay-capture.ts'))
   const p = read('/shared/ai/project.ts')
-  return !cp.includes('aiTriage') && !cp.includes('convertToTask') && !cp.includes('AiEntryButton')
+  return !cp.includes('aiTriage') && !cp.includes('verdict') && !cp.includes('判词')
+    && (cp.match(/<AiEntryButton/g) || []).length === 1 && cp.includes('label="AI 补全"')
+    && !cp.includes('convertToTask')
     && !cp.includes('openConvert(') && !cp.includes('convertedTo =')
     && !exists('/newtab/composables/useInbox.ts')
     && !exists('/newtab/components/compass/InboxPanel.vue')
@@ -70,11 +72,11 @@ check('R146-2 ★V3.9.23 策展台删除收口：右键与设置共用删除真�
     && app.includes('DECK_DELETE_UNDO_WINDOW_MS') && wm.includes('DECK_DELETE_UNDO_WINDOW_MS') && wm.includes('sticky: false')
     && !app.includes('confirm(') && !wm.includes('window.confirm')
 });
-check('R146-3（V4.8.4 随迁备案）回收站两口径：资源/常用夹/任务/选题/好奇/分类/论证七分区都有永久删除，批量恢复只报一条账、清空带条数与后果；硬删仍统一引擎（附件与选题资源关系在引擎内清）', () => {
+check('R146-3（V4.9.1 随迁备案）回收站两口径：资源/常用夹/任务/选题/好奇/分类/论证/AI 洞察八分区都有永久删除，批量恢复只报一条账、清空带条数与后果；硬删仍统一引擎（附件与选题资源关系在引擎内清）', () => {
   const rb = read('/newtab/views/RecycleBin.vue'); const gs = read('/newtab/views/GlobalSettings.vue')
   const seg = segOf(rb, 'async function purgeWith', '// ---- 全部恢复 / 清空 ----')
   return seg.includes("title: '永久删除'") && seg.includes('此操作不可恢复') && seg.includes('已永久删除') && rb.includes('function purgeCat')
-    && (rb.match(/purgeWith\('/g) || []).length === 6 // V4.8.4：常用夹走 purgeFolder 专用确认，其余六类共用 purgeWith
+    && (rb.match(/purgeWith\('/g) || []).length === 7 // V4.9.1：常用夹走 purgeFolder 专用确认，AI 洞察卡并入后其余七类共用 purgeWith
     && rb.includes("{ k: 'folder' as const, label: '常用夹'") && rb.includes('function purgeFolder')
     && rb.includes("purgeWith('选题卡'") && rb.includes("{ k: 'topic' as const, label: '选题卡'")
     && rb.includes('show(`已恢复 ${list.length} 项') && rb.includes('confirmText: `清空 ${list.length} 项`')
@@ -108,10 +110,10 @@ check('R146-6 ★检索类 AI 入口的提速骨架（实测"点了就一直等"
     && g.includes('点击取消本次 AI 检索') && g.includes('const aiCache = new Map<string, AiOut>()') && g.includes("watch(searchQuery, () => { aiSearch.value = null; aiAbort(''); recordedQ = '' })") && g.includes('watch(activePanel, (p) => { if (p !== \'search\') aiAbort(null) })')
     && g.includes('检索中 ') && g.includes('已回 ') && !sel.includes('export async function rerankSearch')
 });
-check('R146-7（V4.5.0 重指）检索浮层类型 tab：七类业务卡 + AI 检索零图标前缀，单枚 nowrap、窄窗整枚换行（flex-wrap）', () => {
+check('R146-7（V4.9.1 重指）检索浮层类型 tab：八类业务卡（含 AI 洞察）+ AI 检索零图标前缀，单枚 nowrap、窄窗整枚换行（flex-wrap）', () => {
   const g = read('/newtab/components/GlobalPopups.vue'); const tabs = segOf(g, '<div class="gp-type-tabs"', '<div class="gp-results"')
   return !/gp-type-tab[^>]*>[^\n<]*[🔍📄✅💡🗂📦]/.test(tabs)
-    && (tabs.match(/class="gp-type-tab"/g) || []).length === 7
+    && (tabs.match(/class="gp-type-tab"/g) || []).length === 8
     && tabs.includes('选题卡') && tabs.includes('gp-ai-tab')
     && g.includes('.gp-type-tabs { display: flex; flex-wrap: wrap;') && g.includes('white-space: nowrap; flex-shrink: 0;')
 });
@@ -285,7 +287,7 @@ check('R151-5 ★角标与预估同源（否则用户没法信方案）：cardHa
 });
 
 /* ===== R151-B2 · 三类卡 × 四视图（卡片/列表/看板 + 详情）AI 入口齐活 ===== */
-check('R151-6（V4.4.0 重指 · ★V4.7.1 随迁备案：F6 双栏逻辑抽入 useWsConsoleSplit，Workspace 物理行数回到 1500 内；AI 入口判据未放宽，仍按现役卡种点齐）★AI 入口：资源卡池列表 / 网格各一 + 两处详情共用 ResourceAiStrip；任务详情只保留「找资源 + 补全」两枚，卡面 AI 角标直达找资源；好奇心卡 AI 研判与任务拆解均退役', () => {
+check('R151-6（V4.9.2 重指备案）★AI 入口：资源卡池列表 / 网格各一 + 两处详情共用 ResourceAiStrip；任务详情只保留「找资源 + 补全」两枚，卡面 AI 角标直达找资源；好奇心卡只保留「AI 补全」一枚（研判与任务拆解仍退役）；F6 双栏逻辑抽入 useWsConsoleSplit，Workspace 物理行数回到 1500 内', () => {
   const w = fs.readFileSync(base + '/newtab/views/Workspace.vue', 'utf8')
   const pool = read('/newtab/components/compass/PoolCardsPanel.vue')
   const cp = codeOnly(read('/newtab/components/compass/CuriosityPanel.vue')); const ce = read('/newtab/components/CardAiEntry.vue')
@@ -301,8 +303,9 @@ check('R151-6（V4.4.0 重指 · ★V4.7.1 随迁备案：F6 双栏逻辑抽入 
     && ce.includes('class="rc-action ai"') && !ce.includes('dr-footer-btn') && w.includes('<template #title>')
     && (task.match(/<AiEntryButton/g) || []).length === 2
     && task.includes('label="AI 找资源"') && task.includes('label="AI 补全"') && !taskCode.includes('AI 拆解') && !taskCode.includes('ts-ai-cell')
-    && !cp.includes('aiTriage') && !cp.includes('AiEntryButton') && !cp.includes('转化研判')
-    && read('/newtab/manual-data.ts').includes('好奇心卡不提供 AI 研判或转化入口')
+    && !cp.includes('aiTriage') && !cp.includes('转化研判')
+    && (cp.match(/<AiEntryButton/g) || []).length === 1 && cp.includes('label="AI 补全"')
+    && read('/newtab/manual-data.ts').includes('好奇心卡只负责保留问题，不做 AI 研判')
 });
 
 /* ===== R151-C1/C2 · 门禁与归因工具收口 ===== */

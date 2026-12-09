@@ -257,6 +257,42 @@ export function templateFor(reportType: InsightReportType): InsightTemplate {
 }
 
 /**
+ * V4.9.2 · 把模板章节变成**模型可执行的逐段任务书**。
+ *
+ * 为什么不再只投「各段写作要求」：那样模型拿到的是一串没有边界的句子，只能写成一大段，
+ * 落卡时再由宿主硬拆成三段 —— 用户自定义的第 4、5 段永远没有正文（此前 `sectionBody`
+ * 里没有的 key 被 `.filter` 静默丢掉）。现在 key / 标题 / 要求三件套一起给，
+ * 并要求按 key 回填，自定义章节才有内容可落。
+ */
+export function sectionPromptBlock(tpl: InsightTemplate): string {
+  const rows = tpl.sections.slice().sort((a, b) => a.order - b.order)
+  return [
+    '请严格按下列章节逐段撰写，一章不漏、顺序不变；每段 80—160 字，写不满也要给出一句判断：',
+    ...rows.map(section => `- key=${section.key}｜${section.title}：${section.prompt || section.title}`),
+    '输出 JSON：{"sections":[{"key":"上面给出的 key","body":"该章正文"}]}。只输出 JSON，不要 Markdown。',
+  ].join('\n')
+}
+
+/**
+ * 解析模型回填的章节正文。只做形状清洗，不补内容 —— 缺失段由宿主按自己的兜底口径补，
+ * 这样「模型漏写」在报告里可见，而不是被伪装成模型写过的段落。
+ */
+export function sectionBodiesFrom(raw: unknown, tpl: InsightTemplate): Record<string, string> {
+  const allowed = new Set(tpl.sections.map(section => section.key))
+  const out: Record<string, string> = {}
+  const rows = (raw as { sections?: unknown } | null)?.sections
+  if (!Array.isArray(rows)) return out
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue
+    const key = String((row as { key?: unknown }).key || '').trim()
+    if (!allowed.has(key)) continue
+    const body = String((row as { body?: unknown }).body || '').replace(/\s+/g, ' ').trim()
+    if (body) out[key] = body
+  }
+  return out
+}
+
+/**
  * 模板改版：版本 +1 并落盘，返回更新后的全表。
  *
  * 为什么必须 +1 而不是沿用：归档时 `templateVersion` 会写进卡片，

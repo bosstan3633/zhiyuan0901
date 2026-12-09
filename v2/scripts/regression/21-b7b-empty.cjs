@@ -185,11 +185,11 @@ check(NAME(
   '改前各处全是同一句「这一类还没有删除项」，用户切到任一分区看到的都一样，等于没分区。',
   '★V4.8.4 随迁备案：常用夹软删进入回收站后新增独立空态，计数由 5 调为 6。'), () => {
   const titles = [...RB.matchAll(/title="(这台删除过[^"]*)"/g)].map((m) => m[1])
-  if (titles.length !== 6) { console.log('     分类标题数 = ' + titles.length + '（应为 6）'); return false }
+  if (titles.length !== 7) { console.log('     分类标题数 = ' + titles.length + '（应为 7）'); return false }
   const uniq = new Set(titles)
-  if (uniq.size !== 6) { console.log('     去重后仅 ' + uniq.size + ' 类，仍有重复'); return false }
+  if (uniq.size !== 7) { console.log('     去重后仅 ' + uniq.size + ' 类，仍有重复'); return false }
   for (const t of titles) {
-    if (!/资源卡|常用夹|任务卡|好奇心卡|分类|论证卡/.test(t)) { console.log('     标题未点名分区：' + t); return false }
+    if (!/资源卡|常用夹|任务卡|好奇心卡|分类|论证卡|AI 洞察卡/.test(t)) { console.log('     标题未点名分区：' + t); return false }
   }
   return true
 })
@@ -218,11 +218,12 @@ check(NAME(
   'D3-3 ★幽灵按钮「回到调度台」七处都在：回收站空时唯一合理的事就是离开，',
   '主行动位留空（原文 D3「无主行动，或回到调度台幽灵按钮」），不硬凑一个操作。',
   '★判据按「恰好七处」写死，多一处说明有新分区没跟上，少一处说明有分区漏给出口。',
-  '★V4.8.4 随迁备案：既有六分区加常用夹分区，计数 6 → 7。'), () => {
+  '★V4.8.4 随迁备案：既有六分区加常用夹分区，计数 6 → 7。',
+  '★V4.9.1 随迁备案：AI 洞察卡纳入回收站分区，计数 7 → 8。'), () => {
   const n = (codeOnly(RB).match(/secondary-label="回到调度台"/g) || []).length
-  if (n !== 7) { console.log('     幽灵按钮数 = ' + n + '（应为 7）'); return false }
-  if ((codeOnly(RB).match(/@secondary="emit\('navigate', '\/'\)"/g) || []).length !== 7) {
-    console.log('     未把七处空态出口接到宿主导航'); return false
+  if (n !== 8) { console.log('     幽灵按钮数 = ' + n + '（应为 8）'); return false }
+  if ((codeOnly(RB).match(/@secondary="emit\('navigate', '\/'\)"/g) || []).length !== 8) {
+    console.log('     未把八处空态出口接到宿主导航'); return false
   }
   return true
 })

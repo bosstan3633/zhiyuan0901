@@ -136,12 +136,17 @@ const DRAWER_VIEWS = [
   },
   {
     id: 'drawer-curio', name: '好奇心详情', hash: '#/?tab=curiosity',
-    /* V4.8.4：好奇心只保留列表 / 看板，日历与时间线退役；一级工作面行是详情入口。 */
-    card: '.cw-list-item', open: '.drawer .ds-hero-note', ai: '.ds-ai-cell', aiCount: 0, foot: '.drawer-footer button',
+    /* V4.8.4：好奇心只保留列表 / 看板，日历与时间线退役；一级工作面行是详情入口。
+       ★V4.9.2 重指（带备案）：用户拍板「四类卡都要能 AI 优化」，好奇心抽屉补一枚「AI 补全」
+       （只补来源标题与体系内标签，不研判）。旧 aiCount=0 的「零 AI 入口」口径随之改为 1 格，
+       守的判据仍是「格数固定、不许再长出研判/转化入口」。 */
+    card: '.cw-list-item', open: '.drawer .ds-hero-note', ai: '.drawer .cz-ai-inline', aiCount: 1, foot: '.drawer-footer button',
   },
   {
     id: 'drawer-topic', name: '选题卡详情', hash: '#/?tab=topic',
-    card: '.topic-pool-item', open: '.drawer .topic-title', ai: '.drawer .topic-ai-inline', aiCount: 1,
+    /* ★V4.9.2 重指（带备案）：用户 2026-12-09 点名补「选题卡 AI 补全」，选题抽屉的 AI 入口从 1 格变 2 格
+       （找资源支持 + AI 补全），与任务卡同为「2 格」口径。守的判据（格数固定、不许合并回单枚钮）未改。 */
+    card: '.topic-pool-item', open: '.drawer .topic-title', ai: '.drawer .topic-ai-inline', aiCount: 2,
     h1: '.drawer .topic-title', foot: '.topic-foot button',
   },
 ]

@@ -18,7 +18,7 @@
  * 不能无条件 deleteAsset——否则另一张卡（含回收站里待恢复的卡）的附件会打不开。
  * keepIds 由**存活卡**（本次未硬删的全部卡，软删卡也算存活）的 assets 并集构成。
  */
-import type { AppData, ArgumentCard, Category, CuriosityCard, ResourceCard, ResourceFolder, TaskCard, TopicCard } from '../models'
+import type { AiInsightCard, AppData, ArgumentCard, Category, CuriosityCard, ResourceCard, ResourceFolder, TaskCard, TopicCard } from '../models'
 import { deleteAsset } from './assets'
 import { deleteCurationAsset } from '../cloud/sync'
 import { getData } from './repository'
@@ -38,6 +38,8 @@ export interface PurgeTargets {
   argCards?: ArgumentCard[]
   /** V4.8.4：常用夹与成员镜像同为独立记录；永久删除时必须一起清掉，软删阶段则保留等待恢复。 */
   resourceFolders?: ResourceFolder[]
+  /** V4.9.1：AI 洞察卡（第五类池卡对象，无附件、不挂指标）——只做数组移除。 */
+  aiInsights?: AiInsightCard[]
 }
 
 export interface PurgeResult {
@@ -73,6 +75,7 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   const topics = targets.topics || []
   const folders = targets.resourceFolders || []
   const args = targets.argCards || []
+  const insights = targets.aiInsights || []
   const folderIds = new Set(folders.map(folder => folder.id))
   const folderMirrors = (d.resourceFolderMirrors || []).filter(mirror => folderIds.has(mirror.folderId))
   const folderMirrorIds = new Set(folderMirrors.map(mirror => mirror.id))
@@ -98,6 +101,7 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   const curioIds = new Set(curios.map(c => c.id))
   const topicIds = new Set(topics.map(t => t.id))
   const argIds = new Set(args.map(a => a.id))
+  const insightIds = new Set(insights.map(c => c.id))
 
   // ① 附件：存活卡的引用为 keepIds（本次不删的卡，含仍在回收站里的软删卡）
   const keep = new Set<string>()
@@ -190,6 +194,10 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   if (args.length) {
     d.argCards = (d.argCards || []).filter(a => !argIds.has(a.id))
   }
+  // V4.9.1：AI 洞察卡没有附件、也不进指标 taskIds/topicIds，硬删即数组移除。
+  if (insightIds.size) {
+    d.aiInsights = (d.aiInsights || []).filter(c => !insightIds.has(c.id))
+  }
   if (folderIds.size) {
     d.resourceFolders = (d.resourceFolders || []).filter(folder => !folderIds.has(folder.id))
     d.resourceFolderMirrors = (d.resourceFolderMirrors || []).filter(mirror => !folderIds.has(mirror.folderId))
@@ -206,7 +214,7 @@ export async function purgeCardsCompletely(d: AppData, targets: PurgeTargets): P
   const projectionsPruned = pruneDanglingProjections(d)
 
   return {
-    cards: res.length + tasks.length + curios.length + topics.length + cats.length + args.length + folders.length,
+    cards: res.length + tasks.length + curios.length + topics.length + cats.length + args.length + folders.length + insights.length,
     assetsPurged,
     assetsShared,
     assetsFailed,
@@ -225,6 +233,7 @@ export function recycledCardsOf(d: AppData): Required<PurgeTargets> {
     categories: d.categories.filter(c => c.deletedAt),
     argCards: (d.argCards || []).filter(a => a.deletedAt),
     resourceFolders: (d.resourceFolders || []).filter(folder => folder.deletedAt),
+    aiInsights: (d.aiInsights || []).filter(card => card.deletedAt),
   }
 }
 

@@ -44,33 +44,41 @@ check('V490-E1 ★今日战报归档走 dynamic import（入口 chunk 禁 AI 字
   && !codeOnly(DAY).includes("from '@/shared/ai/insightArchive'")
   && !codeOnly(DAY).includes("from '@/shared/ai/insightTemplates'"))
 
+/* ★V4.9.2 重指备案：原断言钉的是 `templateSectionPrompts = tpl.sections` + 散句拼装，
+   现役实现改为 `sectionPromptBlock(tpl)` 一次性生成「逐段要求」文本块（模板增删章节自动生效），
+   提问口径不变（模板必须进 prompt），只换生成方式。 */
 check('V490-E2 ★模板真生效：提问前把 sections[].prompt（按 order 排序）与 extraQuestions 拼进 user message；归档时 titleFormat / templateVersion / 章节 key 都从模板表读', () =>
   DAY.includes("const templates = await import('@/shared/ai/insightTemplates')")
   && DAY.includes("const tpl = templates.templateFor('daily-battle')")
   /* 提问侧：模板要求必须进 prompt，否则改了模板只换归档壳子、生成内容仍是旧口径 */
-  && DAY.includes('templateSectionPrompts = tpl.sections')
-  && DAY.includes('.slice().sort((a, b) => a.order - b.order)')
-  && DAY.includes('本次报告各段要求：')
+  && DAY.includes('templates.sectionPromptBlock(tpl)')
+  && DAY.includes('sectionBlock,')
   && DAY.includes('用户追加的问题（逐条回答）：')
   /* 归档侧：标题格式串、模板版本与章节 key 同源 */
   && DAY.includes('templateVersion = tpl.version')
-  && DAY.includes('titleFormat = tpl.titleFormat || titleFormat')
+  && DAY.includes("titleFormat = tpl.titleFormat || '每日战报 · {date}'")
   && DAY.includes('sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)')
   && DAY.includes("title: titleFormat.replace('{scope}', scopeLabel).replace('{date}', props.day)")
   /* 默认模板的 titleFormat 是 `每日战报 · {date}` */
-  && TEMPLATES.includes("titleFormat: '每日战报 · {date}'"))
+  && TEMPLATES.includes("titleFormat: '每日战报 · {date}'")
+  /* 逐段要求由模板纯函数生成：order 排序 + 章节 key/标题/prompt 都在里面 */
+  && TEMPLATES.includes('export function sectionPromptBlock'))
 
+/* ★V4.9.2 重指备案：原断言钉的是「模型只给一段 → 另两段硬编码『本次未单独产出』」，
+   现役实现改为 `sectionBodiesFrom(parsed, tpl)` 按模板逐段取值，缺段给**可见兜底文案**并保留段位
+   （不静默删段、不把一段拆成三段充数），章节 key 与标题都从模板读。
+   守的能力不变：三段必含、缺段不编造、章节顺序跟模板走。 */
 check('V490-E3 ★三段必含 key 齐且不编造：模型只给一段时如实说明另两段「本次未单独产出」，不替模型把一段拆成三段充数', () =>
-  DAY.includes("'scope-conclusion': `日期：${props.day}\\n${aiInsight.value}`")
-  && DAY.includes("'next-steps': '本次未单独产出：")
-  && DAY.includes("'sources-gaps': [")
-  /* 三段标题表与模板 key 对齐 */
-  && DAY.includes("'scope-conclusion': '范围与结论'")
-  && DAY.includes("'next-steps': '下一步'")
-  && DAY.includes("'sources-gaps': '来源与缺口'")
-  /* 章节顺序跟模板走，模板没列的 key 不出现 */
-  && DAY.includes('sectionKeys\n          .filter(key => key in sectionBody)')
-  && TEMPLATES.includes("export const REQUIRED_SECTION_KEYS = ['scope-conclusion', 'next-steps', 'sources-gaps']"))
+  DAY.includes('templates.sectionBodiesFrom(parsed, tpl)')
+  && DAY.includes("const clean = String(modelBodies['scope-conclusion'] || '').trim()")
+  /* 缺段兜底可见：文案明说「模型本次未单独产出这一段」，不静默丢段 */
+  && DAY.includes('模型本次未单独产出这一段')
+  && DAY.includes('for (const key of sectionKeys)')
+  /* 章节顺序跟模板走：sectionKeys 直接遍历，不再 filter 掉缺段 */
+  && !DAY.includes('.filter(key => key in sectionBody)')
+  && DAY.includes('for (const section of tpl.sections) sectionTitle[section.key] = section.title')
+  && TEMPLATES.includes("export const REQUIRED_SECTION_KEYS = ['scope-conclusion', 'next-steps', 'sources-gaps']")
+  && TEMPLATES.includes('export function sectionBodiesFrom'))
 
 check('V490-E4 ★sources / coverage 如实：按当日事件涉及的活卡算快照（标题 + 安全链接 + status），封顶 12 张、软删与不在库的卡不进；coverage 逐项现算，不写死 {1,1,0,0}', () => {
   /* 出处只留白名单安全链接，其余丢链接只留标题并标 partial；软删 / 不在库 / 非池卡类型一律不进快照。 */

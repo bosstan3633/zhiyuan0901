@@ -152,6 +152,9 @@ const SHARDS = [
   '193-v490-usage-scenario',
   '194-v490-insight-entry-archive',
   '195-v490-insight-panorama',
+  '196-v492-insight-views-timeline-scope',
+  '197-v492-topic-ai-enrich-cloud-kind',
+  '198-v492-resource-weekly',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

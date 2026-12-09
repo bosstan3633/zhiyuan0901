@@ -212,6 +212,23 @@ export const AI_ENTRIES: AiEntryDecl[] = [
     note: '本地预筛资源卡 → 模型只排序与给判词；采纳写入 topicResourceLinks，选题与资源卡本体零挂载。',
   },
   {
+    id: 'topic-enrich', title: 'AI 补全选题', family: 'proactive', kind: 'job',
+    factory: 'buildTopicEnrichJob', factoryFile: 'shared/ai/topicEnrich.ts',
+    hosts: ['newtab/components/compass/TopicDetailDrawer.vue'],
+    caps: { apply: true, before: true, promptScope: 'enrich:topic' },
+    panel: { icon: 'copy', mode: 'nav', route: '/compass', hint: '选题详情说明区的次级 AI 工具' },
+    note: '与 task-enrich 同纪律：只补空说明、体系内标签与归属；标题/状态/计划日期/成果/资源关联一律不写。归属建议 optIn 默认不勾。',
+  },
+  {
+    id: 'curiosity-enrich', title: 'AI 补全好奇心', family: 'proactive', kind: 'job',
+    factory: 'buildCuriosityEnrichJob', factoryFile: 'shared/ai/curiosityEnrich.ts',
+    hosts: ['newtab/components/compass/CuriosityPanel.vue'],
+    caps: { apply: true, before: true, promptScope: 'enrich:curiosity' },
+    panel: { icon: 'copy', mode: 'nav', route: '/', hint: '好奇心详情「来源与标签」面板头的次级 AI 工具' },
+    note: '★V4.9.2（用户拍板「四类卡都要能 AI 优化」）：好奇心只补客观缺项——空的来源标题与体系内标签；' +
+      '不研判、不打分、不改问题原文与状态（R167-8 的「不做 AI 预判」负锚保留，本行是补全而非研判）。',
+  },
+  {
     id: 'weekly-review', title: '周回顾', family: 'proactive', kind: 'job',
     factory: 'buildReviewJob', factoryFile: 'shared/ai/select.ts',
     hosts: ['newtab/views/GlobalSettings.vue', 'newtab/views/useGlobalSettingsPanels.ts'],
@@ -226,6 +243,16 @@ export const AI_ENTRIES: AiEntryDecl[] = [
     hosts: ['newtab/components/dashboard/ReviewPanel.vue'],
     caps: { before: true, paneMode: 'context', promptScope: 'insight', rawText: true, autoReport: true, resave: true },
     panel: { icon: 'flame', mode: 'nav', route: '/', hint: '仪表盘复盘段内发起' },
+  },
+  {
+    id: 'resource-weekly', title: '资源周报', family: 'proactive', kind: 'job',
+    factory: 'buildResourceWeeklyJob', factoryFile: 'shared/ai/resourceWeekly.ts',
+    hosts: ['newtab/components/compass/AiInsightPanel.vue'],
+    caps: { promptScope: 'insight:weekly', run: true },
+    panel: { icon: 'calendar', mode: 'nav', route: '/', hint: '调度台 · 卡片池 · AI 洞察卡' },
+    note: '★V4.9.2：`resource-weekly` 此前只有模板与卡池筛选项，**没有任何触发点** —— 用户在设置里能编辑章节，' +
+      '却永远生成不出一张这样的卡。本工厂只读本周新采集的资源卡（CURATION_WS_ID），最多读 12 张链接正文，' +
+      '落 `archiveInsight`（reportType=resource-weekly，scopeKey=week:<周一>），同周重跑更新同一张卡；不写任何既有卡片。',
   },
   // ★ R167：原 'card-optimize'（全方位优化）已并入上面的 'card-enrich' —— 两枚入口并成一枚，
   //   注册表 23 → 22；「抓正文」能力随工厂合并迁入，不再存在"两条口径不一的单卡工厂"。

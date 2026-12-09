@@ -105,7 +105,7 @@ async function handlePackageImport(e: Event) {
   const r = await mergeDataPackage(pkg, store.data!)
   const uiApplied = applyDataPackageUIPrefs(pkg.uiPrefs)
   store.persist()
-  importReceipt.value = `卡片 ${r.cards} · 方向 ${r.dirs} · 策展台 ${r.ws} · 事件 ${r.eventImported}/${r.eventKept}${uiApplied ? ' · 界面偏好已应用' : ''}`
+  importReceipt.value = `卡片 ${r.cards} · 方向 ${r.dirs} · 策展台 ${r.ws} · 事件 ${r.eventImported}/${r.eventKept}${r.insights ? ` · 洞察 ${r.insights}` : ''}${uiApplied ? ' · 界面偏好已应用' : ''}`
   showToast(`数据包导入完成：${importReceipt.value}${r.catFix ? '；' + r.catFix : ''}${r.thesisClear ? `；中心论点净化 ${r.thesisClear}` : ''}`)
 }
 

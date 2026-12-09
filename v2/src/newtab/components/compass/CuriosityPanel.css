@@ -74,6 +74,11 @@
 .ta-resize:hover { opacity: .9; }
 
 .cz-h1q { overflow: hidden; color: var(--text); font-size: var(--fs-title); font-weight: 600; line-height: var(--lh-title); text-overflow: ellipsis; white-space: nowrap; }
+.ds-noai-note { margin: 0 0 2px; padding: 7px 9px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); line-height: 1.6; }
+/* V4.9.2：好奇心 AI 补全入口——与选题卡 `topic-ai-inline` 同一形态（次级工具钮，贴「来源与标签」面板头） */
+.cz-ai-inline { display: inline-flex; align-items: center; align-self: center; flex: none; margin-left: 6px; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-2); font-size: var(--fs-caption); cursor: pointer; }
+.cz-ai-inline:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
+.cz-ai-inline:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .cz-save { flex: 1; justify-content: center; }
 .ds-meta.ds-meta-top { padding: 8px 0 4px; }
 .cz-enter-hint { margin-left: 2px; font-size: var(--fs-tiny); opacity: .75; }

@@ -254,7 +254,7 @@ check('V450-14 ★选题进入事件流水、日报统计与画像洞察：状�
 })
 
 check('V450-15（V4.8.4 随迁备案）★选题卡可撤销删除与永久清理：回收站有独立分页，硬删时同步摘指标、今日槽、资源关系与策展节点引用', () => {
-  return RECYCLE.includes("const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')")
+  return RECYCLE.includes("const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg' | 'insight'>('res')") // V4.9.1：AI 洞察卡软删回收随迁
     && RECYCLE.includes('选题卡')
     && RECYCLE.includes('purgeTopic')
     && PURGE.includes('topicResourceLinks')

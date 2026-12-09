@@ -137,7 +137,7 @@ create table if not exists public.account_events (
   device_id text not null default 'legacy',
   event_ts timestamptz not null,
   action text not null check (action in ('create', 'delete', 'restore', 'purge', 'status', 'call')),
-  card_kind text not null check (card_kind in ('resource', 'task', 'curiosity', 'system')),
+  card_kind text not null check (card_kind in ('resource', 'task', 'curiosity', 'topic', 'aiInsight', 'system')),
   card_id text,
   title_snapshot text not null default '',
   to_state text,
@@ -145,6 +145,13 @@ create table if not exists public.account_events (
   created_at timestamptz not null default now(),
   primary key (user_id, id)
 );
+
+-- V4.9.2：事件流水的卡型枚举补 aiInsight（AI 洞察卡，客户端 CardKind 早已含它）。
+-- 原表是匿名 check 约束，Postgres 自动命名为 account_events_card_kind_check；
+-- 显式 drop 后再 add 同名约束，保证老库也能幂等收敛（重复执行不会叠约束）。
+alter table public.account_events drop constraint if exists account_events_card_kind_check;
+alter table public.account_events add constraint account_events_card_kind_check
+  check (card_kind in ('resource', 'task', 'curiosity', 'topic', 'aiInsight', 'system'));
 
 create index if not exists account_events_user_time
   on public.account_events (user_id, event_ts desc);

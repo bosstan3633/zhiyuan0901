@@ -244,23 +244,22 @@ async function generateAiInsight(): Promise<void> {
       .slice(0, 30)
       .map(e => `${hm(e.ts)} ${EVENT_ACT_LABEL[e.action]} ${KIND_LABEL[e.kind] || e.kind}：${e.title}`)
       .join('\n')
-    /* 模板在**提问前**就要读到：用户在设置里自定义的章节要求与额外问题必须进 prompt，
-       否则改了模板只换归档壳子、生成内容仍是旧口径。模板表未落盘时回落空（不影响生成）。 */
-    let templateExtra: string[] = []
-    let templateSectionPrompts: string[] = []
-    try {
-      const templates = await import('@/shared/ai/insightTemplates')
-      const tpl = templates.templateFor('daily-battle')
-      templateExtra = tpl.extraQuestions || []
-      templateSectionPrompts = tpl.sections
-        .slice().sort((a, b) => a.order - b.order)
-        .map(section => section.prompt).filter(Boolean)
-    } catch { /* 模板表未落盘：按内置 prompt 生成 */ }
+    /* 模板在**提问前**就要读到：用户自定义的章节必须逐段进 prompt、逐段落卡。
+       V4.9.2 之前只投「各段要求」的散句，模型写一大段，落卡再硬拆三段 ——
+       自定义的第 4、5 段永远没有正文。 */
+    const templates = await import('@/shared/ai/insightTemplates')
+    const tpl = templates.templateFor('daily-battle')
+    const templateExtra = tpl.extraQuestions || []
+    const sectionBlock = templates.sectionPromptBlock(tpl)
     const raw = await llm.chat({
       messages: [
         {
           role: 'system',
-          content: '你是一名严谨、克制的中文数据分析师。只根据给定战报事实和方向树上下文分析，不编造数字，不做人格评判；缺少数据时明确说不足，不擅自补零。输出 180—200 字的一段中文，必须依次包含：①一条行为洞察；②对洞察背后原因的深层剖析；③一条结合主攻项目或成功指标的下一步行动建议。不要标题、不要 Markdown、不要客套话。',
+          content: [
+            '你是一名严谨、克制的中文数据分析师。只根据给定战报事实和方向树上下文分析，不编造数字，不做人格评判；缺少数据时明确说不足，不擅自补零。',
+            '不要标题、不要 Markdown、不要客套话。',
+            sectionBlock,
+          ].join('\n'),
         },
         {
           role: 'user',
@@ -269,19 +268,25 @@ async function generateAiInsight(): Promise<void> {
             `操作总数：${dlSum.value.n}；涉及卡片：${dlSum.value.cards}`,
             `新增：${cells[0].n}；调出：${cells[1].n}；推进：${cells[2].n}；清理：${cells[3].n}`,
             `加权活跃分：${rec.value.w}；强度：${intensity.value}%`,
+            cfgMod.aiConfig.value.aboutMe ? `用户自述：${cfgMod.aiConfig.value.aboutMe}` : '',
             `方向树上下文：\n${directionContext.value}`,
             eventSample ? `主要操作：\n${eventSample}` : '没有操作流水。',
-            ...(templateSectionPrompts.length ? ['本次报告各段要求：', ...templateSectionPrompts.map(line => `- ${line}`)] : []),
             ...(templateExtra.length ? ['用户追加的问题（逐条回答）：', ...templateExtra.map(line => `- ${line}`)] : []),
-          ].join('\n'),
+          ].filter(Boolean).join('\n'),
         },
       ],
-      maxTokens: 420,
+      jsonMode: true,
+      maxTokens: 1400,
       temperature: 0.35,
       signal: aiInsightAbort.signal,
     })
-    const clean = raw.replace(/\s+/g, ' ').trim()
-    aiInsight.value = clean.length > 200 ? `${clean.slice(0, 199)}…` : clean
+    const parsed = llm.extractJson<unknown>(raw)
+    const modelBodies = templates.sectionBodiesFrom(parsed, tpl)
+    const clean = String(modelBodies['scope-conclusion'] || '').trim()
+      || Object.values(modelBodies)[0]
+      || raw.replace(/\s+/g, ' ').trim()
+    /* ★V4.9.2：结论不再截 200 字 —— 与画像洞察同一处根因（截断与 prompt 要求冲突）。 */
+    aiInsight.value = clean
     aiInsightState.value = aiInsight.value ? 'done' : 'idle'
     /* V4.9.0：归档成独立 AI 洞察卡。
        走 dynamic import —— 入口 chunk 禁 AI 字面量（entry-literals 门禁），
@@ -289,36 +294,28 @@ async function generateAiInsight(): Promise<void> {
     try {
       const archive = await import('@/shared/ai/insightArchive')
       /* 模板版本与章节结构都从模板表读 —— 用户自定义的章节顺序 / 标题 / 额外问题在这里生效。 */
-      let templateVersion = 1
-      let sectionKeys = ['scope-conclusion', 'next-steps', 'sources-gaps'] as string[]
-      let titleFormat = '每日战报 · {date}'
-      try {
-        const templates = await import('@/shared/ai/insightTemplates')
-        const tpl = templates.templateFor('daily-battle')
-        templateVersion = tpl.version
-        titleFormat = tpl.titleFormat || titleFormat
-        sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
-      } catch { /* 模板表未落盘：按 InsightPayload 约定回落内置三段与版本 1 */ }
+      const templateVersion = tpl.version
+      const titleFormat = tpl.titleFormat || '每日战报 · {date}'
+      const sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
       /* 归档键 = 这一天：同一天重跑**更新同一张卡**，不另起新卡。 */
       const scopeKey = `day:${props.day}`
       const scopeLabel = props.day
-      const sectionBody: Record<string, string> = {
-        'scope-conclusion': `日期：${props.day}\n${aiInsight.value}`,
-        /* 模型被要求「一段中文依次含①洞察②剖析③建议」—— 没有单独成段的下一步，
-           如实说明它与结论同段，不替模型把一段拆成两段来充数。 */
-        'next-steps': '本次未单独产出：模型按「一段中文」给出，下一步建议与结论同段（见「范围与结论」），执行由用户决定。',
-        'sources-gaps': [
-          `当日操作 ${dlSum.value.n} 项，涉及 ${dlSum.value.cards} 张卡片`,
-          `取证 ${aiInsightSources.value.length} 张卡（已读链接 ${aiInsightCoverage.value.read} · 仅标题 ${aiInsightCoverage.value.partial} · 失败 ${aiInsightCoverage.value.failed}）`,
-          '事实依据：',
-          ...directionContext.value.split('\n').map(line => `- ${line}`),
-        ].join('\n'),
+      /* 章节正文：模型逐段给的就用模型的；漏写的段按**可见兜底**补，不静默删段。
+         `sources-gaps` 始终追加取证与事实清单，保证战报可核对。 */
+      const sourcesBody = [
+        `当日操作 ${dlSum.value.n} 项，涉及 ${dlSum.value.cards} 张卡片`,
+        `取证 ${aiInsightSources.value.length} 张卡（已读链接 ${aiInsightCoverage.value.read} · 仅标题 ${aiInsightCoverage.value.partial} · 失败 ${aiInsightCoverage.value.failed}）`,
+        '事实依据：',
+        ...directionContext.value.split('\n').map(line => `- ${line}`),
+      ].join('\n')
+      const sectionBody: Record<string, string> = {}
+      for (const key of sectionKeys) {
+        const modelBody = modelBodies[key]
+        if (key === 'sources-gaps') sectionBody[key] = [modelBody, sourcesBody].filter(Boolean).join('\n\n')
+        else sectionBody[key] = modelBody || '模型本次未单独产出这一段。可重新生成一次，或按「范围与结论」自行判断。'
       }
-      const sectionTitle: Record<string, string> = {
-        'scope-conclusion': '范围与结论',
-        'next-steps': '下一步',
-        'sources-gaps': '来源与缺口',
-      }
+      const sectionTitle: Record<string, string> = {}
+      for (const section of tpl.sections) sectionTitle[section.key] = section.title
       const payload = {
         reportType: 'daily-battle' as const,
         scopeKey,
@@ -327,7 +324,6 @@ async function generateAiInsight(): Promise<void> {
         summary: aiInsight.value,
         /* 章节顺序与 key 跟模板走（用户改了模板，重跑即生效）；模板没列的 key 不出现。 */
         sections: sectionKeys
-          .filter(key => key in sectionBody)
           .map(key => ({ key, title: sectionTitle[key] || key, body: sectionBody[key] })),
         /* 出处只存快照（标题 + 安全链接 + status），不持有任何池卡 id —— 卡间零挂载。 */
         sources: aiInsightSources.value,

@@ -305,6 +305,29 @@ async function runAiSupport(): Promise<void> {
   }
 }
 
+/** V4.9.2：AI 补全（只补缺、不覆盖）——与任务卡同纪律，工厂懒加载，启动链零 AI。 */
+async function runAiEnrich(): Promise<void> {
+  if (!topic.value || aiBusy.value) return
+  aiBusy.value = true
+  try {
+    const [{ loadAiConfig, aiReady, aiConfig }] = await Promise.all([import('@/shared/ai/config')])
+    await loadAiConfig()
+    if (!aiReady.value) {
+      showToast('请先在 设置 → AI 助手 完成接入（地址/Key/模型）')
+      return
+    }
+    const { buildTopicEnrichJob } = await import('@/shared/ai/topicEnrich')
+    aiJob.value = buildTopicEnrichJob(topic.value, {
+      d: d.value,
+      depth: aiConfig.value.depth,
+      persist: () => store.persist(),
+      personaId: aiConfig.value.defaultPersona,
+    })
+  } finally {
+    aiBusy.value = false
+  }
+}
+
 function onAssetsChange(assets: AssetMeta[]): void {
   if (!topic.value) return
   topic.value.assets = assets
@@ -475,10 +498,13 @@ function fmt(ts?: number): string {
       </section>
 
       <section class="topic-note">
-        <label>
+        <div class="topic-note-head">
           <span>说明 <small>可选上下文</small></span>
-          <textarea v-model="topic.description" rows="2" placeholder="补充选题边界、目标读者或制作约束…" @blur="touch" />
-        </label>
+          <button class="topic-ai-inline" type="button" :disabled="aiBusy" title="AI 对照本卡现状补全缺项，已填内容不覆盖" @click="runAiEnrich">
+            <AiEntryButton variant="inline" label="AI 补全" :spin="aiBusy" />
+          </button>
+        </div>
+        <textarea v-model="topic.description" rows="2" aria-label="选题说明" placeholder="补充选题边界、目标读者或制作约束…" @blur="touch" />
       </section>
 
       <section class="topic-tags">
@@ -607,8 +633,8 @@ function fmt(ts?: number): string {
 .topic-unlink:hover { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--danger); }
 .topic-resource-empty { padding: 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); color: var(--text-3); font-size: var(--fs-caption); line-height: 1.65; }
 .topic-resource-actions { display: flex; justify-content: flex-end; margin-top: 9px; }
-.topic-note { padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-2); }
-.topic-note label { display: flex; flex-direction: column; gap: 5px; }
+.topic-note { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-2); }
+.topic-note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .topic-note span { color: var(--text-3); font-size: var(--fs-caption); font-weight: 650; }
 .topic-note small { color: var(--text-4); font-weight: 500; }
 .topic-note textarea { min-height: 66px; max-height: 110px; resize: vertical; padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; outline: none; background: var(--surface); color: var(--text); font-family: inherit; font-size: var(--fs-sub); line-height: 1.65; }

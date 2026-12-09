@@ -131,6 +131,10 @@ function fmtTs(ts?: number): string {
        ★主标题不在这里：它属于抽屉头（DetailTitle），两宿主各有一份头 ⇒ 表单只管内容分区，
          标题若在表单里再留一份，就会出现"头部一份可编辑 + 正文一份可编辑"同屏两处。 -->
   <div class="ref-form">
+    <!-- 宿主差异区（RDD：使用记录重点块）。放在正文第一块：AI 入口条之下先回答
+         「这张卡值不值得再打开」，再进入链接/注解等编辑字段。Workspace 内联抽屉不填此槽。 -->
+    <slot name="before-note" />
+
     <section class="ds-pnl">
       <div class="ds-pnl-h"><b>链接与归档</b><i>双击卡片即打开 · Ctrl+<Icon name="arrowleft" :size="13"/> 保存</i></div>
       <div class="ds-kv"><span class="k">链接</span><span class="v">
@@ -183,8 +187,8 @@ function fmtTs(ts?: number): string {
     </section>
 
     <section class="ds-pnl">
-      <div class="ds-pnl-h"><b>关联与凭证</b><i>附件、使用记录与时间</i></div>
-      <!-- 宿主差异内容（RDD：使用统计 + 支持的任务只读反查） -->
+      <div class="ds-pnl-h"><b>关联与凭证</b><i>附件与时间</i></div>
+      <!-- 宿主差异内容（RDD：论点块只读；使用统计已提为宿主 #before-note 重点块） -->
       <slot name="extra" />
       <details class="ds-details">
         <summary>附件 <span v-if="model.assets?.length" class="cnt">({{ model.assets.length }})</span>

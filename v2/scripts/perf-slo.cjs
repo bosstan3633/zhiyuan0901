@@ -43,6 +43,7 @@ const BUDGETS = {
   pool_switch: 800,
   pool_filter: 500,
   pool_detail: 1200,
+  insight_detail: 1200,
   folder_drawer: 800,
   sync_changes_drawer: 1200,
   share_drawer: 1000,
@@ -57,6 +58,7 @@ const LABELS = {
   pool_switch: '任务 / 好奇心 / 资源卡池切换',
   pool_filter: '卡池状态 / 标签筛选',
   pool_detail: '三卡池详情打开',
+  insight_detail: '洞察卡详情（全景图）打开',
   folder_drawer: '资源常用夹抽屉打开',
   sync_changes_drawer: '同步内容明细抽屉',
   share_drawer: '分享抽屉打开',
@@ -242,6 +244,9 @@ const HAND_TABS = {
   task: { label: '任务', ready: '.task-calendar' },
   curiosity: { label: '好奇心', ready: '.curio-workbench' },
   resource: { label: '资源', ready: '.home-resource-folders' },
+  /* V4.9.2：洞察卡池此前没有任何 SLO 采样路径 —— 全景图组件的打开成本
+     （切分 R1~R7 + 逐行渲染）完全在门禁之外。 */
+  aiInsight: { label: 'AI 洞察', ready: '.ai-insight-panel' },
 }
 
 async function gotoTab(page, base, tab, extra = '') {
@@ -508,6 +513,38 @@ async function seedPerfBoard(page) {
         customFields: {},
         createdAt: now - index * 1000,
         updatedAt: now - index * 1000,
+      })
+    }
+
+    /* V4.9.2：洞察卡夹具。真实洞察卡正文是模型写的多段长文，这里按同一形状造
+       4 段 × 6 张，让全景图切分与读数提取在真实长度上被采样，而不是空卡秒开。 */
+    data.aiInsights = (data.aiInsights || []).filter((item) => !String(item.id).startsWith('perf-slo-'))
+    for (let index = 0; index < 6; index++) {
+      data.aiInsights.push({
+        id: `perf-slo-insight-${index}`,
+        kind: 'aiInsight',
+        title: `性能验收画像洞察 · ${index}`,
+        reportType: 'profile-insight',
+        scopeKey: `perf:${index}`,
+        scopeLabel: `资源卡分析 · 性能夹具 ${index}`,
+        summary: `本次覆盖近 30 天 ${25 + index} 个活跃日、${120 + index * 3} 张卡片，卡型为 task105/resource92/curiosity9；结论：资源沉淀远快于任务转化，选题缺位。`,
+        sections: [
+          { key: 'scope-conclusion', title: '范围与结论', body: `本次覆盖近 30 天 ${25 + index} 个活跃日、${120 + index * 3} 张卡片。资源沉淀远快于任务转化，选题仍缺位；最近动作集中于知识库索引优化与 X 书签消化。` },
+          { key: 'symptoms', title: '症结', body: '结构上的缺口：采集入口顺滑，但资源没有被任务与选题承接；主攻项目完成度停在 75%，未完成项缺少资源支撑。' },
+          { key: 'next-steps', title: '下一步', body: '先把近三日采集里引用次数最高的 3 张资源卡挂到内容生产工程的指标下，再各开一条选题，本周内落地一篇成稿。' },
+          { key: 'sources-gaps', title: '来源与缺口', body: `取证 ${12 + index} 张卡（已读链接 ${9 + index} · 仅标题 3 · 失败 0）\n事实依据：\n- 写入与修改事件 ${180 + index * 4} 次\n- 状态变化 ${60 + index} 次\n- 当前全库 371 资源 / 55 任务 / 15 好奇心 / 0 选题` },
+        ],
+        sources: [
+          { title: '知识调度性能验收资源 0', url: 'https://example.com/pool/0', status: 'ok' },
+          { title: '性能验收任务 · 深度工作 0', status: 'partial', note: '无可打开链接，仅取标题' },
+        ],
+        coverage: { expected: 12 + index, read: 9 + index, partial: 3, failed: 0 },
+        templateVersion: 1,
+        generatedAt: now - index * 3600_000,
+        createdAt: now - index * 3600_000,
+        updatedAt: now - index * 3600_000,
+        tags: ['洞察'],
+        customFields: {},
       })
     }
 
@@ -1060,6 +1097,37 @@ async function main() {
       ['每轮真实单击一级任务、好奇心、资源池列表行，计到对应详情标题可见；资源池含真实 260ms 单击去重等待。'],
       poolDetailError,
       longTaskSamples.pool_detail,
+      longTaskSupported,
+    )
+
+    /* 6.2) 洞察卡详情：全景图组件此前不在任何 SLO 路径上。
+       计到 `.izp-root` 与首条叙事行 `.izp-row` 都已渲染 —— 只等抽屉标题不够，
+       切分（R1~R7）与逐行布局才是这个组件的真实成本。 */
+    const insightDetailSamples = []
+    let insightDetailError = ''
+    try {
+      for (let index = 0; index < SAMPLE_COUNT; index++) {
+        await gotoTab(page, base, 'aiInsight', `&perf=insight-${index}`)
+        const insightCard = page.locator('.aip-card').first()
+        await insightCard.waitFor({ state: 'visible', timeout: 10000 })
+        const measured = await captureAction(page, async () => {
+          await insightCard.click()
+          await page.waitForSelector('.drawer[aria-label] .izp-root', { state: 'visible', timeout: 12000 })
+          await page.waitForSelector('.drawer[aria-label] .izp-row', { state: 'visible', timeout: 12000 })
+        })
+        insightDetailSamples.push(measured.elapsed)
+        recordAction('insight_detail', measured)
+        await closeDrawer(page, '.drawer[aria-label]')
+      }
+    } catch (error) {
+      insightDetailError = error instanceof Error ? error.message : String(error)
+    }
+    report.metrics.insight_detail = buildMetric(
+      'insight_detail',
+      insightDetailSamples,
+      ['每轮真实单击洞察卡卡片视图首张，计到右侧抽屉内全景图根节点与首条叙事行可见。'],
+      insightDetailError,
+      longTaskSamples.insight_detail,
       longTaskSupported,
     )
 

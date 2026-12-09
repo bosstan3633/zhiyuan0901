@@ -9,7 +9,7 @@ import { matchPinyin, ensurePinyin, isPinyinReady, onPinyinReady } from '@/share
 import { recordResourceOpen, recordCardOpen, recordWorkspaceOpen } from '@/shared/storage/stats'
 import { toOpenableUrl, toOpenableRawLink, openExternalLink, linkPlaceholderFor } from '@/shared/utils/link'
 import { useConfirm } from '@/shared/components/confirm'
-import type { ResourceCard, TaskCard, CuriosityCard, TopicCard, Workspace, Category, AnyCard, Project } from '@/shared/models'
+import type { ResourceCard, TaskCard, CuriosityCard, TopicCard, Workspace, Category, AnyCard, Project, AiInsightCard } from '@/shared/models'
 import { softDeleteTaskToTrash } from '@/shared/utils/taskLinks'
 import { attachTopicToMetric, softDeleteTopicToTrash } from '@/shared/utils/topicLinks'
 import { markRank } from '@/shared/utils/marksort'
@@ -26,7 +26,7 @@ export type PanelType = 'search' | 'capture' | 'curio' | 'shortcuts' | 'taskcapt
 export interface SearchResult {
   id: string
   // 第卅二轮 REQ-008：新增 'ws' 策展台实体命中；R49-G：新增 'proj' 项目实体命中
-  type: 'res'|'task'|'curio'|'topic'|'ws'|'proj'
+  type: 'res'|'task'|'curio'|'topic'|'ws'|'proj'|'aiInsight'
   iconClass: string
   iconText: string
   title: string
@@ -53,7 +53,7 @@ export interface SearchResult {
   tl: string
   /** R4-Pa：标题里有没有汉字——没有就不可能有拼音通道，连 pinyinOf 都不必进 */
   cjk: boolean
-  raw: ResourceCard | TaskCard | CuriosityCard | TopicCard | Workspace
+  raw: ResourceCard | TaskCard | CuriosityCard | TopicCard | Workspace | AiInsightCard
 }
 export type SearchResultSeed = Omit<SearchResult, 'bl' | 'nb' | 'nt' | 'tl' | 'cjk'>
 export type AiCand = { id: string; type: string; title: string; ws: string; cat: string; summary?: string; tags?: string[]; callCount?: number; updatedAt?: number; fields?: string; link?: string }
@@ -191,7 +191,7 @@ const pinyinReady = ref(isPinyinReady())
 onPinyinReady(() => { pinyinReady.value = true })
 /** B29：类型过滤单一状态源——搜索框 chip 与类型 Tab 行共用，Tab 切换两者同步
  *  R49-G：新增 'ws' 策展台（分类树定位）/ 'proj' 项目（直达项目详情）两类型 */
-const currentType = ref<'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj'>('all')
+const currentType = ref<'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj'|'aiInsight'>('all')
 const selIndex = ref(0)
 /**
  * R60-1/2：选中项锚点 = 卡片 id。
@@ -210,22 +210,23 @@ function syncIndexFromId() {
   selIndex.value = flatList.value.findIndex(x => (x.kind === 'res' || x.kind === 'result') && x.item.id === selectedId.value)
 }
 
-function typeLabel(t: 'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj'): string {
-  return t === 'res' ? '资源卡' : t === 'task' ? '任务' : t === 'curio' ? '好奇心' : t === 'topic' ? '选题卡' : t === 'ws' ? '策展台' : t === 'proj' ? '项目' : '搜全部'
+function typeLabel(t: 'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj'|'aiInsight'): string {
+  return t === 'res' ? '资源卡' : t === 'task' ? '任务' : t === 'curio' ? '好奇心' : t === 'topic' ? '选题卡' : t === 'ws' ? '策展台' : t === 'proj' ? '项目' : t === 'aiInsight' ? 'AI 洞察' : '搜全部'
 }
 const filterLabel = computed(() => typeLabel(currentType.value))
 
 const counts = computed(() => {
-  if (!searchActive.value) return { all: 0, res: 0, task: 0, curio: 0, topic: 0, ws: 0, proj: 0 }
+  if (!searchActive.value) return { all: 0, res: 0, task: 0, curio: 0, topic: 0, ws: 0, proj: 0, aiInsight: 0 }
   const all = d.value
   return {
-    all: all.resources.filter(r=>!r.deletedAt).length + all.tasks.filter(t=>!t.deletedAt).length + all.curiosities.filter(c=>!c.deletedAt).length + (all.topics || []).filter(t=>!t.deletedAt).length + all.workspaces.filter(w=>!w.archived && w.id !== CURATION_WS_ID).length,
+    all: all.resources.filter(r=>!r.deletedAt).length + all.tasks.filter(t=>!t.deletedAt).length + all.curiosities.filter(c=>!c.deletedAt).length + (all.topics || []).filter(t=>!t.deletedAt).length + all.workspaces.filter(w=>!w.archived && w.id !== CURATION_WS_ID).length + (all.aiInsights || []).filter(c=>!c.deletedAt).length,
     res: all.resources.filter(r=>!r.deletedAt).length,
     task: all.tasks.filter(t=>!t.deletedAt).length,
     curio: all.curiosities.filter(c=>!c.deletedAt).length,
     topic: (all.topics || []).filter(t=>!t.deletedAt).length,
     ws: all.workspaces.filter(w=>!w.archived && w.id !== CURATION_WS_ID).length,
-    proj: allProjects().filter(p => showDoneProjects.value || !isProjectDone(p)).length
+    proj: allProjects().filter(p => showDoneProjects.value || !isProjectDone(p)).length,
+    aiInsight: (all.aiInsights || []).filter(c=>!c.deletedAt).length
   }
 })
 
@@ -350,6 +351,18 @@ const resultTable = computed<SearchResult[]>(() => {
       badges,
       summary: '',
       raw: p as any
+    }))
+  })
+
+  // V4.9.1：AI 洞察卡（第五类池卡）——此前全局搜索完全搜不到，报告写完只能回卡片池翻。
+  // 命中面：标题 / 一句话结论 / 分析范围 / 标签；结果项标「AI 洞察」，选中定位到卡片池该页签。
+  ;(all.aiInsights || []).filter(c => !c.deletedAt).forEach(c => {
+    results.push(withMatchFields({
+      id: c.id, type: 'aiInsight', iconClass: 'ws', iconText: '',
+      title: c.title, ws: '卡片池', cat: c.scopeLabel || 'AI 洞察',
+      badges: [{ type: 'ai-insight', text: 'AI 洞察' }],
+      summary: c.summary,
+      raw: c
     }))
   })
 
@@ -644,10 +657,11 @@ const flatList = computed<FlatItem[]>(() => {
   return out
 })
 const groupedResults = computed(() => {
-  const defs: { type: 'res'|'task'|'curio'|'topic'|'ws'|'proj'; label: string }[] = [
+  const defs: { type: 'res'|'task'|'curio'|'topic'|'ws'|'proj'|'aiInsight'; label: string }[] = [
     { type: 'res', label: '资源卡' }, { type: 'task', label: '任务卡' }, { type: 'curio', label: '好奇心' },
     { type: 'topic', label: '选题卡' },
-    { type: 'ws', label: '策展台' }, { type: 'proj', label: '项目' }
+    { type: 'ws', label: '策展台' }, { type: 'proj', label: '项目' },
+    { type: 'aiInsight', label: 'AI 洞察' }
   ]
   // REQ-046 速度优化：每组最多渲染 30 条，防超大结果集首屏卡顿
   const MAX_PER_GROUP = 30

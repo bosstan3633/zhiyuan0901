@@ -1,0 +1,186 @@
+[
+  {
+    "theme": "oppo",
+    "entered": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "cardM": {
+      "cards": 3,
+      "rows": 0,
+      "tlCards": 0,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "listM": {
+      "cards": 0,
+      "rows": 3,
+      "tlCards": 0,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "tlM": {
+      "cards": 0,
+      "rows": 0,
+      "tlCards": 3,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "drawerM": {
+      "thesisLen": 205,
+      "clipped": false,
+      "rows": 4
+    },
+    "shots": [
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/oppo-insight-card.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/oppo-insight-list.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/oppo-insight-timeline.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/oppo-insight-drawer.png"
+    ]
+  },
+  {
+    "theme": "notion",
+    "entered": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "cardM": {
+      "cards": 0,
+      "rows": 0,
+      "tlCards": 3,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "listM": {
+      "cards": 0,
+      "rows": 3,
+      "tlCards": 0,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "tlM": {
+      "cards": 0,
+      "rows": 0,
+      "tlCards": 3,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "drawerM": {
+      "thesisLen": 205,
+      "clipped": false,
+      "rows": 4
+    },
+    "shots": [
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/notion-insight-card.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/notion-insight-list.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/notion-insight-timeline.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/notion-insight-drawer.png"
+    ]
+  },
+  {
+    "theme": "raycast",
+    "entered": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "cardM": {
+      "cards": 0,
+      "rows": 0,
+      "tlCards": 3,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "listM": {
+      "cards": 0,
+      "rows": 3,
+      "tlCards": 0,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "tlM": {
+      "cards": 0,
+      "rows": 0,
+      "tlCards": 3,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "drawerM": {
+      "thesisLen": 205,
+      "clipped": false,
+      "rows": 4
+    },
+    "shots": [
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/raycast-insight-card.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/raycast-insight-list.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/raycast-insight-timeline.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/raycast-insight-drawer.png"
+    ]
+  },
+  {
+    "theme": "apple",
+    "entered": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "cardM": {
+      "cards": 0,
+      "rows": 0,
+      "tlCards": 3,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "listM": {
+      "cards": 0,
+      "rows": 3,
+      "tlCards": 0,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "tlM": {
+      "cards": 0,
+      "rows": 0,
+      "tlCards": 3,
+      "left": 46,
+      "rootLeft": 46,
+      "panelLeft": null
+    },
+    "opened": {
+      "ok": true,
+      "reason": "clicked"
+    },
+    "drawerM": {
+      "thesisLen": 205,
+      "clipped": false,
+      "rows": 4
+    },
+    "shots": [
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/apple-insight-card.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/apple-insight-list.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/apple-insight-timeline.png",
+      "/Users/beantan/Downloads/zhiyuan0904/docs/视觉证据_V4.9.2/apple-insight-drawer.png"
+    ]
+  }
+]

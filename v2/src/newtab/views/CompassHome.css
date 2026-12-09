@@ -1159,6 +1159,13 @@
   padding: 9px;
 }
 
+/* V4.9.2：AI 洞察工作区此前没有任何内边距，标题直接贴卡片池外框，
+   比任务池（9px）与选题池（12px 14px）都靠左，页签切换时标题会横向跳一下。
+   取任务池同一值：三池标题左边界与卡面起点一致。 */
+.ai-insight-workbench-home {
+  padding: 9px;
+}
+
 /* V4.8.0（U5）：无框任务工具轨——去外层灰底大框，减少视觉嵌套 */
 .task-work-toolbar {
   display: flex;

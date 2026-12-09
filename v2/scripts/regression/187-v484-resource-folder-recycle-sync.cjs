@@ -141,7 +141,7 @@ check('V484-D1 ★归一化剪枝只清“常用夹记录已不存在”的镜�
 })
 
 check('V484-D2 ★回收站补常用夹分区：可恢复、可永久删除，恢复时清 deletedAt 并保留成员镜像', () => {
-  return RB.includes("const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')")
+  return RB.includes("const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg' | 'insight'>('res')") // V4.9.1：AI 洞察卡软删回收随迁
     && RB.includes('const folders = computed(() =>')
     && RB.includes('function restoreFolder(f: ResourceFolder)')
     && RB.includes('f.deletedAt = undefined')

@@ -57,13 +57,16 @@ check('V473-3（V4.7.4 重指）时间轴详情与卡片本体都提供链接直
 })
 
 check('V473-4（V4.7.8 重指）画像年度热力前置，默认卡片分析，时间轴保留显式路由，AI 洞察按当前视图注入事实与方向树上下文', () => {
+  /* ★V4.9.2 重指备案：提示词里「方向树上下文」一行在 V4.9.2 补成带六层说明的完整句
+     （「方向树上下文（六层：愿景 / 使命 / 战略目标 / 项目 / 成功指标 / 任务）：」），
+     上下文注入能力不变，锚点跟着现役文案走。 */
   return PROFILE.includes("type ProfileView = 'timeline' | 'analysis'")
     && PROFILE.includes("if (route.query.view === 'timeline') return 'timeline'")
     && PROFILE.includes("return 'analysis'")
     && PROFILE.includes("value === 'analysis'")
     && PROFILE.includes("value === 'timeline'")
     && PROFILE.includes('const directionContext = computed')
-    && PROFILE.includes('方向树上下文：')
+    && PROFILE.includes('方向树上下文（六层：')
     && PROFILE.includes('...directionContext.value.map(line => `- ${line}`)')
     && PROFILE.includes('const profileInsightFacts = computed')
     && PROFILE.includes('近 30 天')

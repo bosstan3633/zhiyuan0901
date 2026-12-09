@@ -4,7 +4,7 @@
  * - 由 zy-open-drawer 总线（kind='res'）触发打开
  * - 容器改用共享 Drawer.vue（圆角/动效/遮罩与 ProjectDetailDrawer 同款）
  * - 第卅九轮 V2.15.0：编辑表单主体抽至共享 ResourceEditForm.vue（与 Workspace 内联抽屉合一）
- *   宿主保留：Drawer 容器 / 开关态 / 统计区(extra 插槽) / footer 动作
+ *   宿主保留：Drawer 容器 / 开关态 / 使用记录重点块(before-note 插槽) / footer 动作
  *
  * R167（OPPO 质感 · 模块化重排）三处结构变更：
  *  ① **主标题搬进抽屉头**（Drawer 的 title 插槽）——原状是头部一份只读、正文一份 textarea，
@@ -161,6 +161,7 @@ function syncForm(): void {
   if (!live) return
   editing.title = live.title
   editing.description = live.description
+  editing.usageScenario = live.usageScenario
   editing.tags = [...(live.tags || [])]
   editing.sourceType = live.sourceType
   editing.categoryId = live.categoryId
@@ -219,10 +220,22 @@ const kicker = computed(() => {
         </template>
         <button class="ds-ib" title="加入常用夹（独立资源镜像，不移动源卡）" @click="folderOpen = true"><Icon name="folder" :size="13"/></button>
       </template>
+      <!-- 使用记录：从「关联与凭证」一行灰字提为独立重点块。只看本机计数，不引入任何 AI 依赖。 -->
+      <template #before-note>
+        <section class="ds-pnl rd-usage" aria-label="使用记录">
+          <div class="ds-pnl-h"><b>使用记录</b><i>这张卡被调出的次数与最近一次</i></div>
+          <div class="rd-usage-body">
+            <div class="rd-usage-num"><b>{{ resource?.callCount || 0 }}</b><span>次打开</span></div>
+            <div class="rd-usage-when">
+              <span class="k">最近打开</span>
+              <span class="v" :class="{ none: !resource?.lastCalledAt }">{{ resource?.lastCalledAt ? fmtTs(resource.lastCalledAt) : '还没有打开记录' }}</span>
+            </div>
+          </div>
+        </section>
+      </template>
       <!-- 宿主差异内容：落在「关联与凭证」面板内 -->
       <template #extra>
         <ThesisBlock v-if="resource?.isThesis" :text="editing.description" :ws-id="editing.workspaceId" />
-        <div class="rd-kv"><span class="k">打开</span><span class="v"><b>{{ resource?.callCount || 0 }}</b> 次<span v-if="resource?.lastCalledAt" class="rd-last"> · 最近 {{ fmtTs(resource.lastCalledAt) }}</span></span></div>
       </template>
     </ResourceEditForm>
 
@@ -240,13 +253,16 @@ const kicker = computed(() => {
 
 <style scoped>
 /* 抽屉头里的主标题由 DetailTitle（detail-sheet.css 的 .ds-h1）承担，宿主不再补样式 */
-.rd-kv { display: flex; align-items: center; gap: 6px; min-height: 34px; font-size: var(--fs-sub); border-bottom: 1px solid var(--border); color: var(--text-2); }
-.rd-kv > .k { width: 34px; flex-shrink: 0; font-size: var(--fs-caption); color: var(--text-4); letter-spacing: var(--tracking-sm); }
-.rd-kv > .v { flex: 1; min-width: 0; }
-.rd-kv > .v b { color: var(--text); font-weight: 600; }
-/* B1-c：「最近调用」时间戳弱一档（原内联 color） */
-.rd-last { color: var(--text-4); }
-.rd-kv .ds-ib:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+/* 使用记录：数字是主角，时间靠右同一行；四主题只吃语义令牌 */
+.rd-usage { box-shadow: inset 3px 0 0 var(--accent); }
+.rd-usage-body { display: flex; align-items: flex-end; gap: var(--sp-4); padding: 10px 2px 12px; flex-wrap: wrap; }
+.rd-usage-num { display: flex; align-items: baseline; gap: 6px; }
+.rd-usage-num b { font-size: var(--fs-display); font-weight: 700; line-height: 1; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.rd-usage-num span { font-size: var(--fs-caption); color: var(--text-3); }
+.rd-usage-when { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.rd-usage-when .k { font-size: var(--fs-caption); color: var(--text-4); letter-spacing: var(--tracking-sm); }
+.rd-usage-when .v { font-size: var(--fs-sub); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.rd-usage-when .v.none { font-weight: 400; color: var(--text-4); }
 .red-save {
   flex: 1; padding: 10px 0; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--accent); color: #fff;
   font-size: var(--fs-body); font-weight: 600; cursor: pointer; transition: all var(--dur); white-space: nowrap;

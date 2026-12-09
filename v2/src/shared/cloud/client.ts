@@ -286,7 +286,7 @@ export const cloud = {
       device_id: string | null
       event_ts: string
       action: 'create' | 'delete' | 'restore' | 'purge' | 'status' | 'call' | 'edit' | 'outcome'
-      card_kind: 'resource' | 'task' | 'curiosity' | 'topic' | 'system'
+      card_kind: 'resource' | 'task' | 'curiosity' | 'topic' | 'aiInsight' | 'system'
       card_id: string | null
       title_snapshot: string | null
       to_state: string | null

@@ -3,7 +3,7 @@ import { showToast } from '@/shared/components/toast'
 import { CURATION_WS_ID } from '@/shared/models'
 import { recordResourceOpen, recordCardOpen, recordWorkspaceOpen } from '@/shared/storage/stats'
 import { toOpenableUrl, toOpenableRawLink, openExternalLink, linkPlaceholderFor } from '@/shared/utils/link'
-import type { ResourceCard, TaskCard, CuriosityCard, TopicCard, Workspace, Category, AnyCard } from '@/shared/models'
+import type { ResourceCard, TaskCard, CuriosityCard, TopicCard, Workspace, Category, AnyCard, AiInsightCard } from '@/shared/models'
 import { softDeleteTaskToTrash } from '@/shared/utils/taskLinks'
 import { attachTopicToMetric, softDeleteTopicToTrash } from '@/shared/utils/topicLinks'
 import type { useGlobalPopups, SearchResult } from './useGlobalPopups'
@@ -16,7 +16,7 @@ export function useGlobalPopupsRows(deps: Pick<ReturnType<typeof useGlobalPopups
   openLinkOrLocate: (item: SearchResult) => void
   locateOnly: (item: SearchResult) => void
   runSearch: () => void
-  setType: (t: 'task' | 'res' | 'curio' | 'topic' | 'all' | 'ws' | 'proj') => void
+  setType: (t: 'task' | 'res' | 'curio' | 'topic' | 'all' | 'ws' | 'proj' | 'aiInsight') => void
   clearFilter: () => void
   onSearchKeydown: (e: KeyboardEvent) => void
   scrollToSelected: () => void
@@ -108,6 +108,8 @@ function openLinkOrLocate(item: SearchResult) {
     openItem(item)
     return
   }
+  // V4.9.1：AI 洞察卡是站内报告，没有外链语义——直接定位到卡片池 AI 洞察页签。
+  if (item.type === 'aiInsight') { openItem(item); return }
   // proj / ws：无"外链"概念，走既有打开语义
   openItem(item)
 }
@@ -149,12 +151,19 @@ function locateOnly(item: SearchResult) {
     showToast('已定位到选题卡片')
     return
   }
+  // V4.9.1：AI 洞察卡定位到卡片池「AI 洞察」页签（CompassHome 的 hl/hk watch 负责切 tab 并打开详情）。
+  if (item.type === 'aiInsight') {
+    router.push({ path: '/', query: { hl: item.id, hk: 'aiInsight' } })
+    closeAll()
+    showToast('已定位到 AI 洞察卡')
+    return
+  }
   // ws / proj：打开目标页即视为"定位到所在处"
   openItem(item)
 }
 
 function runSearch() { /* reactive, no-op */ }
-function setType(t: 'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj') { currentType.value = t }
+function setType(t: 'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj'|'aiInsight') { currentType.value = t }
 function clearFilter() { currentType.value = 'all' }
 
 function onSearchKeydown(e: KeyboardEvent) {
@@ -172,10 +181,10 @@ function onSearchKeydown(e: KeyboardEvent) {
     // 关键词被视为指令（消费掉），普通关键词保留；chip 与类型 Tab 行高亮同步更新
     e.preventDefault()
     const q = searchQueryRaw.value.trim()
-    const kw = ([['任务', 'task'], ['资源', 'res'], ['选题', 'topic'], ['选题卡', 'topic'], ['好奇心', 'curio'], ['好奇', 'curio'], ['策展台', 'ws'], ['工作台', 'ws'], ['项目', 'proj'], ['全部', 'all']] as const).find(([k]) => k === q)
+    const kw = ([['任务', 'task'], ['资源', 'res'], ['选题', 'topic'], ['选题卡', 'topic'], ['好奇心', 'curio'], ['好奇', 'curio'], ['策展台', 'ws'], ['工作台', 'ws'], ['项目', 'proj'], ['洞察', 'aiInsight'], ['AI洞察', 'aiInsight'], ['全部', 'all']] as const).find(([k]) => k === q)
     if (kw) { currentType.value = kw[1]; setSearchQuery('') }
     else {
-      const cycle: Array<'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj'> = ['all', 'res', 'task', 'curio', 'topic', 'ws', 'proj']
+      const cycle: Array<'all'|'res'|'task'|'curio'|'topic'|'ws'|'proj'|'aiInsight'> = ['all', 'res', 'task', 'curio', 'topic', 'ws', 'proj', 'aiInsight']
       currentType.value = cycle[(cycle.indexOf(currentType.value) + 1) % cycle.length]
     }
     selIndex.value = 0
@@ -245,6 +254,12 @@ function openItem(item: SearchResult) {
   }
   if (item.type === 'task') {
     locateTaskInPano(item.raw as TaskCard)
+  } else if (item.type === 'aiInsight') {
+    // V4.9.1：洞察卡没有「打开外链」这条路，也没有指标挂载——统一回卡片池 AI 洞察页签。
+    router.push({ path: '/', query: { hl: item.id, hk: 'aiInsight' } })
+    showToast('↗ 已定位到 AI 洞察卡')
+    closeAll()
+    return
   } else if (item.type === 'topic') {
     recordCardOpen(d.value, d.value.topics.find(t => t.id === item.id))
     store.persistHot()
@@ -313,7 +328,7 @@ async function deleteItem(item: SearchResult) {
   // R146（回退契约）：① 任务改走 softDeleteTaskToTrash——原裸赋值 deletedAt 不摘 metric.taskIds，
   //   破坏 R141 的双向不变量；② 回执点名 + 给撤销（原只有一句"可在回收站恢复"，既不知删了哪张，
   //   也没有回收站的路）。
-  const raw = item.raw as ResourceCard | TaskCard | CuriosityCard | TopicCard
+  const raw = item.raw as ResourceCard | TaskCard | CuriosityCard | TopicCard | AiInsightCard
   const name = ('title' in raw ? raw.title : (raw as CuriosityCard).question) || '未命名'
   if (item.type === 'task') softDeleteTaskToTrash(store.data!, raw as TaskCard)
   else if (item.type === 'topic') softDeleteTopicToTrash(store.data!, raw as TopicCard)

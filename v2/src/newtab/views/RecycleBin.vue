@@ -16,7 +16,7 @@ import AiEntryButton from '@/shared/components/AiEntryButton.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import { purgeCardsCompletely, type PurgeTargets } from '@/shared/storage/purge'
 import { detachTaskFromMetrics } from '@/shared/utils/taskLinks'
-import type { ResourceCard, ResourceFolder, TaskCard, CuriosityCard, TopicCard, ArgumentCard, ID } from '@/shared/models'
+import type { ResourceCard, ResourceFolder, TaskCard, CuriosityCard, TopicCard, ArgumentCard, AiInsightCard, ID } from '@/shared/models'
 import { CURATION_WS_ID } from '@/shared/models'
 import { resourceFolderMirrorsOf } from '@/shared/storage/resourceFolders'
 import { attachTopicToMetric, detachTopicFromMetrics } from '@/shared/utils/topicLinks'
@@ -42,7 +42,7 @@ async function aiRescue() {
 const store = useAppStore()
 const d = computed(() => store.data!)
 
-const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')
+const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg' | 'insight'>('res')
 
 // ================= D1（V3.8.39）：恢复即生效 + 可撤销 =================
 /**
@@ -103,6 +103,7 @@ function rollback(s: RestoreSnap): boolean {
     d.value.curiosities.find(x => x.id === s.id) ||
     (d.value.topics || []).find(x => x.id === s.id) ||
     (d.value.argCards || []).find(x => x.id === s.id) ||
+    (d.value.aiInsights || []).find(x => x.id === s.id) ||
     d.value.categories.find(x => x.id === s.id)
   if (!cur) return false
   const any = cur as unknown as Record<string, unknown>
@@ -196,6 +197,9 @@ const curios = computed(() =>
   d.value.curiosities.filter(c => c.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0)))
 const topics = computed(() =>
   (d.value.topics || []).filter(t => t.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0)))
+/** V4.9.1 坏账修复：AI 洞察卡此前不在回收站——删除 toast 说「已移入回收站」，实际无处可恢复。 */
+const insights = computed(() =>
+  (d.value.aiInsights || []).filter(c => c.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0)))
 
 function wsNameOf(id: string): string {
   return wsNameById(d.value.workspaces, id) || '未知策展台'
@@ -368,6 +372,16 @@ function restoreCurio(c: CuriosityCard) {
   store.persist()
   restored(s, '')
 }
+/** AI 洞察卡没有 assets、也不挂指标：恢复 = 清 deletedAt，报告本体不动。 */
+function restoreInsight(c: AiInsightCard) {
+  const s = snapOf(c)
+  s.name = c.title.slice(0, 20)
+  markLeaving(c.id, c, c.deletedAt)
+  c.deletedAt = undefined
+  c.updatedAt = Date.now()
+  store.persist()
+  restored(s, '')
+}
 
 // ---- 永久删除（R146：全应用唯一真正不可逆的动作，必须逐次确认 + 回执点名）----
 /** R128-A3：硬删四类副作用（附件本体 / metric.taskIds / 数组移除 / 悬空投射）统一到
@@ -399,6 +413,7 @@ async function purgeFolder(f: ResourceFolder) {
 function purgeTask(t: TaskCard) { void purgeWith('任务卡', t.title, { tasks: [t] }) }
 function purgeTopic(t: TopicCard) { void purgeWith('选题卡', t.title, { topics: [t] }) }
 function purgeCurio(c: CuriosityCard) { void purgeWith('好奇心卡', c.question, { curiosities: [c] }) }
+function purgeInsight(c: AiInsightCard) { void purgeWith('AI 洞察卡', c.title, { aiInsights: [c] }) }
 /** R146：分类分区补上永久删除（原先只有恢复——四类对象两套口径） */
 function purgeCat(c: { id: ID; name: string }) { void purgeWith('分类', c.name, { categories: [c as never] }) }
 /** R2-⑤：论证卡同口径（永久删除逐次确认 + 回执点名） */
@@ -414,11 +429,12 @@ function restoreAll() {
       : cur === 'topic' ? topics.value
         : cur === 'cat' ? cats.value
           : cur === 'arg' ? args.value
+            : cur === 'insight' ? insights.value
             : curios.value
   if (!list.length) { show('该分区没有可恢复的条目'); return }
   const now = Date.now()
   // ★D1：先给每条拍快照（只读），改动才动手——顺序反了就只能回滚出「改动后的值」
-  const snaps = (list as (ResourceCard | ResourceFolder | TaskCard | TopicCard | CuriosityCard | ArgumentCard)[]).map(x => snapOf(x))
+  const snaps = (list as (ResourceCard | ResourceFolder | TaskCard | TopicCard | CuriosityCard | ArgumentCard | AiInsightCard)[]).map(x => snapOf(x))
   for (const x of list as { id: ID; deletedAt?: number; updatedAt?: number; convertedAt?: number; convertedTo?: 'task' | 'res' }[]) {
     markLeaving(x.id, x, x.deletedAt)
     x.deletedAt = undefined
@@ -459,7 +475,7 @@ function restoreAll() {
     show(n ? `↩ 已撤销恢复 ${n} 项（${tabLabelOf(cur)}）· 回到回收站` : '⚠ 这些项已不在回收站，无法撤销恢复')
   } })
 }
-function tabLabelOf(k: typeof tab.value) { return k === 'res' ? '资源卡' : k === 'folder' ? '常用夹' : k === 'task' ? '任务卡' : k === 'topic' ? '选题卡' : k === 'cat' ? '分类' : k === 'arg' ? '论证卡' : '好奇心卡' }
+function tabLabelOf(k: typeof tab.value) { return k === 'res' ? '资源卡' : k === 'folder' ? '常用夹' : k === 'task' ? '任务卡' : k === 'topic' ? '选题卡' : k === 'cat' ? '分类' : k === 'arg' ? '论证卡' : k === 'insight' ? 'AI 洞察卡' : '好奇心卡' }
 async function purgeAll() {
   const cur = tab.value
   const list = cur === 'res' ? res.value
@@ -468,6 +484,7 @@ async function purgeAll() {
       : cur === 'topic' ? topics.value
         : cur === 'cat' ? cats.value
           : cur === 'arg' ? args.value
+            : cur === 'insight' ? insights.value
             : curios.value
   if (!list.length) { show('该分区已是空的'); return }
   if (!(await useConfirm({ title: '清空回收站分区', message: `确定永久删除本分区全部 ${list.length} 项（${tabLabelOf(cur)}）？\n不可恢复，且会一并清除仅被这些卡引用的附件本体。`, confirmText: `清空 ${list.length} 项` }))) return
@@ -478,6 +495,7 @@ async function purgeAll() {
     : cur === 'task' ? { tasks: list as TaskCard[] }
     : cur === 'topic' ? { topics: list as TopicCard[] }
     : cur === 'arg' ? { argCards: list as ArgumentCard[] }
+    : cur === 'insight' ? { aiInsights: list as AiInsightCard[] }
     : { curiosities: list as CuriosityCard[] }
   const n = await purge(targets)
   show(n ? `已永久删除 ${n} 项（${tabLabelOf(cur)}）· 不可恢复` : '该分区已是空的')
@@ -489,7 +507,8 @@ const tabMeta = computed(() => [
   { k: 'task' as const, label: '任务卡', list: tasks.value, n: tasks.value.length },
   { k: 'topic' as const, label: '选题卡', list: topics.value, n: topics.value.length },
   { k: 'curio' as const, label: '好奇心卡', list: curios.value, n: curios.value.length },
-  { k: 'arg' as const, label: '论证卡', list: args.value, n: args.value.length }
+  { k: 'arg' as const, label: '论证卡', list: args.value, n: args.value.length },
+  { k: 'insight' as const, label: 'AI 洞察卡', list: insights.value, n: insights.value.length }
 ])
 /** D1：五个分区的渲染视图 = 真实软删集合 + 淡出缓冲（缓冲行只剩 150ms，期间带 .leaving） */
 const resRows = computed(() => withLeaving(res.value))
@@ -499,6 +518,7 @@ const topicRows = computed(() => withLeaving(topics.value))
 const curioRows = computed(() => withLeaving(curios.value))
 const catRows = computed(() => withLeaving(cats.value))
 const argRows = computed(() => withLeaving(args.value))
+const insightRows = computed(() => withLeaving(insights.value))
 </script>
 
 <template>
@@ -662,6 +682,24 @@ title="这台删除过的分类会停在这里"
       <EmptyState v-if="!args.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的论证卡会停在这里"
         hint="没有期限——软删不会自己过期。只有你点「永久删除」或清空回收站，卡才真正离开本机。"
+        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+    </div>
+
+    <!-- V4.9.1：AI 洞察卡分区——原先软删只写 deletedAt，回收站里没有这一类，删除回执与实际状态对不上 -->
+    <div v-else-if="tab === 'insight'" class="rb-list">
+      <div v-for="c in insightRows" :key="c.id" class="rb-item" :class="{ leaving: isLeaving(c.id) }">
+        <div class="rb-item-main">
+          <div class="rb-item-title"><Icon name="sparkle" :size="13"/> {{ c.title }}</div>
+          <div class="rb-item-meta"><Icon name="clock" :size="13"/> 生成于 {{ fmt(c.generatedAt || c.createdAt) }} · 删除于 {{ fmt(c.deletedAt) }}<span v-if="c.scopeLabel" class="rb-note"> · {{ c.scopeLabel }}</span></div>
+        </div>
+        <div class="rb-item-ops">
+          <button class="rb-btn sm" @click="restoreInsight(c)">恢复</button>
+          <button class="rb-btn sm danger" @click="purgeInsight(c)">永久删除</button>
+        </div>
+      </div>
+      <EmptyState v-if="!insights.length" class="rb-empty" size="page" icon="trash"
+title="这台删除过的 AI 洞察卡会停在这里"
+        hint="没有期限——软删不会自己过期。恢复后回到卡片池「AI 洞察」页签，报告正文与出处不变。"
         secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
     </div>
 

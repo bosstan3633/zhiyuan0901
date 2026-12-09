@@ -423,6 +423,9 @@ check('V478-CA-7（V4.9.0 重指）useCardAnalysis 一次物化四卡模型：�
   && USE.includes('topic: TopicAnalysisBlock'))
 
 check('V478-CA-8 页面顺序：年度热力 → 全库卡片总览 → 时间轴/卡片分析；默认卡片分析且时间轴保留显式深链；PiOverview 不再挂载，热力图不再承载四格；唯一 AI 入口按当前卡型切换 facts', () => {
+  /* ★V4.9.2 重指备案：时间轴新增「按卡型分域」（timelineKind），重置 watch 由
+     `watch([profileView, activeCardKind], ...)` 扩为三元组；时间轴选卡型时 AI 只分析该域卡，
+     比旧口径更强，锚点随之更新。 */
   const heatAt = PROFILE.indexOf('<PiAnnualHeatmap')
   const pulseAt = PROFILE.indexOf('<PiLibraryPulse')
   const analysisAt = PROFILE.indexOf('<PiCardAnalysis')
@@ -434,7 +437,7 @@ check('V478-CA-8 页面顺序：年度热力 → 全库卡片总览 → 时间�
     && PROFILE.includes("if (route.query.view === 'timeline') return 'timeline'")
     && PROFILE.includes("return 'analysis'")
     && (PROFILE.match(/class="pi-ai-trigger"/g) || []).length === 1
-    && PROFILE.includes('watch([profileView, activeCardKind], resetProfileInsight)')
+    && PROFILE.includes('watch([profileView, activeCardKind, timelineKind], resetProfileInsight)')
     && PROFILE.includes("if (activeCardKind.value === 'task')")
     && PROFILE.includes("if (activeCardKind.value === 'resource')")
     && PROFILE.includes("if (activeCardKind.value === 'curiosity')")

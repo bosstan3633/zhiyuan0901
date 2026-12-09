@@ -331,7 +331,7 @@ check('R109-5 ★ F12-b 分类软删：Category.deletedAt + 删除分类/合并�
     && WSP109.includes('const wsCats = computed(() => d.value.categories.filter(c => c.workspaceId === workspaceId.value && !c.deletedAt))')
     && GS109.includes('dd.categories.some(c => c.id === s.categoryId && !c.deletedAt)')
     && !codeOnly(GS109).includes('!c.parentId && !c.deletedAt')
-    && RB109.includes("const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg'>('res')") // V4.8.4：常用夹软删回收随迁
+    && RB109.includes("const tab = ref<'res' | 'folder' | 'task' | 'topic' | 'curio' | 'cat' | 'arg' | 'insight'>('res')") // V4.9.1：AI 洞察卡软删回收随迁
     && RB109.includes('function restoreCat(c: RestoreSnapSource)')
     && RB109.includes('deletionBatchId')
     && RB109.includes('分类分区');

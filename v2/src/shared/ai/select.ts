@@ -345,7 +345,7 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
     title: `AI 全字段优化 · ${card.title.slice(0, 16) || '（无名卡）'}`,
     subject: `📌 资源卡「${card.title.slice(0, 24) || '无名卡'}」`,
     hint: '读取完整卡面；链接是 http(s) 时同时抓取网页正文。AI 会重新评估标题、描述、标签、来源类型、分类与已有自定义字段并给出最终值，' +
-      '不是只填空缺。链接、附件、置顶、星标与归档状态不改；采纳前可逐项取消。',
+      '并补全「使用场景」，不是只填空缺。链接、附件、置顶、星标与归档状态不改；采纳前可逐项取消。',
     adoptLabel: '✓ 采纳全字段优化',
     promptScope: 'enrich:card', promptObject: card.id, promptObjectLabel: card.title.slice(0, 14),
     before: () => [
@@ -382,7 +382,11 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
           + `\n\n${projectUsageChain(ctx.d, ctx.depth)}`
           + (attachmentText ? `\n\n【附件清单（只用于理解卡片，不许改写）】\n${attachmentText}` : '')
           + linkBlock
-          + (catList ? `\n\n【分类候选】\n${catList}` : '') },
+          + (catList ? `\n\n【分类候选】\n${catList}` : '')
+          /* V4.9.2：把使用场景的硬要求也写进 user 侧——部分网关对 system 里的长约束衰减明显，
+             实测会出现「其他字段都给了、usageScenario 整个键省掉」，落到界面就是 0 字。 */
+          + '\n\n【输出硬要求】usageScenario 必须非空（≤400 字）：写清触发时机、如何调用、预期产物；'
+          + '确实无法判断时写「（资料不足，暂无法判断使用场景）」，但不得省略该键、不得给空串。' },
       ] }
     },
     parse: (raw) => {
@@ -411,11 +415,31 @@ export function buildResourceEnrichJob(card: ResourceCard, ctx: SelectCtx): AiJo
       /* V4.9.0：使用场景。★覆盖用户已填内容必须 `optIn: true`（默认不勾）——
          「这张卡怎么用」是用户的判断，AI 只能给建议；空字段才默认勾上由 AI 补全。
          （registry.ts 的 card-enrich note 声称已有 optIn，实装此前一处都没有，本行是首个。） */
-      const usage = String(s.usageScenario || '').trim().slice(0, 400)
+      /* V4.9.2：字段别名兜底——部分模型会把 usageScenario 写成 usage / 使用场景，
+         旧逻辑只认 `s.usageScenario`，别名一到就静默落成「未变」，用户看到 0 字。
+         只接受字符串，避免对象被 String() 成 "[object Object]" 写进卡里。 */
+      const rawObj = (raw || {}) as Record<string, unknown>
+      const asText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+      /* 提示词允许「资料不足」的占位句（正文读不到时前面还会加「（未读正文）」）；
+         它不是可用的使用场景，写进卡里等于把"没做成"落库。
+         ★只认「资料不足，暂无法判断…」这个完整句式——不能只匹配开头，否则
+         「资料不足时先打开 X」这种正常场景会被误判成占位句丢掉。 */
+      const isUsagePlaceholder = (v: string): boolean => /^(?:[（(]\s*未读正文\s*[）)])?\s*[（(]?\s*资料不足\s*[，,、]\s*暂无法判断/.test(v)
+      const usage = (['usageScenario', 'usage_scenario', 'usage', '使用场景', 'scenario']
+        .map(k => asText(rawObj[k]))
+        .find(v => v && !isUsagePlaceholder(v)) || '').slice(0, 400)
       const usageEdit = { main: true, toRow: (r: AiRow, t: { main?: string }) => ({ ...r, main: t.main || '', data: { usageScenario: (t.main || '').trim().slice(0, 400) } }) }
       if (usage && !card.usageScenario) rows.push({ key: 'usage', badge: '补使用场景', main: usage, pair: 'usage', edit: usageEdit, data: { usageScenario: usage } })
       else if (usage && usage !== card.usageScenario) rows.push({ key: 'usage', badge: '改使用场景', optIn: true, main: usage, sub: '原：' + String(card.usageScenario || '').slice(0, 60), pair: 'usage', edit: usageEdit, data: { usageScenario: usage } })
-      else rows.push({ key: 'usage:same', badge: '使用场景', main: card.usageScenario || '（空，AI 没给）', pair: 'usage', changeType: 'same', data: {} })
+      else if (card.usageScenario) rows.push({ key: 'usage:same', badge: '使用场景', main: card.usageScenario, sub: usage ? undefined : '本次 AI 未返回使用场景，保留原值', pair: 'usage', changeType: 'same', data: {} })
+      /* V4.9.2：空卡 + 模型没给 usageScenario = 这一项没做成，不能装成「未变」。
+         notice 行不可勾选、不淡出，并在抽屉顶部计入告警，明确告诉用户重试或手填。 */
+      else rows.push({
+        key: 'usage:missing', badge: '使用场景缺失', badgeType: 'warn', notice: true,
+        main: '（AI 未给出使用场景）',
+        sub: '这一项没有写入。可关掉后重新发起 AI 优化再试，或直接在卡片「使用场景」栏手填（≥1 字即会保存）。',
+        pair: 'usage', changeType: 'same', data: {},
+      })
       const nextTags = canonicalTagsOf(ctx.d, (s.tags || []).filter(t => typeof t === 'string' && t.trim())).slice(0, 4)
       const fresh = freshTagsOf(nextTags, known)
       const inSys = nextTags.filter(t => fresh.indexOf(t) < 0)

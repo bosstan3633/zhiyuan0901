@@ -4,7 +4,7 @@
  * 主数据仍是 AppData；事件日志来自独立键 zy_event_log，导出时作为包内 eventLog 段带走。
  * 附件本体永远不进数据包——完整附件迁移只走「附件管理 → 全部附件整体打包下载」。
  */
-import type { AppData, CuriosityCard, ID, ResourceCard, TaskCard, TopicCard } from '@/shared/models'
+import type { AiInsightCard, AppData, CuriosityCard, ID, ResourceCard, TaskCard, TopicCard } from '@/shared/models'
 import type { CardEvent } from '@/shared/utils/eventLog'
 import { EVENT_LOG_CAP, mergeImportedEventLog, readEventLog } from '@/shared/utils/eventLog'
 import { normalizeLegacyCards, stripRetiredCardKeys } from '@/shared/storage/repository'
@@ -37,6 +37,8 @@ export interface MergeImportResult {
   thesisClear: number
   eventImported: number
   eventKept: number
+  /** V4.9.1：AI 洞察卡并入条数（可选，旧调用方无需感知；不计入四类池卡 cards 口径） */
+  insights?: number
 }
 
 /** 导出载荷：剥离云端凭据，只带业务数据和事件日志（兼容旧字段名）。 */
@@ -111,6 +113,9 @@ export async function mergeDataPackage(imported: DataPackage, current: AppData):
   d.tasks = mergeById(d.tasks, stripRetiredCardKeys<TaskCard>(imported.tasks).map(t => ({ ...t, importedAt: importedNow })))
   d.curiosities = mergeById(d.curiosities, stripRetiredCardKeys<CuriosityCard>(imported.curiosities).map(c => ({ ...c, importedAt: importedNow })))
   d.topics = mergeById(d.topics || [], stripRetiredCardKeys<TopicCard>(imported.topics).map(t => ({ ...t, importedAt: importedNow })))
+  /* V4.9.1 坏账修复：AI 洞察卡此前不在合并清单里——导入数据包会静默丢掉全部洞察报告。
+     洞察卡没有 importedAt 语义（报告是生成物，不是采集物），按 id 原样并集即可。 */
+  d.aiInsights = mergeById<AiInsightCard>(d.aiInsights || [], imported.aiInsights || [])
   d.taskStatuses = mergeById(d.taskStatuses?.length ? d.taskStatuses : defaultTaskStatuses(), imported.taskStatuses || [])
   d.topicStatuses = mergeById(d.topicStatuses?.length ? d.topicStatuses : defaultTopicStatuses(), imported.topicStatuses || [])
   normalizeLegacyCards(d)
@@ -236,7 +241,8 @@ export async function mergeDataPackage(imported: DataPackage, current: AppData):
     catFix,
     thesisClear: thesisFix.cleared,
     eventImported: eventResult.imported,
-    eventKept: eventResult.kept
+    eventKept: eventResult.kept,
+    insights: imported.aiInsights?.length || 0
   }
 }
 

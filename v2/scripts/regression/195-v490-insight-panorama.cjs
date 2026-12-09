@@ -328,9 +328,12 @@ check('V490-P12 ★新 class 全部在模板里有字面量（dead-css-scan 四�
 
 /* ═══════════ ④ 两个宿主 ═══════════ */
 
+/* ★V4.9.2 重指备案：宿主 B（AiInsightPanel）V4.9.2 起把全景图收进右侧 Drawer，
+   卡片本体不再内联展开正文，锚点由 `:card="card"` 改为 `:card="detailCard"`（同组件、同口径）。
+   守的能力不变：两个宿主都挂 InsightPanorama、旧纯文本堆叠零回流。 */
 check('V490-P13 ★宿主 A/B 都挂 <InsightPanorama>；旧纯文本堆叠（pi-insight-* / aip-summary / aip-section / aip-coverage / aip-sources / aip-src-status）模板与样式双侧零回流', () => {
   if (!PROFILE.includes('<InsightPanorama v-if="insightDetail" :card="insightDetail" />')) return false
-  if (!PANEL.includes('<InsightPanorama :card="card" />')) return false
+  if (!PANEL.includes('<InsightPanorama :card="detailCard" />')) return false
   const profTpl = tplOf(PROFILE)
   /* ★模板侧同样要 fs 直读：`read()` 聚合进来的 CompassHome.css 等成员会让 tplOf 取到错位的
      「第一个 <template> 到最后一个 </template>」，负锚读到的是别人的模板。 */
