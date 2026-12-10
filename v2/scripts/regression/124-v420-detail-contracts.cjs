@@ -11,7 +11,12 @@ console.log('【R167 · 两卡详情 OPPO 质感重排 / AI 入口共享化 / �
    好奇心详情的三块口径不变（来源与标签 / 问题原文 / 流转与凭证）。
    计数保持写死而非放宽成 `>= 3`：这条守的是「面板体系用 detail-sheet.css 的 ds-* 真源，
    不是各写各的」，放宽会让私造壳体失去抓手。 */
-check('R167-1（V4.8.4 随迁备案 · V4.9.0 重指）★分组面板体系是真源不是各写各的：detail-sheet.css 的 ds-* 七件套在位，资源详情四块面板（新增「使用场景」），好奇详情为来源与标签 / 问题原文 / 流转与凭证三块（计划执行随排期退役，旧 dueDate 字段仍兼容），焦点面板整块撑高', () => {
+check('R167-1（V4.8.4 随迁备案 · V4.9.0 重指 · ★V4.9.3 二次重指）★分组面板体系是真源不是各写各的：detail-sheet.css 的 ds-* 七件套在位，资源详情四块面板（新增「使用场景」），好奇详情为来源与标签 / 问题原文 / 支持资源 / 流转与凭证四块（计划执行随排期退役，旧 dueDate 字段仍兼容），焦点面板整块撑高', () => {
+  /* ★V4.9.3 二次重指备案（用户 2026-12-10 拍板）：好奇详情新增独立的「支持资源」面板
+     （curioSupportLinks 此前有完整增删索引 / 云同步 / 回收站却零 UI —— 好奇心卡挂不了资源）。
+     计数 3 → 4（plain 2 → 3，hero 仍 1）。
+     ★计数仍写死而非放宽成 `>= 4`：这条守的是「面板体系用 detail-sheet.css 的 ds-* 真源，
+     不是各写各的」——放宽会让私造壳体失去抓手。新面板必须走 ds-pnl / ds-pnl-h 七件套。 */
   const css = read('/shared/styles/detail-sheet.css')
   const f = read('/newtab/components/ResourceEditForm.vue'); const c = read('/newtab/components/compass/CuriosityPanel.vue')
   const curioPanels = c.match(/class="ds-pnl( hero)?"/g) || []
@@ -19,10 +24,11 @@ check('R167-1（V4.8.4 随迁备案 · V4.9.0 重指）★分组面板体系是�
     && css.includes('.ds-pnl.hero') && /min-height:\s*34vh/.test(css)
     && (f.match(/class="ds-pnl( hero)?"/g) || []).length === 4
     && f.includes('<b>使用场景</b>')
-    && curioPanels.length === 3
-    && curioPanels.filter(x => x === 'class="ds-pnl"').length === 2
+    && curioPanels.length === 4
+    && curioPanels.filter(x => x === 'class="ds-pnl"').length === 3
     && curioPanels.filter(x => x === 'class="ds-pnl hero"').length === 1
     && c.includes('<b>来源与标签</b>')
+    && c.includes('<b>支持资源</b>')
     && !c.includes('<b>计划执行</b>')
     && read('/shared/models/index.ts').includes('dueDate?: string')
     && !c.includes('<b>资源支撑</b>')

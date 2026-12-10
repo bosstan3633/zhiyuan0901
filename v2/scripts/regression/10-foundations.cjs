@@ -580,7 +580,11 @@ check('R33-11（V4.1.3 退役重指）愿景/使命关联卡片整体退役：�
     && read('/newtab/manual-data.ts').includes('卡间挂载只保留任务→资源、选题→资源、策展节点→资源/选题四条');
 });
 check('R33-12（V4.4.0 退役重指）文本框高度记忆只服务资源、工作台与好奇心；任务详情固定紧凑说明，不接 taHeights', () => read('/shared/models/index.ts').includes('taHeights?: Record<string, number>') && read('/shared/utils/taHeight.ts').includes('saveUIPrefs') && read('/newtab/components/ResourceEditForm.vue').includes("useTaHeight(props.heightKey") && read('/newtab/views/Workspace.vue').includes('height-key="ws-note"') && !read('/newtab/components/compass/TaskDetailDrawer.vue').includes("useTaHeight('task-note'") && read('/newtab/components/compass/CuriosityPanel.vue').includes("useTaHeight('curio-detail'"));
-check('R33-12b（V4.4.0 退役重指）资源、工作台与好奇心保留 180px 起步拖拽记忆；任务详情不再出现拖拽手柄', () => read('/shared/utils/taHeight.ts').includes('def = 180') && read('/newtab/components/ResourceEditForm.vue').includes('.ref-ta-resize') && !read('/newtab/components/compass/TaskDetailDrawer.vue').includes('.ta-resize') && read('/newtab/components/compass/CuriosityPanel.vue').split('.ta-resize').length >= 2);
+/* ★V4.9.3 备案（用户 2026-12-10 拍板）：资源卡详情两块文本域占据空间过大 ⇒
+   「我的注解」起步 180→128、「使用场景」新增独立手柄与记忆（起步 96），下限 56px / 上限 640px。
+   签名默认 `def = 180` 保持不变，故工作台与好奇心两处行为一字未动，本条锚点仍成立；
+   描述按新口径更新（原「180px 起步」已不再是资源卡的实际起步值）。 */
+check('R33-12b（V4.4.0 退役重指 · V4.9.3 口径更新）资源、工作台与好奇心保留拖拽高度记忆；任务详情不再出现拖拽手柄', () => read('/shared/utils/taHeight.ts').includes('def = 180') && read('/newtab/components/ResourceEditForm.vue').includes('.ref-ta-resize') && !read('/newtab/components/compass/TaskDetailDrawer.vue').includes('.ta-resize') && read('/newtab/components/compass/CuriosityPanel.vue').split('.ta-resize').length >= 2);
 
 console.log('【第卅三轮 · V2.12 需求包第四批：结构改造 · REQ-016/018/021/022】');
 check('R33-13 REQ-016 共享任务添加抽屉（新建/关联双 Tab + Ctrl+Enter）', () => read('/newtab/components/TaskAddDrawer.vue').includes("tab === 'create'") && read('/newtab/components/TaskAddDrawer.vue').includes("tab === 'link'") && read('/newtab/components/TaskAddDrawer.vue').includes('@keydown.ctrl.enter.prevent="createTask"') && read('/newtab/components/TaskAddDrawer.vue').includes('@keydown.ctrl.enter.prevent="linkTasks"'));

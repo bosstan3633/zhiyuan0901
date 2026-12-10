@@ -606,8 +606,13 @@ export interface FocusSlot {
   id: ID
   /** V4.3.5：固定槽位 0/1/2；旧数据缺省时由数组顺序兼容。 */
   slotIndex?: 0 | 1 | 2
-  /** 来源：任务库 / 资源库 / 好奇心库 / 自由文本 */
-  sourceType: 'task' | 'topic' | 'resource' | 'curiosity' | 'text'
+  /**
+   * 来源：任务库 / 选题库 / 自由文本。
+   * ★V4.9.3：原先还声明了 'resource' | 'curiosity'，但全仓零创建入口、零处理分支，
+   * 且与产品口径「今日三件事 = 任务与选题共用」（母版 §9）不符 —— 死值已删。
+   * 存量库里若真有这两个值，运行时按「既非任务也非选题」落到纯文本展示，不会崩。
+   */
+  sourceType: 'task' | 'topic' | 'text'
   sourceId?: ID
   /** 快照文本 */
   text: string

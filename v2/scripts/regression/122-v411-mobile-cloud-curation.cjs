@@ -151,12 +151,15 @@ check('V411-8（V4.8.4 重指）方向树策展快捷键：无默认键的独立
   const page = read('/newtab/views/CompassCurationPage.vue')
   const tree = read('/newtab/views/CompassTree.vue')
   return manifest.includes("'open-compass-curation': {")
-    && manifest.includes("description: '打开方向树策展模式'")
+    /* ★V4.9.3 重指备案（用户 2026-12-10 拍板）：方向台第三视图「策展模式」改名「六层全景」——
+       与「策展台」（Workspace）是两个东西却撞名。三处同源描述（manifest / shortcuts / 设置页）
+       一并改名；命令 id 与路由不动，判据只跟描述文案走。 */
+    && manifest.includes("description: '打开方向树六层全景'")
     && !/open-compass-curation[\s\S]{0,120}suggested_key/.test(manifest)
     && background.includes("case 'open-compass-curation'")
     && background.includes("openNewtabRoute('/compass/curation?layout=pyramid')")
-    && shortcuts.includes("'打开方向树策展模式'")
-    && settings.includes("'open-compass-curation': '打开方向树策展模式'")
+    && shortcuts.includes("'打开方向树六层全景'")
+    && settings.includes("'open-compass-curation': '打开方向树六层全景'")
     && page.includes("view: 'curation'")
     && tree.includes("if (route.query.layout === 'tree' || route.query.layout === 'pyramid')")
     && tree.includes('curationLayout.value = route.query.layout')

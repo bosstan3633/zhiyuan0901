@@ -34,19 +34,20 @@ check('R190-2 ★连线即隶属（口径文案在位）：cap 注明「连线�
     && PYR.includes('⚠ 缺任务')
 })
 
-check('R190-3 ★（V4.8.4 重指）三视图自由切换：项目全景「策展模式」与方向台视图段都落到同页 switchView，不再跳二级路由', () => {
+check('R190-3 ★（V4.8.4 重指 · ★V4.9.3 二次重指）三视图自由切换：项目全景「六层全景」与方向台视图段都落到同页 switchView，不再跳二级路由。★V4.9.3 备案（用户 2026-12-10 拍板）：第三视图「策展模式」改名「六层全景」，与「策展台」解除命名撞车；emit/switchView 等代码形状不动，判据只跟按钮文案走', () => {
   return PANO.includes("emit('openCuration')")
-    && PANO.includes('> 策展模式</button>')
+    && PANO.includes('> 六层全景</button>')
     && CT.includes('@open-curation="switchView(\'curation\')"')
-    && CT.includes('>策展模式</button>')
+    && CT.includes('>六层全景</button>')
     && CT.includes("switchView('curation')")
     && USE.includes("const viewMode = ref<'tower' | 'pano' | 'curation'>('tower')")
 })
 
-check('R190-4 ★手册增量官网化：三张 mnz 真实界面示意 + mid-9 策展模式 / mid-10 导出与分享两新节', () => {
+check('R190-4 ★手册增量官网化：三张 mnz 真实界面示意 + mid-9 六层全景 / mid-10 导出与分享两新节', () => {
   return (MANUAL.match(/mnz-mock/g) || []).length >= 6
     && MANUAL.includes("id: 'mid-9'") && MANUAL.includes("id: 'mid-10'")
-    && MANUAL.includes('方向树策展模式（全景查看 + 任务归位）')
+    /* ★V4.9.3 重指备案：mid-9 章节标题随第三视图改名。 */
+    && MANUAL.includes('方向树六层全景（全景查看 + 任务归位）')
     && MANUAL.includes('导出与分享：给人看，也给 AI 读')
     && MANUAL.includes('可直接投喂 AI 作上下文')
 })

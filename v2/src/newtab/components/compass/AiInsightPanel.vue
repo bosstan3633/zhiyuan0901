@@ -22,6 +22,8 @@ import AiEntryButton from '@/shared/components/AiEntryButton.vue'
 import { AiDrawer } from '@/newtab/components/lazyAiDrawer'
 import { showToast } from '@/shared/components/toast'
 import { pushUndo } from '@/shared/utils/undo'
+import { downloadText, stampDay } from '@/shared/utils/download'
+import { insightShareHtml } from '@/shared/utils/exportView'
 import { useAppStore } from '../../stores/app'
 import type { AiJob } from '@/shared/ai/job'
 import type { AiInsightCard } from '@/shared/models'
@@ -167,6 +169,35 @@ async function generateWeekly(): Promise<void> {
   }
 }
 
+/** 导出成自包含 HTML：正文过 escHtml、链接只放 http(s)/obsidian://（见 insightShareHtml）。 */
+function downloadCard(card: AiInsightCard): void {
+  const type = REPORT_TYPE_LABEL[card.reportType]
+  const cov = card.coverage?.expected
+    ? `取证 ${card.coverage.read}/${card.coverage.expected}`
+      + (card.coverage.partial ? ` · 仅标题 ${card.coverage.partial}` : '')
+      + (card.coverage.failed ? ` · 失败 ${card.coverage.failed}` : '')
+    : `模板 v${card.templateVersion}`
+  const html = insightShareHtml({
+    title: card.title,
+    typeLabel: type,
+    scope: card.scopeLabel || '未记录分析范围',
+    generated: fmtDay(card.generatedAt || card.createdAt),
+    summary: String(card.summary || '').trim() || '（本次未给出结论）',
+    sections: (card.sections || []).map(s => ({ title: s.title, body: s.body })),
+    sources: (card.sources || []).map(s => ({
+      title: s.title,
+      url: s.url,
+      status: s.status === 'ok' ? '已读原文' : s.status === 'partial' ? '仅标题' : '抓取失败',
+    })),
+    coverage: cov,
+    templateVersion: card.templateVersion,
+    userNote: card.userNote,
+  })
+  const safeTitle = card.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) || '洞察'
+  downloadText(`知源洞察_${type}_${safeTitle}_${stampDay()}.html`, html, 'html')
+  showToast(`已下载「${card.title.slice(0, 18)}」的 HTML`)
+}
+
 /** 软删 + 可撤销（硬性规则 3：删除一律软删）。 */
 function removeCard(card: AiInsightCard): void {
   const list = store.data?.aiInsights
@@ -215,14 +246,16 @@ function removeCard(card: AiInsightCard): void {
 
     <!-- 卡片视图：与四类池卡同一套卡面语言 -->
     <div v-else-if="viewMode === 'card'" class="aip-grid">
-      <button v-for="card in filtered" :key="card.id" type="button" class="aip-card" @click="openCard(card)">
-        <span class="aip-card-top">
-          <span class="aip-type">{{ REPORT_TYPE_LABEL[card.reportType] }}</span>
-          <span class="aip-date">{{ fmtDay(card.generatedAt || card.createdAt) }}</span>
-        </span>
-        <b class="aip-card-title">{{ card.title }}</b>
-        <span class="aip-card-scope">{{ card.scopeLabel || '未记录分析范围' }}</span>
-        <p class="aip-card-brief">{{ briefOf(card) }}</p>
+      <article v-for="card in filtered" :key="card.id" class="aip-card">
+        <button type="button" class="aip-card-main" @click="openCard(card)">
+          <span class="aip-card-top">
+            <span class="aip-type">{{ REPORT_TYPE_LABEL[card.reportType] }}</span>
+            <span class="aip-date">{{ fmtDay(card.generatedAt || card.createdAt) }}</span>
+          </span>
+          <b class="aip-card-title">{{ card.title }}</b>
+          <span class="aip-card-scope">{{ card.scopeLabel || '未记录分析范围' }}</span>
+          <p class="aip-card-brief">{{ briefOf(card) }}</p>
+        </button>
         <span class="aip-card-foot">
           <span v-if="card.coverage?.expected" class="aip-cov">
             取证 {{ card.coverage.read }}/{{ card.coverage.expected }}
@@ -230,9 +263,16 @@ function removeCard(card: AiInsightCard): void {
             <em v-if="card.coverage.failed">· 失败 {{ card.coverage.failed }}</em>
           </span>
           <span v-else class="aip-cov">模板 v{{ card.templateVersion }}</span>
-          <Icon name="arrowright" :size="12" />
+          <span class="aip-acts">
+            <button type="button" class="aip-act" title="下载为 HTML" aria-label="下载为 HTML" @click="downloadCard(card)">
+              <Icon name="download" :size="13" />
+            </button>
+            <button type="button" class="aip-act danger" title="移入回收站" aria-label="移入回收站" @click="removeCard(card)">
+              <Icon name="trash" :size="13" />
+            </button>
+          </span>
         </span>
-      </button>
+      </article>
     </div>
 
     <!-- 列表视图：只做索引，正文进抽屉（避免展开后一屏只读一张） -->
@@ -275,7 +315,8 @@ function removeCard(card: AiInsightCard): void {
           <span v-if="detailCard.scopeLabel">{{ detailCard.scopeLabel }}</span>
           <span>模板 v{{ detailCard.templateVersion }}</span>
           <span v-if="detailCard.userNote">备注：{{ detailCard.userNote }}</span>
-          <button type="button" class="aip-del" @click="removeCard(detailCard)">移入回收站</button>
+          <button type="button" class="aip-del" @click="downloadCard(detailCard)">下载 HTML</button>
+          <button type="button" class="aip-del danger" @click="removeCard(detailCard)">移入回收站</button>
         </footer>
       </template>
     </Drawer>
@@ -318,11 +359,16 @@ function removeCard(card: AiInsightCard): void {
 .aip-card {
   display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px 13px;
   border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
-  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  color: var(--text); text-align: left;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
 .aip-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
-.aip-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.aip-card-main {
+  display: flex; flex-direction: column; gap: 7px; min-width: 0; flex: 1;
+  border: 0; padding: 0; background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.aip-card-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
 .aip-card-top { display: flex; align-items: center; gap: 8px; }
 .aip-type {
   flex: none; padding: 1px 7px; border-radius: var(--radius-full);
@@ -334,15 +380,23 @@ function removeCard(card: AiInsightCard): void {
   font-size: var(--fs-sub); font-weight: 700; line-height: 1.45;
 }
 .aip-card-scope { color: var(--text-3); font-size: var(--fs-micro); }
+/* ★A3：结论必须完整呈现——原先 clamp 5 行会把「一句话结论」砍在半句（实拍断在「与 JS…」）。 */
 .aip-card-brief {
-  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 5; -webkit-box-orient: vertical;
   margin: 0; color: var(--text-2); font-size: var(--fs-caption); line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .aip-card-foot {
   display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px;
   border-top: 1px solid var(--border); color: var(--text-3); font-size: var(--fs-micro);
 }
-.aip-card-foot > svg { margin-left: auto; }
+.aip-acts { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.aip-act {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--text-3); cursor: pointer;
+}
+.aip-act:hover { background: var(--surface-2); color: var(--text); }
+.aip-act.danger:hover { color: var(--warning); }
+.aip-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .aip-cov em { color: var(--text-4); font-style: normal; }
 
 /* 列表视图 */
@@ -377,8 +431,7 @@ function removeCard(card: AiInsightCard): void {
 .aip-tl-card:hover { border-color: var(--border-strong); }
 .aip-tl-card b { font-size: var(--fs-caption); font-weight: 650; line-height: 1.45; }
 .aip-tl-card p {
-  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
-  margin: 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.6;
+  margin: 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.6; overflow-wrap: anywhere;
 }
 
 .aip-foot {
@@ -390,7 +443,9 @@ function removeCard(card: AiInsightCard): void {
   margin-left: auto; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-xs);
   background: transparent; color: var(--text-3); font: inherit; font-size: var(--fs-micro); cursor: pointer;
 }
-.aip-del:hover { border-color: var(--warning); color: var(--warning); }
+.aip-del + .aip-del { margin-left: 0; }
+.aip-del:hover { border-color: var(--border-strong); color: var(--text); }
+.aip-del.danger:hover { border-color: var(--warning); color: var(--warning); }
 .aip-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 @media (max-width: 720px) {

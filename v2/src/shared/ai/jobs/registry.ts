@@ -247,7 +247,10 @@ export const AI_ENTRIES: AiEntryDecl[] = [
   {
     id: 'resource-weekly', title: '资源周报', family: 'proactive', kind: 'job',
     factory: 'buildResourceWeeklyJob', factoryFile: 'shared/ai/resourceWeekly.ts',
-    hosts: ['newtab/components/compass/AiInsightPanel.vue'],
+    /* ★V4.9.3：画像洞察页补第二个触发点（用户在该页找不到周报入口）。
+       两处走同一个 buildResourceWeeklyJob，归档键 `week:<周一>` 一致 ⇒ 同一周重跑更新同一张卡，
+       不会因为入口多了一个就多出第二张。 */
+    hosts: ['newtab/components/compass/AiInsightPanel.vue', 'newtab/views/ProfileInsights.vue'],
     caps: { promptScope: 'insight:weekly', run: true },
     panel: { icon: 'calendar', mode: 'nav', route: '/', hint: '调度台 · 卡片池 · AI 洞察卡' },
     note: '★V4.9.2：`resource-weekly` 此前只有模板与卡池筛选项，**没有任何触发点** —— 用户在设置里能编辑章节，' +

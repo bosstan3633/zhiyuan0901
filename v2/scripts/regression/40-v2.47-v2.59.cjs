@@ -816,9 +816,15 @@ check('R88-7（V4.1.2 重指）页面设置退役后，台数据菜单承接 JSO
     && !ws.includes('class="settings-menu"') && !ws.includes('class="hero-btn settings"')
     && !TB1_88.includes('importModalOpen = true');
 });
-check('R88-8（V4.8.1 重指备案）策展画布主行动唯一：分享成果为台身份行右上 primary；导入仍是单个 ghost 菜单触发器；打开全部资源与导入同为次级 ghost', () => {
+check('R88-8（V4.8.1 重指备案 · ★V4.9.3 二次重指）策展画布主行动唯一：分享成果为台身份行右上 primary；导入仍是单个 ghost 菜单触发器；打开全部资源与导入同为次级 ghost；论证卡入口为次级 ghost（V4.9.3 用户拍板补回，不得升为 primary）', () => {
+  /* ★V4.9.3 二次重指备案（用户 2026-12-10 拍板，详见 docs/交付说明_V4.9.3_*.md）：V3.9.8 把「＋ 新建论证卡」
+     与批量栏一并退役，本轮用户点名它是哑数据（openNewArgument 早就导出却模板零消费）并要求补完整面。
+     属新拍板覆盖旧断言，按硬性规则 7 重指而非删除 —— 意图从「入口不许存在」改为「入口存在但不得破坏
+     主行动唯一性」：① 分享成果仍是唯一 primary；② 论证卡只能是 ghost；③ 节点建支仍无按钮；④ batchMode 不回流。 */
   const ws88 = read('/newtab/views/Workspace.vue'); const head = ws88.slice(ws88.indexOf('<div class="ws-head">'), ws88.indexOf('<CurationMindMap'));
-  return (head.match(/hero-btn primary/g) || []).length === 1 && !TB1_88.includes("mind.createChild('root')") && (TB1_88.match(/hero-btn ghost/g) || []).length >= 1 && TB1_88.includes('class="hero-btn ghost cur-import-trigger"') && TB1_88.includes('class="hero-btn ghost cur-open-all"') && TB1_88.includes('<b>导入成果 HTML</b>') && /<Icon name="share"[^>]*\/> 分享成果/.test(head) && !TB1_88.includes('openNewArgument')
+  return (head.match(/hero-btn primary/g) || []).length === 1 && !TB1_88.includes("mind.createChild('root')") && (TB1_88.match(/hero-btn ghost/g) || []).length >= 1 && TB1_88.includes('class="hero-btn ghost cur-import-trigger"') && TB1_88.includes('class="hero-btn ghost cur-open-all"') && TB1_88.includes('<b>导入成果 HTML</b>') && /<Icon name="share"[^>]*\/> 分享成果/.test(head)
+    /* ① 论证卡入口在位且只是 ghost —— 不许升为 primary 抢主行动 */
+    && /class="hero-btn ghost cur-open-all"[^>]*@click="openNewArgument"/.test(TB1_88) && !/hero-btn primary[^>]*openNewArgument/.test(TB1_88)
     && !TB1_88.includes('batchMode');
 });
 check('R88-9 版本五处同步（manifest/package/ManualPage/regression/关于页动态）', () => {

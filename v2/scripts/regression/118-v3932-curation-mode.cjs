@@ -39,7 +39,9 @@ check('R189-2 ★（V4.8.4 重指）三视图同层级：viewMode 扩展为 towe
   return USE.includes("const viewMode = ref<'tower' | 'pano' | 'curation'>('tower')")
     && (CT.match(/:class="\{ on: viewMode ===/g) || []).length === 3
     && CT.includes("switchView('tower')") && CT.includes("switchView('pano')") && CT.includes("switchView('curation')")
-    && CT.includes('>策展模式</button>')
+    /* ★V4.9.3 重指备案（用户 2026-12-10 拍板）：第三视图「策展模式」→「六层全景」，
+       与「策展台」解除命名撞车；按钮仍绑 switchView('curation')。 */
+    && CT.includes('>六层全景</button>')
     && !CT.includes("router.push('/compass/curation')")
 })
 

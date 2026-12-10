@@ -155,6 +155,7 @@ const SHARDS = [
   '196-v492-insight-views-timeline-scope',
   '197-v492-topic-ai-enrich-cloud-kind',
   '198-v492-resource-weekly',
+  '199-v493-insight-export-arg-curio',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

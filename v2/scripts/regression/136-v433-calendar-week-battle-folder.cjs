@@ -5,7 +5,12 @@ const { check, read, codeOnly, exists } = require('./helpers.cjs')
 
 console.log('【V4.3.3 · 月周视图 / 文件夹明细 / 战报入口】')
 
-check('V433-1（V4.7.0 重指 · ★V4.7.1 随迁备案）任务清单吃完整筛选结果：默认最新入池在前，可切未落图优先/按计划日期；快捷筛选改由 .twt-quick-field 下拉承载五个 quick 值，已完成任务仍由上方筛选决定', () => {
+check('V433-1（V4.7.0 重指 · ★V4.7.1 随迁备案 · ★V4.9.3 二次重指）任务清单吃完整筛选结果：默认最新入池在前，可切未落图优先/按计划日期；快捷筛选改由 .twt-quick-field 下拉承载五个 quick 值，已完成任务仍由上方筛选决定；「未归档」筛选与任务面板同源（taskArchiveIssue）', () => {
+  /* ★V4.9.3 二次重指备案（用户 2026-12-10 拍板）：用户点名「同一件事叫未归档，任务面板和调度台算法不同
+     （含不含引用失效）、筛选词也不同」是口径不一致。本轮把调度台任务工作面改调任务面板的 taskArchiveIssue
+     （未挂项目 / 项目失效 / 未挂指标 / 指标失效），不再自己写 `!projectId || !metricId`（漏了引用失效）。
+     属新拍板覆盖旧断言，按硬性规则 7 重指而非删除 —— 判据从「锚旧写法」改为「锚同源」，
+     并保留负锚禁止旧写法回流。其余各腿一字未改。 */
   const calendar = codeOnly(read('/newtab/components/compass/TaskCalendarView.vue'))
   const logic = codeOnly(read('/newtab/views/useCompassHome.ts'))
   const home = codeOnly(read('/newtab/views/CompassHome.vue'))
@@ -20,7 +25,9 @@ check('V433-1（V4.7.0 重指 · ★V4.7.1 随迁备案）任务清单吃完整�
     && logic.includes('unplanned: liveTasks.value.filter(task => !task.dueDate).length')
     && logic.includes("if (quick === 'noProject' && task.projectId && taskWorkProjectNames.value.has(task.projectId)) return false")
     && logic.includes("if (quick === 'unplanned' && task.dueDate) return false")
-    && logic.includes("if (quick === 'unarchived' && task.projectId && task.metricId) return false")
+    && logic.includes("if (quick === 'unarchived' && !taskArchiveIssue(task)) return false")
+    && logic.includes('const { taskArchiveIssue } = useCompass()')
+    && !logic.includes("if (quick === 'unarchived' && task.projectId && task.metricId) return false")
     && logic.includes("if (quick === 'focus' && (!task.projectId || !taskWorkFocusIds.value.has(task.projectId))) return false")
     && home.includes(':tasks="taskWorkFiltered"')
     && home.includes(':show-done="taskWorkShowDone"')

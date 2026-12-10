@@ -170,8 +170,12 @@ function taskDueLabel(t: TaskCard): string {
 }
 function focusSlotSourceLabel(slot: FocusSlot): string {
   if (slot.sourceType === 'text') return '自由文本'
-  if (slot.sourceType === 'resource') return '资源卡'
-  if (slot.sourceType === 'curiosity') return '好奇心卡'
+  /* ★V4.9.3：'resource' / 'curiosity' 已从类型里删掉（零创建入口、零解绑与状态联动，
+     与「今日三件事 = 任务与选题共用」口径不符）。存量库里可能残留早年的这类槽位，
+     这里按运行时值兜个标签，免得老数据显示成「卡片」；类型已收窄故走 as string 读。 */
+  const raw = slot.sourceType as string
+  if (raw === 'resource') return '资源卡'
+  if (raw === 'curiosity') return '好奇心卡'
   return '卡片'
 }
 

@@ -423,3 +423,34 @@
   font-size: var(--fs-caption);
   font-weight: 600;
 }
+
+/* ===== V4.9.3：论证卡新建 / 列表面（此前零展示面、零创建入口） ===== */
+.arg-section { display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 12px; }
+.arg-section + .arg-section { border-top: 1px solid var(--border); padding-top: 12px; }
+.arg-label { font-size: var(--fs-caption); font-weight: 650; color: var(--text-2); }
+/* ★输入框必须占满一行：`.ds-in` 自带 `margin-left:-6px`（为详情页「值即文本」贴边对齐设计），
+   在弹窗里会把左边吃进边框，这里归零并补齐内边距。 */
+.arg-field {
+  width: 100%; margin-left: 0; padding: 7px 9px;
+  border-color: var(--border); background: var(--surface); color: var(--text);
+}
+.arg-content { min-height: 64px; resize: vertical; line-height: 1.6; }
+.arg-hint { font-size: var(--fs-micro); color: var(--text-3); line-height: 1.55; }
+.arg-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.arg-list > li {
+  display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2);
+}
+.arg-main { flex: 1; min-width: 0; }
+.arg-main b { display: block; font-size: var(--fs-caption); font-weight: 650; overflow-wrap: anywhere; }
+.arg-main p { margin: 3px 0 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; overflow-wrap: anywhere; }
+/* ★行内删除钮不套 `.dr-footer-btn`：那一族带 `flex:1` + `min-width:84px`（为页脚等分设计），
+   放进 flex 行会被拉成半行宽。行内操作要「内容宽 + 贴右」。 */
+.arg-del {
+  flex: none; align-self: center; padding: 4px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-xs);
+  background: transparent; color: var(--text-3); font: inherit; font-size: var(--fs-micro); cursor: pointer;
+  transition: border-color var(--dur-fast), color var(--dur-fast);
+}
+.arg-del:hover { border-color: var(--warning); color: var(--warning); }
+.arg-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

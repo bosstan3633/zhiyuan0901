@@ -6,9 +6,13 @@ import { useCuriosity, type CuriStatus } from '../../stores/curiosity'
 // R129-B5：链接协议白名单与打开通道全站唯一实现
 import { toOpenableRawLink, openExternalLink } from '@/shared/utils/link'
 import { useAppStore } from '../../stores/app'
-import type { CuriosityCard, AssetMeta, FieldDef } from '@/shared/models'
+import type { CuriosityCard, AssetMeta, FieldDef, ResourceCard, CurioSupportLink } from '@/shared/models'
 import ModuleCard from '@/shared/components/ModuleCard.vue'
 import Drawer from '@/shared/components/Drawer.vue'
+import Modal from '@/shared/components/Modal.vue'
+/* V4.9.3 · 好奇心卡挂资源：只写 curioSupportLinks 独立关系表，不给好奇心卡本体加字段
+   （卡间零挂载红线）。索引与增删走 supportLinks 单一真源，不在组件里另写一套过滤。 */
+import { addCurioSupportLink, removeCurioSupportLink } from '@/shared/utils/supportLinks'
 // R113-N2：LifecyclePanel / useLifecycle 移除——生命周期入口收敛到 设置→总览
 import { showToast } from '@/shared/components/toast'
 import TagPicker from '@/shared/components/TagPicker.vue'
@@ -206,6 +210,49 @@ const curioStatusMenuOpen = ref(false)
 /** 第卅三轮 REQ-024：详情文本框高度（默认 180px，拖拽记忆） */
 const { taH: detailH, startTaResize: startDetailResize } = useTaHeight('curio-detail', store.ui)
 const detailItem = computed(() => curiosities.value.find(c => c.id === detailId.value) || null)
+
+/* V4.9.3 · 好奇心卡挂资源。
+   `curioSupportLinks` 早就有完整的增删索引、云同步与去重收口，却**零 UI** ——
+   好奇心卡挂不了资源，「好奇 → 求证」这一环在界面上是断的。
+   独立关系表不动卡本体（卡间零挂载红线）：这里只写关系，不给好奇心卡加字段。 */
+const supportPickerOpen = ref(false)
+const supportQuery = ref('')
+const curioSupportRows = computed(() => {
+  const item = detailItem.value
+  if (!item) return [] as { link: CurioSupportLink; resource: ResourceCard }[]
+  return (d.value.curioSupportLinks || [])
+    .filter(l => l.curioId === item.id)
+    .map(link => ({ link, resource: (d.value.resources || []).find(r => r.id === link.resourceId && !r.deletedAt) }))
+    .filter((x): x is { link: CurioSupportLink; resource: ResourceCard } => !!x.resource)
+})
+const supportCandidates = computed(() => {
+  const item = detailItem.value
+  if (!item) return [] as ResourceCard[]
+  const linked = new Set((d.value.curioSupportLinks || []).filter(l => l.curioId === item.id).map(l => l.resourceId))
+  const q = supportQuery.value.trim().toLowerCase()
+  return (d.value.resources || [])
+    .filter(r => !r.deletedAt && !linked.has(r.id))
+    .filter(r => !q || r.title.toLowerCase().includes(q) || (r.tags || []).some(t => t.toLowerCase().includes(q)))
+    .slice(0, 50)
+})
+function addCurioSupport(r: ResourceCard): void {
+  const item = detailItem.value
+  if (!item) return
+  const res = addCurioSupportLink(d.value, { curioId: item.id, resourceId: r.id, from: 'manual' })
+  if (res.dup) { showToast('这张资源已经挂上了'); return }
+  store.persist()
+  showToast(`已挂载「${r.title.slice(0, 18)}」`)
+}
+function removeCurioSupport(linkId: string): void {
+  if (!removeCurioSupportLink(d.value, linkId)) return
+  store.persist()
+  showToast('已解除关联')
+}
+function openSupportResource(r: ResourceCard): void {
+  const url = toOpenableRawLink(r.link)
+  if (url) openExternalLink(url)
+  else showToast('这张资源卡还没有可打开的链接')
+}
 const editDraft = ref('')
 /** V4.9.2：好奇心卡 AI 补全（只补来源标题与体系内标签，不研判、不改问题原文与状态）。 */
 const aiJob = shallowRef<AiJob | null>(null)
@@ -652,6 +699,19 @@ function srcShort(url: string): string {
           </div>
         </section>
 
+        <!-- V4.9.3：支持资源（curioSupportLinks 此前有完整增删索引却零 UI —— 好奇心卡挂不了资源） -->
+        <section class="ds-pnl">
+          <div class="ds-pnl-h"><b>支持资源</b><i>这张好奇可以用哪些资源去求证</i><span class="r">{{ curioSupportRows.length }} 张</span></div>
+          <ul v-if="curioSupportRows.length" class="csl-list">
+            <li v-for="row in curioSupportRows" :key="row.link.id">
+              <button type="button" class="csl-title" :title="row.resource.title" @click="openSupportResource(row.resource)">{{ row.resource.title }}</button>
+              <button type="button" class="csl-del" title="解除关联（不动资源卡本体）" @click="removeCurioSupport(row.link.id)">移除</button>
+            </li>
+          </ul>
+          <p v-else class="csl-empty">还没挂资源。挂上后，这张好奇就有了可求证的出处。</p>
+          <button type="button" class="mini-btn" @click="supportPickerOpen = true"><Icon name="plus" :size="13"/> 挂载资源卡</button>
+        </section>
+
         <section class="ds-pnl">
           <div class="ds-pnl-h"><b>流转与凭证</b><i>都有后果，不静默</i></div>
           <details class="ds-details">
@@ -670,6 +730,21 @@ function srcShort(url: string): string {
         <button class="mini-btn primary cz-save" @click="saveDetail"><Icon name="check" :size="13"/> 保存 <span class="cz-enter-hint">Enter</span></button>
       </template>
     </Drawer>
+
+    <!-- V4.9.3：好奇心卡挂资源选择器（只写 curioSupportLinks 关系表，不动卡本体） -->
+    <Modal :open="supportPickerOpen" title="挂载资源卡" width="min(520px, 92vw)" @close="supportPickerOpen = false">
+      <template #title><Icon name="link" :size="14"/> 挂载资源卡</template>
+      <div class="csl-search">
+        <input class="ds-in" type="text" v-model="supportQuery" placeholder="搜索资源卡标题 / 标签" aria-label="搜索资源卡">
+      </div>
+      <ul v-if="supportCandidates.length" class="csl-pick">
+        <li v-for="r in supportCandidates" :key="r.id">
+          <button type="button" class="csl-title" :title="r.title" @click="addCurioSupport(r)">{{ r.title }}</button>
+          <span class="csl-meta">{{ r.linkType === 'file' ? '本地文件' : r.linkType === 'obsidian' ? 'Obsidian' : r.link ? '网页链接' : '文字卡' }}</span>
+        </li>
+      </ul>
+      <p v-else class="csl-empty">没有可挂的资源卡（或都已挂上）。</p>
+    </Modal>
 
     <AiDrawer v-if="aiJob" :job="aiJob" @close="aiJob = null" />
     <ContextMenu :state="ctx" :items="ctxItems" @close="ctx.open = false" />

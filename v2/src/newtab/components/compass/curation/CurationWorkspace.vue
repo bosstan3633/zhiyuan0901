@@ -120,7 +120,7 @@ defineExpose({ expandAll, collapseToGoal, exportTree })
   <div class="cw" :class="{ 'is-pan-ready': spaceHeld, 'is-panning': panning }">
     <EmptyState v-if="!tree.goals.length" size="page" icon="compass"
       title="方向树还空着"
-      desc="策展模式是方向数据的只读镜像——先写下愿景与战略目标，这里就会长出你的全景。"
+      desc="六层全景是方向数据的只读镜像——先写下愿景与战略目标，这里就会长出你的全景。"
       hint="愿景 → 使命 → 战略目标 → 项目 → 成功指标 → 任务"
       action-label="＋ 写下第一个战略目标" @action="emit('create-goal')" />
     <div v-else-if="!filteredTree.goals.length" class="cw-filter-empty">

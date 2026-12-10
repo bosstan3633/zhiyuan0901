@@ -38,7 +38,11 @@ const emit = defineEmits<{
 }>()
 
 const store = useAppStore()
-const { taH: noteH, startTaResize: startNoteResize } = useTaHeight(props.heightKey, store.ui)
+/* V4.9.3：两块文本域各记各的高度。资源卡详情的「我的注解」「使用场景」用户反馈占据空间过大
+   ⇒ 起步压低（128 / 96）、下限放开到 56px、上限放到 640px，既能收成一行也能拉成半屏。
+   工作台与好奇心仍走签名默认（180 / 100 / 420），行为一字未动。 */
+const { taH: noteH, startTaResize: startNoteResize } = useTaHeight(props.heightKey, store.ui, 128, 56, 640)
+const { taH: usageH, startTaResize: startUsageResize } = useTaHeight(`${props.heightKey}-usage`, store.ui, 96, 56, 640)
 
 const SOURCE_OPTIONS: Array<{ value: SourceType; label: string }> = [
   { value: 'official', label: '官方' },
@@ -52,13 +56,22 @@ const sourceTypeValue = computed({
   get: () => props.model.sourceType || '',
   set: (value: string) => { props.model.sourceType = (value || undefined) as SourceType | undefined },
 })
+/* ★V4.9.3：值原先只有 AI 能写，表单里是只读 <code> —— 用户在设置里定义了字段却永远填不了值。
+   现在**字符串值**可直接改；非字符串值仍只读（AI 承诺「不改字段类型」，给它一个输入框等于骗用户能改类型）。 */
 const customEntries = computed(() => Object.entries(props.model.customFields || {})
   .filter(([key, value]) => !key.startsWith('__') && key !== 'captureInboxId' && value !== undefined && value !== null)
   .map(([key, value]) => ({
     key,
     label: key.replace(/^custom_/, '').replace(/[_-]+/g, ' '),
     text: typeof value === 'string' ? value : JSON.stringify(value),
+    editable: typeof value === 'string',
   })))
+
+function setCustomValue(key: string, value: string): void {
+  const fields = props.model.customFields
+  if (!fields || typeof fields[key] !== 'string') return
+  fields[key] = value
+}
 
 /**
  * V3.7.0（R179）：分类行退役（catOptions / treeCatOptions / CatPicker 一并下线）。
@@ -179,10 +192,13 @@ function fmtTs(ts?: number): string {
          内容由「AI 优化」补全，用户可随时手改；空着不挡任何事（字段可选，读取处一律兜底）。 -->
     <section class="ds-pnl">
       <div class="ds-pnl-h"><b>使用场景</b><i>什么时候用 · 怎么用 · 能产出什么</i><span class="r">{{ (model.usageScenario || '').length }} 字</span></div>
-      <textarea class="ds-in ref-usage" v-model="model.usageScenario" rows="4"
-        placeholder="触发时机 → 如何调用 → 预期产物；可补「对应：目标 › 项目 › 指标」。留空可点「AI 优化」自动补全。"
-        aria-label="使用场景"
-        @keydown.ctrl.enter.prevent="emit('save')" @keydown.meta.enter.prevent="emit('save')"></textarea>
+      <div class="ref-ta-wrap">
+        <textarea class="ds-in ref-usage" v-model="model.usageScenario" :style="{ height: usageH + 'px' }"
+          placeholder="触发时机 → 如何调用 → 预期产物；可补「对应：目标 › 项目 › 指标」。留空可点「AI 优化」自动补全。"
+          aria-label="使用场景"
+          @keydown.ctrl.enter.prevent="emit('save')" @keydown.meta.enter.prevent="emit('save')"></textarea>
+        <div class="ref-ta-resize" @mousedown="startUsageResize" title="拖拽调节高度（记忆保存）"></div>
+      </div>
       <p class="ref-usage-note">「AI 优化」会结合卡面、链接正文与六层方向链补全本栏；已填内容默认不覆盖，需你勾选才改。</p>
     </section>
 
@@ -200,15 +216,18 @@ function fmtTs(ts?: number): string {
       </details>
       <details v-if="customEntries.length" class="ds-details ref-custom">
         <summary>自定义字段 <span class="cnt">({{ customEntries.length }})</span>
-          <span class="right">AI 会逐项复核现有字段</span>
+          <span class="right">可直接改 · AI 也会逐项复核</span>
         </summary>
         <div class="ref-custom-list">
           <div v-for="entry in customEntries" :key="entry.key">
             <span>{{ entry.label }}</span>
-            <code :title="entry.text">{{ entry.text }}</code>
+            <textarea v-if="entry.editable" class="ds-in ref-custom-in" rows="2"
+              :value="entry.text" :aria-label="entry.label"
+              @input="setCustomValue(entry.key, ($event.target as HTMLTextAreaElement).value)"></textarea>
+            <code v-else :title="entry.text">{{ entry.text }}</code>
           </div>
         </div>
-        <p class="ref-custom-note">AI 优化只改写已有键的值，不新增、不删除字段，也不会改字段类型。</p>
+        <p class="ref-custom-note">可直接改写已有键的值；AI 优化只改写已有键的值，不新增、不删除字段，也不会改字段类型（非文本值保持只读）。</p>
       </details>
       <div v-if="model.createdAt" class="ds-meta ds-meta-top">
         <span>创建 {{ fmtTs(model.createdAt) }}</span>
@@ -238,11 +257,14 @@ function fmtTs(ts?: number): string {
 .ref-custom-list > div { min-width: 0; display: grid; grid-template-columns: minmax(88px, .38fr) minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 6px; background: var(--surface-2); }
 .ref-custom-list span { color: var(--text-3); font-size: var(--fs-caption); }
 .ref-custom-list code { overflow: hidden; color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
+/* ★V4.9.3：字符串值改成可编辑——原先只有 AI 能写，用户在设置里定义了字段却永远填不了值。 */
+.ref-custom-in { width: 100%; min-height: 44px; padding: 5px 8px; font-family: inherit; font-size: var(--fs-caption); line-height: 1.55; resize: vertical; }
 .ref-custom-note { margin: 0 0 7px; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
 .ref-ta-wrap { position: relative; display: flex; flex: 1; min-height: 0; }
-/* V4.9.0：使用场景输入框。宽度占满、允许纵向拉伸；与 .ds-in 同族但要多行排版，
-   所以不用 ds-in 的单行高度，改用 min-height + resize-y。 */
-.ref-usage { width: 100%; min-height: 76px; padding: 8px 10px; line-height: 1.7; resize: vertical; }
+/* V4.9.0：使用场景输入框。宽度占满；与 .ds-in 同族但要多行排版。
+   ★V4.9.3：改走与「我的注解」同一套手柄 + 高度记忆——原生 resize-y 拖完就丢，
+   每次开抽屉都回到同一个高度，等于没有记忆。 */
+.ref-usage { width: 100%; min-height: 56px; padding: 8px 10px; line-height: 1.7; resize: none; }
 .ref-usage-note { margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
 .ref-ta-resize {
   position: absolute; right: 4px; bottom: 2px; width: 14px; height: 14px; cursor: ns-resize;

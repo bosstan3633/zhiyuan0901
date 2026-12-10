@@ -903,7 +903,7 @@ watch(
               </select>
             </label>
           </div>
-          <p class="task-assign-note">缺项目或缺成功指标都会显示“未归档”。归位只更新任务归属，不修改计划执行日期和当前状态。</p>
+          <p class="task-assign-note">缺项目、缺成功指标，或项目 / 指标已失效，都会显示“未归档”。归位只更新任务归属，不修改计划执行日期和当前状态。</p>
         </div>
         <footer class="pm-foot">
           <span>项目与成功指标会同步到任务池、月历和今日三件事。</span>

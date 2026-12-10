@@ -71,7 +71,9 @@ check('C183-3 ★顶卡第一行动作：三视图切换 / 全部展开 / 已完
   return hero.includes('class="view-seg"')
     && hero.includes('>项目塔</button>')
     && hero.includes('>项目全景</button>')
-    && hero.includes('>策展模式</button>')
+    /* ★V4.9.3 重指备案（用户 2026-12-10 拍板）：第三视图「策展模式」→「六层全景」，
+       与「策展台」解除命名撞车；switchView('curation') 等代码形状不动。 */
+    && hero.includes('>六层全景</button>')
     && hero.includes('@click="toggleAllNodes"')
     && hero.includes('@click="toggleShowDone"')
     && bar.includes('aria-label="按战略目标筛选"')

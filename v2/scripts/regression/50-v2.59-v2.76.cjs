@@ -22,7 +22,15 @@ check('R90-2 R8-①（V3.7.0 退役）：HUB_HELP_TEXT 四段文案现行源码�
   return !WS90.includes('HUB_HELP_TEXT') && !WS90.includes('卡片在此存储为真身')
     && !WS90.includes('📡 单卡') && !WS90.includes('📤 分类');
 });
-check('R90-3（V4.7 重指）全局功能模块承担分享 / 论据附件读数 / 搜索 / 台数据 / 打开全部资源；台数据菜单经 Teleport 渲染，建支无按钮，统一走节点 Tab / Enter 与 useCurationMindMap.createChild', () => {
+check('R90-3（V4.7 重指 · ★V4.9.3 二次重指）全局功能模块承担分享 / 论据附件读数 / 搜索 / 台数据 / 打开全部资源 / 论证卡；台数据菜单经 Teleport 渲染，建支无按钮，统一走节点 Tab / Enter 与 useCurationMindMap.createChild', () => {
+  /* ★V4.9.3 二次重指备案（用户 2026-12-10 拍板）：V3.9.8 起「论证卡新建按钮」被退役
+     （负锚 !ws.includes('@click="openNewArgument')），本轮用户点名它是哑数据
+     （openNewArgument 早就导出却模板零消费 ⇒ 用户既建不出论证卡、也看不见）并要求补完整面。
+     属「新拍板覆盖旧断言」，按硬性规则 7 重指而非删除。
+     判据意图从「论证卡入口不许存在」改为「节点建支仍无按钮，论证卡入口走独立 Modal」：
+       ① 节点建支仍统一走 Tab / Enter 与 useCurationMindMap.createChild（建支无按钮，原意一字未改）；
+       ② 论证卡入口存在，但它开的是独立 Modal（argOpen），不是节点建支；
+       ③ 全局功能模块内各元素次序不变。 */
   const ws = read('/newtab/views/Workspace.vue')
   return !ws.includes("mind.createChild('root')")
     && ws.indexOf('class="cur-global-panel"') < ws.indexOf('class="ws-toolbar cur-toolbar"')
@@ -31,7 +39,11 @@ check('R90-3（V4.7 重指）全局功能模块承担分享 / 论据附件读数
     && ws.indexOf('class="toolbar-search"') < ws.indexOf('class="cur-import"')
     && ws.indexOf('class="cur-import"') < ws.indexOf('cur-open-all')
     && ws.includes('<Teleport to="body">')
-    && !ws.includes('@click="openNewArgument')
+    /* ① 论证卡入口在位，且开独立 Modal（不是节点建支） */
+    && ws.includes('@click="openNewArgument"')
+    && ws.includes('<Modal :open="argOpen"')
+    /* 建支仍无按钮：节点建支只走 Tab / Enter */
+    && !ws.includes('@click="mind.createChild')
     && read('/newtab/components/curation/CurationMindMap.vue').includes("emit('create-child', 'root')");
 });
 check('R90-4（V4.7 重指）★右推职责交给全局功能模块：分享/读数/检索各归其行（.toolbar-search 不再自带 margin-left:auto）', () => {

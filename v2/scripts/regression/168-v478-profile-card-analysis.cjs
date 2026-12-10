@@ -422,10 +422,17 @@ check('V478-CA-7（V4.9.0 重指）useCardAnalysis 一次物化四卡模型：�
   && USE.includes('curiosity: CuriosityAnalysisBlock')
   && USE.includes('topic: TopicAnalysisBlock'))
 
-check('V478-CA-8 页面顺序：年度热力 → 全库卡片总览 → 时间轴/卡片分析；默认卡片分析且时间轴保留显式深链；PiOverview 不再挂载，热力图不再承载四格；唯一 AI 入口按当前卡型切换 facts', () => {
+check('V478-CA-8（★V4.9.3 二次重指）页面顺序：年度热力 → 全库卡片总览 → 时间轴/卡片分析；默认卡片分析且时间轴保留显式深链；PiOverview 不再挂载，热力图不再承载四格；模块 AI 洞察入口仍唯一（按当前卡型切换 facts），资源周报是另一作用域的独立入口', () => {
   /* ★V4.9.2 重指备案：时间轴新增「按卡型分域」（timelineKind），重置 watch 由
      `watch([profileView, activeCardKind], ...)` 扩为三元组；时间轴选卡型时 AI 只分析该域卡，
      比旧口径更强，锚点随之更新。 */
+  /* ★V4.9.3 二次重指备案（用户 2026-12-10 拍板）：用户报「资源周报的 AI 洞察生成入口没有，是 bug」，
+     核实后调度台 AI 洞察页签右上角确有入口（V4.9.2 已补），**画像洞察页是缺口** —— 本轮补上。
+     属新拍板覆盖旧断言，按硬性规则 7 重指而非删除。
+     原「唯一 AI 入口」的意图是「模块洞察只有一枚、按当前卡型切换 facts」——
+     这条一字未改（模块洞察仍恰好 1 枚）；新增的周报入口分析对象是**本周新采集的资源卡**，
+     与模块洞察（当前视图 / 卡型）作用域不同，故判据从「pi-ai-trigger 恰好 1 枚」改为
+     「模块洞察恰好 1 枚 + 周报入口独立在位」，两者各守各的。 */
   const heatAt = PROFILE.indexOf('<PiAnnualHeatmap')
   const pulseAt = PROFILE.indexOf('<PiLibraryPulse')
   const analysisAt = PROFILE.indexOf('<PiCardAnalysis')
@@ -436,7 +443,9 @@ check('V478-CA-8 页面顺序：年度热力 → 全库卡片总览 → 时间�
     && HEATMAP.includes(':show-export="false"') && HEATMAP.includes(':show-toggle="false"')
     && PROFILE.includes("if (route.query.view === 'timeline') return 'timeline'")
     && PROFILE.includes("return 'analysis'")
-    && (PROFILE.match(/class="pi-ai-trigger"/g) || []).length === 1
+    /* 模块洞察入口仍唯一（绑 generateProfileInsight），周报入口绑 generateResourceWeekly —— 两者不混 */
+    && (PROFILE.match(/@click="generateProfileInsight"/g) || []).length === 1
+    && (PROFILE.match(/@click="generateResourceWeekly"/g) || []).length === 1
     && PROFILE.includes('watch([profileView, activeCardKind, timelineKind], resetProfileInsight)')
     && PROFILE.includes("if (activeCardKind.value === 'task')")
     && PROFILE.includes("if (activeCardKind.value === 'resource')")

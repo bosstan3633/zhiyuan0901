@@ -46,6 +46,7 @@ import {
   coolingDefaultDaysOf, setCoolingDefaultDays, lifecycleState, coolingMsOf
 } from '@/shared/utils/lifecycle'
 import type { LifecycleCard } from '@/newtab/components/LifecyclePanel.vue'
+import type { AiJob } from '@/shared/ai/job'
 import {
   computeTagEntropy, todayKey,
   computeTaskSupportRate, computeMainFocusShare, windowOf, tasksOfDirection,
@@ -345,6 +346,32 @@ const profileInsightError = ref('')
 /** V4.9.0：归档回执（成功 / 失败都要回显 —— 落盘结果必须可确认）。 */
 const profileInsightSaved = ref('')
 let profileInsightAbort: AbortController | null = null
+
+/* V4.9.3 · 资源周报入口。
+   调度台「AI 洞察」页签右上角 V4.9.2 就补了真实触发点，但用户在画像洞察页找不到它 ——
+   画像是「看资源」的地方，而周报的分析对象正是本周新采集的资源卡。
+   两处走同一个 buildResourceWeeklyJob，归档键 `week:<周一>` 一致 ⇒ 同一周重跑更新同一张卡，
+   不会因为入口多了一个就多出第二张。工厂与 AI 栈全部 dynamic import（启动链零 AI）。 */
+const weeklyJob = shallowRef<AiJob | null>(null)
+const weeklyBusy = ref(false)
+async function generateResourceWeekly(): Promise<void> {
+  if (weeklyBusy.value) return
+  weeklyBusy.value = true
+  try {
+    const cfg = await import('@/shared/ai/config')
+    await cfg.loadAiConfig()
+    if (!cfg.aiReady.value) {
+      showToast('请先在 设置 → AI 助手 完成接入（地址 / Key / 模型）')
+      return
+    }
+    const { buildResourceWeeklyJob } = await import('@/shared/ai/resourceWeekly')
+    weeklyJob.value = buildResourceWeeklyJob({ d: store.data!, persist: () => store.persist() })
+  } catch (error) {
+    showToast(`资源周报启动失败：${error instanceof Error ? error.message : String(error)}`)
+  } finally {
+    weeklyBusy.value = false
+  }
+}
 
 /**
  * V4.9.2：时间轴的分域（用户在时间轴上选了哪类卡）。
@@ -837,6 +864,11 @@ watch(() => route.query.view, value => {
             <Icon name="sparkle" :size="14" />
             {{ profileInsightState === 'run' ? '分析中…' : profileInsightState === 'done' ? '重新洞察' : 'AI 洞察' }}
           </button>
+          <!-- V4.9.3：资源周报入口（分析对象＝本周新采集的资源卡，与调度台 AI 洞察页签同一个 job） -->
+          <button class="pi-ai-trigger" type="button" :disabled="weeklyBusy" @click="generateResourceWeekly">
+            <Icon name="sparkle" :size="14" />
+            {{ weeklyBusy ? '准备中…' : '本周资源周报' }}
+          </button>
         </div>
         <section v-if="profileInsightState !== 'idle' || profileInsight || profileInsightError"
           id="pi-ai-insight" class="pi-ai-insight" :data-state="profileInsightState"
@@ -899,6 +931,7 @@ watch(() => route.query.view, value => {
       @close="tagInsightOpen = false" @optimize="runTagOptimizeAi" />
 
     <AiDrawer v-if="tagAiJob" :job="tagAiJob" :job-key="tagAiJob.key" @close="tagAiJob = null" />
+    <AiDrawer v-if="weeklyJob" :job="weeklyJob" @close="weeklyJob = null" />
 
     <PiMetricDetailDrawer
       :open="!!statDrawer" :title="statDrawerTitle" :rows="statShown"

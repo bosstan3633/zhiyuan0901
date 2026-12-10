@@ -116,6 +116,12 @@
               @click="openAllCurationResources">
               <Icon name="external" :size="13"/> 打开全部资源<span v-if="curationOpenableCards.length"> {{ curationOpenableCards.length }}</span>
             </button>
+            <!-- V4.9.3：论证卡入口（此前零展示面、零创建入口） -->
+            <button class="hero-btn ghost cur-open-all" type="button"
+              :title="`本台论证卡 ${argCardsOfWs.length} 张 · 新建 / 查看 / 删除`"
+              @click="openNewArgument">
+              <Icon name="brain" :size="13"/> 论证卡<span v-if="argCardsOfWs.length"> {{ argCardsOfWs.length }}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -380,6 +386,38 @@
         <div class="modal-footer-row">
           <button class="dr-footer-btn" @click="mirrorOpen = false">取消</button>
           <button class="dr-footer-btn primary" :disabled="!mirrorWsId" @click="confirmMirrorToBoard"><Icon name="check" :size="13"/> 确认镜像</button>
+        </div>
+      </template>
+    </Modal>
+
+    <!-- V4.9.3：论证卡（第五类卡片对象）的新建 / 列表 / 删除面。
+         此前 openNewArgument 早就导出却模板零消费 —— 用户既建不出来、也看不见。 -->
+    <Modal :open="argOpen" title="本台论证卡" width="min(520px, 92vw)" @close="argOpen = false">
+      <template #title><Icon name="brain" :size="14"/> 本台论证卡（{{ argCardsOfWs.length }}）</template>
+      <div class="arg-section">
+        <div class="arg-label">新建论证要点</div>
+        <input class="ds-in arg-field" type="text" v-model="argDraft.title"
+          placeholder="论证要点标题（必填）" aria-label="论证要点标题">
+        <textarea class="ds-in arg-field arg-content" rows="3" v-model="argDraft.content"
+          placeholder="展开说明（可选）" aria-label="论证要点说明"></textarea>
+        <div class="arg-hint">论证卡只服务本策展台的叙事：不进四卡池、不计入资源统计，删除进回收站可还原。</div>
+      </div>
+      <div v-if="argCardsOfWs.length" class="arg-section">
+        <div class="arg-label">已有论证卡</div>
+        <ul class="arg-list">
+          <li v-for="a in argCardsOfWs" :key="a.id">
+            <div class="arg-main">
+              <b>{{ a.title }}</b>
+              <p v-if="a.content">{{ a.content }}</p>
+            </div>
+            <button class="arg-del" type="button" title="移入回收站（可还原）" @click="deleteArgument(a)">删除</button>
+          </li>
+        </ul>
+      </div>
+      <template #footer>
+        <div class="modal-footer-row">
+          <button class="dr-footer-btn" @click="argOpen = false">关闭</button>
+          <button class="dr-footer-btn primary" :disabled="!argDraft.title.trim()" @click="saveArgument"><Icon name="plus" :size="13"/> 新建论证卡</button>
         </div>
       </template>
     </Modal>
@@ -1220,6 +1258,10 @@ const {
   resFormRef, fixLink, resCtx, resCtxItems, openResCtx,
   // N8：镜像到策展台（推送方向，右键菜单 → 选台弹窗）
   mirrorOpen, mirrorTarget, mirrorWsId, mirrorBoards, openMirrorToBoard, confirmMirrorToBoard,
+  /* V4.9.3：论证卡（第五类卡片对象）此前有存储 / 云同步 / 回收站 / 附件包，却**零展示面、零创建入口**
+     —— openNewArgument 早就在、也导出了，模板零消费，用户既建不出来也看不见。
+     现在补「新建 + 列表 + 删除」一个完整面，别再留只能进设置页数据管理才摸得到的哑数据。 */
+  argOpen, argDraft, openNewArgument, saveArgument, argCardsOfWs, deleteArgument,
 } = useResourceDrawer({
   store, d, workspaceId, router, categories, activeCategory: mind.selectedId, thesisCard,
   openResourceLink, openImageAsset, setThesisCard, unsetThesis,

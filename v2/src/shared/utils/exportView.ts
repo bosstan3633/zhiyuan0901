@@ -321,3 +321,79 @@ a:hover{color:${c.fg}}
 </body>
 </html>`
 }
+
+export interface InsightShareSpec {
+  title: string
+  typeLabel: string
+  scope: string
+  generated: string
+  summary: string
+  sections: { title: string; body: string }[]
+  sources: { title: string; url?: string; status: string }[]
+  coverage: string
+  templateVersion: number
+  userNote?: string
+}
+
+/**
+ * AI 洞察卡的自包含 HTML。
+ * 正文全部来自模型产出 ⇒ 每一处都过 escHtml；链接只放 http(s) 与 obsidian://，
+ * 其余协议降级成纯文本，避免导出件成为 javascript: 的载体。
+ */
+export function insightShareHtml(spec: InsightShareSpec): string {
+  const c = tok({ bg: '--surface', fg: '--text', fg2: '--text-3', line: '--border', card: '--surface-2', acc: '--accent' })
+  const safeUrl = (url?: string): string => {
+    const raw = String(url || '').trim()
+    return /^(https?:|obsidian:)/i.test(raw) ? raw : ''
+  }
+  const sectionHtml = spec.sections
+    .map(s => `<section class="sec"><h2>${escHtml(s.title)}</h2><p>${escHtml(s.body).replace(/\n/g, '<br>')}</p></section>`)
+    .join('')
+  const sourceHtml = spec.sources.length
+    ? `<section class="sec"><h2>出处</h2><ul class="src">${spec.sources.map(s => {
+      const href = safeUrl(s.url)
+      const label = escHtml(s.title)
+      return `<li>${href ? `<a href="${escHtml(href)}" rel="noreferrer noopener">${label}</a>` : label}<em>${escHtml(s.status)}</em></li>`
+    }).join('')}</ul></section>`
+    : ''
+  const now = new Date()
+  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(spec.title)}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:${c.bg};color:${c.fg};font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:40px 28px 48px}
+h1{font-size:24px;font-weight:700;margin:0 0 8px}
+.meta{color:${c.fg2};font-size:13px;margin:0 0 24px}
+.concl{background:${c.card};border:1px solid ${c.line};border-left:3px solid ${c.acc};border-radius:10px;padding:16px 18px;margin:0 0 28px}
+.concl b{display:block;font-size:12px;color:${c.fg2};margin:0 0 6px;font-weight:600}
+.concl p{margin:0;font-size:15px}
+.sec{margin:0 0 24px}
+.sec h2{font-size:16px;font-weight:600;margin:0 0 8px}
+.sec p{margin:0;font-size:14px}
+.src{margin:0;padding-left:18px;font-size:13px}
+.src li{margin:0 0 6px}
+.src a{color:${c.acc}}
+.src em{color:${c.fg2};font-style:normal;margin-left:8px;font-size:12px}
+.foot{border-top:1px solid ${c.line};margin-top:32px;padding-top:14px;color:${c.fg2};font-size:12px;display:flex;justify-content:space-between;gap:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>${escHtml(spec.title)}</h1>
+  <p class="meta">${escHtml(spec.typeLabel)} · ${escHtml(spec.scope)} · 生成于 ${escHtml(spec.generated)} · 模板 v${spec.templateVersion}</p>
+  <div class="concl"><b>一句话结论</b><p>${escHtml(spec.summary).replace(/\n/g, '<br>')}</p></div>
+  ${sectionHtml}
+  ${sourceHtml}
+  ${spec.userNote ? `<section class="sec"><h2>备注</h2><p>${escHtml(spec.userNote).replace(/\n/g, '<br>')}</p></section>` : ''}
+  <p class="foot"><span>${escHtml(spec.coverage)}</span><span>知源调度台 · 导出于 ${stamp}</span></p>
+</div>
+</body>
+</html>`
+}

@@ -1,0 +1,174 @@
+[
+  {
+    "theme": "oppo",
+    "insight": {
+      "ok": true,
+      "cards": 2,
+      "actDownload": 2,
+      "actDelete": 2,
+      "briefLen": 205,
+      "briefClipped": false
+    },
+    "curio": {
+      "ok": true,
+      "hasSupportSection": true,
+      "linkedRows": 2,
+      "curioBodyHasResourceId": false
+    },
+    "arg": {
+      "ok": true,
+      "label": "论证卡2",
+      "rows": 2,
+      "hasCreate": true,
+      "hasDelete": 2,
+      "title": "本台论证卡（2）"
+    },
+    "resource": {
+      "ok": true,
+      "handles": 2,
+      "noteH": 170,
+      "usageH": 96,
+      "usageText": 93,
+      "customDetails": true,
+      "custom": {
+        "editableCustom": 1,
+        "readOnlyCustom": 1
+      }
+    },
+    "shots": [
+      "oppo-insight-card-acts.png",
+      "oppo-curio-support.png",
+      "oppo-curation-arg-modal.png",
+      "oppo-resource-two-blocks.png"
+    ]
+  },
+  {
+    "theme": "notion",
+    "insight": {
+      "ok": true,
+      "cards": 2,
+      "actDownload": 2,
+      "actDelete": 2,
+      "briefLen": 205,
+      "briefClipped": false
+    },
+    "curio": {
+      "ok": true,
+      "hasSupportSection": true,
+      "linkedRows": 2,
+      "curioBodyHasResourceId": false
+    },
+    "arg": {
+      "ok": true,
+      "label": "论证卡2",
+      "rows": 2,
+      "hasCreate": true,
+      "hasDelete": 2,
+      "title": "本台论证卡（2）"
+    },
+    "resource": {
+      "ok": true,
+      "handles": 2,
+      "noteH": 170,
+      "usageH": 96,
+      "usageText": 93,
+      "customDetails": true,
+      "custom": {
+        "editableCustom": 1,
+        "readOnlyCustom": 1
+      }
+    },
+    "shots": [
+      "notion-insight-card-acts.png",
+      "notion-curio-support.png",
+      "notion-curation-arg-modal.png",
+      "notion-resource-two-blocks.png"
+    ]
+  },
+  {
+    "theme": "raycast",
+    "insight": {
+      "ok": true,
+      "cards": 2,
+      "actDownload": 2,
+      "actDelete": 2,
+      "briefLen": 205,
+      "briefClipped": false
+    },
+    "curio": {
+      "ok": true,
+      "hasSupportSection": true,
+      "linkedRows": 2,
+      "curioBodyHasResourceId": false
+    },
+    "arg": {
+      "ok": true,
+      "label": "论证卡2",
+      "rows": 2,
+      "hasCreate": true,
+      "hasDelete": 2,
+      "title": "本台论证卡（2）"
+    },
+    "resource": {
+      "ok": true,
+      "handles": 2,
+      "noteH": 170,
+      "usageH": 96,
+      "usageText": 93,
+      "customDetails": true,
+      "custom": {
+        "editableCustom": 1,
+        "readOnlyCustom": 1
+      }
+    },
+    "shots": [
+      "raycast-insight-card-acts.png",
+      "raycast-curio-support.png",
+      "raycast-curation-arg-modal.png",
+      "raycast-resource-two-blocks.png"
+    ]
+  },
+  {
+    "theme": "apple",
+    "insight": {
+      "ok": true,
+      "cards": 2,
+      "actDownload": 2,
+      "actDelete": 2,
+      "briefLen": 205,
+      "briefClipped": false
+    },
+    "curio": {
+      "ok": true,
+      "hasSupportSection": true,
+      "linkedRows": 2,
+      "curioBodyHasResourceId": false
+    },
+    "arg": {
+      "ok": true,
+      "label": "论证卡2",
+      "rows": 2,
+      "hasCreate": true,
+      "hasDelete": 2,
+      "title": "本台论证卡（2）"
+    },
+    "resource": {
+      "ok": true,
+      "handles": 2,
+      "noteH": 170,
+      "usageH": 96,
+      "usageText": 93,
+      "customDetails": true,
+      "custom": {
+        "editableCustom": 1,
+        "readOnlyCustom": 1
+      }
+    },
+    "shots": [
+      "apple-insight-card-acts.png",
+      "apple-curio-support.png",
+      "apple-curation-arg-modal.png",
+      "apple-resource-two-blocks.png"
+    ]
+  }
+]

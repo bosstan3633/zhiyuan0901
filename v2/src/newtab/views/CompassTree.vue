@@ -284,7 +284,7 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
           <div class="view-seg" role="tablist" aria-label="项目视图形态">
             <button class="vs-b" :class="{ on: viewMode === 'tower' }" :aria-selected="viewMode === 'tower'" title="纵向项目舱列 · 看我在哪个位置" @click="switchView('tower')">项目塔</button>
             <button class="vs-b" :class="{ on: viewMode === 'pano' }" :aria-selected="viewMode === 'pano'" title="横向泳道全景 · 看这一个项目的完整链路" @click="switchView('pano')">项目全景</button>
-            <button class="vs-b" :class="{ on: viewMode === 'curation' }" :aria-selected="viewMode === 'curation'" title="六层方向树只读全景 · 可折叠、可导出 MD/HTML 分享或投喂 AI" @click="switchView('curation')">策展模式</button>
+            <button class="vs-b" :class="{ on: viewMode === 'curation' }" :aria-selected="viewMode === 'curation'" title="六层方向树只读全景 · 可折叠、可导出 MD/HTML 分享或投喂 AI" @click="switchView('curation')">六层全景</button>
           </div>
           <button v-if="viewMode !== 'curation'" class="tree-tool"
             :title="allExpanded ? '当前：全部展开。点击收起全部战略目标与指标' : '当前：默认收起。点击展开全部层级'" @click="toggleAllNodes"><Icon name="arrowupdown" :size="13"/> {{ allExpanded ? '全部收起' : '全部展开' }}</button>

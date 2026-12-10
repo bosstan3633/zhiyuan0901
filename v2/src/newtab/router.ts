@@ -60,7 +60,7 @@ const router = createRouter({
       path: '/compass/curation',
       name: 'compass-curation',
       component: () => import('./views/CompassCurationPage.vue'),
-      meta: { title: '知源调度台 · 方向树策展模式' }
+      meta: { title: '知源调度台 · 方向树六层全景' }
     },
     {
       // V3.7.0（R179）：仅策展台（论点 + 论证节点卡 + 镜像投射）。资源台已随池语义退役——

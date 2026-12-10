@@ -120,7 +120,13 @@ check('D18-7 ★状态明细两键扩展：StatusDetailKey 增 \'in\' / \'out\'�
     && CH_C.includes('extra: `累计 ${r.callCount || 0} 次`');
 });
 
-check('D18-8（V4.7.7 重指）★任务详情的资源关联走 SupportLink 独立表与资源卡池多选弹窗：卡间零挂载红线不变，资源侧无反向任务入口，好奇心面板不出现资源挂载动作。原「调度台不出现挂载字样」按用户本轮明确要求改为「入口只能从详情打开资源卡池弹窗」。', () => {
+check('D18-8（V4.7.7 重指 · ★V4.9.3 二次重指）★任务详情的资源关联走 SupportLink 独立表与资源卡池多选弹窗：卡间零挂载红线不变，资源侧无反向任务入口；好奇心面板不出现「转为任务」，其资源关联只走独立关系表与选择器。★V4.9.3 备案（用户 2026-12-10 拍板）：原「好奇心面板不出现资源挂载动作」按新拍板收窄为「不给好奇心卡本体加资源 id 字段」，任务详情一侧判据一字未改。', () => {
+  /* ★V4.9.3 二次重指备案：V4.7.7 写死「好奇心面板不出现资源挂载动作」，本轮用户点名
+     curioSupportLinks 是哑数据（有增删索引 / 云同步 / 回收站却零 UI）并要求补 UI。
+     判据意图从「好奇心面板零挂载字样」收窄为三条仍成立的红线：
+       ① 好奇心面板不出现「转为任务」（转化出路语义不变）；
+       ② 关联只写 curioSupportLinks 独立表，不给好奇心卡本体加资源 id 字段（卡间零挂载）；
+       ③ 资源侧仍无反向入口（资源卡不提供「关联任务 / 挂载资源」）。 */
   const TD = read('/newtab/components/compass/TaskDetailDrawer.vue');
   const CUR = codeOnly(read('/newtab/components/compass/CuriosityPanel.vue'));
   const RES = codeOnly(read('/newtab/components/ResourceAiStrip.vue'));
@@ -129,6 +135,9 @@ check('D18-8（V4.7.7 重指）★任务详情的资源关联走 SupportLink 独
     && TD.includes('从资源卡池挂载') && TD.includes('resourcePickerOpen = true')
     && !TD.includes('手动关联') && !TD.includes('toggleMountResource')
     && !CH_C.includes('挂为任务')
-    && !CUR.includes('转为任务') && !CUR.includes('挂载')
+    && !CUR.includes('转为任务')
+    /* 红线 ②：好奇心侧关联只落独立关系表，卡本体零资源 id 字段 */
+    && CUR.includes("addCurioSupportLink(d.value, { curioId: item.id, resourceId: r.id, from: 'manual' })")
+    && !/curiosity\.resourceIds|curio\.resourceIds|relatedResourceIds/.test(CUR)
     && !RES.includes('关联任务') && !RES.includes('挂载资源');
 });

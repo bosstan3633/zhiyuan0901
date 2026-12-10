@@ -94,7 +94,9 @@ check('D19-5 ★V4.8.1 骨架重构 + V4.8.4 第三视图重指备案：引导�
     && !CT_C.includes('class="gs-')
     && topCard.includes('class="view-seg"')
     && topCard.includes('项目塔') && topCard.includes('项目全景')
-    && topCard.includes('策展模式')
+    /* ★V4.9.3 重指备案（用户 2026-12-10 拍板）：第三视图「策展模式」→「六层全景」，
+       与「策展台」解除命名撞车；switchView('curation') 等代码形状不动。 */
+    && topCard.includes('六层全景')
     && topCard.includes("switchView('tower')")
     && topCard.includes("switchView('pano')")
     && topCard.includes("switchView('curation')");

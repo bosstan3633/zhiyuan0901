@@ -5164,7 +5164,9 @@ await paOpen()
   await page.goto(base + '#/compass', { waitUntil: 'domcontentloaded' })
   await waitForLocator(page, '.hero-tools .view-seg', { visible: true, timeout: 12000 })
   const v487SegBoxes = []
-  for (const label of ['项目塔', '项目全景', '策展模式']) {
+  /* ★V4.9.3 重指备案（用户 2026-12-10 拍板）：第三视图「策展模式」→「六层全景」，
+     与「策展台」解除命名撞车；选择器按按钮文案找，代码形状（switchView('curation')）不动。 */
+  for (const label of ['项目塔', '项目全景', '六层全景']) {
     const button = page.locator('.hero-tools .view-seg button').filter({ hasText: label }).first()
     await button.click()
     await pollUntil(async () => button.evaluate(el => el.classList.contains('on')), { timeout: 5000, label: `切到${label}` })

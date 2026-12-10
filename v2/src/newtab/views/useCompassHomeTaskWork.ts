@@ -15,6 +15,7 @@ import {
   toggleTaskDone,
 } from '@/shared/utils/taskStatus'
 import { addManualFocus, addManualTopicFocus } from '@/shared/utils/focusSuggest'
+import { useCompass } from '../stores/compass'
 import { scheduleCardDate } from '@/shared/storage/planSchedule'
 import { isTopicDone, toggleTopicDone } from '@/shared/utils/topicStatus'
 import {
@@ -44,6 +45,9 @@ export interface CompassTaskWorkDeps {
 
 export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
   const { d, store, allProjects, focusedProjects, liveTasks, todayKey, refreshWce, openTaskPreview } = deps
+  /* ★V4.9.3：未归档口径统一到任务面板的 taskArchiveIssue（未挂项目 / 项目失效 / 未挂指标 / 指标失效）。
+     原先这里自己写 `!projectId || !metricId`，**漏了引用失效** ⇒ 同叫「未归档」两处数字对不上。 */
+  const { taskArchiveIssue } = useCompass()
 
   const taskWorkSearch = ref('')
   const taskWorkProject = ref('')
@@ -81,7 +85,7 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
     all: liveTasks.value.length,
     noProject: liveTasks.value.filter(task => !task.projectId || !taskWorkProjectNames.value.has(task.projectId)).length,
     unplanned: liveTasks.value.filter(task => !task.dueDate).length,
-    unarchived: liveTasks.value.filter(task => !task.projectId || !task.metricId).length,
+    unarchived: liveTasks.value.filter(task => !!taskArchiveIssue(task)).length,
     focus: liveTasks.value.filter(task => !!task.projectId && taskWorkFocusIds.value.has(task.projectId)).length,
   }))
   const taskWorkFiltered = computed(() => {
@@ -102,7 +106,7 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
       }
       if (quick === 'noProject' && task.projectId && taskWorkProjectNames.value.has(task.projectId)) return false
       if (quick === 'unplanned' && task.dueDate) return false
-      if (quick === 'unarchived' && task.projectId && task.metricId) return false
+      if (quick === 'unarchived' && !taskArchiveIssue(task)) return false
       if (quick === 'focus' && (!task.projectId || !taskWorkFocusIds.value.has(task.projectId))) return false
       return true
     })

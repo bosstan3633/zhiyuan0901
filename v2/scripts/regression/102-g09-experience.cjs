@@ -68,16 +68,31 @@ check('G102-4 好奇心资源支撑索引软删过滤：任一端的卡软删后
     && SUPPORT.includes('pushCurio(idx.curioByResource, l.resourceId, l)');
 });
 
-check('G102-5（V4.1.3 退役重指）好奇详情“资源支撑”入口整体退役：关系白名单只保留任务→资源、策展节点→资源；历史 curioSupportLinks 仅保留导入与云快照兼容，不再渲染搜索、解绑或打开资源 UI', () => {
-  /* ★R181 随迁带备案：索引/行数据计算随域逻辑下沉 curiosityPanelCore.ts（`d.value`→解构入参 `d`，
-     `curioSupportIdx`→`curioSupportRows` 直接消费 core 的 listByCurio(buildSupportIndex(d), curioId)）；
-     宿主 handler 改薄壳（addCurioSupport / removeCurioSupport 绑 core 的 add/removeCurioSupportLink）；
-     解绑文案新形态「解除关联（资源池源卡状态不变）/ 解绑只删关联记录」。判据意图（搜索/呈现/解绑/开原文/文案明说源卡未变）一字未改。 */
+check('G102-5（V4.1.3 退役 → ★V4.9.3 用户拍板二次重指）好奇详情「支持资源」面回归：挂载只写 curioSupportLinks 独立关系表、不给好奇心卡本体加字段；解绑只删关联记录、源资源卡状态不变；旧「资源支撑」形态（裸输入框 + datalist 候选 + core 的 useCurioSupport 桥）不得回流', () => {
+  /* ★V4.9.3 二次重指备案（用户 2026-12-10 拍板）：V4.1.3 曾把好奇详情「资源支撑」入口整体退役，
+     理由是「卡间关系收紧为任务挂资源、策展节点挂资源」。本轮用户点名它是**哑数据**
+     （curioSupportLinks 有完整增删索引 / 云同步 / 回收站，却零 UI ⇒ 好奇心卡挂不了资源），
+     明确要求补 UI —— 属「新拍板覆盖旧断言」，按硬性规则 7 重指而非删除。
+     判据意图从「入口不许存在」改为「入口存在但守三条红线」：
+       ① 只写关系表，不给好奇心卡加资源 id 字段（卡间零挂载红线，G102-5 原意）；
+       ② 解绑只删关联记录，源资源卡本体不动；
+       ③ 旧实现形态不回流（裸 datalist 输入框 / curiosityPanelBridges 的 useCurioSupport）。
+     V4.1.3 同步写进手册的白名单句仍在（好奇心卡不在其中）—— 本轮只补「好奇 → 求证」这一环，
+     不改关系白名单口径，手册句由 V493-B3 一并核对。 */
   return !CURIO.includes('<b>资源支撑</b>')
     && !CURIO.includes('curioSupportDraft')
-    && !CURIO.includes('removeCurioSupport')
     && !CURIO.includes('openCurioSupportResource')
     && !read('/newtab/components/compass/curiosityPanelCore.ts').includes('useCurioSupport')
+    /* 红线 ①：关系只落独立表，卡本体零资源 id 字段 */
+    && CURIO.includes("import { addCurioSupportLink, removeCurioSupportLink } from '@/shared/utils/supportLinks'")
+    && CURIO.includes("addCurioSupportLink(d.value, { curioId: item.id, resourceId: r.id, from: 'manual' })")
+    && CURIO.includes('removeCurioSupportLink(d.value, linkId)')
+    && !/curiosity\.resourceIds|curio\.resourceIds/.test(codeOnly(CURIO))
+    /* 红线 ②：解绑文案明说源卡不变 */
+    && CURIO.includes('解除关联（不动资源卡本体）')
+    /* 红线 ③：候选列表走 Modal 选择器，不是裸 datalist */
+    && CURIO.includes('<Modal :open="supportPickerOpen"')
+    && !CURIO.includes('<datalist')
     && read('/newtab/manual-data.ts').includes('卡间挂载只保留任务→资源、选题→资源、策展节点→资源/选题四条');
 });
 

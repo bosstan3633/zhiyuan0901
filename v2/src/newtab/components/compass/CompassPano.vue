@@ -142,7 +142,7 @@ const laneCount = computed(() => {
           </div>
           <div class="ph-acts">
             <!-- V3.9.33（批 B）：三模式自由切换——全景模式下左栏隐藏，策展模式入口随台自带 -->
-            <button class="ph-act" title="全屏策展模式：六层方向树只读全景，可折叠、可导出 MD/HTML 分享或投喂 AI" @click="emit('openCuration')"><Icon name="compass" :size="13"/> 策展模式</button>
+            <button class="ph-act" title="全屏六层全景：六层方向树只读全景，可折叠、可导出 MD/HTML 分享或投喂 AI" @click="emit('openCuration')"><Icon name="compass" :size="13"/> 六层全景</button>
             <button class="ph-act" title="在本项目下新建成功指标" @click="emit('addMetric', current.proj.id)">＋ 指标</button>
             <!-- V3.9.31（F5）：项目导出 —— 与项目详情弹窗共用同一生成器 -->
             <ExportMenu :formats="['md', 'html']" align="end" @pick="fmt => emit('exportProject', fmt)" />
