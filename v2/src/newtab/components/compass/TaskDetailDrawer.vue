@@ -618,7 +618,7 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
   color: var(--accent-ink);
   font: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -717,7 +717,7 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
 .ts-focus-link {
   margin-left: auto;
   color: var(--accent-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .ts-focus-link:hover {

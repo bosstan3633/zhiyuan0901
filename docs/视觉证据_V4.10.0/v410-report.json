@@ -1,0 +1,154 @@
+[
+  {
+    "theme": "oppo",
+    "capture": {
+      "ok": true,
+      "hasTagInput": true,
+      "chipCount": 5,
+      "onBefore": 0,
+      "onAfterClick": 1,
+      "toggled": true,
+      "poolText": "资源卡池· 标签在下方就地打",
+      "tagLabel": "标签（选填 · 逗号分隔，或点选已有标签）"
+    },
+    "drawer": {
+      "ok": true
+    },
+    "focus": {
+      "ok": true,
+      "danger": true,
+      "title": "清空回收站分区",
+      "focusIsCancel": true,
+      "focusText": "取消"
+    },
+    "esc": {
+      "before": {
+        "confirm": true
+      },
+      "after": {
+        "confirm": false
+      },
+      "confirmClosed": true
+    },
+    "drawerAlive": true,
+    "shots": [
+      "oppo-capture-tag-row.png",
+      "oppo-confirm-focus-cancel.png",
+      "oppo-esc-one-layer.png"
+    ]
+  },
+  {
+    "theme": "notion",
+    "capture": {
+      "ok": true,
+      "hasTagInput": true,
+      "chipCount": 5,
+      "onBefore": 0,
+      "onAfterClick": 1,
+      "toggled": true,
+      "poolText": "资源卡池· 标签在下方就地打",
+      "tagLabel": "标签（选填 · 逗号分隔，或点选已有标签）"
+    },
+    "drawer": {
+      "ok": true
+    },
+    "focus": {
+      "ok": true,
+      "danger": true,
+      "title": "清空回收站分区",
+      "focusIsCancel": true,
+      "focusText": "取消"
+    },
+    "esc": {
+      "before": {
+        "confirm": true
+      },
+      "after": {
+        "confirm": false
+      },
+      "confirmClosed": true
+    },
+    "drawerAlive": true,
+    "shots": [
+      "notion-capture-tag-row.png",
+      "notion-confirm-focus-cancel.png",
+      "notion-esc-one-layer.png"
+    ]
+  },
+  {
+    "theme": "raycast",
+    "capture": {
+      "ok": true,
+      "hasTagInput": true,
+      "chipCount": 5,
+      "onBefore": 0,
+      "onAfterClick": 1,
+      "toggled": true,
+      "poolText": "资源卡池· 标签在下方就地打",
+      "tagLabel": "标签（选填 · 逗号分隔，或点选已有标签）"
+    },
+    "drawer": {
+      "ok": true
+    },
+    "focus": {
+      "ok": true,
+      "danger": true,
+      "title": "清空回收站分区",
+      "focusIsCancel": true,
+      "focusText": "取消"
+    },
+    "esc": {
+      "before": {
+        "confirm": true
+      },
+      "after": {
+        "confirm": false
+      },
+      "confirmClosed": true
+    },
+    "drawerAlive": true,
+    "shots": [
+      "raycast-capture-tag-row.png",
+      "raycast-confirm-focus-cancel.png",
+      "raycast-esc-one-layer.png"
+    ]
+  },
+  {
+    "theme": "apple",
+    "capture": {
+      "ok": true,
+      "hasTagInput": true,
+      "chipCount": 5,
+      "onBefore": 0,
+      "onAfterClick": 1,
+      "toggled": true,
+      "poolText": "资源卡池· 标签在下方就地打",
+      "tagLabel": "标签（选填 · 逗号分隔，或点选已有标签）"
+    },
+    "drawer": {
+      "ok": true
+    },
+    "focus": {
+      "ok": true,
+      "danger": true,
+      "title": "清空回收站分区",
+      "focusIsCancel": true,
+      "focusText": "取消"
+    },
+    "esc": {
+      "before": {
+        "confirm": true
+      },
+      "after": {
+        "confirm": false
+      },
+      "confirmClosed": true
+    },
+    "drawerAlive": true,
+    "shots": [
+      "apple-capture-tag-row.png",
+      "apple-confirm-focus-cancel.png",
+      "apple-esc-one-layer.png"
+    ]
+  }
+]

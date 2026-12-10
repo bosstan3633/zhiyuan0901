@@ -148,7 +148,7 @@ function onSplit() {
 .sr-l { display: flex; align-items: baseline; gap: 8px; flex: none; }
 .sr-l .lab { font-size: var(--fs-micro); font-weight: 700; color: var(--text-2); letter-spacing: .5px; }
 .sr-l .cnt {
-  font-size: var(--fs-body); font-weight: 800; color: var(--accent-ink);
+  font-size: var(--fs-body); font-weight: 700; color: var(--accent-ink);
   font-variant-numeric: tabular-nums;
 }
 .sr-l .cnt.all { color: var(--success); }
@@ -168,10 +168,10 @@ function onSplit() {
 .sitem .bx {
   flex: none; width: 15px; height: 15px; border-radius: 50%;
   border: 1.5px solid var(--text-4); display: flex; align-items: center; justify-content: center;
-  font-size: 10px; color: transparent; transition: all var(--dur);
+  font-size: var(--fs-tiny); color: transparent; transition: all var(--dur);
 }
 .sitem .tx { font-size: var(--fs-caption); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sitem.done .bx { background: var(--success); border-color: var(--success); color: #06281d; font-weight: 900; }
+.sitem.done .bx { background: var(--success); border-color: var(--success); color: #06281d; font-weight: 700; }
 .sitem.done .tx { color: var(--text-4); text-decoration: line-through; }
 
 /* 引导性空态的中段文案（压成一行：粗体一句 + 灰色一句） */

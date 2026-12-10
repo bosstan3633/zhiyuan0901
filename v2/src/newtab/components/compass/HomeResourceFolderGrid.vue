@@ -220,26 +220,32 @@ defineExpose({ openAll })
 <style scoped>
 .home-resource-folders { display: flex; min-width: 0; flex-direction: column; gap: 9px; }
 .hrf-section { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
-.hrf-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hrf-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .hrf-section-title { display: flex; min-width: 0; align-items: baseline; flex-direction: row; gap: 6px; }
 .hrf-section-title b { flex: none; color: var(--text-2); font-size: var(--fs-caption); }
 .hrf-section-title span { overflow: hidden; color: var(--text-3); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
 .hrf-section-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-.hrf-section-actions button, .hrf-empty button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 3px 8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-micro); font-weight: 650; cursor: pointer; }
-.hrf-section-actions button:hover, .hrf-empty button:hover { background: var(--surface-2); color: var(--accent-ink); }
-.hrf-section-actions .is-primary { border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); background: var(--accent-light); color: var(--accent-ink); }
+.hrf-section-actions button, .hrf-empty button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 3px 8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-micro); font-weight: 600; cursor: pointer; }
+.hrf-section-actions button:hover, .hrf-empty button:hover { background: var(--work-surface-subtle); color: var(--accent-ink); }
+.hrf-section-actions button:focus-visible, .hrf-empty button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hrf-section-actions .is-primary { border-color: color-mix(in srgb, var(--accent) 32%, var(--work-border)); background: var(--accent-light); color: var(--accent-ink); }
 .hrf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.hrf-pin-empty { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 36px; padding: 6px 9px; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-3); font: inherit; font-size: var(--fs-micro); text-align: left; cursor: pointer; }
+.hrf-pin-empty { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 36px; padding: 6px 9px; border: 1px dashed var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-subtle); color: var(--text-3); font: inherit; font-size: var(--fs-micro); text-align: left; cursor: pointer; }
 .hrf-pin-empty > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hrf-pin-empty b { flex: none; color: var(--accent-ink); font-size: var(--fs-micro); }
-.hrf-pin-empty:hover, .hrf-pin-empty:focus-visible { border-color: var(--accent); color: var(--text-2); }
-.hrf-folder { position: relative; min-width: 0; min-height: 54px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); transition: border-color var(--dur), background var(--dur), transform var(--dur); }
-.hrf-folder:hover { border-color: var(--border-strong); background: var(--surface-2); transform: translateY(-1px); }
+.hrf-pin-empty:hover { border-color: var(--accent); color: var(--text-2); }
+.hrf-pin-empty:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); color: var(--text-2); }
+.hrf-folder { position: relative; min-width: 0; min-height: 54px; border: 1px solid var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-panel); transition: border-color var(--dur), background var(--dur), transform var(--dur); }
+.hrf-folder:hover { border-color: var(--work-border-strong); background: var(--work-surface-subtle); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .hrf-folder:hover { transform: none; }
+}
 .hrf-folder.is-pinned { border-color: color-mix(in srgb, var(--accent) 26%, var(--border)); }
 .hrf-folder-main { display: grid; width: 100%; min-height: 52px; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 7px; padding: 7px 30px 7px 9px; border: 0; border-radius: inherit; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.hrf-folder-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hrf-folder-main:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .hrf-pin-toggle { position: absolute; top: 5px; right: 5px; display: grid; width: 24px; height: 24px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-3); opacity: .55; cursor: pointer; }
-.hrf-pin-toggle:hover, .hrf-pin-toggle:focus-visible { border-color: var(--border); background: var(--surface); color: var(--accent-ink); opacity: 1; }
+.hrf-pin-toggle:hover { border-color: var(--work-border); background: var(--work-surface-panel); color: var(--accent-ink); opacity: 1; }
+.hrf-pin-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--accent); background: var(--work-surface-panel); color: var(--accent-ink); opacity: 1; }
 .hrf-pin-toggle.on { background: var(--accent-light); color: var(--accent-ink); opacity: 1; }
 .hrf-folder.is-pinned .hrf-pin-toggle { border-color: color-mix(in srgb, var(--accent) 24%, transparent); }
 .hrf-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--surface-3); color: var(--accent-ink); }
@@ -247,10 +253,10 @@ defineExpose({ openAll })
 .hrf-copy b { overflow: hidden; color: var(--text); font-size: var(--fs-caption); text-overflow: ellipsis; white-space: nowrap; }
 .hrf-copy b em { display: inline-grid; min-width: 16px; height: 16px; place-items: center; margin-left: 3px; padding: 0 4px; border-radius: 99px; background: var(--surface-3); color: var(--text-3); font-size: var(--fs-tiny); font-style: normal; vertical-align: 1px; }
 .hrf-copy small { overflow: hidden; color: var(--text-3); font-size: var(--fs-tiny); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-.hrf-empty { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); }
+.hrf-empty { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 10px; border: 1px dashed var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-subtle); color: var(--text-3); font-size: var(--fs-micro); }
 .hrf-empty > div { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
 .hrf-empty b { color: var(--text-2); font-size: var(--fs-caption); }
-.hrf-empty-ico { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; background: var(--surface); color: var(--text-3); }
+.hrf-empty-ico { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; background: var(--work-surface-panel); color: var(--text-3); }
 .hrf-arrow { position: absolute; right: 9px; bottom: 9px; color: var(--text-3); }
 @media (max-width: 1200px) {
   .hrf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -468,7 +468,14 @@ const layerRows3 = computed(() => compassMeta.value.dirs.map((g, i) => {
   }
 }))
 const activeLayer = ref(1)
-  const { layerRows5, layerRows6, onLayerOpen, onLayerList, onLocateLayer, spineRef, heroToSpine, locateCompassTarget, flashLocated, locationTaskPool, onListLocate, onListEditDir, onDirFilter, toggleRiskOnly, gotoOrphans, riskOpen, riskGroups, showRiskReport, bindOrphan, toggleMetric, editingField, focusEditField, startEdit, saveEdit, cancelEdit, directionForm, openDirectionCreate, openDirectionEdit, saveDirectionForm } = useCompassTreeProjects({ compassMeta, findProject, d, layerOpen, layerView, activeLayer, ensureTower, projFoldOverride, writeProjFold, expandedMetrics, viewMode, dirFilter, riskOnly, router, panoId, openPano, visionText, missionText, allProjects, store })
+
+/** R108（T2）：战略目标 · Markdown 模板批量导入——项目/指标/任务一次生成。
+ *  同名跳过在写入层执行（需要本目标上下文）：同名项目整体跳过（幂等防重复导入），
+ *  同名指标/任务在各自层级跳过；确认前弹窗内已可见全部将创建的结构（预览即确认）。 */
+  const { goalImport, openGoalImport, confirmGoalImport, projImport, openProjImport, confirmProjImport, onToggleFocus, addMetric, delMetricById, taskAdd, openTaskAdd, detailRef, onTaskCreated, openTaskDetail, metricDetailId, metricDetailOpen, openMetricDetail, taskAddMetricTitle, toggleTask, NODE_KIND, nodeNameOf, deleteNode, unbindTask, unbindTaskById } = useCompassTreeSpine({ d, addProjectToDir, store, allProjects, toggleFocusProject, expandedMetrics, findMetric })
+  /* V4.10.0（断点 4）：收容区「＋挂指标」要真开任务详情抽屉，projects 需要 spine 的 openTaskDetail，
+     故 spine 必须先于 projects 组合（两者无循环依赖；本文件内 projects 段不消费 spine 的其它返回值）。 */
+  const { layerRows5, layerRows6, onLayerOpen, onLayerList, onLocateLayer, spineRef, heroToSpine, locateCompassTarget, flashLocated, locationTaskPool, onListLocate, onListEditDir, onDirFilter, toggleRiskOnly, gotoOrphans, riskOpen, riskGroups, showRiskReport, bindOrphan, toggleMetric, editingField, focusEditField, startEdit, saveEdit, cancelEdit, directionForm, openDirectionCreate, openDirectionEdit, saveDirectionForm } = useCompassTreeProjects({ compassMeta, findProject, d, layerOpen, layerView, activeLayer, ensureTower, projFoldOverride, writeProjFold, expandedMetrics, viewMode, dirFilter, riskOnly, router, panoId, openPano, visionText, missionText, allProjects, store, openTaskDetail })
 
 /** V3.9.31（F1）：任务详情「查看项目全景」深链 —— /compass?pano=1&proj=&m=&task=。
  *  复用 onListLocate 全景定位链路（切全景 → 定位任务 → 闪烁），不另造第二套定位；
@@ -527,10 +534,6 @@ function addProject(dirId: string) {
   if (proj) showToast('项目已创建')
 }
 
-/** R108（T2）：战略目标 · Markdown 模板批量导入——项目/指标/任务一次生成。
- *  同名跳过在写入层执行（需要本目标上下文）：同名项目整体跳过（幂等防重复导入），
- *  同名指标/任务在各自层级跳过；确认前弹窗内已可见全部将创建的结构（预览即确认）。 */
-  const { goalImport, openGoalImport, confirmGoalImport, projImport, openProjImport, confirmProjImport, onToggleFocus, addMetric, delMetricById, taskAdd, openTaskAdd, detailRef, onTaskCreated, openTaskDetail, metricDetailId, metricDetailOpen, openMetricDetail, taskAddMetricTitle, toggleTask, NODE_KIND, nodeNameOf, deleteNode, unbindTask, unbindTaskById } = useCompassTreeSpine({ d, addProjectToDir, store, allProjects, toggleFocusProject, expandedMetrics, findMetric })
 function isStagnant(dir: Direction): boolean {
   const projIds = dir.projects.map(p => p.id)
   const recentTask = d.value.tasks

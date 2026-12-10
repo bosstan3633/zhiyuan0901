@@ -506,7 +506,7 @@ function topicDone(topic: TopicCard): boolean {
   padding: 5px 7px;
   outline: none;
 }
-.pd-next.src-empty .pd-next-v { color: var(--text-3); font-weight: 500; }
+.pd-next.src-empty .pd-next-v { color: var(--text-3); font-weight: 400; }
 .pd-next-src {
   flex: none;
   font-size: var(--fs-tiny);

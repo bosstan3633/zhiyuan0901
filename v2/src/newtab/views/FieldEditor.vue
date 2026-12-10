@@ -198,7 +198,7 @@ const vFocus = { mounted: (el: HTMLInputElement) => el.focus() }
 .gs-fr-icon { font-size: var(--fs-title); width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; background: var(--surface-3); border-radius: 6px; flex-shrink: 0; }
 .gs-fr-name { font-size: var(--fs-body); font-weight: 600; color: var(--text); flex: 1; min-width: 0; letter-spacing: .2px; }
 .gs-fr-name.locked-title { color: var(--text); }
-.gs-fr-type { font-size: var(--fs-caption); padding: 3px 10px; border-radius: 99px; background: var(--tag-neutral-bg); color: var(--tag-neutral-text); font-weight: 500; flex-shrink: 0; white-space: nowrap; }
+.gs-fr-type { font-size: var(--fs-caption); padding: 3px 10px; border-radius: 99px; background: var(--tag-neutral-bg); color: var(--tag-neutral-text); font-weight: 400; flex-shrink: 0; white-space: nowrap; }
 .gs-fr-type.required { background: var(--tag-danger-bg); color: var(--tag-danger-text); }
 .gs-fr-type.system { background: var(--tag-warn-bg); color: var(--tag-warn-text); }
 .gs-fr-type.auto { background: var(--tag-info-bg); color: var(--tag-info-text); }

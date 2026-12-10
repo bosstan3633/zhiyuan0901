@@ -256,7 +256,7 @@ watch(() => props.metricId, () => { edit.value = null; draft.value = '' })
 .md-section { margin-bottom: 20px; }
 .md-sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .md-sec-head h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sub); color: var(--text-2); }
-.md-count { color: var(--text-4); font-weight: 500; }
+.md-count { color: var(--text-4); font-weight: 400; }
 .md-edit-btn { margin-left: auto; border: 0; background: transparent; color: var(--text-3); font: inherit; font-size: var(--fs-micro); cursor: pointer; padding: 2px 5px; border-radius: 5px; }
 .md-edit-btn:hover { color: var(--accent-ink); background: var(--accent-light); }
 .md-copy { margin: 0; padding: 11px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--fs-sub); line-height: 1.7; color: var(--text-2); cursor: text; }

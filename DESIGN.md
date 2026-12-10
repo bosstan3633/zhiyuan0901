@@ -37,6 +37,27 @@
 | `--fs-title` | `15px` |
 | `--fs-headline` | `17px` |
 | `--fs-display` | `22px` |
+| `--fs-work-meta` | `11px` |
+| `--fs-work-caption` | `12px` |
+| `--fs-work-sub` | `13px` |
+| `--fs-work-body` | `14px` |
+| `--fs-work-title` | `16px` |
+| `--fs-work-focus` | `18px` |
+| `--fs-work-content-title` | `22px` |
+| `--work-page-gutter` | `var(--sp-6)` |
+| `--work-panel-radius` | `var(--radius)` |
+| `--work-card-radius` | `var(--radius-sm)` |
+| `--work-control-radius` | `var(--radius-xs)` |
+| `--work-surface-panel` | `var(--surface)` |
+| `--work-surface-subtle` | `var(--surface-2)` |
+| `--work-surface-section` | `var(--surface-2)` |
+| `--work-surface-interactive` | `var(--surface-3)` |
+| `--work-border` | `var(--border)` |
+| `--work-border-strong` | `var(--border-strong)` |
+| `--work-panel-pad` | `var(--sp-4)` |
+| `--work-section-pad` | `var(--sp-3)` |
+| `--work-stack-gap` | `var(--sp-3)` |
+| `--work-inline-gap` | `var(--sp-2)` |
 | `--lh-micro` | `1.4` |
 | `--lh-tiny` | `1.45` |
 | `--lh-caption` | `1.5` |
@@ -178,6 +199,14 @@
 | 令牌 | 覆盖值 |
 | --- | --- |
 | `--page-gutter` | `var(--sp-5)` |
+| `--work-page-gutter` | `var(--sp-5)` |
+
+### `@media (max-width: 960px)` → `:root`
+
+| 令牌 | 覆盖值 |
+| --- | --- |
+| `--page-gutter` | `var(--sp-4)` |
+| `--work-page-gutter` | `var(--sp-4)` |
 
 ### `[data-density='compact']`
 
@@ -187,6 +216,10 @@
 | `--card-pad-horz` | `var(--sp-3)` |
 | `--card-gap` | `var(--sp-2)` |
 | `--card-min-w` | `220px` |
+| `--work-panel-pad` | `var(--sp-3)` |
+| `--work-section-pad` | `var(--sp-2)` |
+| `--work-stack-gap` | `var(--sp-2)` |
+| `--work-inline-gap` | `var(--sp-1)` |
 
 ### `:root:is([data-theme='raycast'])`
 

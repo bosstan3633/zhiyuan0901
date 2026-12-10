@@ -1,0 +1,252 @@
+/* 六层方向链 · 3D 立体版
+   OPPO 流体设计参数：圆角 24px、阴影极淡 + inset 白高光
+   3D：透视 2400px + 绕 Y 轴微转，让层级有纵深；节点带厚度（伪元素侧面）
+
+   构图（v3 · 修「右侧大片留白」）：
+   画面被「层义列 / 节点树 / 侧栏注解」三段占满，不再留空。
+   节点按真实归属连线（项目→指标→任务），树形本身表达「一件事往上追到愿景」。 */
+#tree {
+  position: absolute; inset: 0;
+  perspective: 2400px;
+  perspective-origin: 50% 46%;
+  /* R4 第 2 处整画面泵动作用在 #tree 上（不是 .tree-stage ——
+     stage 上有跨整场的 rotateY/scale 缓推，两个 tween 抢同一个 scale 会互相覆盖回跳） */
+  transform-origin: 50% 50%;
+}
+.tree-stage {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(-13deg) rotateX(5deg);
+}
+
+/* 实拍首屏：今日三件事（真实截图，Q1 红线 —— 不手搓仿真贴图）
+   圆角 24px + OPPO 极淡阴影；截图本身是 1920×1080，按 0.86 缩放置入 */
+.shot {
+  position: absolute;
+  left: 190px; top: 214px;
+  width: 1540px; height: 866px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(45,39,27,.14), 0 6px 16px rgba(45,39,27,.08),
+              inset 0 2px 0 rgba(255,255,255,.6);
+  transform: translateZ(20px);
+}
+.shot img {
+  display: block;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* 脊柱：贯穿六层的主线（带发光）—— 从图标列正中穿过 */
+.spine {
+  position: absolute;
+  left: 306px; top: 190px;
+  width: 5px; height: 720px;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  border-radius: 3px;
+  transform-origin: top center;
+  box-shadow: 0 0 18px rgba(36,154,203,.35), 0 0 4px rgba(11,102,143,.4);
+}
+
+.row {
+  position: absolute; left: 0; width: 1920px; height: 108px;
+  transform-style: preserve-3d;
+}
+
+/* 图标：层义（面性双色，带底板）。加厚、加投影，立体感来自 translateZ */
+.icon {
+  position: absolute; top: 6px; left: 262px;
+  width: 92px; height: 92px;
+  color: var(--accent);
+  --ic-2: #fff;
+  background: var(--surface);
+  border-radius: 24px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 18px 40px rgba(45,39,27,.13), 0 4px 10px rgba(45,39,27,.08),
+              inset 0 2px 0 rgba(255,255,255,.85);
+  transform: translateZ(42px);
+}
+.icon .ic { width: 60px; height: 60px; overflow: visible; }
+/* SVG 子元素默认以 SVG 原点为 transform-origin，缩放会位移 → 锁到各自中心 */
+.icon .ic > * { transform-box: fill-box; transform-origin: center; }
+.icon .d  { fill: var(--ic-2); }
+.icon .d2 { fill: rgba(255,255,255,.55); }
+
+/* 层名 */
+.name {
+  position: absolute; top: 30px; left: 388px;
+  font-size: 36px; font-weight: 600;
+  letter-spacing: .05em;
+  color: var(--text);
+  white-space: nowrap;
+  transform: translateZ(18px);
+}
+
+/* 节点：带厚度的立体方块 */
+.nodes {
+  position: absolute; top: 12px; left: 610px;
+  display: flex; gap: 26px; align-items: center;
+  transform-style: preserve-3d;
+}
+.nd {
+  position: relative;
+  width: 84px; height: 84px;
+  background: linear-gradient(145deg, #FFFFFF, #F4F2EA);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 22px;
+  box-shadow: 0 18px 34px rgba(45,39,27,.15), 0 4px 10px rgba(45,39,27,.10),
+              inset 0 2px 0 rgba(255,255,255,.9);
+  transform-style: preserve-3d;
+}
+/* 厚度：侧面用伪元素堆出（14px 厚，立体感的关键） */
+.nd::after {
+  content: ""; position: absolute; inset: 0;
+  border-radius: 22px;
+  background: #D9D3C1;
+  transform: translateZ(-14px);
+  box-shadow: 0 6px 0 #C9C2AD;
+}
+
+/* 主攻 isFocused：加大 + 实心蓝 + 三层光晕（更重、更大、加光晕） */
+.nd.focus {
+  width: 116px; height: 116px;
+  margin: -16px 0;
+  background: linear-gradient(145deg, #2AA6D8, var(--accent));
+  border-color: rgba(255,255,255,.35);
+  border-radius: 30px;
+  box-shadow: 0 0 0 12px rgba(36,154,203,.15),
+              0 0 60px rgba(36,154,203,.55),
+              0 0 120px rgba(11,102,143,.30),
+              0 22px 44px rgba(11,102,143,.36),
+              inset 0 2px 0 rgba(255,255,255,.35);
+  transform: translateZ(52px);
+}
+.nd.focus::after {
+  background: #074E6E;
+  box-shadow: 0 8px 0 #053E58;
+  border-radius: 30px;
+}
+
+/* 断链 orphanMetric：虚线空心 */
+.nd.orphan {
+  background: transparent;
+  border: 3px dashed var(--warning);
+  box-shadow: none;
+}
+.nd.orphan::after { display: none; }
+
+/* 成果 outcome：胶囊，区别于任务方块 */
+.nd.outcome {
+  width: 136px;
+  border-radius: 42px;
+  background: linear-gradient(145deg, #F3FAFD, var(--accent-light));
+  border-color: var(--accent-2);
+}
+.nd.outcome::after { border-radius: 42px; background: #B9D8E6; box-shadow: 0 6px 0 #A5C8D8; }
+
+/* 主攻徽标：把「主攻」这个抽象状态画成图形，不靠文字 */
+.nd.focus .badge {
+  position: absolute; left: 50%; top: -22px;
+  transform: translateX(-50%);
+  width: 44px; height: 44px; border-radius: 22px;
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent);
+  box-shadow: 0 6px 14px rgba(11,102,143,.28);
+}
+.nd.focus .badge .ic { width: 26px; height: 26px; }
+
+/* 层间连线（图标列纵向） */
+.conn {
+  position: absolute; left: 302px;
+  width: 5px;
+  background: linear-gradient(180deg, var(--accent), rgba(11,102,143,.2));
+  transform-origin: top center;
+  border-radius: 3px;
+}
+
+/* 归属分支：画在父层 row 内的 SVG，与节点同平面 → 不穿模
+   直角折线（Manhattan）比曲线更像「架构图」，也更容易看清归属 */
+.branch {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  transform: translateZ(4px);
+}
+.branch path {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .55;
+}
+.branch.hot path {
+  stroke: var(--accent);
+  stroke-width: 4;
+  opacity: .95;
+}
+
+/* 侧栏注解：三组图示 + 数字，填满右侧 */
+.side {
+  position: absolute; top: 200px; left: 1310px;
+  width: 470px;
+  display: flex; flex-direction: column; gap: 30px;
+  transform: translateZ(30px);
+}
+.side .sd {
+  display: flex; align-items: center; gap: 22px;
+  padding: 26px 30px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 14px 32px rgba(45,39,27,.11), 0 3px 8px rgba(45,39,27,.07),
+              inset 0 2px 0 rgba(255,255,255,.7);
+}
+/* 小图形区：固定宽，图形本身表达含义 */
+.side .gl {
+  flex: none; width: 78px; height: 62px;
+  display: flex; flex-direction: column;
+  align-items: flex-start; justify-content: center; gap: 4px;
+}
+.side .gl i { display: block; background: var(--accent-2); border-radius: 3px; }
+/* 六层：六条渐宽横条 */
+.side .gl i { height: 6px; }
+/* 主攻 3 槽 */
+.side .gl:nth-child(1) i { width: 100%; }
+.side .sd:nth-child(2) .gl { flex-direction: row; align-items: center; gap: 8px; }
+.side .sd:nth-child(2) .gl i {
+  width: 20px; height: 20px; border-radius: 6px;
+  background: transparent; border: 2.5px solid var(--accent-2);
+}
+.side .sd:nth-child(2) .gl i.on {
+  background: var(--accent); border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(36,154,203,.18);
+}
+/* 14 天：十四格时间条 */
+.side .sd:nth-child(3) .gl {
+  flex-direction: row; flex-wrap: wrap; align-content: center; gap: 4px;
+}
+.side .sd:nth-child(3) .gl i {
+  width: 14px; height: 14px; border-radius: 4px;
+}
+.side .sd:nth-child(3) .gl i.off { background: var(--border-strong); }
+.side .sd .num {
+  font-size: 58px; font-weight: 700; letter-spacing: -2px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent); flex: none; min-width: 80px; text-align: right;
+}
+.side .sd .txt { font-size: 32px; font-weight: 400; color: var(--text-2); line-height: 1.3; }
+/* 「天无推进即停滞」7 字会折行（实测「滞」单独掉到第二行）⇒ 不折行 */
+.side .sd .txt { white-space: nowrap; }
+
+/* 底部地面投影：给空间感落点 */
+.floor {
+  position: absolute; left: 200px; right: 200px; top: 960px; height: 60px;
+  background: radial-gradient(ellipse at center, rgba(45,39,27,.13), transparent 68%);
+  transform: rotateX(78deg);
+  transform-origin: center top;
+}

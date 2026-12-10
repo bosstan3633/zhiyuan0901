@@ -173,11 +173,11 @@ function ringDash(pct: number): string {
 .ctl-rootcell:hover { background: var(--lv-green-faint); }
 .ctl-rootcell + .ctl-rootcell::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px;
   background: linear-gradient(transparent, var(--border) 25%, var(--border) 75%, transparent); }
-.ctl-eyebrow { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-caption); font-weight: 800; letter-spacing: .14em; color: var(--lv-green-deep); }
+.ctl-eyebrow { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-caption); font-weight: 700; letter-spacing: .14em; color: var(--lv-green-deep); }
 .ctl-eyebrow i { width: 5px; height: 5px; border-radius: 50%; background: var(--lv-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lv-green) 12%, transparent); }
 .ctl-eyebrow.blue { color: var(--info-blue, #3a6ea8); }
 .ctl-eyebrow.blue i { background: var(--info-blue, #5b9bd9); box-shadow: 0 0 0 3px color-mix(in srgb, var(--info-blue, #5b9bd9) 14%, transparent); }
-.ctl-root-text { font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.ctl-root-text { font-size: var(--fs-title); font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .ctl-root-link { flex: none; margin-left: auto; font-size: var(--fs-caption); color: var(--text-3); opacity: 0; transition: var(--dur-fast); }
 .ctl-rootcell:hover .ctl-root-link { opacity: 1; color: var(--lv-green); }
 .ctl-trunk { width: 2px; height: 30px; margin: 0 auto; background: linear-gradient(var(--lv-mint), var(--lv-rail)); position: relative; }
@@ -197,10 +197,10 @@ function ringDash(pct: number): string {
 .ctl-goal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--lv-card-shadow); overflow: hidden; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
 .ctl-goal:hover { border-color: var(--lv-mint); box-shadow: var(--lv-card-shadow-hover); }
 .ctl-goal-card { display: flex; align-items: center; gap: 14px; padding: 16px 20px; cursor: pointer; }
-.ctl-goal-index { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--lv-green-faint); color: var(--lv-green-deep); font-weight: 800; font-size: var(--fs-title); }
+.ctl-goal-index { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--lv-green-faint); color: var(--lv-green-deep); font-weight: 700; font-size: var(--fs-title); }
 .ctl-goal-body { flex: 1; min-width: 0; }
 .ctl-goal-body .ctl-eyebrow { margin-bottom: 2px; }
-.ctl-goal-name { font-size: var(--fs-headline); font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-goal-name { font-size: var(--fs-headline); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ctl-goal-meta { margin-top: 2px; font-size: var(--fs-sub); color: var(--text-3); }
 .ctl-goal-right { display: flex; align-items: center; gap: 10px; flex: none; }
 .ctl-fold-chip { flex: none; font-size: var(--fs-caption); color: var(--text-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 4px 10px; }
@@ -208,7 +208,7 @@ function ringDash(pct: number): string {
 .ctl-ring svg { transform: rotate(-90deg); }
 .ctl-ring-bg { stroke: var(--surface-3, #ecefe7); }
 .ctl-ring-fg { stroke: var(--lv-green); }
-.ctl-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--fs-sub); font-weight: 800; color: var(--lv-green-deep); }
+.ctl-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--fs-sub); font-weight: 700; color: var(--lv-green-deep); }
 .ctl-fold { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; color: var(--text-3); cursor: pointer; transition: var(--dur-fast); }
 .ctl-fold:hover { border-color: var(--lv-green); color: var(--lv-green-deep); background: var(--lv-green-faint); }
 .ctl-fold svg { transition: transform var(--dur-slow); }
@@ -220,14 +220,14 @@ function ringDash(pct: number): string {
 .ctl-proj:hover { border-color: var(--lv-mint); box-shadow: var(--lv-card-shadow); }
 .ctl-proj::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: linear-gradient(var(--lv-rail), color-mix(in srgb, var(--lv-green) 6%, transparent)); border-radius: 2px; }
 .ctl-proj-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px 13px 34px; cursor: pointer; }
-.ctl-badge { flex: none; height: 21px; padding: 0 9px; border-radius: var(--radius-full); background: var(--lv-green-soft); color: var(--lv-green-deep); font-size: var(--fs-caption); font-weight: 800; display: inline-flex; align-items: center; }
-.ctl-proj-title { flex: 1; min-width: 0; font-size: var(--fs-title); font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctl-focus-badge { flex: none; font-size: var(--fs-caption); font-weight: 800; color: var(--lv-green-deep); background: var(--lv-green-soft); padding: 3px 8px; border-radius: var(--radius-full); }
+.ctl-badge { flex: none; height: 21px; padding: 0 9px; border-radius: var(--radius-full); background: var(--lv-green-soft); color: var(--lv-green-deep); font-size: var(--fs-caption); font-weight: 700; display: inline-flex; align-items: center; }
+.ctl-proj-title { flex: 1; min-width: 0; font-size: var(--fs-title); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-focus-badge { flex: none; font-size: var(--fs-caption); font-weight: 700; color: var(--lv-green-deep); background: var(--lv-green-soft); padding: 3px 8px; border-radius: var(--radius-full); }
 .ctl-stale { flex: none; font-size: var(--fs-caption); color: var(--warning); font-weight: 700; }
 .ctl-pmeta { font-size: var(--fs-caption); color: var(--text-3); flex: none; }
 .ctl-pbar { flex: none; width: 96px; height: 6px; border-radius: var(--radius-full); background: var(--surface-3, #edefe8); overflow: hidden; }
 .ctl-pbar i { display: block; height: 100%; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
-.ctl-pct { flex: none; width: 38px; text-align: right; font-size: var(--fs-caption); font-weight: 800; color: var(--lv-green-deep); }
+.ctl-pct { flex: none; width: 38px; text-align: right; font-size: var(--fs-caption); font-weight: 700; color: var(--lv-green-deep); }
 .ctl-proj.collapsed .ctl-proj-head .ctl-fold svg { transform: rotate(180deg); }
 
 /* ===== 指标网格 ===== */
@@ -235,9 +235,9 @@ function ringDash(pct: number): string {
 .ctl-metric { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; cursor: pointer; transition: var(--dur-fast); }
 .ctl-metric:hover { background: var(--lv-green-faint); border-color: var(--lv-mint); }
 .ctl-metric-head { display: flex; align-items: center; gap: 8px; }
-.ctl-metric-badge { flex: none; height: 17px; padding: 0 7px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--lv-green) 12%, transparent); color: var(--lv-green-deep); font-size: var(--fs-caption); font-weight: 800; display: inline-flex; align-items: center; }
+.ctl-metric-badge { flex: none; height: 17px; padding: 0 7px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--lv-green) 12%, transparent); color: var(--lv-green-deep); font-size: var(--fs-caption); font-weight: 700; display: inline-flex; align-items: center; }
 .ctl-metric-name { flex: 1; min-width: 0; font-size: var(--fs-sub); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctl-metric-pct { font-size: var(--fs-caption); font-weight: 800; color: var(--text-2); flex: none; }
+.ctl-metric-pct { font-size: var(--fs-caption); font-weight: 700; color: var(--text-2); flex: none; }
 .ctl-mbar { margin-top: 8px; height: 4px; border-radius: var(--radius-full); background: var(--surface-3, #edefe8); overflow: hidden; }
 .ctl-mbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 .ctl-tasks { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }

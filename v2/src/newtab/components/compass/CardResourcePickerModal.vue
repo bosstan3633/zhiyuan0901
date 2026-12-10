@@ -165,7 +165,7 @@ function confirmSelection(): void {
 .crp-row.selected .crp-check { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .crp-row.linked .crp-check { border-color: var(--border); background: var(--surface-2); color: var(--text-4); }
 .crp-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
-.crp-copy b { overflow: hidden; color: var(--text); font-size: var(--fs-sub); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.crp-copy b { overflow: hidden; color: var(--text); font-size: var(--fs-sub); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .crp-row.linked .crp-copy b { color: var(--text-3); }
 .crp-copy small { overflow: hidden; color: var(--text-3); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
 .crp-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
@@ -179,7 +179,7 @@ function confirmSelection(): void {
 .crp-foot > span { color: var(--text-4); font-size: var(--fs-micro); line-height: 1.5; }
 .crp-foot > div { display: flex; flex: none; gap: 7px; }
 .crp-btn { min-height: 34px; padding: 0 13px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-caption); cursor: pointer; }
-.crp-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.crp-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .crp-btn:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 @media (max-width: 640px) {
   .crp-foot { align-items: stretch; flex-direction: column; }

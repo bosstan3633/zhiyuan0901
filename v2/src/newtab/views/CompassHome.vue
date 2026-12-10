@@ -76,7 +76,7 @@ const {
   focusCopyText, focusCopyReason, copyFocusText,
   fmtShortDate, fmtRecentTime, tFields, taskAssetsOn, onDateKey,
   gotoAnchor, onAnchorEvt, saveErr, lastOkTick, saveErrSub,
-  storageTimer, storageOk, ERR_LABEL, storageText, timeAgo,
+  storageTimer, storageBusy, storageOk, ERR_LABEL, storageText, timeAgo,
   onStorageClick, cloudState, cloudStatusText, cloudStatusDetail, onCloudStatusClick, focusMeta,
   readonlyProjectOpen, readonlyProjectId, openFocusProject, handTab, todayInCount,
   todayOutCount, todayOutOps, battleHost, openReview, focusDoneCount,
@@ -213,13 +213,31 @@ function openResourceTimeLink(card: ResourceCard): void {
   openResourceLink(card)
 }
 watch([resourceTimeTab, handTab], () => clearResourceTimeClick())
+function onDocCloseTaskOpts(e: MouseEvent): void {
+  if (!taskWorkOptsOpen.value) return
+  const t = e.target as HTMLElement | null
+  if (!t?.closest?.('.twt-opts-wrap')) taskWorkOptsOpen.value = false
+}
+function onKeyCloseTaskOpts(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && taskWorkOptsOpen.value) {
+    taskWorkOptsOpen.value = false
+    e.preventDefault()
+  }
+}
+onMounted(() => {
+  document.addEventListener('click', onDocCloseTaskOpts, true)
+  document.addEventListener('keydown', onKeyCloseTaskOpts, true)
+})
 onDeactivated(() => {
   clearResourceTimeClick()
   stopResourceSplitDrag(false)
+  taskWorkOptsOpen.value = false
 })
 onUnmounted(() => {
   clearResourceTimeClick()
   stopResourceSplitDrag(false)
+  document.removeEventListener('click', onDocCloseTaskOpts, true)
+  document.removeEventListener('keydown', onKeyCloseTaskOpts, true)
 })
 
 /** V4.7.0：/deck/* 退役后，一级卡片池接管 tab 与 hl/hk 深链。 */
@@ -740,8 +758,8 @@ watch(
     <!-- V3.9.26：状态轨移出双列内容网格，滚动时不再与右下模块争用同一吸附层。 -->
     <footer class="page-foot desk-status-rail" aria-label="本机存储与同步状态">
       <div class="status-local">
-        <button class="foot-status" :class="{ error: !storageOk }" type="button" :title="storageOk ? '点击查看存储用量' : '点击重试写入'" @click="onStorageClick">
-          <span class="save-dot" /><span>{{ storageText }}</span>
+        <button class="foot-status" :class="{ error: !storageOk }" type="button" :disabled="storageBusy" :aria-busy="storageBusy" :title="storageBusy ? '正在重试写入本机存储…' : storageOk ? '点击查看存储用量' : '点击重试写入'" @click="onStorageClick">
+          <span class="save-dot" :class="{ saving: storageBusy }" /><span>{{ storageText }}</span>
         </button>
         <span class="local-note"><Icon name="shield" :size="12" /> 默认本机 · 手动云同步 · 可随时导出</span>
       </div>

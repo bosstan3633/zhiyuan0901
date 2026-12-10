@@ -207,7 +207,7 @@ ${dims}${advice}
 .pd-h { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
 .pd-ic { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-light); display: grid; place-items: center; font-size: 16px; flex: none; }
 .pd-hx { min-width: 0; }
-.pd-t { font-size: var(--fs-title); font-weight: 800; color: var(--text); }
+.pd-t { font-size: var(--fs-title); font-weight: 700; color: var(--text); }
 .pd-s { font-size: var(--fs-caption); color: var(--text-3); margin-top: 2px; }
 .pd-s code { background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
 .pd-x { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--text-3); cursor: pointer; font-size: 15px; margin-left: auto; flex: none; background: none; border: 0; }
@@ -229,7 +229,7 @@ ${dims}${advice}
 .pd-verdict.ok { background: var(--success-bg-soft); border-color: rgba(52, 211, 153, .28); }
 .pd-verdict.warn { background: var(--warning-bg-soft); border-color: rgba(251, 191, 36, .28); }
 .pd-verdict.bad { background: var(--danger-bg-soft); border-color: rgba(248, 113, 113, .28); }
-.pd-big { font-size: 19px; font-weight: 800; flex: none; }
+.pd-big { font-size: 19px; font-weight: 700; flex: none; }
 .pd-verdict.ok .pd-big { color: var(--success); }
 .pd-verdict.warn .pd-big { color: var(--warning); }
 .pd-verdict.bad .pd-big { color: var(--danger); }
@@ -237,7 +237,7 @@ ${dims}${advice}
 
 .pd-dim { margin-bottom: 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow: hidden; }
 .pd-dim-h { display: flex; align-items: center; gap: 9px; padding: 9px 13px; border-bottom: 1px solid var(--border); }
-.pd-n { width: 19px; height: 19px; border-radius: 5px; background: var(--surface-3); color: var(--text-3); font-size: 10px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.pd-n { width: 19px; height: 19px; border-radius: 5px; background: var(--surface-3); color: var(--text-3); font-size: var(--fs-tiny); font-weight: 700; display: grid; place-items: center; flex: none; }
 .pd-dim-t { font-size: var(--fs-sub); font-weight: 700; color: var(--text); }
 .pd-st { margin-left: auto; font-size: var(--fs-tiny); padding: 2px 8px; border-radius: 99px; font-weight: 700; }
 .pd-st.ok { background: var(--success-bg-soft); color: var(--success); }
@@ -249,12 +249,12 @@ ${dims}${advice}
 .pd-bd.ok { color: var(--success); }
 .pd-bd.warn { color: var(--warning); }
 .pd-bd.bad { color: var(--danger); }
-.pd-ev { margin-left: auto; flex: none; font-size: 10px; color: var(--text-3); font-variant-numeric: tabular-nums; padding-left: 10px; white-space: nowrap; }
+.pd-ev { margin-left: auto; flex: none; font-size: var(--fs-tiny); color: var(--text-3); font-variant-numeric: tabular-nums; padding-left: 10px; white-space: nowrap; }
 
 .pd-advs { padding: 13px 15px; border-radius: 10px; background: var(--accent-light); border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); }
 .pd-adv-h { font-size: var(--fs-caption); font-weight: 700; color: var(--accent-ink); margin-bottom: 8px; }
 .pd-adv { font-size: var(--fs-caption); color: var(--text-2); line-height: 1.8; padding: 5px 0; display: flex; gap: 9px; }
-.pd-adv-i { width: 16px; height: 16px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-ink); font-size: 9px; font-weight: 700; display: grid; place-items: center; flex: none; margin-top: 3px; }
+.pd-adv-i { width: 16px; height: 16px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 700; display: grid; place-items: center; flex: none; margin-top: 3px; }
 .pd-noadv { padding: 12px 14px; border-radius: 10px; background: var(--surface-3); font-size: var(--fs-caption); color: var(--text-3); }
 
 .pd-f { padding: 11px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 9px; font-size: var(--fs-tiny); color: var(--text-3); }

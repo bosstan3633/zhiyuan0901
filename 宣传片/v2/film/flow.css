@@ -1,0 +1,108 @@
+/* 资源流向 · 图示版（OPPO 流体设计参数 + 3D 纵深）
+   3D：整场绕 Y 轴微转，源在近处、四个去向依次退远 —— 「一次采集，四处可用」的纵深
+   线宽 = 流量，线色 = AI/手动，脉冲点 = 流向 */
+#flow {
+  position: absolute; inset: 0;
+  perspective: 2400px;
+  perspective-origin: 46% 50%;
+}
+.flow-stage {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(-12deg) rotateX(4deg);
+}
+.flow-svg {
+  position: absolute; inset: 0;
+  width: 1920px; height: 1080px;
+  transform: translateZ(10px);
+}
+
+/* 边：线宽=流量，线色=AI/手动 */
+.edge { fill: none; stroke-linecap: round; }
+.edge.ai     { stroke: var(--accent); opacity: .9; }
+.edge.manual { stroke: #919191; opacity: .75; }
+/* 策展投射 / 常用夹成员是独立记录表，没有 from 字段 ⇒ 中性色（不谎称 AI 建议） */
+.edge.record { stroke: #B9B4A6; opacity: .8; }
+
+.dot.ai     { fill: var(--accent-2); }
+.dot.manual { fill: #919191; }
+.dot.record { fill: #B9B4A6; }
+
+/* 源：资源卡池（近处，最大） */
+.src {
+  position: absolute;
+  width: 280px; height: 250px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: 0 22px 48px rgba(45,39,27,.13), 0 5px 12px rgba(45,39,27,.08),
+              inset 0 2px 0 rgba(255,255,255,.7);
+  transform: translateZ(70px);
+}
+.src-ic { color: var(--accent); }
+.src-t { font-size: 40px; font-weight: 600; letter-spacing: .06em; color: var(--text); }
+
+/* 汇：四个去向（依次退远，z 递减） */
+.dst {
+  position: absolute;
+  width: 500px; height: 170px;
+  display: flex; align-items: center; gap: 26px;
+  padding: 0 38px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 16px 36px rgba(45,39,27,.11), 0 4px 10px rgba(45,39,27,.07),
+              inset 0 2px 0 rgba(255,255,255,.6);
+}
+.dst-ic { color: var(--accent); flex: none; }
+.dst-t  { font-size: 40px; font-weight: 500; letter-spacing: .05em; color: var(--text); flex: 1; }
+.dst-n  {
+  font-size: 64px; font-weight: 700; letter-spacing: -2px;
+  font-variant-numeric: tabular-nums; color: var(--accent); flex: none;
+}
+
+.legend {
+  position: absolute; left: 180px; top: 880px;
+  display: flex; gap: 52px; align-items: center;
+  transform: translateZ(40px);
+}
+.legend .k { display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 400; color: var(--text-2); }
+.legend .sw { width: 56px; height: 5px; border-radius: 3px; }
+.legend .sw.ai { background: var(--accent); }
+.legend .sw.manual { background: #919191; }
+.legend .sw.record { background: #B9B4A6; }
+
+/* ── 实拍浮层（Q1 红线：复刻既有页面必须真实截图，不手搓）
+   用 *_crop.png（裁到浮层面板 + 少量宿主页正文，960–1000×600），
+   缩到 600×375 后浮层文字仍可读 —— 整幅 1920×1080 缩到卡片后浮层只剩几个像素。
+   圆角/阴影沿用 OPPO 流体参数；z 最高，压在流向图之上。 */
+.flow-shot {
+  position: absolute;
+  width: 520px; height: 325px;
+  top: 330px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 26px 62px rgba(45,39,27,.16), 0 6px 16px rgba(45,39,27,.09),
+              inset 0 2px 0 rgba(255,255,255,.6);
+  transform: translateZ(120px);
+}
+.flow-shot img {
+  display: block;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+/* 镜头标签：压在卡片左下的实底胶囊，文字 ≥32px（Q11） */
+.flow-shot-tag {
+  position: absolute; left: 18px; bottom: 16px;
+  padding: 8px 22px;
+  font-size: 32px; font-weight: 600; letter-spacing: .06em;
+  color: var(--surface);
+  background: var(--accent);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(11,102,143,.32);
+}

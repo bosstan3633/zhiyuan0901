@@ -156,7 +156,7 @@ function fmtCreatedAt(ts?: number): string {
   margin-left: 1px;
   color: var(--text-3);
   font-size: var(--fs-micro);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cfh-timeline {
@@ -231,7 +231,7 @@ function fmtCreatedAt(ts?: number): string {
   display: block;
   color: var(--text-2);
   font-size: var(--fs-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .cfh-copy small {
@@ -266,7 +266,7 @@ function fmtCreatedAt(ts?: number): string {
   color: var(--accent-ink);
   font: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 

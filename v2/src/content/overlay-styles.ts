@@ -184,5 +184,7 @@ export function overlayStyleText(ROOT_ID: string): string {
 
     /* 保存成功提示 */
     .zy-toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--zy-text);color:var(--zy-bg);padding:10px 20px;border-radius:99px;font-size:var(--zy-fs-md);font-weight:500;z-index:2147483647;opacity:0;transition:all .25s cubic-bezier(.16,1,.3,1);pointer-events:none;box-shadow:0 8px 28px rgba(0,0,0,.2);display:flex;align-items:center;gap:8px;max-width:90vw;}
-    .zy-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}`
+    .zy-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+    .zy-esc-btn:focus-visible,.zy-btn:focus-visible,.zy-seg-btn:focus-visible,.zy-cap-close:focus-visible{outline:none;box-shadow:0 0 0 3px var(--zy-accent-ring);}
+    @media (prefers-reduced-motion: reduce){.zy-panel,.zy-search-chip,.zy-saved-icon{animation:none;}.zy-toast{transition:none;}}`
 }

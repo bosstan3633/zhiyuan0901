@@ -71,7 +71,7 @@
 .metric-add-row input { flex: 1; border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-size: var(--fs-body); color: var(--text); outline: none; font-family: inherit; }
 .metric-add-row input:focus { border-color: var(--accent); }
 
-.metric-sec { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px; transition: border-color var(--dur), box-shadow var(--dur); }
+.metric-sec { background: var(--work-surface-panel); border: 1px solid var(--work-border); border-radius: var(--work-panel-radius); padding: var(--sp-4) 20px; margin-bottom: var(--sp-3); transition: border-color var(--dur), box-shadow var(--dur); }
 /* R55-G1：目录树定位闪烁 */
 .metric-sec.sec-flash { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .btask.task-flash { background: var(--accent-light); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -91,7 +91,7 @@
 .btask:hover { background: var(--surface-2); }
 .btask.dragging { opacity: .35; }
 .btask .bdrag { color: var(--text-4); font-size: var(--fs-caption); cursor: grab; flex-shrink: 0; }
-.bcheck { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--border-strong); flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: var(--fs-tiny); color: #fff; background: var(--surface); }
+.bcheck { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--border-strong); flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: var(--fs-tiny); color: var(--on-accent); background: var(--surface); }
 .bcheck:hover { border-color: var(--accent); }
 .bcheck.done { background: var(--success); border-color: var(--success); }
 .btask .bt { flex: 1; font-size: var(--fs-body); cursor: pointer; min-width: 0; }
@@ -169,13 +169,14 @@
 /* 抽屉 */
 .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: var(--z-menu); }
 
-.mini-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 6px; font-size: var(--fs-sub); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-family: inherit; transition: all var(--dur); user-select: none; }
+.mini-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px var(--sp-3); border-radius: var(--radius-sm); font-size: var(--fs-sub); cursor: pointer; border: 1px solid var(--work-border); background: var(--work-surface-panel); color: var(--text-2); font-family: inherit; transition: all var(--dur); user-select: none; }
 .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
-.mini-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.mini-btn:focus-visible, .icon-btn-sm:focus-visible, .bcheck:focus-visible, .pd-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.mini-btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .mini-btn.primary:hover { background: var(--accent-hover); }
 .mini-btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, var(--border)); }
-.mini-btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
-.tag { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-tiny); padding: 2px 8px; border-radius: 99px; background: var(--tag-neutral-bg); color: var(--tag-neutral-text); font-weight: 500; white-space: nowrap; }
+.mini-btn.danger:hover { background: var(--danger); color: var(--on-accent); border-color: var(--danger); }
+.tag { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-tiny); padding: 2px 8px; border-radius: 99px; background: var(--tag-neutral-bg); color: var(--tag-neutral-text); font-weight: 400; white-space: nowrap; }
 .tag.accent { background: var(--accent-light); color: var(--accent-ink); }
 .progress { height: 5px; background: var(--surface-3); border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; }
 .progress > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }

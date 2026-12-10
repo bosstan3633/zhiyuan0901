@@ -264,11 +264,13 @@ const kicker = computed(() => {
 .rd-usage-when .v { font-size: var(--fs-sub); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .rd-usage-when .v.none { font-weight: 400; color: var(--text-4); }
 .red-save {
-  flex: 1; padding: 10px 0; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--accent); color: #fff;
+  flex: 1; padding: 10px 0; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
   font-size: var(--fs-body); font-weight: 600; cursor: pointer; transition: all var(--dur); white-space: nowrap;
 }
 .red-save:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.red-save:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .red-kbd { font-size: var(--fs-tiny); opacity: .7; margin-left: 6px; font-weight: 400; }
 /* ★W17-C07：抽屉头部图钉（置顶态与池内图钉同一语言） */
 .ds-pin-btn.on { color: var(--accent-ink); background: var(--accent-light); border-color: var(--accent); }
+.ds-pin-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

@@ -1,0 +1,2005 @@
+{
+  "__wid": "stkew0-mvcc2xay-1",
+  "argCards": [
+    {
+      "id": "demo-arg-1",
+      "kind": "argument",
+      "title": "瓶颈不在生产，在组织",
+      "content": "产出变便宜之后，稀缺的是把判断组织成可复用结构的能力。",
+      "workspaceId": "zy-audit-curation",
+      "order": 0,
+      "linkedResourceIds": [
+        "audit-thesis"
+      ],
+      "customFields": {},
+      "createdAt": 1794622800000,
+      "updatedAt": 1795314000000
+    },
+    {
+      "id": "demo-arg-2",
+      "kind": "argument",
+      "title": "证据要能追到出处",
+      "content": "每个核心判断都能追到来源、反例与适用边界。",
+      "workspaceId": "zy-audit-curation",
+      "order": 1,
+      "linkedResourceIds": [
+        "audit-r1",
+        "audit-r2"
+      ],
+      "customFields": {},
+      "createdAt": 1794795600000,
+      "updatedAt": 1795486800000
+    },
+    {
+      "id": "demo-arg-3",
+      "kind": "argument",
+      "title": "复用发生在问题出现时",
+      "content": "被反复调用的资产，检索成本远低于一次性阅读。",
+      "workspaceId": "zy-audit-curation",
+      "order": 2,
+      "linkedResourceIds": [
+        "audit-r3"
+      ],
+      "customFields": {},
+      "createdAt": 1794968400000,
+      "updatedAt": 1795659600000
+    },
+    {
+      "id": "demo-arg-4",
+      "kind": "argument",
+      "title": "反例必须主动保留",
+      "content": "只留支持性材料会让判断失去可证伪性。",
+      "workspaceId": "zy-audit-curation",
+      "order": 3,
+      "linkedResourceIds": [
+        "audit-r5"
+      ],
+      "customFields": {},
+      "createdAt": 1795141200000,
+      "updatedAt": 1795832400000
+    },
+    {
+      "id": "demo-arg-5",
+      "kind": "argument",
+      "title": "成果要能被他人阅读",
+      "content": "把论证结构变成他人可打开的方案，而不是自己的记录。",
+      "workspaceId": "zy-audit-curation",
+      "order": 4,
+      "linkedResourceIds": [
+        "audit-r4"
+      ],
+      "customFields": {},
+      "createdAt": 1795314000000,
+      "updatedAt": 1796005200000
+    }
+  ],
+  "boardCardsPooledAt": 1796374582561,
+  "categories": [
+    {
+      "id": "audit-cat-thesis-gap",
+      "workspaceId": "zy-audit-curation",
+      "name": "知识工作者的真正瓶颈",
+      "description": "问题不在信息不足，而在判断没有被组织。",
+      "order": 0
+    },
+    {
+      "id": "audit-cat-signal",
+      "workspaceId": "zy-audit-curation",
+      "name": "信号识别",
+      "description": "先分清哪些信息值得进入认知系统。",
+      "order": 1,
+      "parentId": "audit-cat-thesis-gap"
+    },
+    {
+      "id": "audit-cat-evidence",
+      "workspaceId": "zy-audit-curation",
+      "name": "证据组织",
+      "description": "让资源围绕判断形成可追溯的结构。",
+      "order": 1,
+      "parentId": "audit-cat-thesis-gap"
+    },
+    {
+      "id": "audit-cat-reuse",
+      "workspaceId": "zy-audit-curation",
+      "name": "调用与复用",
+      "description": "在问题出现时把证据重新调回现场。",
+      "order": 2,
+      "parentId": "audit-cat-evidence"
+    },
+    {
+      "id": "audit-cat-gap",
+      "workspaceId": "zy-audit-curation",
+      "name": "边界与反例",
+      "description": "主动保留会推翻当前判断的材料。",
+      "order": 3,
+      "parentId": "audit-cat-evidence"
+    },
+    {
+      "id": "audit-cat-share",
+      "workspaceId": "zy-audit-curation",
+      "name": "成果表达",
+      "description": "把论证结构变成他人可阅读的方案。",
+      "order": 4,
+      "parentId": "audit-cat-thesis-gap"
+    },
+    {
+      "id": "audit-cat-ev-min",
+      "workspaceId": "zy-audit-curation",
+      "name": "论证的最小结构",
+      "description": "主题—判断—论点—证据的最小充分形式。",
+      "order": 0,
+      "parentId": "audit-cat-reuse"
+    },
+    {
+      "id": "audit-cat-ev-reuse",
+      "workspaceId": "zy-audit-curation",
+      "name": "跨工具调用频次",
+      "description": "被反复调用的资产，检索成本远低于一次性阅读。",
+      "order": 1,
+      "parentId": "audit-cat-reuse"
+    },
+    {
+      "id": "audit-cat-ev-bound",
+      "workspaceId": "zy-audit-curation",
+      "name": "反例保留机制",
+      "description": "主动纳入反面材料，避免单向论证。",
+      "order": 0,
+      "parentId": "audit-cat-gap"
+    },
+    {
+      "id": "audit-cat-ev-read",
+      "workspaceId": "zy-audit-curation",
+      "name": "方法论可读性",
+      "description": "面向他人表达时的结构要求。",
+      "order": 0,
+      "parentId": "audit-cat-share"
+    }
+  ],
+  "catsMigratedAt": 1796374582561,
+  "compass": {
+    "directions": [
+      {
+        "id": "seed-dir1",
+        "name": "P0 收口批",
+        "projects": [],
+        "status": "active",
+        "term": "short",
+        "order": 0
+      },
+      {
+        "id": "seed-dir2",
+        "name": "UI 规范落地",
+        "projects": [],
+        "status": "active",
+        "term": "mid",
+        "order": 1
+      },
+      {
+        "id": "audit-tree-fold-dir",
+        "name": "认知调度研究",
+        "status": "active",
+        "term": "mid",
+        "projects": [
+          {
+            "id": "audit-tree-fold-proj",
+            "name": "完成一次专题分享",
+            "nextStep": "让方向树折叠判据在四主题实拍中真实可判。",
+            "isFocused": false,
+            "progress": 0,
+            "status": "active",
+            "order": 0,
+            "metrics": [
+              {
+                "id": "audit-tree-fold-metric",
+                "title": "视觉验收覆盖完整",
+                "target": "四主题真判",
+                "acceptance": "四主题实拍不再跳过方向树折叠",
+                "taskIds": [
+                  "audit-tree-fold-task"
+                ],
+                "topicIds": []
+              },
+              {
+                "id": "audit-pano-metric-3",
+                "title": "让一次解决过程沉淀为可分享的结构化方案",
+                "target": "形成可交付的策展成果",
+                "acceptance": "分享页保留层级关系与资源链接",
+                "taskIds": [],
+                "topicIds": [
+                  "demo-topic-1",
+                  "demo-topic-2"
+                ]
+              },
+              {
+                "id": "audit-pano-metric-4",
+                "title": "验证方向树与每日行动之间的闭环是否真正减少漂移",
+                "target": "连续四周主攻不偏移",
+                "acceptance": "今日三件事均可追溯到项目与成功指标",
+                "taskIds": [],
+                "topicIds": []
+              }
+            ]
+          }
+        ],
+        "order": 2
+      },
+      {
+        "id": "audit-pano-multi-dir",
+        "name": "认知调度产品化",
+        "status": "active",
+        "term": "mid",
+        "projects": [
+          {
+            "id": "audit-pano-multi-proj",
+            "name": "多指标阅读节奏审计",
+            "nextStep": "验证四条指标泳道在长标题下仍能保持稳定阅读节奏。",
+            "isFocused": true,
+            "progress": 0,
+            "status": "active",
+            "order": 0,
+            "metrics": [
+              {
+                "id": "audit-pano-metric-1",
+                "title": "把分散在浏览器标签页里的判断，整理成可复用的证据链",
+                "target": "证据链可被第三人复核",
+                "acceptance": "每个核心判断都能追到来源、反例与适用边界",
+                "taskIds": [
+                  "audit-pano-task-1",
+                  "audit-pano-task-2",
+                  "audit-pano-task-4"
+                ],
+                "topicIds": [
+                  "demo-topic-3",
+                  "demo-topic-4"
+                ]
+              },
+              {
+                "id": "audit-pano-metric-2",
+                "title": "建立面向真实业务问题的资源调用路径",
+                "target": "高频问题可在 30 秒内调回材料",
+                "acceptance": "检索结果能直接进入当前任务上下文",
+                "taskIds": [
+                  "audit-pano-task-3"
+                ],
+                "topicIds": []
+              }
+            ]
+          }
+        ],
+        "order": 3
+      }
+    ],
+    "mission": {
+      "content": "把散在四处的调用收敛成一条自己的路。",
+      "updatedAt": 1791373743637
+    },
+    "vision": {
+      "content": "万千可调用，自有我方向。",
+      "updatedAt": 1791373743637
+    }
+  },
+  "curationProjections": [
+    {
+      "id": "demo-cp-1",
+      "kind": "card",
+      "wsId": "zy-curation",
+      "cardId": "audit-r1",
+      "targetWsId": "zy-audit-curation",
+      "targetCatId": "audit-cat-signal",
+      "curOrder": 0,
+      "addedAt": 1795054800000,
+      "snapshot": {
+        "id": "audit-r1",
+        "kind": "resource",
+        "title": "浏览器里的工作现场",
+        "description": "工作发生在标签页之间，调度也必须发生在现场。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r1",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "official",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 4,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-signal"
+      }
+    },
+    {
+      "id": "demo-cp-2",
+      "kind": "card",
+      "wsId": "zy-curation",
+      "cardId": "audit-r2",
+      "targetWsId": "zy-audit-curation",
+      "targetCatId": "audit-cat-ev-min",
+      "curOrder": 1,
+      "addedAt": 1795141200000,
+      "snapshot": {
+        "id": "audit-r2",
+        "kind": "resource",
+        "title": "证据链的最小结构",
+        "description": "结论、理由、证据与边界需要同时可见。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r2",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "academic",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 5,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-min"
+      }
+    },
+    {
+      "id": "demo-cp-3",
+      "kind": "card",
+      "wsId": "zy-curation",
+      "cardId": "audit-r3",
+      "targetWsId": "zy-audit-curation",
+      "targetCatId": "audit-cat-ev-reuse",
+      "curOrder": 2,
+      "addedAt": 1795227600000,
+      "snapshot": {
+        "id": "audit-r3",
+        "kind": "resource",
+        "title": "复用发生在问题出现时",
+        "description": "能被快速召回的知识，才会变成能力。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r3",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "media",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 7,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-reuse"
+      }
+    },
+    {
+      "id": "demo-cp-4",
+      "kind": "card",
+      "wsId": "zy-curation",
+      "cardId": "audit-r4",
+      "targetWsId": "zy-audit-curation",
+      "targetCatId": "audit-cat-ev-read",
+      "curOrder": 3,
+      "addedAt": 1795314000000,
+      "snapshot": {
+        "id": "audit-r4",
+        "kind": "resource",
+        "title": "把一次解决变成可交付方案",
+        "description": "结构化成果让经验可以分享，也可以被检验。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r4",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "own-work",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 3,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-read"
+      }
+    },
+    {
+      "id": "demo-cp-5",
+      "kind": "card",
+      "wsId": "zy-curation",
+      "cardId": "audit-r5",
+      "targetWsId": "zy-audit-curation",
+      "targetCatId": "audit-cat-ev-bound",
+      "curOrder": 4,
+      "addedAt": 1795400400000,
+      "snapshot": {
+        "id": "audit-r5",
+        "kind": "resource",
+        "title": "反例保留：主动纳入反面材料",
+        "description": "保留会推翻当前判断的材料，避免单向论证。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r5",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "academic",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 3,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-bound"
+      }
+    }
+  ],
+  "curiosities": [
+    {
+      "createdAt": 1791200943637,
+      "id": "seed-c1",
+      "tags": [],
+      "title": "「门禁绿」能不能证明判据覆盖外的地方没问题？",
+      "updatedAt": 1792151343637,
+      "description": "",
+      "callCount": 0,
+      "kind": "curiosity",
+      "customFields": {},
+      "question": "「门禁绿」能不能证明判据覆盖外的地方没问题？",
+      "status": "todo",
+      "pinned": false,
+      "sourceUrl": "https://example.com/curio-1",
+      "sourceTitle": "来源页面"
+    },
+    {
+      "createdAt": 1791200943637,
+      "id": "seed-c2",
+      "tags": [],
+      "title": "为什么 ZIP 装了全部产物，代码分割却只影响首屏",
+      "updatedAt": 1792151343637,
+      "description": "",
+      "callCount": 0,
+      "kind": "curiosity",
+      "customFields": {},
+      "question": "为什么 ZIP 装了全部产物，代码分割却只影响首屏",
+      "status": "doing",
+      "pinned": false,
+      "sourceUrl": "https://example.com/curio-2",
+      "sourceTitle": "来源页面"
+    },
+    {
+      "id": "demo-curio-1",
+      "kind": "curiosity",
+      "question": "同一个判断在不同行业里，边界会怎么移动？",
+      "description": "",
+      "status": "doing",
+      "pinned": false,
+      "tags": [
+        "认知调度"
+      ],
+      "customFields": {},
+      "sourceUrl": "https://example.com/curio-demo-curio-1",
+      "sourceTitle": "调研笔记",
+      "createdAt": 1795314000000,
+      "updatedAt": 1795504800000
+    },
+    {
+      "id": "demo-curio-2",
+      "kind": "curiosity",
+      "question": "「可被第三人复核」这条标准，能不能覆盖反例？",
+      "description": "",
+      "status": "done",
+      "pinned": false,
+      "tags": [
+        "认知调度"
+      ],
+      "customFields": {},
+      "sourceUrl": "https://example.com/curio-demo-curio-2",
+      "sourceTitle": "调研笔记",
+      "createdAt": 1795659600000,
+      "updatedAt": 1795850400000
+    },
+    {
+      "id": "demo-curio-3",
+      "kind": "curiosity",
+      "question": "如果产出成本趋近于零，判断的稀缺性会转移到哪里？",
+      "description": "",
+      "status": "shelf",
+      "pinned": false,
+      "tags": [
+        "认知调度"
+      ],
+      "customFields": {},
+      "sourceUrl": "https://example.com/curio-demo-curio-3",
+      "sourceTitle": "调研笔记",
+      "createdAt": 1794622800000,
+      "updatedAt": 1794813600000
+    }
+  ],
+  "dailyFocus": {
+    "2026-12-04": [
+      {
+        "id": "demo-focus-1",
+        "sourceType": "task",
+        "sourceId": "audit-pano-task-1",
+        "text": "整理浏览器现场里的判断与证据",
+        "done": false,
+        "statusSnapshot": "doing",
+        "updatedAt": 1796347200000
+      },
+      {
+        "id": "demo-focus-2",
+        "sourceType": "task",
+        "sourceId": "audit-pano-task-2",
+        "text": "为关键判断补齐反例与适用边界",
+        "done": false,
+        "statusSnapshot": "todo",
+        "updatedAt": 1796347200000
+      },
+      {
+        "id": "demo-focus-3",
+        "sourceType": "task",
+        "sourceId": "audit-pano-task-4",
+        "text": "复盘本周三件事与项目指标的对齐情况",
+        "done": true,
+        "doneAt": 1796354400000,
+        "statusSnapshot": "done",
+        "updatedAt": 1796354400000
+      }
+    ],
+    "2026-12-03": [
+      {
+        "id": "demo-focus-h1",
+        "sourceType": "task",
+        "sourceId": "audit-pano-task-1",
+        "text": "整理浏览器现场里的判断与证据",
+        "done": true,
+        "doneAt": 1796289600000,
+        "statusSnapshot": "done",
+        "updatedAt": 1796289600000
+      },
+      {
+        "id": "demo-focus-h2",
+        "sourceType": "task",
+        "sourceId": "audit-pano-task-3",
+        "text": "把高频问题与对应资源建立可召回索引",
+        "done": true,
+        "doneAt": 1796293200000,
+        "statusSnapshot": "done",
+        "updatedAt": 1796293200000
+      }
+    ],
+    "2026-12-02": [
+      {
+        "id": "demo-focus-h3",
+        "sourceType": "task",
+        "sourceId": "audit-pano-task-2",
+        "text": "为关键判断补齐反例与适用边界",
+        "done": true,
+        "doneAt": 1796199600000,
+        "statusSnapshot": "done",
+        "updatedAt": 1796199600000
+      }
+    ]
+  },
+  "fieldConfig": {
+    "argument": [
+      {
+        "key": "title",
+        "label": "节点标题",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "label": "论证描述",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 2,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 3,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "link",
+        "label": "链接",
+        "order": 4,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 5,
+        "type": "text",
+        "visible": false
+      }
+    ],
+    "curiosity": [
+      {
+        "key": "question",
+        "label": "问题",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "sourceUrl",
+        "label": "来源链接",
+        "order": 1,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "status",
+        "label": "状态",
+        "options": [
+          "待探索",
+          "探索中",
+          "已求证",
+          "已搁置"
+        ],
+        "order": 2,
+        "type": "select",
+        "visible": true
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 3,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 4,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 5,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "resource": [
+      {
+        "key": "title",
+        "label": "标题",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "link",
+        "label": "链接",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "label": "描述",
+        "order": 2,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "sourceType",
+        "label": "来源类型",
+        "options": [
+          "官方",
+          "学术",
+          "媒体",
+          "个人",
+          "AI工具",
+          "个人成果"
+        ],
+        "order": 3,
+        "type": "select",
+        "visible": false
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 4,
+        "type": "tags",
+        "visible": true
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 5,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 6,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "task": [
+      {
+        "key": "title",
+        "label": "任务名",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "projectId",
+        "label": "所属项目",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "metricId",
+        "label": "成功指标",
+        "order": 2,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "options": [
+          "高",
+          "中",
+          "低"
+        ],
+        "order": 3,
+        "type": "select",
+        "visible": true
+      },
+      {
+        "key": "dueDate",
+        "label": "截止时间",
+        "order": 4,
+        "type": "date",
+        "visible": true
+      },
+      {
+        "key": "status",
+        "label": "状态",
+        "options": [
+          "待办",
+          "进行中",
+          "已完成"
+        ],
+        "order": 5,
+        "type": "select",
+        "visible": false
+      },
+      {
+        "key": "description",
+        "label": "描述",
+        "order": 6,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 7,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 8,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "thesis": [
+      {
+        "key": "title",
+        "label": "论点",
+        "order": 0,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "label": "论证",
+        "order": 1,
+        "type": "text",
+        "visible": true
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "order": 2,
+        "type": "tags",
+        "visible": false
+      },
+      {
+        "key": "createdAt",
+        "label": "创建时间",
+        "order": 3,
+        "type": "date",
+        "visible": false
+      },
+      {
+        "key": "link",
+        "label": "链接",
+        "order": 4,
+        "type": "text",
+        "visible": false
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "order": 5,
+        "type": "text",
+        "visible": true
+      }
+    ],
+    "topic": [
+      {
+        "key": "title",
+        "label": "选题",
+        "type": "text",
+        "visible": true,
+        "order": 0
+      },
+      {
+        "key": "projectId",
+        "label": "所属项目",
+        "type": "text",
+        "visible": true,
+        "order": 1
+      },
+      {
+        "key": "metricId",
+        "label": "成功指标",
+        "type": "text",
+        "visible": true,
+        "order": 2
+      },
+      {
+        "key": "statusId",
+        "label": "选题状态",
+        "type": "select",
+        "visible": true,
+        "order": 3
+      },
+      {
+        "key": "dueDate",
+        "label": "计划执行日期",
+        "type": "date",
+        "visible": true,
+        "order": 4
+      },
+      {
+        "key": "description",
+        "label": "说明",
+        "type": "text",
+        "visible": false,
+        "order": 5
+      },
+      {
+        "key": "tags",
+        "label": "标签",
+        "type": "tags",
+        "visible": false,
+        "order": 6
+      },
+      {
+        "key": "assets",
+        "label": "附件",
+        "type": "text",
+        "visible": true,
+        "order": 7
+      }
+    ]
+  },
+  "focusAutoDate": "2026-12-04",
+  "hotStatsSplitAt": 1796374582561,
+  "hubMergedAt": 1796374582561,
+  "hubMigratedAt": 1796374582561,
+  "resources": [
+    {
+      "categoryId": "",
+      "createdAt": 1789645743637,
+      "id": "seed-r1",
+      "link": "file:///Users/beantan/Downloads/zhiyuan0904/README.md",
+      "linkType": "file",
+      "pinned": true,
+      "starred": true,
+      "tags": [
+        "产品设计",
+        "基线"
+      ],
+      "title": "知源调度台 · 产品认知基线",
+      "updatedAt": 1792064943637,
+      "workspaceId": "zy-curation",
+      "description": "",
+      "callCount": 9,
+      "kind": "resource",
+      "customFields": {},
+      "lastCalledAt": 1795332000000,
+      "sourceType": "官方"
+    },
+    {
+      "categoryId": "",
+      "createdAt": 1789645743637,
+      "id": "seed-r2",
+      "link": "https://developer.chrome.com/docs/extensions/mv3/",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "工程",
+        "参考"
+      ],
+      "title": "MV3 扩展新标签页接管清单",
+      "updatedAt": 1792219743637,
+      "workspaceId": "zy-curation",
+      "description": "",
+      "callCount": 5,
+      "kind": "resource",
+      "customFields": {},
+      "lastCalledAt": 1795504800000,
+      "sourceType": "学术"
+    },
+    {
+      "categoryId": "",
+      "createdAt": 1789645743637,
+      "id": "seed-r3",
+      "link": "https://example.com/seed-r3",
+      "linkType": "url",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "设计令牌"
+      ],
+      "title": "四主题令牌对照表",
+      "updatedAt": 1792064943637,
+      "workspaceId": "zy-curation",
+      "description": "",
+      "callCount": 4,
+      "kind": "resource",
+      "customFields": {},
+      "lastCalledAt": 1795677600000,
+      "sourceType": "媒体"
+    },
+    {
+      "categoryId": "",
+      "createdAt": 1789645743637,
+      "id": "seed-r4",
+      "link": "obsidian://open?vault=zhiyuan&file=AirTable",
+      "linkType": "obsidian",
+      "pinned": false,
+      "starred": false,
+      "tags": [
+        "数据"
+      ],
+      "title": "Airtable 同步字段口径",
+      "updatedAt": 1792064943637,
+      "workspaceId": "zy-curation",
+      "description": "",
+      "callCount": 1,
+      "kind": "resource",
+      "customFields": {},
+      "lastCalledAt": 1795850400000,
+      "sourceType": "个人",
+      "deletedAt": 1796374582561
+    },
+    {
+      "categoryId": "",
+      "createdAt": 1789645743637,
+      "id": "seed-r5",
+      "link": "https://example.com/seed-r5",
+      "linkType": "url",
+      "pinned": false,
+      "starred": true,
+      "tags": [
+        "工程",
+        "门禁"
+      ],
+      "title": "回归分片架构笔记",
+      "updatedAt": 1792064943637,
+      "workspaceId": "zy-curation",
+      "description": "",
+      "callCount": 14,
+      "kind": "resource",
+      "customFields": {},
+      "lastCalledAt": 1796023200000,
+      "sourceType": "AI工具"
+    },
+    {
+      "id": "audit-thesis",
+      "kind": "resource",
+      "title": "知识工作者的真正瓶颈，已经从内容生产转向认知调度。",
+      "description": "问题不在信息不足，而在判断没有被组织。",
+      "linkType": "url",
+      "link": "https://example.com/audit-thesis",
+      "workspaceId": "zy-audit-curation",
+      "categoryId": "audit-cat-thesis-gap",
+      "sourceType": "own-work",
+      "tags": [
+        "认知调度"
+      ],
+      "pinned": false,
+      "callCount": 6,
+      "lastCalledAt": 1796196000000,
+      "customFields": {},
+      "assets": [],
+      "createdAt": 1793016000000,
+      "updatedAt": 1793016000000,
+      "isThesis": true,
+      "curOrder": 0
+    },
+    {
+      "id": "audit-r1",
+      "kind": "resource",
+      "title": "浏览器里的工作现场",
+      "description": "工作发生在标签页之间，调度也必须发生在现场。",
+      "linkType": "url",
+      "link": "https://example.com/audit-r1",
+      "workspaceId": "zy-curation",
+      "categoryId": "",
+      "sourceType": "official",
+      "tags": [
+        "认知调度"
+      ],
+      "pinned": false,
+      "callCount": 4,
+      "lastCalledAt": 1796368800000,
+      "customFields": {},
+      "assets": [],
+      "createdAt": 1793016000000,
+      "updatedAt": 1793016000000
+    },
+    {
+      "id": "audit-r2",
+      "kind": "resource",
+      "title": "证据链的最小结构",
+      "description": "结论、理由、证据与边界需要同时可见。",
+      "linkType": "url",
+      "link": "https://example.com/audit-r2",
+      "workspaceId": "zy-curation",
+      "categoryId": "",
+      "sourceType": "academic",
+      "tags": [
+        "认知调度"
+      ],
+      "pinned": false,
+      "callCount": 5,
+      "lastCalledAt": 1796368800000,
+      "customFields": {},
+      "assets": [],
+      "createdAt": 1793016000000,
+      "updatedAt": 1793016000000
+    },
+    {
+      "id": "audit-r3",
+      "kind": "resource",
+      "title": "复用发生在问题出现时",
+      "description": "能被快速召回的知识，才会变成能力。",
+      "linkType": "url",
+      "link": "https://example.com/audit-r3",
+      "workspaceId": "zy-curation",
+      "categoryId": "",
+      "sourceType": "media",
+      "tags": [
+        "认知调度"
+      ],
+      "pinned": false,
+      "callCount": 7,
+      "lastCalledAt": 1796368800000,
+      "customFields": {},
+      "assets": [],
+      "createdAt": 1793016000000,
+      "updatedAt": 1793016000000
+    },
+    {
+      "id": "audit-r4",
+      "kind": "resource",
+      "title": "把一次解决变成可交付方案",
+      "description": "结构化成果让经验可以分享，也可以被检验。",
+      "linkType": "url",
+      "link": "https://example.com/audit-r4",
+      "workspaceId": "zy-curation",
+      "categoryId": "",
+      "sourceType": "own-work",
+      "tags": [
+        "认知调度"
+      ],
+      "pinned": false,
+      "callCount": 3,
+      "lastCalledAt": 1796368800000,
+      "customFields": {},
+      "assets": [],
+      "createdAt": 1793016000000,
+      "updatedAt": 1793016000000
+    },
+    {
+      "id": "audit-r5",
+      "kind": "resource",
+      "title": "反例保留：主动纳入反面材料",
+      "description": "保留会推翻当前判断的材料，避免单向论证。",
+      "linkType": "url",
+      "link": "https://example.com/audit-r5",
+      "workspaceId": "zy-curation",
+      "categoryId": "",
+      "sourceType": "academic",
+      "tags": [
+        "认知调度"
+      ],
+      "pinned": false,
+      "callCount": 3,
+      "lastCalledAt": 1796368800000,
+      "customFields": {},
+      "assets": [],
+      "createdAt": 1793016000000,
+      "updatedAt": 1793016000000
+    }
+  ],
+  "stats": {
+    "lastReuse": {
+      "seed-r1": 1795940400000,
+      "seed-r2": 1796026800000,
+      "seed-r3": 1796113200000,
+      "seed-r5": 1796286000000,
+      "audit-thesis": 1795940400000,
+      "audit-r1": 1796026800000,
+      "audit-r2": 1796113200000,
+      "audit-r3": 1796199600000,
+      "audit-r4": 1796286000000,
+      "audit-r5": 1795940400000
+    },
+    "lastVisits": {
+      "seed-r1": 1795501200000,
+      "seed-r2": 1795587600000,
+      "seed-r3": 1795674000000,
+      "seed-r4": 1795760400000,
+      "seed-r5": 1795846800000,
+      "audit-thesis": 1795933200000,
+      "audit-r1": 1796019600000,
+      "audit-r2": 1796106000000,
+      "audit-r3": 1796192400000,
+      "audit-r4": 1796278800000,
+      "audit-r5": 1796365200000
+    },
+    "weekly": [],
+    "wrr": {
+      "totalCumulativeUsage": 61,
+      "thisWeekUsage": 19,
+      "lastUpdatedAt": 1796374582561
+    }
+  },
+  "subtasksFoldedAt": 1796374582561,
+  "tagTree": [
+    {
+      "id": "seed-tt1",
+      "name": "产品设计",
+      "order": 0,
+      "parentId": ""
+    },
+    {
+      "id": "seed-tt2",
+      "name": "工程",
+      "order": 1,
+      "parentId": ""
+    },
+    {
+      "id": "seed-tt3",
+      "name": "门禁",
+      "order": 0,
+      "parentId": "seed-tt2"
+    },
+    {
+      "id": "seed-tt4",
+      "name": "设计令牌",
+      "order": 0,
+      "parentId": "seed-tt1"
+    }
+  ],
+  "tagsVisibleMigratedAt": 1796374582561,
+  "tasks": [
+    {
+      "createdAt": 1790509743637,
+      "id": "seed-t1",
+      "priority": "high",
+      "tags": [
+        "P0"
+      ],
+      "title": "B1-c 内联样式收口（20 文件）",
+      "updatedAt": 1792151343637,
+      "description": "",
+      "dueDate": "2026-10-20",
+      "callCount": 0,
+      "kind": "task",
+      "customFields": {},
+      "status": "todo",
+      "statusId": "task-todo"
+    },
+    {
+      "createdAt": 1790509743637,
+      "id": "seed-t2",
+      "priority": "medium",
+      "tags": [
+        "验收"
+      ],
+      "title": "像素 AB 三档复跑",
+      "updatedAt": 1792151343637,
+      "description": "",
+      "callCount": 0,
+      "kind": "task",
+      "customFields": {},
+      "status": "todo",
+      "statusId": "task-todo"
+    },
+    {
+      "createdAt": 1790509743637,
+      "id": "seed-t3",
+      "priority": "medium",
+      "projectId": "",
+      "tags": [
+        "UI"
+      ],
+      "title": "Toast 加语义类型 + 图标位",
+      "updatedAt": 1792151343637,
+      "description": "",
+      "callCount": 0,
+      "kind": "task",
+      "customFields": {},
+      "status": "done",
+      "statusId": "task-done",
+      "completedAt": 1796206800000
+    },
+    {
+      "createdAt": 1790509743637,
+      "id": "seed-t4",
+      "priority": "low",
+      "projectId": "",
+      "tags": [],
+      "title": "写 V3.8.26 交付说明",
+      "updatedAt": 1792151343637,
+      "description": "",
+      "callCount": 0,
+      "kind": "task",
+      "customFields": {},
+      "status": "todo",
+      "statusId": "task-todo"
+    },
+    {
+      "id": "audit-tree-fold-task",
+      "kind": "task",
+      "title": "补齐方向树实拍夹具",
+      "description": "让折叠判据在真实渲染上有数据可判。",
+      "projectId": "audit-tree-fold-proj",
+      "metricId": "audit-tree-fold-metric",
+      "status": "doing",
+      "priority": "high",
+      "customFields": {},
+      "tags": [
+        "视觉验收"
+      ],
+      "pinned": false,
+      "createdAt": 1793019600000,
+      "updatedAt": 1793019600000,
+      "callCount": 0,
+      "statusId": "task-doing"
+    },
+    {
+      "id": "audit-pano-task-1",
+      "kind": "task",
+      "title": "整理浏览器现场里的判断与证据",
+      "description": "覆盖长任务标题在窄泳道中的换行行为。",
+      "projectId": "audit-pano-multi-proj",
+      "metricId": "audit-pano-metric-1",
+      "status": "doing",
+      "priority": "high",
+      "customFields": {},
+      "tags": [
+        "视觉验收"
+      ],
+      "pinned": false,
+      "createdAt": 1793023200000,
+      "updatedAt": 1793023200000,
+      "callCount": 0,
+      "statusId": "task-doing"
+    },
+    {
+      "id": "audit-pano-task-2",
+      "kind": "task",
+      "title": "为关键判断补齐反例与适用边界",
+      "description": "同一指标下的第二条任务。",
+      "projectId": "audit-pano-multi-proj",
+      "metricId": "audit-pano-metric-1",
+      "status": "todo",
+      "priority": "medium",
+      "customFields": {},
+      "tags": [
+        "视觉验收"
+      ],
+      "pinned": false,
+      "createdAt": 1793023200001,
+      "updatedAt": 1793023200001,
+      "callCount": 0,
+      "statusId": "task-todo"
+    },
+    {
+      "id": "audit-pano-task-3",
+      "kind": "task",
+      "title": "把高频问题与对应资源建立可召回索引",
+      "description": "第二指标任务。",
+      "projectId": "audit-pano-multi-proj",
+      "metricId": "audit-pano-metric-2",
+      "status": "todo",
+      "priority": "high",
+      "customFields": {},
+      "tags": [
+        "视觉验收"
+      ],
+      "pinned": false,
+      "createdAt": 1793023200002,
+      "updatedAt": 1793023200002,
+      "callCount": 0,
+      "statusId": "task-todo"
+    },
+    {
+      "id": "audit-pano-task-4",
+      "kind": "task",
+      "title": "复盘本周三件事与项目指标的对齐情况",
+      "description": "第四指标任务。",
+      "projectId": "audit-pano-multi-proj",
+      "metricId": "audit-pano-metric-1",
+      "status": "done",
+      "priority": "medium",
+      "customFields": {},
+      "tags": [
+        "视觉验收"
+      ],
+      "pinned": false,
+      "createdAt": 1793023200003,
+      "updatedAt": 1793023200003,
+      "callCount": 0,
+      "statusId": "task-done",
+      "completedAt": 1796354400000
+    },
+    {
+      "id": "audit-pano-task-5",
+      "kind": "task",
+      "title": "尚未归入任何成功指标、需要重新判断归属的长标题任务",
+      "description": "未归档任务，用于展示调度台的未归档读数。",
+      "status": "todo",
+      "priority": "low",
+      "customFields": {},
+      "tags": [],
+      "pinned": false,
+      "createdAt": 1793023200004,
+      "updatedAt": 1793023200004,
+      "callCount": 0,
+      "statusId": "task-todo"
+    }
+  ],
+  "version": 2,
+  "workspaces": [
+    {
+      "archived": false,
+      "color": "#3A6B4C",
+      "coverTheme": "deep-sea",
+      "icon": "🗂",
+      "id": "zy-curation",
+      "kind": "resource",
+      "name": "资源台",
+      "order": -1
+    },
+    {
+      "id": "zy-audit-curation",
+      "name": "认知调度研究",
+      "icon": "🧭",
+      "color": "#3A6B4C",
+      "coverTheme": "deep-sea",
+      "desc": "把零散信息组织成可被复用、被质疑、被分享的判断。",
+      "order": 90,
+      "archived": false,
+      "kind": "curation",
+      "callCount": 0,
+      "lastCalledAt": 1793016000000
+    }
+  ],
+  "topics": [
+    {
+      "id": "demo-topic-1",
+      "kind": "topic",
+      "title": "认知调度：为什么组织比生产更稀缺",
+      "statusId": "topic-published",
+      "projectId": "audit-tree-fold-proj",
+      "metricId": "audit-pano-metric-3",
+      "description": "",
+      "tags": [
+        "认知调度"
+      ],
+      "customFields": {},
+      "createdAt": 1795144800000,
+      "updatedAt": 1795249200000,
+      "completedAt": 1795350000000
+    },
+    {
+      "id": "demo-topic-2",
+      "kind": "topic",
+      "title": "把一次解决过程写成可交付方案",
+      "statusId": "topic-ready",
+      "projectId": "audit-tree-fold-proj",
+      "metricId": "audit-pano-metric-3",
+      "description": "",
+      "tags": [
+        "认知调度"
+      ],
+      "customFields": {},
+      "createdAt": 1795576800000,
+      "updatedAt": 1795681200000
+    },
+    {
+      "id": "demo-topic-3",
+      "kind": "topic",
+      "title": "证据链的最小充分结构",
+      "statusId": "topic-making",
+      "projectId": "audit-pano-multi-proj",
+      "metricId": "audit-pano-metric-1",
+      "description": "",
+      "tags": [
+        "认知调度"
+      ],
+      "customFields": {},
+      "createdAt": 1795922400000,
+      "updatedAt": 1796026800000
+    },
+    {
+      "id": "demo-topic-4",
+      "kind": "topic",
+      "title": "反例为什么必须主动保留",
+      "statusId": "topic-idea",
+      "projectId": "audit-pano-multi-proj",
+      "metricId": "audit-pano-metric-1",
+      "description": "",
+      "tags": [
+        "认知调度"
+      ],
+      "customFields": {},
+      "createdAt": 1796181600000,
+      "updatedAt": 1796286000000
+    }
+  ],
+  "topicStatuses": [
+    {
+      "id": "topic-idea",
+      "name": "构思中",
+      "color": "#6F7C86",
+      "order": 0
+    },
+    {
+      "id": "topic-making",
+      "name": "制作中",
+      "color": "#0F6F9E",
+      "order": 1
+    },
+    {
+      "id": "topic-ready",
+      "name": "待发布",
+      "color": "#9A6B12",
+      "order": 2
+    },
+    {
+      "id": "topic-published",
+      "name": "已发布",
+      "color": "#168457",
+      "order": 3,
+      "terminal": true
+    }
+  ],
+  "taskStatuses": [
+    {
+      "id": "task-todo",
+      "name": "待开始",
+      "color": "#6F7C86",
+      "order": 0,
+      "bucket": "todo"
+    },
+    {
+      "id": "task-doing",
+      "name": "进行中",
+      "color": "#0F6F9E",
+      "order": 1,
+      "bucket": "doing"
+    },
+    {
+      "id": "task-done",
+      "name": "已完成",
+      "color": "#168457",
+      "order": 2,
+      "bucket": "done",
+      "terminal": true
+    }
+  ],
+  "topicResourceLinks": [
+    {
+      "id": "demo-trl-1",
+      "topicId": "demo-topic-1",
+      "resourceId": "audit-thesis",
+      "from": "manual",
+      "why": "核心论点出处",
+      "createdAt": 1795227600000,
+      "snapshot": {
+        "id": "audit-thesis",
+        "kind": "resource",
+        "title": "知识工作者的真正瓶颈，已经从内容生产转向认知调度。",
+        "description": "当生成变得廉价，稀缺的是在正确时刻把信息、判断与证据重新调回现场的能力。",
+        "linkType": "url",
+        "link": "https://example.com/audit-thesis",
+        "workspaceId": "zy-audit-curation",
+        "categoryId": "",
+        "sourceType": "own-work",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 6,
+        "lastCalledAt": 1796196000000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "isThesis": true
+      }
+    },
+    {
+      "id": "demo-trl-2",
+      "topicId": "demo-topic-2",
+      "resourceId": "audit-r4",
+      "from": "ai",
+      "why": "「可交付方案」的现成样本",
+      "createdAt": 1795659600000,
+      "snapshot": {
+        "id": "audit-r4",
+        "kind": "resource",
+        "title": "把一次解决变成可交付方案",
+        "description": "结构化成果让经验可以分享，也可以被检验。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r4",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "own-work",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 3,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-read"
+      }
+    },
+    {
+      "id": "demo-trl-3",
+      "topicId": "demo-topic-3",
+      "resourceId": "audit-r2",
+      "from": "manual",
+      "createdAt": 1796005200000,
+      "snapshot": {
+        "id": "audit-r2",
+        "kind": "resource",
+        "title": "证据链的最小结构",
+        "description": "结论、理由、证据与边界需要同时可见。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r2",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "academic",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 5,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-min"
+      }
+    },
+    {
+      "id": "demo-trl-4",
+      "topicId": "demo-topic-4",
+      "resourceId": "audit-r5",
+      "from": "ai",
+      "why": "反例材料支撑「必须主动保留」",
+      "createdAt": 1796264400000,
+      "snapshot": {
+        "id": "audit-r5",
+        "kind": "resource",
+        "title": "反例保留：主动纳入反面材料",
+        "description": "保留会推翻当前判断的材料，避免单向论证。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r5",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "academic",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 3,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-bound"
+      }
+    }
+  ],
+  "supportLinks": [
+    {
+      "id": "demo-sl-1",
+      "taskId": "audit-pano-task-1",
+      "resourceId": "audit-r1",
+      "from": "ai",
+      "why": "这条正是「浏览器里的工作现场」本身的定义",
+      "createdAt": 1795832400000,
+      "snapshot": {
+        "id": "audit-r1",
+        "kind": "resource",
+        "title": "浏览器里的工作现场",
+        "description": "工作发生在标签页之间，调度也必须发生在现场。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r1",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "official",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 4,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-signal"
+      }
+    },
+    {
+      "id": "demo-sl-2",
+      "taskId": "audit-pano-task-2",
+      "resourceId": "audit-r5",
+      "from": "manual",
+      "why": "反例材料先挂上，避免单向论证",
+      "createdAt": 1795918800000,
+      "snapshot": {
+        "id": "audit-r5",
+        "kind": "resource",
+        "title": "反例保留：主动纳入反面材料",
+        "description": "保留会推翻当前判断的材料，避免单向论证。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r5",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "academic",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 3,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-bound"
+      }
+    },
+    {
+      "id": "demo-sl-3",
+      "taskId": "audit-pano-task-3",
+      "resourceId": "audit-r3",
+      "from": "ai",
+      "why": "复用频次是调用路径的直接证据",
+      "createdAt": 1796005200000,
+      "snapshot": {
+        "id": "audit-r3",
+        "kind": "resource",
+        "title": "复用发生在问题出现时",
+        "description": "能被快速召回的知识，才会变成能力。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r3",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "media",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 7,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-reuse"
+      }
+    },
+    {
+      "id": "demo-sl-4",
+      "taskId": "audit-pano-task-4",
+      "resourceId": "audit-r4",
+      "from": "manual",
+      "createdAt": 1796091600000,
+      "snapshot": {
+        "id": "audit-r4",
+        "kind": "resource",
+        "title": "把一次解决变成可交付方案",
+        "description": "结构化成果让经验可以分享，也可以被检验。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r4",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "own-work",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 3,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-read"
+      }
+    }
+  ],
+  "curioSupportLinks": [
+    {
+      "id": "demo-csl-1",
+      "curioId": "seed-c1",
+      "resourceId": "audit-r2",
+      "from": "ai",
+      "why": "最小结构里包含判据覆盖边界",
+      "createdAt": 1795746000000
+    },
+    {
+      "id": "demo-csl-2",
+      "curioId": "seed-c2",
+      "resourceId": "seed-r5",
+      "from": "manual",
+      "createdAt": 1795918800000
+    }
+  ],
+  "resourceFolders": [
+    {
+      "id": "demo-folder-1",
+      "name": "证据链方法",
+      "pinned": true
+    },
+    {
+      "id": "demo-folder-2",
+      "name": "工程基线"
+    }
+  ],
+  "resourceFolderMirrors": [
+    {
+      "id": "demo-rfm-1",
+      "folderId": "demo-folder-1",
+      "resourceId": "audit-r1",
+      "order": 0,
+      "addedAt": 1795486800000,
+      "snapshot": {
+        "id": "audit-r1",
+        "kind": "resource",
+        "title": "浏览器里的工作现场",
+        "description": "工作发生在标签页之间，调度也必须发生在现场。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r1",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "official",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 4,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-signal"
+      }
+    },
+    {
+      "id": "demo-rfm-2",
+      "folderId": "demo-folder-1",
+      "resourceId": "audit-r2",
+      "order": 1,
+      "addedAt": 1795573200000,
+      "snapshot": {
+        "id": "audit-r2",
+        "kind": "resource",
+        "title": "证据链的最小结构",
+        "description": "结论、理由、证据与边界需要同时可见。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r2",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "academic",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 5,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-min"
+      }
+    },
+    {
+      "id": "demo-rfm-3",
+      "folderId": "demo-folder-1",
+      "resourceId": "audit-r5",
+      "order": 2,
+      "addedAt": 1795659600000,
+      "snapshot": {
+        "id": "audit-r5",
+        "kind": "resource",
+        "title": "反例保留：主动纳入反面材料",
+        "description": "保留会推翻当前判断的材料，避免单向论证。",
+        "linkType": "url",
+        "link": "https://example.com/audit-r5",
+        "workspaceId": "zy-curation",
+        "categoryId": "",
+        "sourceType": "academic",
+        "tags": [
+          "认知调度"
+        ],
+        "pinned": false,
+        "callCount": 3,
+        "lastCalledAt": 1796368800000,
+        "customFields": {},
+        "assets": [],
+        "createdAt": 1793016000000,
+        "updatedAt": 1793016000000,
+        "__origWs": "zy-audit-curation",
+        "__origCat": "audit-cat-ev-bound"
+      }
+    },
+    {
+      "id": "demo-rfm-4",
+      "folderId": "demo-folder-2",
+      "resourceId": "seed-r1",
+      "order": 0,
+      "addedAt": 1794622800000,
+      "snapshot": {
+        "categoryId": "",
+        "createdAt": 1789645743637,
+        "id": "seed-r1",
+        "link": "file:///Users/beantan/Downloads/zhiyuan0904/README.md",
+        "linkType": "file",
+        "pinned": true,
+        "starred": true,
+        "tags": [
+          "产品设计",
+          "基线"
+        ],
+        "title": "知源调度台 · 产品认知基线",
+        "updatedAt": 1792064943637,
+        "workspaceId": "zy-curation",
+        "description": "",
+        "callCount": 9,
+        "kind": "resource",
+        "customFields": {},
+        "lastCalledAt": 1795332000000,
+        "sourceType": "官方"
+      }
+    },
+    {
+      "id": "demo-rfm-5",
+      "folderId": "demo-folder-2",
+      "resourceId": "seed-r5",
+      "order": 1,
+      "addedAt": 1794795600000,
+      "snapshot": {
+        "categoryId": "",
+        "createdAt": 1789645743637,
+        "id": "seed-r5",
+        "link": "https://example.com/seed-r5",
+        "linkType": "url",
+        "pinned": false,
+        "starred": true,
+        "tags": [
+          "工程",
+          "门禁"
+        ],
+        "title": "回归分片架构笔记",
+        "updatedAt": 1792064943637,
+        "workspaceId": "zy-curation",
+        "description": "",
+        "callCount": 14,
+        "kind": "resource",
+        "customFields": {},
+        "lastCalledAt": 1796023200000,
+        "sourceType": "AI工具"
+      }
+    }
+  ],
+  "planScheduleEvents": [
+    {
+      "id": "demo-pse-1",
+      "cardId": "audit-pano-task-1",
+      "cardKind": "task",
+      "at": 1796347200000,
+      "date": "2026-12-04",
+      "source": "focus"
+    },
+    {
+      "id": "demo-pse-2",
+      "cardId": "audit-pano-task-2",
+      "cardKind": "task",
+      "at": 1796347200000,
+      "date": "2026-12-04",
+      "source": "focus"
+    },
+    {
+      "id": "demo-pse-3",
+      "cardId": "demo-topic-3",
+      "cardKind": "topic",
+      "at": 1796264400000,
+      "date": "2026-12-05",
+      "source": "detail"
+    }
+  ],
+  "tagTreeRevision": 1
+}

@@ -214,9 +214,9 @@ function onDrop(statusId: string): void {
   min-height: 560px;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
+  border: 1px solid var(--work-border);
+  border-radius: var(--work-panel-radius);
+  background: var(--work-surface-panel);
   transition: border-color var(--dur), box-shadow var(--dur);
 }
 .tb-col.over { border-color: var(--task-status, var(--accent)); box-shadow: inset 0 0 0 1px var(--task-status, var(--accent)); }
@@ -259,7 +259,7 @@ function onDrop(statusId: string): void {
   color: var(--text-3);
   font-size: var(--fs-micro);
 }
-.tb-group-head span { display: inline-flex; min-width: 0; align-items: center; gap: 4px; font-weight: 650; }
+.tb-group-head span { display: inline-flex; min-width: 0; align-items: center; gap: 4px; font-weight: 600; }
 .tb-group-head span :deep(svg) { flex: none; color: var(--accent); }
 .tb-group-head em { color: var(--text-3); font-style: normal; font-variant-numeric: tabular-nums; }
 .tb-group-empty {
@@ -272,25 +272,27 @@ function onDrop(statusId: string): void {
   font-size: var(--fs-tiny);
 }
 .tb-card {
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--task-status, var(--border));
-  border-radius: 11px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--work-border);
+  border-left: 3px solid var(--task-status, var(--work-border));
+  border-radius: var(--work-card-radius);
   background: var(--surface-2);
   cursor: pointer;
   transition: background var(--dur), box-shadow var(--dur);
 }
 .tb-card:hover { background: var(--surface); box-shadow: var(--shadow-sm); }
+.tb-card:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .tb-card.is-done { opacity: 0.72; }
-.tb-title { display: flex; align-items: flex-start; gap: 4px; color: var(--text); font-size: var(--fs-sub); font-weight: 650; line-height: 1.5; }
+.tb-title { display: flex; align-items: flex-start; gap: var(--sp-1); color: var(--text); font-size: var(--fs-work-sub); font-weight: 600; line-height: 1.5; }
 .tb-title :deep(svg) { flex: none; margin-top: 3px; color: var(--accent); }
-.tb-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; color: var(--text-3); font-size: var(--fs-micro); }
-.tb-meta .missing { color: var(--danger, #b4553f); }
-.tb-card footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; color: var(--text-3); font-size: var(--fs-micro); }
-.tb-card footer span { display: inline-flex; align-items: center; gap: 4px; }
+.tb-meta { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: 5px; color: var(--text-3); font-size: var(--fs-work-meta); }
+.tb-meta .missing { color: var(--danger); }
+.tb-card footer { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: 8px; color: var(--text-3); font-size: var(--fs-work-meta); }
+.tb-card footer span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .tb-card footer span.scheduled { color: var(--accent-ink); }
-.tb-card footer button { display: inline-grid; width: 21px; height: 21px; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text-3); cursor: pointer; }
+.tb-card footer button { display: inline-grid; width: 21px; height: 21px; place-items: center; padding: 0; border: 1px solid var(--work-border); border-radius: var(--work-control-radius); background: var(--surface); color: var(--text-3); cursor: pointer; }
 .tb-card footer button:hover { border-color: var(--accent); color: var(--accent); }
+.tb-card footer button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .tb-empty { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 90px; border: 1px dashed var(--border); border-radius: 9px; color: var(--text-4); font-size: var(--fs-caption); }
 @media (max-width: 900px) {
   .task-board-view { grid-auto-columns: minmax(240px, 86vw); grid-auto-flow: column; grid-template-columns: none; overflow-x: auto; }

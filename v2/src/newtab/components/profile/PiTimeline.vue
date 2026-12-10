@@ -570,7 +570,7 @@ function metaOf(entry: PiTimelineEntry): string {
   color: var(--text-3);
   font: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
@@ -798,7 +798,7 @@ function metaOf(entry: PiTimelineEntry): string {
   gap: 4px;
   overflow: hidden;
   color: color-mix(in srgb, var(--status-color) 72%, var(--text));
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

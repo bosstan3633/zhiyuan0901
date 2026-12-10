@@ -1,0 +1,110 @@
+/* S2 · AI 是你的部队，知源是你的指挥台
+   OPPO 流体设计参数：卡片圆角 24px、阴影极淡 + inset 白高光、字重分层（仅数字 700）
+   3D：方阵整体躺成地面透视（rotateX 54°），指挥台卡片立在近处 → 一眼看出「调度者 vs 部队」 */
+#s2 { position: absolute; inset: 0; }
+.s2-stage {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  perspective: 2400px;
+  perspective-origin: 42% 54%;
+  /* 泵动缩放以画面中心为原点 */
+  transform-origin: 50% 50%;
+}
+
+/* 地面：给方阵落点，也是纵深参照 */
+.s2-ground {
+  position: absolute; left: 40px; top: 700px;
+  width: 1120px; height: 380px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(45,39,27,.12), transparent 70%);
+  transform: rotateX(72deg);
+  transform-origin: center top;
+}
+
+/* 图标层：3D 变换只加在这一个容器上（避开「同屏 >40 个 blur/gradient 会黑帧」红线） */
+.s2-units {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 560px 480px;
+}
+
+/* 单个工具：散开态由 JS 写 left/top，收编态由 GSAP 写 x/y */
+.s2-unit {
+  position: absolute;
+  width: 132px; height: 132px;
+}
+.s2-ic {
+  width: 132px; height: 132px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent);
+  --ic-2: #fff;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: 0 10px 24px rgba(45,39,27,.10), 0 2px 6px rgba(45,39,27,.06),
+              inset 0 2px 0 rgba(255,255,255,.75);
+}
+.s2-ic .ic { width: 92px; height: 92px; overflow: visible; }
+/* SVG 子元素默认以 SVG 原点为 transform-origin，缩放会位移 → 锁到各自中心 */
+.s2-ic .ic > * { transform-box: fill-box; transform-origin: center; }
+.s2-ic .d  { fill: var(--ic-2); }
+.s2-ic .d2 { fill: rgba(255,255,255,.55); }
+
+/* 部队标签：2 字 */
+.s2-tag {
+  position: absolute; left: 150px; top: 862px;
+  font-size: 58px; font-weight: 600; letter-spacing: .08em;
+  color: var(--text-2);
+}
+
+/* 指挥台卡片：全画面唯一带光晕的元素 = 视觉重心 */
+.s2-hub {
+  position: absolute;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 34px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  box-shadow: 0 0 0 14px rgba(36,154,203,.10),
+              0 0 80px rgba(36,154,203,.34),
+              0 30px 70px rgba(11,102,143,.20),
+              inset 0 2px 0 rgba(255,255,255,.8);
+  transform-style: preserve-3d;
+}
+.s2-hub-ic {
+  color: var(--accent);
+  --ic-2: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.s2-hub-ic .ic { width: 240px; height: 240px; overflow: visible; }
+.s2-hub-ic .ic > * { transform-box: fill-box; transform-origin: center; }
+.s2-hub-ic .d { fill: var(--ic-2); }
+.s2-hub-t {
+  font-size: 68px; font-weight: 600; letter-spacing: .08em;
+  color: var(--text);
+}
+
+/* 光束：准星 → 方阵 */
+.s2-beam {
+  position: absolute; inset: 0;
+  width: 1920px; height: 1080px;
+  pointer-events: none;
+}
+.s2-beam path {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: .55;
+}
+.s2-beam path.main {
+  stroke: var(--accent);
+  stroke-width: 7;
+  opacity: .95;
+}
+
+/* 真实品牌图标：彩色版保留品牌色；单色版（currentColor）落到墨色，不染成品牌蓝 */
+.s2-ic .brand, .s2-chunk .brand {
+  display: block;
+  color: var(--text-2);
+}
+.s2-ic .brand > *, .s2-chunk .brand > * { transform-box: fill-box; transform-origin: center; }

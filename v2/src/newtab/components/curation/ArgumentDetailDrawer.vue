@@ -70,12 +70,12 @@ function save(): void {
 
 <style scoped>
 .arg-kicker { margin-bottom: 14px; padding: 8px 10px; border-radius: 8px; background: var(--accent-light); color: var(--accent-ink); font-size: var(--fs-caption); }
-.arg-label { display: block; margin: 13px 0 6px; color: var(--text-2); font-size: var(--fs-caption); font-weight: 650; }
+.arg-label { display: block; margin: 13px 0 6px; color: var(--text-2); font-size: var(--fs-caption); font-weight: 600; }
 .arg-input, .arg-textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-body); outline: none; }
 .arg-textarea { min-height: 130px; resize: vertical; line-height: 1.65; }
 .arg-input:focus, .arg-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 .arg-section { margin-top: 16px; }
-.arg-section-title { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--text-2); font-size: var(--fs-sub); font-weight: 650; }
+.arg-section-title { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--text-2); font-size: var(--fs-sub); font-weight: 600; }
 .arg-meta { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 7px 10px; margin-top: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: var(--fs-caption); }
 .arg-meta span { color: var(--text-3); }
 .arg-meta b { color: var(--text-2); font-weight: 600; overflow-wrap: anywhere; }

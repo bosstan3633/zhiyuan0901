@@ -156,6 +156,13 @@ const SHARDS = [
   '197-v492-topic-ai-enrich-cloud-kind',
   '198-v492-resource-weekly',
   '199-v493-insight-export-arg-curio',
+  '200-v410-style-ratchet',
+  '201-v410-breakpoints-overlay',
+  '202-ui-foundation',
+  '203-ui-home-workbench',
+  '204-ui-compass-curation',
+  '205-ui-profile-settings',
+  '206-ui-global-flows',
 ];
 for (const s of SHARDS) require('./regression/' + s + '.cjs');
 

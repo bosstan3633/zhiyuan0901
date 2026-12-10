@@ -1,0 +1,165 @@
+/* S3 · 镜子段（镜子不鞭子）
+   全片最慢的一场（R3：主体动作弧 ≥3s）。
+   仪表轮廓只用中性灰 —— **没有指针、没有红绿**，图形化「不打分」。 */
+#s3 { position: absolute; inset: 0; }
+.s3-stage { position: absolute; inset: 0; }
+
+/* 圆镜 */
+.s3-mirror {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #FFFFFF 0%, var(--surface) 46%, var(--surface-2) 100%);
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 12px rgba(255,255,255,.55),
+              0 30px 80px rgba(45,39,27,.14),
+              0 6px 16px rgba(45,39,27,.08),
+              inset 0 3px 0 rgba(255,255,255,.9);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+/* 镜面里的仪表轮廓：纯中性灰 */
+.s3-gauge {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+.s3-gauge .arc {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-linecap: round;
+}
+.s3-gauge .arc.a0 { stroke: var(--accent-2); opacity: .55; }
+.s3-gauge .tick {
+  stroke: var(--border-strong);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.s3-gauge-ic {
+  position: relative;
+  color: var(--accent);
+  --ic-2: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.s3-gauge-ic .ic { width: 150px; height: 150px; overflow: visible; }
+.s3-gauge-ic .ic > * { transform-box: fill-box; transform-origin: center; }
+.s3-gauge-ic .d { fill: var(--ic-2); }
+
+/* 评分徽章：会被虚线划掉 */
+.s3-badge {
+  position: absolute; left: 1330px; top: 300px;
+  width: 360px; height: 300px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 22px;
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  border-radius: 36px;
+  box-shadow: 0 20px 44px rgba(45,39,27,.13), 0 5px 12px rgba(45,39,27,.08),
+              inset 0 2px 0 rgba(255,255,255,.7);
+}
+.s3-badge-num {
+  font-size: 120px; font-weight: 700; letter-spacing: -4px;
+  color: var(--text-2);
+  line-height: 1;
+}
+/* 五格刻度：暗示「评级」 */
+.s3-badge-scale { display: flex; gap: 12px; }
+.s3-badge-scale i {
+  display: block; width: 42px; height: 14px; border-radius: 7px;
+  background: var(--text-4);
+}
+
+/* 划掉徽章的虚线 */
+.s3-strike {
+  position: absolute; left: 1290px; top: 432px;
+  width: 440px; height: 0;
+  border-top: 14px dashed var(--danger);
+  transform: rotate(-14deg);
+  transform-origin: center center;
+}
+
+/* 画像页实拍（Q1：必须真实截图，不手搓仿真贴图）
+   尺寸由 JS 从 SHOT 常量写入，不在此写死 */
+.s3-shot {
+  position: absolute;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(45,39,27,.13), 0 5px 14px rgba(45,39,27,.08);
+  background: var(--surface);
+}
+.s3-shot-img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: left top;
+}
+
+/* 口径卡片：算式骨架（图形化，不写句子） */
+.s3-rules { position: absolute; inset: 0; }
+.s3-rule {
+  position: absolute;
+  padding: 32px 38px 34px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: 0 18px 42px rgba(45,39,27,.11), 0 4px 10px rgba(45,39,27,.07),
+              inset 0 2px 0 rgba(255,255,255,.7);
+}
+.s3-rule-head {
+  display: flex; align-items: baseline; gap: 14px;
+  margin-bottom: 22px;
+}
+.s3-rule-name {
+  font-size: 46px; font-weight: 600; letter-spacing: .04em;
+  color: var(--text);
+}
+.s3-rule-max {
+  font-size: 40px; font-weight: 700; letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.s3-rule-eq {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.s3-tok {
+  font-size: 34px; font-weight: 500;
+  padding: 11px 18px;
+  background: var(--accent-light);
+  border: 1px solid var(--accent-2);
+  border-radius: 14px;
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+.s3-op {
+  font-size: 36px; font-weight: 600; color: var(--text-3);
+}
+.s3-rule-bar {
+  height: 10px; border-radius: 5px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.s3-rule-bar i {
+  display: block; height: 100%; width: 100%;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  border-radius: 5px;
+}
+
+/* 数字 → 口径的细线 */
+.s3-lines {
+  position: absolute; inset: 0;
+  width: 1920px; height: 1080px;
+  pointer-events: none;
+}
+.s3-lines path {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 2 12;
+}
+.s3-lines .s3-anchor {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 5;
+  transform-box: fill-box;
+  transform-origin: center;
+}

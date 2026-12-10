@@ -108,9 +108,9 @@ function openCell(c: 'dhi' | 'wce' | 'wrr' | 'unarch') { drillCell.value = c }
 /* ★M2：只降字号、不降对比 —— 读数退为支撑层靠的是字阶（12→11px）与 8px 网格，
    不是把字调暗。R153-4 记着一条实测：这一行的小字曾量到 3.14:1（低于 AA）而抬到 text-2，
    所以这里的 key/value/denom 全部保持 text-2 及以上，denom 也不再往下压到 9px。 */
-.mb-k { font-size: var(--fs-caption); font-weight: 500; color: var(--text-2); flex-shrink: 0; }
+.mb-k { font-size: var(--fs-caption); font-weight: 400; color: var(--text-2); flex-shrink: 0; }
 .mb-v { font-size: var(--fs-caption); font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.2; }
-.mb-denom { font-size: var(--fs-caption); font-weight: 500; color: var(--text-2); font-style: normal; }
+.mb-denom { font-size: var(--fs-caption); font-weight: 400; color: var(--text-2); font-style: normal; }
 /* 右端扩展位——今日记录四格 + 周报 + 去方向台（右对齐） */
 .mb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 

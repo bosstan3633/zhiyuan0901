@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch, onErrorCaptured, onMounted, onUnmounted, defineAsyncComponent, nextTick } from 'vue'
 import { K } from '@/shared/storage/keys'
 import { wsDisplayNameOf } from '@/shared/utils/wsName'
@@ -808,14 +808,11 @@ const backupReminderDot = computed(() => {
 .topbar-inner.align-page { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
 .topbar-inner.align-settings { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
 .topbar-inner.align-manual { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
-@media (max-width: 1100px) {
-  .topbar-inner.align-page,
-  .topbar-inner.align-settings,
-  .topbar-inner.align-manual { padding-inline: var(--page-gutter); }
-}
-.tabs { display: flex; align-items: center; gap: 2px; flex: 1; overflow-x: auto; }
+.brand-chip:focus-visible, .tab:focus-visible, .icon-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.tabs { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 /* 品牌位（logo 16px + 知源 13px/700 + ownway 11px 次要字） */
-.brand-chip { display: flex; align-items: center; gap: 6px; margin-right: 14px; padding: 3px 8px; border-radius: var(--radius-sm); cursor: pointer; flex-shrink: 0; transition: background var(--dur-fast), box-shadow var(--dur-fast); }
+.brand-chip { display: flex; align-items: center; gap: 6px; margin-right: var(--sp-3); padding: var(--sp-1) var(--sp-2); border-radius: var(--work-card-radius); cursor: pointer; flex-shrink: 0; transition: background var(--dur-fast), box-shadow var(--dur-fast); }
 .brand-chip:hover { background: var(--surface-2); }
 /* M6（B7-e · V3.8.40）：热区下限 28px。顶栏三处点击目标实测只有 20.8 / 23px——
    规范 M6 写「热区保持 ≥28px」。用 min-height 撑**盒子**而不改内部字号与 padding：
@@ -832,22 +829,22 @@ const backupReminderDot = computed(() => {
 @keyframes brandPulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 6px var(--accent-light); } }
 .brand-chip .brand-logo { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; }
 .brand-chip .brand-name { font-size: var(--fs-body); font-weight: 700; letter-spacing: -.01em; color: var(--text); white-space: nowrap; }
-.brand-chip .brand-en { font-size: var(--fs-caption); font-weight: 500; color: var(--text-3); letter-spacing: .02em; white-space: nowrap; }
+.brand-chip .brand-en { font-size: var(--fs-caption); font-weight: 400; color: var(--text-3); letter-spacing: .02em; white-space: nowrap; }
 /* R123（原型）：tab 6×12、active = 知源蓝浅填充块（accent-light + accent 600），下划线退役
    R175（原型 nav-tab-item）：padding 6×12→5×11、圆角 xs→sm，其余口径不变 */
-.tab { padding: 5px 11px; border-radius: var(--radius-sm); font-size: var(--fs-body); font-weight: 500; color: var(--text-2); cursor: pointer; display: flex; align-items: center; gap: 7px; transition: color var(--dur) ease, background var(--dur) ease; position: relative; white-space: nowrap; }
+.tab { min-height: 28px; padding: var(--sp-1) var(--sp-3); border-radius: var(--work-card-radius); font-size: var(--fs-body); font-weight: 400; color: var(--text-2); cursor: pointer; display: flex; align-items: center; gap: 7px; transition: color var(--dur) ease, background var(--dur) ease; position: relative; white-space: nowrap; flex-shrink: 0; }
 .tab:hover { background: var(--surface-2); color: var(--text); }
 .tab.active { color: var(--accent-ink); background: var(--accent-light); font-weight: 600; }
 /* R45-5：.badge 样式随角标移除一并清理（全应用已无渲染点） */
-.tab-divider { width: 1px; height: 20px; background: var(--border); margin: 0 6px; }
+.tab-divider { width: 1px; height: 20px; background: var(--border); margin: 0 6px; flex-shrink: 0; }
 /* V3.7.0（R179）：.tab-reserved（R49 资源台占位）随资源台退役清理——全应用已无渲染点 */
 .tab.drop-line-l { box-shadow: inset 2px 0 0 var(--accent); }
 .tab.drop-line-r { box-shadow: inset -2px 0 0 var(--accent); }
-.tab-add { padding: 8px 12px; color: var(--text-3); font-size: 16px; font-weight: 300; }
+.tab-add { min-height: 28px; padding: var(--sp-1) var(--sp-2); color: var(--text-3); font-size: 16px; font-weight: 400; }
 .tab-add:hover { color: var(--accent); }
-.tab-collapse { padding: 8px 10px; color: var(--text-3); font-size: var(--fs-body); }
+.tab-collapse { min-height: 28px; padding: var(--sp-1) var(--sp-2); color: var(--text-3); font-size: var(--fs-body); }
 .tab-rename-input { border: 1px solid var(--accent); border-radius: 6px; padding: 2px 8px; font-size: var(--fs-body); font-family: inherit; outline: none; width: 100px; background: var(--surface); color: var(--text); box-shadow: 0 0 0 3px var(--accent-glow); }
-.tab.adding { padding: 4px 10px; }
+.tab.adding { padding: var(--sp-1) var(--sp-2); }
 /* B30a：错误边界卡片 */
 .render-error { margin: 60px auto; max-width: 520px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px 30px; text-align: center; box-shadow: var(--shadow); }
 .render-error .re-icon { font-size: 38px; margin-bottom: 10px; }
@@ -858,7 +855,7 @@ const backupReminderDot = computed(() => {
 .render-error .re-btn:hover { background: var(--accent-hover); }
 .render-error .re-hint { font-size: var(--fs-caption); color: var(--text-3); }
 
-.topbar-right { display: flex; align-items: center; gap: 8px; }
+.topbar-right { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
 .more-control { position: relative; }
 .more-menu {
   position: absolute;
@@ -866,16 +863,16 @@ const backupReminderDot = computed(() => {
   right: 0;
   z-index: var(--z-overlay);
   width: 276px;
-  padding: 8px;
+  padding: var(--sp-2);
   border: 1px solid var(--border-strong);
-  border-radius: 11px;
+  border-radius: var(--work-panel-radius);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
 }
-.more-section-title { padding: 3px 5px 7px; color: var(--text-3); font-size: var(--fs-micro); font-weight: 650; letter-spacing: .04em; }
+.more-section-title { padding: 3px 5px 7px; color: var(--text-3); font-size: var(--fs-micro); font-weight: 600; letter-spacing: .04em; }
 .more-menu .more-theme-grid { position: static; width: auto; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .more-divider { height: 1px; margin: 7px 4px; background: var(--border); }
-.more-item { width: 100%; min-height: 34px; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-caption); text-align: left; cursor: pointer; }
+.more-item { width: 100%; min-height: 34px; display: flex; align-items: center; gap: var(--sp-2); padding: 6px 8px; border: 0; border-radius: var(--work-control-radius); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-caption); text-align: left; cursor: pointer; }
 .more-item:hover, .more-item:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
 .more-hint { margin-left: auto; color: var(--accent-ink); font-size: var(--fs-micro); }
 .icon-btn.active { border-color: var(--border-strong); background: var(--surface-3); color: var(--text); }
@@ -904,12 +901,12 @@ const backupReminderDot = computed(() => {
 /* V4.2.0：溢出台与隐藏台统一收进「策展台库」。 */
 .tab-deck-library { color: var(--text-3); }
 .tab-deck-library.active { color: var(--accent-ink); background: var(--accent-light); }
-.tab-count-badge { min-width: 16px; height: 16px; display: inline-grid; place-items: center; padding: 0 4px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); font-size: 9px; font-variant-numeric: tabular-nums; }
+.tab-count-badge { min-width: 16px; height: 16px; display: inline-grid; place-items: center; padding: 0 4px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
 .tab-deck-library.active .tab-count-badge { background: var(--surface); color: var(--accent-ink); }
 .deck-library-menu { width: 268px; max-height: min(440px, calc(100vh - 64px)); overflow-y: auto; padding: 6px; }
 .deck-library-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 8px; color: var(--text); font-size: var(--fs-caption); font-weight: 700; }
 .deck-library-head span { display: inline-flex; align-items: center; gap: 5px; }
-.deck-library-head small { color: var(--text-3); font-size: var(--fs-micro); font-weight: 500; }
+.deck-library-head small { color: var(--text-3); font-size: var(--fs-micro); font-weight: 400; }
 .deck-library-menu .ctx-title { margin-top: 3px; }
 .deck-library-empty { padding: 18px 8px; color: var(--text-3); font-size: var(--fs-caption); text-align: center; }
 .ctx-title { padding: 5px 9px 7px; font-size: var(--fs-caption); color: var(--text-4); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
@@ -918,8 +915,14 @@ const backupReminderDot = computed(() => {
 .hidden-ws-name:hover { color: var(--accent); }
 .hidden-ws-eye { display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-2); font-size: var(--fs-caption); cursor: pointer; font-family: inherit; }
 .hidden-ws-eye:hover { border-color: var(--accent); color: var(--accent); }
-.ctx-menu { position: fixed; z-index: var(--z-modal); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); padding: 5px; min-width: 140px; }
-.ctx-item { padding: 8px 12px; border-radius: 7px; font-size: var(--fs-body); color: var(--text-2); cursor: pointer; transition: all .1s; }
+.ctx-menu { position: fixed; z-index: var(--z-modal); background: var(--surface); border: 1px solid var(--border); border-radius: var(--work-card-radius); box-shadow: var(--shadow-lg); padding: var(--sp-1); min-width: 140px; }
+.ctx-item { padding: var(--sp-2) var(--sp-3); border-radius: var(--work-control-radius); font-size: var(--fs-body); color: var(--text-2); cursor: pointer; transition: all .1s; }
 .ctx-item:hover { background: var(--surface-3); color: var(--text); }
 .ctx-item.danger:hover { background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--danger); }
+@media (max-width: 960px) {
+  .brand-chip { margin-right: var(--sp-2); }
+  .brand-chip .brand-en { display: none; }
+  .tab { padding: var(--sp-1) var(--sp-2); gap: var(--sp-1); }
+  .tab-divider { margin: 0 var(--sp-1); }
+}
 </style>

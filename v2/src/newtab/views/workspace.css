@@ -22,10 +22,10 @@
   align-items: stretch;
   column-gap: 0;
   row-gap: 9px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--work-border);
+  border-radius: var(--work-panel-radius);
+  background: var(--work-surface-subtle);
   box-shadow: var(--lv-card-shadow, var(--shadow-sm));
 }
 .ws-curation-console .thesis-banner {
@@ -59,7 +59,7 @@
 .ws-folded-title {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   border: 0; background: transparent; padding: 0; text-align: left;
-  color: var(--text); font: inherit; font-size: var(--fs-body); font-weight: 650; cursor: pointer;
+  color: var(--text); font: inherit; font-size: var(--fs-body); font-weight: 600; cursor: pointer;
 }
 .ws-folded-title:hover { color: var(--accent-ink); }
 .ws-curation-console .ws-head > .cur-toolbar,
@@ -218,7 +218,7 @@
 .thesis-empty-pill { flex: none; width: 22px; height: 22px; display: inline-grid; place-items: center; border: 1px dashed var(--border-strong); border-radius: 7px; background: var(--surface-3); color: var(--text-3); }
 .tb-hint { min-width: 0; font-size: var(--fs-sub); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-hint b { color: var(--text-2); font-weight: 600; }
-.tb-btn { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--text-3); font-size: var(--fs-caption); font-weight: 500; white-space: nowrap; }
+.tb-btn { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--text-3); font-size: var(--fs-caption); font-weight: 400; white-space: nowrap; }
 .icon-pick-mask { position: fixed; inset: 0; z-index: var(--z-popover); }
 .icon-pick { position: fixed; z-index: calc(var(--z-popover) + 1); width: 272px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 14px; animation: ipIn .18s var(--ease-emphasis); }
 @keyframes ipIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -230,14 +230,15 @@
 .ip-custom { display: flex; gap: 6px; margin-bottom: 10px; }
 .ip-input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: var(--fs-body); background: var(--surface); color: var(--text); outline: none; font-family: inherit; }
 .ip-input:focus { border-color: var(--accent); }
-.ip-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-size: var(--fs-sub); font-weight: 600; cursor: pointer; font-family: inherit; }
+.ip-btn { padding: 6px var(--sp-3); border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); font-size: var(--fs-sub); font-weight: 600; cursor: pointer; font-family: inherit; }
 .ip-btn:hover { background: var(--accent-hover); }
-.ip-btn.ghost { background: var(--surface); border-color: var(--border); color: var(--text-2); flex: 1; }
+.ip-btn.ghost { background: var(--surface); border-color: var(--work-border); color: var(--text-2); flex: 1; }
 .ip-btn.ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
-.ip-foot { display: flex; gap: 8px; }
+.ip-foot { display: flex; gap: var(--sp-2); }
 /* hero-btn 保留（工具条主行动继续使用） */
-.hero-btn { padding: 5px 12px; border-radius: var(--radius-xs); font-size: var(--fs-sub); cursor: pointer; transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); display: flex; align-items: center; gap: 5px; font-weight: 500; border: none; }
-.hero-btn.primary { background: var(--accent); color: #fff; }
+.hero-btn { padding: 5px var(--sp-3); border-radius: var(--radius-xs); font-size: var(--fs-sub); cursor: pointer; transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); display: flex; align-items: center; gap: 5px; font-weight: 400; border: none; }
+.hero-btn:focus-visible, .wsh-fold-btn:focus-visible, .cur-metric:focus-visible, .dr-footer-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hero-btn.primary { background: var(--accent); color: var(--on-accent); }
 .hero-btn.primary:hover { background: var(--accent-hover); }
 .hero-btn.ghost { background: var(--surface); color: var(--text-2); border: 1px solid var(--border); }
 .hero-btn.ghost:hover { background: var(--surface-3); color: var(--text); }
@@ -255,7 +256,7 @@
 .cur-metric .mbox-sub { font-size: var(--fs-micro); }
 .cur-import { position: relative; flex: none; }
 .cur-import-trigger { min-height: 30px; }
-.cur-import-caret { margin-left: 1px; color: var(--text-3); font-size: 10px; }
+.cur-import-caret { margin-left: 1px; color: var(--text-3); font-size: var(--fs-tiny); }
 .cur-import-popover {
   position: absolute; top: calc(100% + 7px); right: 0; z-index: 20;
   width: 250px; padding: 5px;
@@ -337,7 +338,7 @@
 .dr-footer-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px; border-radius: var(--radius-xs); font-size: var(--fs-sub); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); font-family: inherit; white-space: nowrap; min-width: 84px; }
 .dr-footer-btn:hover { border-color: var(--accent); color: var(--accent); }
 .dr-footer-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
-.dr-footer-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.dr-footer-btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .dr-footer-btn.primary:hover { background: var(--accent-hover); }
 
 /* 导入弹窗 */
@@ -360,7 +361,7 @@
 .modal-option { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; cursor: pointer; transition: border-color var(--dur), background-color var(--dur); }
 .modal-option:hover { border-color: var(--accent); background: var(--accent-light); }
 .modal-option .mo-icon { font-size: 20px; }
-.modal-option .mo-name { font-size: var(--fs-body); font-weight: 500; color: var(--text); }
+.modal-option .mo-name { font-size: var(--fs-body); font-weight: 400; color: var(--text); }
 .modal-option .mo-desc { font-size: var(--fs-caption); color: var(--text-3); margin-top: 2px; line-height: 1.5; }/* R4-Db：书签导入「文件夹勾选」弹窗的两份 .bk-* 样式一并删除（模板锚点已随死链消失）。   ★原先这两段是逐字重复的两份（同一批规则在 R73-S2 迁来时又贴了一遍），本轮一并清掉。 */
 
 /* V3.9.9：成果 HTML 回导预览——先读清“导什么”，再让用户选新建或合并。 */
@@ -393,8 +394,12 @@
 .mbox-value { font-size: 16px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mbox-sub { font-size: var(--fs-caption); font-weight: 400; color: var(--text-3); margin-left: 3px; }
 
+@media (max-width: 1100px) {
+  .ws-content { padding-inline: var(--page-gutter); }
+}
+
 @media (max-width: 900px) {
-  .ws-content { padding: 16px 18px 72px; }
+  .ws-content { padding: var(--sp-4) var(--page-gutter) 72px; }
   .ws-head { gap: 8px; padding-left: 0; }
   .ws-curation-console { grid-template-columns: minmax(0, 1fr); padding: 7px; border-radius: 15px; }
   .ws-console-split { display: none; }
@@ -427,7 +432,7 @@
 /* ===== V4.9.3：论证卡新建 / 列表面（此前零展示面、零创建入口） ===== */
 .arg-section { display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 12px; }
 .arg-section + .arg-section { border-top: 1px solid var(--border); padding-top: 12px; }
-.arg-label { font-size: var(--fs-caption); font-weight: 650; color: var(--text-2); }
+.arg-label { font-size: var(--fs-caption); font-weight: 600; color: var(--text-2); }
 /* ★输入框必须占满一行：`.ds-in` 自带 `margin-left:-6px`（为详情页「值即文本」贴边对齐设计），
    在弹窗里会把左边吃进边框，这里归零并补齐内边距。 */
 .arg-field {
@@ -442,7 +447,7 @@
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2);
 }
 .arg-main { flex: 1; min-width: 0; }
-.arg-main b { display: block; font-size: var(--fs-caption); font-weight: 650; overflow-wrap: anywhere; }
+.arg-main b { display: block; font-size: var(--fs-caption); font-weight: 600; overflow-wrap: anywhere; }
 .arg-main p { margin: 3px 0 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; overflow-wrap: anywhere; }
 /* ★行内删除钮不套 `.dr-footer-btn`：那一族带 `flex:1` + `min-width:84px`（为页脚等分设计），
    放进 flex 行会被拉成半行宽。行内操作要「内容宽 + 贴右」。 */
@@ -453,4 +458,4 @@
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }
 .arg-del:hover { border-color: var(--warning); color: var(--warning); }
-.arg-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.arg-del:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }

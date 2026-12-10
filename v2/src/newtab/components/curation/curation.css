@@ -118,8 +118,9 @@
   transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .mindmap-action:hover { border-color: var(--accent); color: var(--accent); }
-.mindmap-action.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
-.mindmap-action.primary:hover { background: var(--accent-hover); color: #fff; }
+.mindmap-action:focus-visible, .mindmap-layout button:focus-visible, .mindmap-history button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.mindmap-action.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.mindmap-action.primary:hover { background: var(--accent-hover); color: var(--on-accent); }
 .mindmap-action:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 /* V4.8.0（U7）：快捷键收口为浮层卡片，不挤压画布高度 */
 .mindmap-help {
@@ -134,7 +135,7 @@
   flex-wrap: wrap;
   padding: 12px 14px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--work-panel-radius);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
   color: var(--text-3);
@@ -151,7 +152,7 @@
   background: var(--surface-2);
   color: var(--text-2);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-tiny);
   text-align: center;
 }
 .mindmap-help-spacer { flex: 1; }
@@ -241,7 +242,7 @@
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 82%, var(--border)), var(--shadow-sm);
 }
 .mind-node-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.mind-level { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 800; letter-spacing: .04em; }
+.mind-level { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .04em; }
 .mind-type { flex: 1; min-width: 0; color: var(--text-3); font-size: var(--fs-micro); }
 .mind-head-action {
   width: 28px;
@@ -372,9 +373,9 @@
   padding: 1px 5px;
   border-radius: 99px;
   background: var(--topic-status);
-  color: #fff;
+  color: var(--on-accent);
   font-size: var(--fs-micro);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--tracking-meta);
 }
 .mind-topic-status { flex: none; color: var(--topic-status); font-size: var(--fs-micro); font-weight: 700; }
@@ -462,8 +463,9 @@
 .mind-resource-cta:hover {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
+.mind-resource-cta:focus-visible, .mind-add:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .mind-resource-cta-foot { width: auto; min-height: 28px; padding: 3px 8px; font-size: var(--fs-micro); }
 .mind-drop-hint {
   position: absolute;
@@ -478,7 +480,7 @@
   background: var(--surface);
   color: var(--accent-ink);
   box-shadow: var(--shadow-sm);
-  font-size: 10px;
+  font-size: var(--fs-tiny);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

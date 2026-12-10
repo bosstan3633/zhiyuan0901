@@ -46,6 +46,7 @@
   transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .hf-clear:hover { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.hf-clear:focus-visible, .hs-spine:focus-visible, .ns-item:focus-visible, .tree-tool:focus-visible, .vs-b:focus-visible, .node-action:focus-visible, .curation-clear:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 
 /* ══ ★V3.8.18（N14）+ V4.8.0（U11）：战略骨架条容器收紧间距，释放首屏纵向空间 ══ */
@@ -201,7 +202,7 @@
   width: 20px; height: 20px; border-radius: 6px; flex: none; margin-top: 1px;
   background: transparent;
   color: var(--text-4);
-  font-size: 10px; font-weight: 700;
+  font-size: var(--fs-tiny); font-weight: 700;
   display: flex; align-items: center; justify-content: center;
   font-variant-numeric: tabular-nums;
 }
@@ -245,7 +246,7 @@
 .dir-head.goal-flash { animation: treeGoalFlash 1.4s ease; }
 @keyframes treeGoalFlash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); border-color: var(--accent); } }
 
-.node .node-title { font-size: var(--fs-body); font-weight: 500; color: var(--text); line-height: 1.5; flex: 1; min-width: 0; }
+.node .node-title { font-size: var(--fs-body); font-weight: 400; color: var(--text); line-height: 1.5; flex: 1; min-width: 0; }
 .node .node-title.editable { cursor: text; outline: none; border-radius: 4px; padding: 1px 4px; margin: -1px -4px; transition: background-color var(--dur-fast); }
 .node .node-title.editable:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .node .node-title.editable.editing { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: 0 0 0 2px var(--accent-glow); }
@@ -258,7 +259,7 @@
    ★t3 必须显式 width:auto + white-space:nowrap —— 22px 方块 + 中文字符是竖排 bug 的成因，
    文字型若继续继承 22px 就等于没修。 */
 .node-action.t1 { background: var(--accent-light); color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); }
-.node-action.t1:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.node-action.t1:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .node-action.t3 {
   width: auto; min-width: 22px; height: 22px; padding: 0 9px;
   white-space: nowrap; background: transparent; border-color: transparent;
@@ -266,7 +267,7 @@
 }
 .node-action.t3:hover { background: var(--surface-3); color: var(--text); border-color: var(--border); }
 .node-action.t3.on { color: var(--accent-ink); background: var(--accent-light); border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); }
-.stagnant-tag { background: var(--tag-danger-bg); color: var(--danger); font-size: var(--fs-micro); padding: 2px 7px; border-radius: var(--radius-full); font-weight: 500; }
+.stagnant-tag { background: var(--tag-danger-bg); color: var(--danger); font-size: var(--fs-micro); padding: 2px 7px; border-radius: var(--radius-full); font-weight: 400; }
 .status-active { color: var(--success); }
 .status-paused { color: var(--warning); }
 /* R59-T3 的「主攻项目强调」（.project-node.primary / .project-node.primary .node-title）随旧树节点类族一并退役
@@ -309,7 +310,7 @@
 .tree-level-card.hero { border-color: var(--border-strong); box-shadow: var(--shadow-lg); padding: 18px 20px 16px; }
 .tl-text { font-size: var(--fs-display); font-weight: 700; color: var(--text); letter-spacing: -.02em; line-height: 1.24; }
 /* ② 使命降一档到 headline（它是准则不是方向本身） */
-.tl-text.sub { font-size: var(--fs-headline); font-weight: 500; color: var(--text-2); line-height: 1.4; }
+.tl-text.sub { font-size: var(--fs-headline); font-weight: 400; color: var(--text-2); line-height: 1.4; }
 /* ★V3.9.19：view-seg 迁入左栏后的列内形态——两枚等分、字号降一档（左栏 176px 里
    「项目全景」四字 + 默认 padding 放不下 fs-sub，压到 caption 保单行不折）。 */
 .navside .view-seg { width: 100%; }
@@ -339,7 +340,7 @@
   min-height: 28px;
 }
 .vs-b:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.vs-b.on { color: #fff; background: var(--accent); }
+.vs-b.on { color: var(--on-accent); background: var(--accent); }
 /* ★C3（V3.8.31）：视图形态切换的 150ms 内容过渡。
    进：淡入 + 从下 8px 升起（新形态"从画布里长出来"）；出：淡出 + 上移 4px（旧形态退场）。
    ⚠ 只给形态切换，路由切换仍零动画；reduced-motion 下全部归零（不是"缩短到 1ms"，
@@ -405,11 +406,11 @@
 
 /* ===== V4.8.1：方向台合一状态与六层脊柱顶卡 ===== */
 .compass-spine-card {
-  margin-bottom: 16px;
-  padding: 14px 18px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  margin-bottom: var(--sp-4);
+  padding: 14px 18px var(--sp-3);
+  border: 1px solid var(--work-border);
+  border-radius: var(--work-panel-radius);
+  background: var(--work-surface-panel);
   box-shadow: var(--shadow-sm);
 }
 .compass-spine-card .hero {

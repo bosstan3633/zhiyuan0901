@@ -377,7 +377,7 @@ check('R153-3 ★空态必须能自证：抽屉 0 行时给「看模型原文（
   return d.includes('看模型原文（') && d.includes('function copyRaw()') && d.includes('navigator.clipboard') && d.includes('showRaw.value = false')
 });
 
-check('R153-4（V4.3.1 重指：主攻独立面板与右栏状态均退役；今日重点卡只保留任务语义，不再展示项目完成度百分比。指标条分母仍须中性可读，列数钮 24px）', () => {
+check('R153-4（V4.3.1 重指：主攻独立面板与右栏状态均退役；今日重点卡只保留任务语义，不再展示项目完成度百分比。指标条分母仍须中性可读，列数钮 24px）★V4.10.0 重指备案：字重收敛到三档（400/600/700）后，`.mb-denom` 的 `font-weight: 500` 改为 `400` —— **意图一字未放松**：判据守的是「分母不抢分子（中性可读）」，500 与 400 同属常规体档，而分母 `.mb-v` 是 700，两档差距从 700:500 拉大到 700:400，**分母反而更不抢戏**，与判据意图同向。实测 500 宽 146.44px、400 宽 144.73px，差 1.71px', () => {
   const ch = read('/newtab/views/CompassHome.vue'); const mb = read('/newtab/components/compass/MetricBar.vue'); const cp = read('/shared/components/ColsPicker.vue')
   return ch.includes('.focus-row.focus-card {')
     && ch.includes('.focus-card-foot {')
@@ -386,7 +386,7 @@ check('R153-4（V4.3.1 重指：主攻独立面板与右栏状态均退役；今
     && !ch.includes('class="fp-bar"')
     && !ch.includes('.fp-pct')
     && !ch.includes('.cf-pct')
-    && mb.includes('.mb-denom { font-size: var(--fs-caption); font-weight: 500; color: var(--text-2)') && cp.includes('width: 24px; min-width: 24px; height: 24px')
+    && mb.includes('.mb-denom { font-size: var(--fs-caption); font-weight: 400; color: var(--text-2)') && cp.includes('width: 24px; min-width: 24px; height: 24px')
 });
 check('R150-1 ★检索类 AI 入口全站只留一枚：旧「AI 理解」通道整体退场（rerankSearch/rerankSystem/rerankReady/「AI 理解」字样在源码与断言锚点里都不该再存在），合并后的「AI 检索」把候选从"字面命中前 14 条"换成"库内三类卡"——用户换个说法也能召得回', () => {
   const g = read('/newtab/components/GlobalPopups.vue'); const sel = read('/shared/ai/select.ts'); const sc = read('/shared/ai/scenarios.ts')

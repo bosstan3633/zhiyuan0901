@@ -89,8 +89,8 @@ function labelOf(asset: AssetMeta): string {
 .cas-thumb { position: relative; width: 46px; height: 38px; flex: none; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: zoom-in; }
 .cas-thumb:hover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
 .cas-thumb:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
-.cas-kind { position: absolute; left: 2px; bottom: 2px; z-index: 2; padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text-3); font-size: 7px; line-height: 11px; font-weight: 700; }
-.cas-sync { position: absolute; top: 2px; left: 2px; z-index: 2; width: 12px; height: 12px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); font-size: 8px; font-weight: 800; }
+.cas-kind { position: absolute; left: 2px; bottom: 2px; z-index: 2; padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text-3); font-size: var(--fs-micro); line-height: 11px; font-weight: 700; }
+.cas-sync { position: absolute; top: 2px; left: 2px; z-index: 2; width: 12px; height: 12px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); font-size: 8px; font-weight: 700; } /* V4.10.0：单符号字形（↻/!）非可读文字，12px 容器内放大即溢出，保留字面量 */
 .cas-sync.pending { color: var(--warning); }
 .cas-sync.failed { color: var(--danger); }
 .cas-remove { position: absolute; top: 1px; right: 1px; z-index: 3; width: 14px; height: 14px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--text-2); font-size: 11px; line-height: 1; opacity: 0; cursor: pointer; transition: opacity var(--dur-fast); }
@@ -99,13 +99,13 @@ function labelOf(asset: AssetMeta): string {
 .cas-overflow { flex: none; color: var(--text-3); font-size: var(--fs-micro); }
 .cas-add { flex: none; min-height: 28px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border: 1px dashed var(--border-strong); border-radius: 6px; background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-micro); cursor: pointer; }
 .cas-add:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
-.curation-asset-strip.compact .cas-label { color: var(--text-3); font-weight: 500; }
+.curation-asset-strip.compact .cas-label { color: var(--text-3); font-weight: 400; }
 .curation-asset-strip.compact .cas-thumbs { gap: 4px; }
 .curation-asset-strip.compact .cas-item,
 .curation-asset-strip.compact .cas-thumb { width: 34px; height: 28px; }
 .curation-asset-strip.compact .cas-thumb { border-radius: 5px; }
-.curation-asset-strip.compact .cas-kind { left: 1px; bottom: 1px; padding: 0 2px; font-size: 6px; line-height: 9px; }
-.curation-asset-strip.compact .cas-remove { top: 0; right: 0; width: 12px; height: 12px; font-size: 10px; }
+.curation-asset-strip.compact .cas-kind { left: 1px; bottom: 1px; padding: 0 2px; font-size: var(--fs-micro); line-height: 11px; }
+.curation-asset-strip.compact .cas-remove { top: 0; right: 0; width: 12px; height: 12px; font-size: var(--fs-tiny); }
 .curation-asset-strip.compact .cas-add { min-height: 22px; padding: 1px 4px; border: 0; color: var(--text-3); }
 .curation-asset-strip.compact .cas-add:hover { color: var(--accent-ink); background: var(--accent-light); }
 .cas-file { display: none; }

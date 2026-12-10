@@ -3,19 +3,23 @@ import type { Ref, ComputedRef, ShallowRef, DefineComponent } from 'vue'
 import { showToast } from '@/shared/components/toast'
 import { uid } from '@/shared/utils'
 import { canonicalHttpUrl } from '@/shared/utils/url'
+import { canonicalTagsOf } from '@/shared/utils/tags'
 import { CURATION_WS_ID } from '@/shared/models'
 import { toOpenableUrl, toOpenableRawLink, openExternalLink, linkPlaceholderFor } from '@/shared/utils/link'
 import { useConfirm } from '@/shared/components/confirm'
-import type { ResourceCard, TaskCard, CuriosityCard, Workspace, Category, AnyCard } from '@/shared/models'
+import type { ResourceCard, TaskCard, CuriosityCard, Workspace, Category, AnyCard, TagNode } from '@/shared/models'
 import type { useGlobalPopups, DormantVerdictGP } from './useGlobalPopups'
 
 export function useGlobalPopupsCapture(deps: Pick<ReturnType<typeof useGlobalPopups>, 'd' | 'closeAll' | 'store' | 'onSavedKeydown'>): {
-  capForm: { title: string; linkType: 'url' | 'file' | 'obsidian'; link: string; description: string; workspaceId: string; categoryId: string }
+  capForm: { title: string; linkType: 'url' | 'file' | 'obsidian'; link: string; description: string; workspaceId: string; categoryId: string; tagDraft: string }
   capSaved: Ref<boolean>
   savedResourceId: Ref<string>
   savedWsId: Ref<string>
   savedTimer: Ref<ReturnType<typeof setTimeout> | null>
   capLinkPlaceholder: ComputedRef<string>
+  capTagSuggestions: ComputedRef<string[]>
+  capTagOnSet: ComputedRef<Set<string>>
+  toggleCapTag: (tag: string) => void
   resetCaptureForm: () => void
   saveCapture: () => Promise<void>
   AiDrawerGP: any
@@ -41,7 +45,11 @@ export function useGlobalPopupsCapture(deps: Pick<ReturnType<typeof useGlobalPop
 // ===== 采集资源卡 =====
 const capForm = reactive({
   title: '', linkType: 'url' as 'url'|'file'|'obsidian', link: '', description: '',
-  workspaceId: '', categoryId: ''
+  workspaceId: '', categoryId: '',
+  /* V4.10.0（断点 1）：采集时就地打标——此前入库写死 tags: []，「待打标」成了永久欠账。
+     tagDraft 是输入框里的**草稿串**（逗号/空格分隔），真正的 tags 在 saveCapture 里解析并归一，
+     不在表单上放数组——放数组就得为「删一枚标签」另造一套 chip 交互，而输入框 + 已有标签点选已够用。 */
+  tagDraft: ''
 })
 /** 保存后的「已保存」状态：Enter=打开看板，Esc=关闭，5 秒无操作自动消失 */
 const capSaved = ref(false)
@@ -58,8 +66,46 @@ const capLinkPlaceholder = computed(() => linkPlaceholderFor(capForm.linkType))
 
 watch(() => capForm.workspaceId, () => { capForm.categoryId = '' })
 
+/** V4.10.0：已有标签体系（根 + 「父/子」路径），采集面板里点一下就补进草稿——与详情抽屉 TagPicker 同源口径 */
+const capTagSuggestions = computed<string[]>(() => {
+  const out: string[] = []
+  const walk = (nodes: TagNode[], prefix: string) => {
+    for (const n of nodes || []) {
+      const p = prefix ? `${prefix}/${n.name}` : n.name
+      out.push(p)
+      if (n.children?.length) walk(n.children, p)
+    }
+  }
+  walk(d.value.tagTree || [], '')
+  return out
+})
+
+/** 草稿串 → 标签数组（去空、去重）。**只做轻量切分，不做体系归一**。
+    ★为什么不在这里调 canonicalTagsOf：它内部要 `knownTagSet(d)` 遍历全库四类卡的 tags 建集合。
+    采集面板的选中态要在模板里逐 chip 求值，若把它放进来，键入一个字符就是
+    「chip 数 × 全库卡数」次遍历 —— 而 AGENTS.md 写明性能是第一生命线。
+    归一只在 saveCapture 入库那一刻做一次（那时本来就要写库，无所谓）。 */
+const capTagsDraft = computed<string[]>(() => {
+  const out: string[] = []
+  for (const t of capForm.tagDraft.split(/[,，、\s]+/)) {
+    const v = t.replace(/^[#＃]/, '').trim()
+    if (v && !out.includes(v)) out.push(v)
+  }
+  return out
+})
+/** 选中态集合：模板里 O(1) 查，且与 capTagsDraft 同源（不另抄一份切分正则） */
+const capTagOnSet = computed<Set<string>>(() => new Set(capTagsDraft.value))
+
+/** 点选已有标签：已在草稿里则移除，否则追加（不改动输入框里的其它内容） */
+function toggleCapTag(tag: string) {
+  const cur = capTagsDraft.value
+  const next = cur.includes(tag) ? cur.filter(t => t !== tag) : [...cur, tag]
+  capForm.tagDraft = next.join('，')
+}
+
 function resetCaptureForm() {
   capForm.title = ''; capForm.link = ''; capForm.description = ''; capForm.categoryId = ''
+  capForm.tagDraft = ''
   savedResourceId.value = ''
   savedWsId.value = ''
 }
@@ -86,7 +132,9 @@ async function saveCapture() {
     // V3.7.0（R179）：统一入池——workspaceId 固定池 id，categoryId 遗留字段置空
     workspaceId: CURATION_WS_ID,
     categoryId: '', description: capForm.description.trim(),
-    tags: [], customFields: {}, pinned: false, callCount: 0,
+    // V4.10.0（断点 1）：采集时打的标签真写进库，不再写死空数组。
+    // 归一只在此处做一次（canonicalTagsOf 要遍历全库建体系集，不能放进入库前的高频求值路径）
+    tags: canonicalTagsOf(d.value, capTagsDraft.value).slice(0, 10), customFields: {}, pinned: false, callCount: 0,
     createdAt: Date.now(), updatedAt: Date.now()
   }
   d.value.resources.unshift(r)
@@ -236,6 +284,6 @@ onUnmounted(() => window.removeEventListener('keydown', onSavedKeydown, true))
 
 
   return {
-    capForm, capSaved, savedResourceId, savedWsId, savedTimer, capLinkPlaceholder, resetCaptureForm, saveCapture, AiDrawerGP, aiEnrichJob, aiAdviceJob, gpAiJob, gpAiJobClose, capEnrichOn, capEnrichReady, lastEnrichCard, runCardEnrich, aiReopenEnrich, capEnrichSave, aiAdviceBusy, aiAdviceDormantDays, aiAdviceRun, linkShort, linkIconName, allProjects, isProjectDone,
+    capForm, capSaved, savedResourceId, savedWsId, savedTimer, capLinkPlaceholder, capTagSuggestions, capTagOnSet, toggleCapTag, resetCaptureForm, saveCapture, AiDrawerGP, aiEnrichJob, aiAdviceJob, gpAiJob, gpAiJobClose, capEnrichOn, capEnrichReady, lastEnrichCard, runCardEnrich, aiReopenEnrich, capEnrichSave, aiAdviceBusy, aiAdviceDormantDays, aiAdviceRun, linkShort, linkIconName, allProjects, isProjectDone,
   }
 }

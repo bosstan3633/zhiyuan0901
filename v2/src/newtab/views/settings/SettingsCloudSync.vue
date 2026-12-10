@@ -658,7 +658,7 @@ async function downloadOnly(): Promise<void> {
   margin-bottom: 7px;
   color: var(--accent-ink);
   font-size: var(--fs-micro);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: .08em;
 }
 .cloud-relation-head h3 {
@@ -715,7 +715,7 @@ async function downloadOnly(): Promise<void> {
   overflow: hidden;
   color: var(--text);
   font-size: var(--fs-sub);
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

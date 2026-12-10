@@ -96,7 +96,7 @@ function save(): void {
 
 <style scoped>
 .ct-kicker { margin-bottom: 16px; padding: 8px 10px; border-radius: 8px; background: var(--accent-light); color: var(--accent-ink); font-size: var(--fs-caption); line-height: 1.55; }
-.ct-label { display: block; margin: 13px 0 6px; font-size: var(--fs-caption); font-weight: 650; color: var(--text-2); }
+.ct-label { display: block; margin: 13px 0 6px; font-size: var(--fs-caption); font-weight: 600; color: var(--text-2); }
 .ct-input, .ct-textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 9px 11px; font: inherit; font-size: var(--fs-body); outline: none; transition: border-color var(--dur), box-shadow var(--dur); }
 .ct-textarea { resize: vertical; min-height: 104px; line-height: 1.65; }
 .ct-input:focus, .ct-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }

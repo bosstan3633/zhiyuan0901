@@ -1,0 +1,96 @@
+/* S7 · 护城河（两条平行时间轴的分化）
+   上轨 = 杂乱堆积；下轨 = 有方向的树。全程不写「护城河」三个字。 */
+#s7 { position: absolute; inset: 0; }
+.s7-stage {
+  position: absolute; inset: 0;
+  transform-origin: 50% 50%;
+}
+
+/* 时间轴刻度：1→12 月 */
+.s7-axis { position: absolute; inset: 0; }
+.s7-tick {
+  position: absolute; top: 180px;
+  width: 3px; height: 22px;
+  background: var(--border-strong);
+  border-radius: 2px;
+  opacity: .45;
+}
+.s7-tick span {
+  position: absolute; left: 50%; top: -46px;
+  transform: translateX(-50%);
+  font-size: 32px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  color: var(--text-3);
+}
+
+/* 泳道：全舞台覆盖的分组容器（inset:0），**不给 top** ——
+   子元素一律用舞台绝对坐标，否则会被 lane 的偏移二次叠加而掉出画面。 */
+.s7-lane { position: absolute; inset: 0; }
+
+/* 上轨底板：一堆没有方向的容器（虚线 = 无结构） */
+.s7-heap {
+  position: absolute; height: 260px;
+  border: 3px dashed var(--border-strong);
+  border-radius: 28px;
+  background: rgba(241, 239, 231, .45);
+}
+
+/* 下轨主干：一条横贯的粗线 = 方向 */
+.s7-trunk {
+  position: absolute; height: 8px;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  border-radius: 4px;
+  box-shadow: 0 0 16px rgba(36,154,203,.35);
+}
+
+/* 图标单元（两条轨共用） */
+.s7-unit {
+  position: absolute;
+  width: 88px; height: 88px;
+}
+.s7-ic {
+  width: 88px; height: 88px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent);
+  --ic-2: #fff;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 8px 20px rgba(45,39,27,.09), 0 2px 5px rgba(45,39,27,.06),
+              inset 0 2px 0 rgba(255,255,255,.75);
+}
+.s7-ic .ic { width: 74px; height: 74px; overflow: visible; }
+.s7-ic .ic > * { transform-box: fill-box; transform-origin: center; }
+.s7-ic .d  { fill: var(--ic-2); }
+.s7-ic .d2 { fill: rgba(255,255,255,.55); }
+
+/* 下轨节点：落在主干上，带光晕 = 有方向 */
+.s7-ic-node {
+  border-color: var(--accent-2);
+  background: linear-gradient(145deg, #FFFFFF, var(--accent-light));
+}
+
+/* 下轨分支：从主干向上长出 */
+.s7-branch {
+  position: absolute;
+  width: 5px;
+  background: linear-gradient(0deg, var(--accent), var(--accent-2));
+  border-radius: 3px;
+  transform-origin: bottom center;
+}
+
+/* 月份游标：两条轨同步推进 = 时间在走 */
+.s7-cursor {
+  position: absolute;
+  width: 4px;
+  background: linear-gradient(180deg, transparent, var(--accent), transparent);
+  border-radius: 2px;
+}
+
+/* 真实品牌图标：彩色版保留品牌色；单色版（currentColor）落到墨色，不染成品牌蓝 */
+.s7-ic .brand, .s7-chunk .brand {
+  display: block;
+  color: var(--text-2);
+}
+.s7-ic .brand > *, .s7-chunk .brand > * { transform-box: fill-box; transform-origin: center; }

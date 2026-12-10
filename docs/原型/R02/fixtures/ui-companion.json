@@ -1,0 +1,68 @@
+{
+  "offlineSimulated": true,
+  "note": "仅用于独立测试 profile 复现 AI 不可达错误态与云同步三向冲突 UI，绝非真实云/AI 服务响应。",
+  "anchorDate": "2026-12-10",
+  "anchorTs": 1796875200000,
+  "storage": {
+    "zy_ai_v1": {
+      "provider": "custom",
+      "baseUrl": "https://offline.invalid/v1",
+      "model": "offline-test-model",
+      "enabled": true
+    },
+    "zy_cloud_env": "test",
+    "zy_cloud_meta_v1": {
+      "lastSyncAt": 1796788800000,
+      "lastError": "离线模拟：远端存在 2 处未裁决冲突，等待人工逐条确认",
+      "pendingConflictCount": 2,
+      "offlineSimulated": true
+    }
+  },
+  "cloudConflictSample": {
+    "offlineSimulated": true,
+    "recordId": "audit-pano-task-1",
+    "type": "task",
+    "conflicts": [
+      {
+        "id": "fx-conflict-1",
+        "type": "task",
+        "recordId": "audit-pano-task-1",
+        "recordPath": "task:audit-pano-task-1",
+        "recordLabel": "任务《整理浏览器现场里的判断与证据》",
+        "field": "title",
+        "fieldPath": ["title"],
+        "kind": "field",
+        "baseValue": "整理浏览器现场里的判断与证据",
+        "localValue": "整理浏览器现场里的判断与证据（本机修订版）",
+        "remoteValue": "整理浏览器现场里的判断与证据（远端协同版）"
+      },
+      {
+        "id": "fx-conflict-2",
+        "type": "task",
+        "recordId": "audit-pano-task-1",
+        "recordPath": "task:audit-pano-task-1",
+        "recordLabel": "任务《整理浏览器现场里的判断与证据》",
+        "field": "dueDate",
+        "fieldPath": ["dueDate"],
+        "kind": "field",
+        "baseValue": "2026-12-09",
+        "localValue": "2026-12-10",
+        "remoteValue": "2026-12-12"
+      }
+    ]
+  },
+  "assetSeeds": {
+    "fx-asset-img-1": {
+      "mime": "image/svg+xml",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"40\"><rect width=\"64\" height=\"40\" fill=\"#0F6F9E\"/></svg>"
+    },
+    "fx-asset-pdf-1": {
+      "mime": "application/pdf",
+      "text": "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+    },
+    "fx-asset-html-1": {
+      "mime": "text/html",
+      "text": "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>边界样本快照</title></head><body><h1>知源离线样本</h1><p>仅用于独立 profile 附件预览回归。</p></body></html>"
+    }
+  }
+}

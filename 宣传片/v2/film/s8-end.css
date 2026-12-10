@@ -1,0 +1,66 @@
+/* S8 · 品牌尾帧
+   OPPO 流体设计：字重分层（标题 600 / 正文 400）、反向字距（中文标题收紧） */
+#s8 { position: absolute; inset: 0; }
+.s8-stage {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  perspective: 2000px;
+}
+
+/* Logo：原图 128px，靠 CSS 放大（不做图像修改）；圆角裁切 + 3D 转向 */
+.s8-logo {
+  width: 216px; height: 216px;
+  border-radius: 54px;
+  overflow: hidden;
+  box-shadow: 0 0 0 12px rgba(36,154,203,.10),
+              0 0 80px rgba(36,154,203,.30),
+              0 24px 52px rgba(11,102,143,.24);
+  transform-style: preserve-3d;
+  flex: none;
+}
+.s8-logo img {
+  display: block;
+  width: 100%; height: 100%;
+  /* 原图是 128×128，放大到 216 是 1.69×；用高光栅化避免发糊（Q2） */
+  image-rendering: auto;
+}
+
+/* 品牌名 */
+.s8-name {
+  margin-top: 56px;
+  display: flex; align-items: baseline; gap: 22px;
+}
+.s8-name .zh {
+  font-size: 84px; font-weight: 600;
+  letter-spacing: -2px;           /* OPPO 反向字距：中文大标题收紧 */
+  color: var(--text);
+  line-height: 1.18;
+}
+.s8-name .en {
+  font-size: 40px; font-weight: 300;
+  letter-spacing: .04em;
+  color: var(--text-3);
+}
+
+/* Slogan：逐字落定 */
+.s8-slogan {
+  margin-top: 30px;
+  font-size: 60px; font-weight: 400;
+  letter-spacing: .06em;
+  color: var(--accent);
+  line-height: 1.36;
+}
+.s8-slogan .ch { display: inline-block; }
+
+/* 字体署名：License 2.1 义务，必须可读（Q11 辅助 ≥32px） */
+.s8-credit {
+  position: absolute; left: 0; right: 0; bottom: 64px;
+  text-align: center;
+  /* ★声明 32px 时实测渲染墨迹只有 29px（字形高度 ≠ font-size），
+     低于 Q11 辅助 ≥32px 硬线 ⇒ 提到 40px，实测墨迹 ≥32px。
+     License 2.1 要求署名「显著」，这一行不能压到看不清。 */
+  font-size: 40px; font-weight: 400;
+  letter-spacing: .02em;
+  color: var(--text-4);
+}

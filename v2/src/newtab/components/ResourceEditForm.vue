@@ -248,23 +248,23 @@ function fmtTs(ts?: number): string {
 
 /* R167：链接行/分类/标签的控件语言统一搬到 detail-sheet.css 的 ds-* 分组面板体系；
    这里只留本表单独有的告警条与附件上限说明。 */
-.ref-warn { margin: 6px 0; font-size: var(--fs-sub); color: var(--danger); background: var(--danger-bg-soft); padding: 6px 10px; border-radius: 6px; }
+.ref-warn { margin: 6px 0; font-size: var(--fs-sub); color: var(--danger); background: var(--danger-bg-soft); padding: 6px 10px; border-radius: var(--radius-sm); }
 /* R169-T2：空槽是"还没填"，不是"坏了"——与 .ref-warn 分两档，别用告警色吓人 */
-.ds-slot-empty { margin: 6px 0; font-size: var(--fs-caption); color: var(--text-3); background: var(--surface-2); border: 1px dashed var(--border); padding: 6px 10px; border-radius: 6px; line-height: 1.6; }
-.ref-limits { padding: 6px 0 8px; font-size: var(--fs-caption); color: var(--text-4); line-height: 1.6; }
+.ds-slot-empty { margin: 6px 0; font-size: var(--fs-caption); color: var(--text-3); background: var(--work-surface-subtle); border: 1px dashed var(--work-border); padding: 6px 10px; border-radius: var(--radius-sm); line-height: 1.6; }
+.ref-limits { padding: 6px 0 var(--sp-2); font-size: var(--fs-caption); color: var(--text-4); line-height: 1.6; }
 .ref-source-select { width: 100%; }
 .ref-custom-list { display: flex; flex-direction: column; gap: 5px; padding: 7px 0; }
-.ref-custom-list > div { min-width: 0; display: grid; grid-template-columns: minmax(88px, .38fr) minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 6px; background: var(--surface-2); }
+.ref-custom-list > div { min-width: 0; display: grid; grid-template-columns: minmax(88px, .38fr) minmax(0, 1fr); gap: var(--sp-2); padding: 6px var(--sp-2); border-radius: var(--radius-sm); background: var(--work-surface-subtle); }
 .ref-custom-list span { color: var(--text-3); font-size: var(--fs-caption); }
 .ref-custom-list code { overflow: hidden; color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
 /* ★V4.9.3：字符串值改成可编辑——原先只有 AI 能写，用户在设置里定义了字段却永远填不了值。 */
-.ref-custom-in { width: 100%; min-height: 44px; padding: 5px 8px; font-family: inherit; font-size: var(--fs-caption); line-height: 1.55; resize: vertical; }
+.ref-custom-in { width: 100%; min-height: 44px; padding: 5px var(--sp-2); font-family: inherit; font-size: var(--fs-caption); line-height: 1.55; resize: vertical; }
 .ref-custom-note { margin: 0 0 7px; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
 .ref-ta-wrap { position: relative; display: flex; flex: 1; min-height: 0; }
 /* V4.9.0：使用场景输入框。宽度占满；与 .ds-in 同族但要多行排版。
    ★V4.9.3：改走与「我的注解」同一套手柄 + 高度记忆——原生 resize-y 拖完就丢，
    每次开抽屉都回到同一个高度，等于没有记忆。 */
-.ref-usage { width: 100%; min-height: 56px; padding: 8px 10px; line-height: 1.7; resize: none; }
+.ref-usage { width: 100%; min-height: 56px; padding: var(--sp-2) 10px; line-height: 1.7; resize: none; }
 .ref-usage-note { margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
 .ref-ta-resize {
   position: absolute; right: 4px; bottom: 2px; width: 14px; height: 14px; cursor: ns-resize;

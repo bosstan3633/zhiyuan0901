@@ -174,7 +174,7 @@ defineExpose({ expandAll, collapseToGoal, exportTree })
 .cw-filter-empty button {
   margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius-full);
   background: var(--surface); color: var(--text-2); padding: 6px 14px;
-  font: inherit; font-size: var(--fs-caption); font-weight: 650; cursor: pointer;
+  font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
 }
 .cw-filter-empty button:hover { border-color: var(--lv-mint); color: var(--lv-green-deep); background: var(--lv-green-faint); }
 @media (max-width: 800px) {

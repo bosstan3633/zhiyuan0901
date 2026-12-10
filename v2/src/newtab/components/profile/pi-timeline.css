@@ -23,7 +23,7 @@
 .pi-ov-kpi:last-child { border-right: 0; }
 .pi-ov-kpi:hover { background: var(--surface-2); }
 .pi-ov-kpi .v { display: block; font-size: var(--fs-headline); line-height: 1.15; font-weight: 600; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
-.pi-ov-kpi .v small { margin-left: 2px; font-size: var(--fs-tiny); font-weight: 500; color: var(--text-3); }
+.pi-ov-kpi .v small { margin-left: 2px; font-size: var(--fs-tiny); font-weight: 400; color: var(--text-3); }
 .pi-ov-kpi .l { display: block; margin-top: 1px; font-size: var(--fs-tiny); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 精力落主攻的中性进度条：只给这一格，轨道与填充各用一种中性色，不设阈值色。 */
 .pi-ov-kpi-track {
@@ -51,7 +51,7 @@
   border: 0; border-radius: 6px; background: transparent; color: var(--text-3);
   font-family: inherit; font-size: var(--fs-caption); white-space: nowrap; cursor: pointer;
 }
-.pi-range-tab small { font-size: 8px; letter-spacing: .08em; color: var(--text-2); }
+.pi-range-tab small { font-size: var(--fs-micro); letter-spacing: .08em; color: var(--text-2); }
 .pi-range-tab:hover { color: var(--text); }
 .pi-range-tab.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.16); font-weight: 700; }
 .pi-range-tab.on small { color: var(--accent-ink); }
@@ -135,8 +135,8 @@
 .pi-chip:active { transform: translateY(0) scale(.98); }
 .pi-chip .v { font-size: var(--fs-title); font-weight: 700; line-height: 1; letter-spacing: -.015em; color: var(--text); flex: none; }
 .pi-chip .v small { font-size: var(--fs-micro); font-weight: 600; color: var(--text-3); margin-left: 1px; }
-.pi-chip .l { font-size: var(--fs-caption); color: var(--text-3); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pi-chip .ar { font-size: 8px; color: var(--text-4); margin-left: -1px; }
+.pi-chip .l { font-size: var(--fs-caption); color: var(--text-3); font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-chip .ar { font-size: 8px; color: var(--text-4); margin-left: -1px; } /* V4.10.0：▸ 是箭头符号非文字，保留字面量 */
 .pi-chip:hover .ar { color: var(--accent-ink); }
 /* ★A2（V3.8.28）镜面口径：KPI 数值一律中性色 —— 原先这条染色阶梯把芯片分成
    「绿=好 / 红=坏 / 琥珀=要小心 / 强调=重要」，于是同一行四个本来就只是分类不同的读数，
@@ -194,7 +194,7 @@
 }
 .pi-hero-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .pi-hero-t {
-  font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; line-height: 1.35;
+  font-size: var(--fs-title); font-weight: 600; letter-spacing: -.01em; line-height: 1.35;
   color: var(--text-2);
 }
 .pi-hero-t .en { font-size: var(--fs-tiny); font-weight: 600; letter-spacing: .12em; color: var(--text-4); margin-left: 8px; }
@@ -274,7 +274,7 @@
   padding: 10px 12px; cursor: pointer; transition: all var(--dur); font-family: inherit; text-align: left; color: inherit;
 }
 .funnel3 .fs:hover { border-color: var(--accent); transform: translateY(-1px); }
-.funnel3 .fs .st { font-size: var(--fs-micro); color: var(--accent-ink); font-weight: 800; }
+.funnel3 .fs .st { font-size: var(--fs-micro); color: var(--accent-ink); font-weight: 700; }
 .funnel3 .fs b { font-size: var(--fs-caption); color: var(--text); }
 .funnel3 .fs .v { font-size: var(--fs-title); font-weight: 700; line-height: 1.05; color: var(--text); }
 .funnel3 .fs .v small { font-size: var(--fs-micro); font-weight: 600; color: var(--text-3); margin-left: 1px; }

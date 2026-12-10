@@ -70,7 +70,7 @@ onBeforeUnmount(revoke)
 .cat-thumb-visual embed { width: 240%; height: 240%; border: 0; transform: scale(.4167); transform-origin: top left; pointer-events: none; background: #fff; }
 .cat-thumb-visual[data-kind="html"]::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 72%, transparent); pointer-events: none; }
 .cat-thumb-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-3); background: linear-gradient(145deg, var(--surface), var(--surface-3)); }
-.cat-thumb-fallback small { font-size: 8px; font-weight: 700; letter-spacing: .03em; }
+.cat-thumb-fallback small { font-size: var(--fs-micro); font-weight: 700; letter-spacing: .03em; }
 .cat-thumb-loading { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 18%, color-mix(in srgb, var(--surface) 58%, transparent) 46%, transparent 74%) 0 0 / 220% 100%; animation: cat-thumb-shimmer 1.1s linear infinite; }
 @keyframes cat-thumb-shimmer { to { background-position: -220% 0; } }
 @media (prefers-reduced-motion: reduce) { .cat-thumb-loading { animation: none; } }

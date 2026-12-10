@@ -121,7 +121,7 @@ const showAffiliation = computed(() => props.entry?.kind === 'task' || props.ent
 }
 .ptd-facts > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 11px 13px; background: var(--surface); }
 .ptd-facts span { color: var(--text-3); font-size: var(--fs-caption); }
-.ptd-facts b { overflow-wrap: anywhere; color: var(--text-2); font-size: var(--fs-caption); font-weight: 650; }
+.ptd-facts b { overflow-wrap: anywhere; color: var(--text-2); font-size: var(--fs-caption); font-weight: 600; }
 .ptd-facts .mono { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: var(--fs-micro); }
 .ptd-note { display: flex; align-items: flex-start; gap: 9px; padding: 12px 13px; border-radius: 13px; background: var(--surface-2); color: var(--text-3); }
 .ptd-note > :deep(svg) { flex: none; margin-top: 1px; }

@@ -244,7 +244,7 @@ function onLv(n: 1 | 2 | 3 | 4 | 5 | 6) {
   font-size: var(--fs-micro); font-weight: 600; cursor: pointer;
 }
 .spine-toggle:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
-.spine-toggle-caret { color: var(--text-3); font-size: 9px; }
+.spine-toggle-caret { color: var(--text-3); font-size: var(--fs-micro); }
 
 @media (max-width: 800px) {
   /* CompassTower 在同断点把项目名降到 body 档；骨架标题同步跟随。 */
@@ -305,7 +305,7 @@ function onLv(n: 1 | 2 | 3 | 4 | 5 | 6) {
 .dc-n { font-size: var(--fs-micro); font-weight: 700; color: var(--text-2); }
 .dchip.on .dc-n { color: var(--text); }
 .dc-m { font-size: var(--fs-micro); color: var(--text-4); }
-.dc-x { font-size: 9px; color: var(--text-4); opacity: 0; transition: opacity var(--dur); }
+.dc-x { font-size: var(--fs-micro); color: var(--text-4); opacity: 0; transition: opacity var(--dur); }
 .dchip:hover .dc-x, .dchip.on .dc-x { opacity: 1; }
 
 /* ── 断链行 ── */

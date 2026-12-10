@@ -1301,7 +1301,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-funnel-step:hover { border-color: var(--border-strong); background: color-mix(in srgb, var(--accent-light) 26%, var(--surface)); }
 .pi-funnel-step.on { border-color: var(--accent); background: var(--accent-light); }
 .pi-funnel-l { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.pi-funnel-l b { color: var(--text); font-size: var(--fs-caption); font-weight: 650; }
+.pi-funnel-l b { color: var(--text); font-size: var(--fs-caption); font-weight: 600; }
 .pi-funnel-l small { color: var(--text-3); font-size: var(--fs-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-funnel-bar { height: 7px; overflow: hidden; border-radius: var(--radius-full); background: var(--surface-3); }
 .pi-funnel-bar i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--accent); }
@@ -1311,7 +1311,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-funnel-v b { display: block; color: var(--text); font-size: var(--fs-body); font-weight: 700; line-height: 1.15; }
 .pi-funnel-v small { color: var(--text-3); font-size: var(--fs-micro); }
 .pi-ca-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 18px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 40%, transparent), transparent 58%), var(--surface); }
-.pi-ca-eyebrow { display: block; margin-bottom: 5px; color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 750; letter-spacing: .14em; }
+.pi-ca-eyebrow { display: block; margin-bottom: 5px; color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .14em; }
 .pi-ca-head h2 { margin: 0; color: var(--text); font-size: var(--fs-headline); line-height: 1.3; }
 .pi-ca-head p { max-width: 760px; margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-caption); line-height: 1.65; }
 .pi-ca-scope, .pi-ca-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); white-space: nowrap; }
@@ -1327,7 +1327,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-kind-tab:hover { background: color-mix(in srgb, var(--accent-light) 34%, var(--surface)); }
 .pi-kind-tab.on { background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); }
 .pi-kind-tab:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--accent); outline-offset: -2px; }
-.pi-kind-glyph { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--surface-3); color: var(--text-3); font-size: var(--fs-caption); font-weight: 760; }
+.pi-kind-glyph { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--surface-3); color: var(--text-3); font-size: var(--fs-caption); font-weight: 700; }
 .pi-kind-tab.on .pi-kind-glyph { background: var(--accent-light); color: var(--accent-ink); }
 .pi-kind-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 2px; }
 .pi-kind-copy strong { color: var(--text); font-size: var(--fs-caption); font-weight: 700; }
@@ -1431,7 +1431,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 }
 .pi-inline-filter:hover,
 .pi-inline-filter.on { background: var(--accent-light); }
-.pi-inline-filter.on span { color: var(--accent-ink); font-weight: 650; }
+.pi-inline-filter.on span { color: var(--accent-ink); font-weight: 600; }
 .pi-frequency { padding-top: 8px; border-top: 1px solid var(--border); }
 .pi-segment-track, .pi-stack-track { display: flex; width: 100%; height: 10px; overflow: hidden; border-radius: var(--radius-full); background: var(--surface-3); }
 .pi-segment-track i, .pi-stack-track i { display: block; height: 100%; min-width: 2px; }
@@ -1452,7 +1452,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-segment-legend button.on,
 .pi-frequency-max:hover,
 .pi-frequency-max.on { background: var(--accent-light); color: var(--accent-ink); }
-.pi-frequency-max { margin-top: 3px; font-weight: 650; }
+.pi-frequency-max { margin-top: 3px; font-weight: 600; }
 .pi-stack-chart { display: flex; flex-direction: column; gap: 6px; }
 .pi-stack-legend button { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: inherit; cursor: pointer; }
 .pi-stack-legend button:hover { color: var(--text); }
@@ -1571,7 +1571,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 }
 .pi-detail-row:hover { border-color: var(--border-strong); background: color-mix(in srgb, var(--accent-light) 26%, var(--surface)); }
 .pi-detail-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.pi-detail-seq { color: var(--text-4); font-size: var(--fs-micro); font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.pi-detail-seq { color: var(--text-4); font-size: var(--fs-micro); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .pi-detail-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pi-detail-copy strong { overflow: hidden; color: var(--text); font-size: var(--fs-caption); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .pi-detail-copy small { overflow: hidden; color: var(--text-3); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
@@ -1602,7 +1602,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
   color: var(--accent-ink);
   font: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .pi-detail-more {
@@ -1620,7 +1620,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .pi-detail-more button:hover { border-color: var(--accent); color: var(--accent-ink); }

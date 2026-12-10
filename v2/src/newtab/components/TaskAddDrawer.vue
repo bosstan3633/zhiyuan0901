@@ -266,7 +266,7 @@ function linkTasks() {
   outline: none;
   transition: border-color var(--dur), background var(--dur), box-shadow var(--dur);
 }
-.tad-title::placeholder { color: var(--text-4); font-weight: 500; }
+.tad-title::placeholder { color: var(--text-4); font-weight: 400; }
 .tad-title:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-glow); }
 .tad-context { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent-light) 45%, var(--surface)); color: var(--accent-ink); font-size: var(--fs-sub); }
 .tad-context > span:first-child { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

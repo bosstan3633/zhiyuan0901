@@ -112,7 +112,7 @@ const emit = defineEmits<{
 .lc-item.mirrored { opacity: .55; cursor: default; }
 .lc-badge { font-size: var(--fs-tiny); color: var(--text-3); background: var(--surface-3); padding: 1px 8px; border-radius: 99px; flex-shrink: 0; }
 .lc-kind { flex-shrink: 0; padding: 1px 7px; border-radius: 99px; background: var(--surface-3); color: var(--text-3); font-size: var(--fs-tiny); }
-.lc-kind.topic { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-ink); font-weight: 650; }
+.lc-kind.topic { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-ink); font-weight: 600; }
 .lc-title { flex: 1; min-width: 0; font-size: var(--fs-sub); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lc-link { font-size: var(--fs-tiny); color: var(--text-4); max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .lc-scope-hint { margin-top: 8px; padding: 6px 9px; border-radius: 6px; background: var(--surface-2); color: var(--text-4); font-size: var(--fs-tiny); line-height: 1.5; }

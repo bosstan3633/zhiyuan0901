@@ -365,7 +365,7 @@ function changeTaskMetric(taskId: string, e: Event) {
 .ns-en { font-size: var(--fs-micro); color: var(--text-3); letter-spacing: 1.4px; text-transform: uppercase; margin-left: 2px; }
 
 .period-switch { display: flex; gap: 2px; background: var(--surface-3); border-radius: 8px; padding: 3px; }
-.period-btn { padding: 4px 12px; border-radius: 6px; border: none; background: transparent; font-size: var(--fs-sub); color: var(--text-3); cursor: pointer; font-family: inherit; font-weight: 500; transition: all var(--dur); }
+.period-btn { padding: 4px 12px; border-radius: 6px; border: none; background: transparent; font-size: var(--fs-sub); color: var(--text-3); cursor: pointer; font-family: inherit; font-weight: 400; transition: all var(--dur); }
 .period-btn:hover { color: var(--text-2); }
 .period-btn.active { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
 
@@ -388,10 +388,10 @@ function changeTaskMetric(taskId: string, e: Event) {
 .dhi-list .nd-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-xs); margin-bottom: 8px; display: flex; align-items: center; gap: 10px; background: var(--surface); }
 .nd-item.clickable { cursor: pointer; }
 .nd-item.clickable:hover { border-color: var(--accent); background: var(--accent-light); }
-.nd-name { font-size: var(--fs-body); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nd-name { font-size: var(--fs-body); font-weight: 400; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nd-name.text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .nd-meta { font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; }
-.nd-tag.warn { font-size: var(--fs-tiny); color: var(--tag-warn-text); background: var(--tag-warn-bg); padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+.nd-tag.warn { font-size: var(--fs-tiny); color: var(--tag-warn-text); background: var(--tag-warn-bg); padding: 2px 8px; border-radius: 99px; font-weight: 400; }
 .nd-progress { width: 80px; height: 5px; background: var(--surface-3); border-radius: 99px; overflow: hidden; flex-shrink: 0; }
 .nd-bar { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
 .nd-item.stagnant { border-color: var(--danger); }

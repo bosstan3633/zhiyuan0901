@@ -49,7 +49,7 @@
 .dz-sum .ic svg { width: 13px; height: 13px; display: block; }
 .dz-sum .tx { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
 .dz-sum .v { font-size: var(--fs-body); font-weight: 700; line-height: 1.2; white-space: nowrap; }
-.dz-sum .v small { font-size: var(--fs-tiny); font-weight: 500; color: var(--text-3); margin-left: 2px; }
+.dz-sum .v small { font-size: var(--fs-tiny); font-weight: 400; color: var(--text-3); margin-left: 2px; }
 .dz-sum .k { font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dz-sum .d { display: none; }
 @media (max-width: 900px) { .dz-sum { grid-template-columns: repeat(2, 1fr); } }
@@ -81,7 +81,7 @@
 .dz-month-today {
   flex: none; padding: 0 4px; border-radius: 999px;
   background: var(--accent-light); color: var(--accent-ink);
-  font-size: 9px; font-weight: 700; line-height: 14px; white-space: nowrap;
+  font-size: var(--fs-micro); font-weight: 700; line-height: 14px; white-space: nowrap;
 }
 .dz-month-rule {
   height: 1px;
@@ -242,16 +242,16 @@
 .dz-tl-row:first-of-type .dotcol::before { top: 50%; }
 .dz-tl-row:last-of-type .dotcol::before { bottom: 50%; }
 .dz-tl-row .tl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-4); display: block; position: relative; z-index: 1; }
-.dz-tl-row .ac { flex: none; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
+.dz-tl-row .ac { flex: none; font-size: var(--fs-tiny); font-weight: 700; padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
 .dz-tl-row .tl-x {
   flex: none; min-width: 24px; text-align: center; padding: 2px 5px;
   border: 1px solid var(--border); border-radius: 999px;
   color: var(--text-2); background: var(--surface-2);
-  font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: var(--fs-tiny); font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.dz-tl-row .kd { flex: none; font-size: 10px; color: var(--text-3); width: 28px; }
+.dz-tl-row .kd { flex: none; font-size: var(--fs-tiny); color: var(--text-3); width: 28px; }
 .dz-tl-row .ti { flex: 1; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dz-tl-row .to { flex: none; font-size: 10px; color: var(--accent-ink); background: var(--accent-light); border-radius: 99px; padding: 0 7px; }
+.dz-tl-row .to { flex: none; font-size: var(--fs-tiny); color: var(--accent-ink); background: var(--accent-light); border-radius: 99px; padding: 0 7px; }
 /* 语义色：动词徽标与色点同源（create=success / call=accent / status=info / delete·purge=danger / restore=warning） */
 .dz-tl-row .act-create { color: var(--success); background: var(--success-bg-soft); }
 .dz-tl-row .tl-dot.act-create { background: var(--success); }
@@ -315,7 +315,7 @@
 .dz-kpi .k { font-size: var(--fs-micro); color: var(--text-3); display: flex; align-items: center; gap: 4px; }
 .dz-kpi .k .go { margin-left: auto; color: var(--accent-ink); font-weight: 700; }
 .dz-kpi .v { font-size: var(--fs-headline); font-weight: 700; line-height: 1.15; margin-top: 1px; }
-.dz-kpi .v small { font-size: var(--fs-micro); font-weight: 500; color: var(--text-3); margin-left: 2px; }
+.dz-kpi .v small { font-size: var(--fs-micro); font-weight: 400; color: var(--text-3); margin-left: 2px; }
 .dz-kpi .c { font-size: var(--fs-micro); color: var(--text-4); margin-top: 1px; }
 
 /* 节奏曲线 */

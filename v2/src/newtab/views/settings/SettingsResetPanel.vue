@@ -149,7 +149,7 @@ function clearCache() {
 .gs-danger-action { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
 .gs-danger-action:last-child { border-bottom: none; }
 .gs-da-info { flex: 1; }
-.gs-da-name { font-size: var(--fs-body); font-weight: 500; color: var(--text); }
+.gs-da-name { font-size: var(--fs-body); font-weight: 400; color: var(--text); }
 .gs-da-desc { font-size: var(--fs-caption); color: var(--text-3); margin-top: 2px; }
 /* 回滚确认弹窗里的高危强调（原先两处写内联 color:var(--danger)） */
 .gs-danger-text { color: var(--danger); }

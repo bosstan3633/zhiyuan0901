@@ -273,7 +273,7 @@ const laneCount = computed(() => {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: var(--fs-sub); font-weight: 600; color: var(--text);
 }
-.ph-next.src-empty .ph-next-v { color: var(--text-3); font-weight: 500; }
+.ph-next.src-empty .ph-next-v { color: var(--text-3); font-weight: 400; }
 .ph-next-src { flex: none; font-size: var(--fs-tiny); color: var(--text-4); padding: 1px 6px; border-radius: var(--radius-full); background: var(--surface-2); }
 .ph-foot {
   display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 5px;
@@ -358,7 +358,7 @@ const laneCount = computed(() => {
   border-bottom: 1px solid var(--border);
 }
 .lo-task-t {
-  font-size: var(--fs-micro); font-weight: 500; line-height: 1.6; color: var(--text);
+  font-size: var(--fs-micro); font-weight: 400; line-height: 1.6; color: var(--text);
   min-width: 0; overflow-wrap: anywhere;
 }
 .lo-task-b { display: flex; align-items: center; gap: 4px; margin-top: 6px; flex-wrap: wrap; }

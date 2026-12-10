@@ -83,9 +83,9 @@ const widthOf = (score: number, max: number): string =>
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent-light) 42%, var(--surface));
 }
-.zyx-kicker { color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 750; letter-spacing: .12em; }
+.zyx-kicker { color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .12em; }
 .zyx-score { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
-.zyx-score strong { color: var(--text); font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.zyx-score strong { color: var(--text); font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .zyx-score span, .zyx-formula-note span { color: var(--text-3); font-size: var(--fs-micro); }
 .zyx-formula-note { max-width: 300px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
 .zyx-formula-note b { color: var(--text-2); font-size: var(--fs-caption); }
@@ -95,7 +95,7 @@ const widthOf = (score: number, max: number): string =>
 .zyx-dim-head b { color: var(--text); font-size: var(--fs-sub); }
 .zyx-dim-head small { color: var(--text-3); font-size: var(--fs-micro); }
 .zyx-dim-head > strong { color: var(--accent-ink); font-size: var(--fs-title); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.zyx-dim-head > strong small { color: var(--text-4); font-size: var(--fs-micro); font-weight: 500; }
+.zyx-dim-head > strong small { color: var(--text-4); font-size: var(--fs-micro); font-weight: 400; }
 .zyx-track { height: 6px; margin: 8px 0 9px; overflow: hidden; border-radius: var(--radius-full); background: var(--surface-3); }
 .zyx-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .zyx-components { display: flex; flex-direction: column; gap: 4px; }

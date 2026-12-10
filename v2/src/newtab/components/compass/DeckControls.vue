@@ -124,7 +124,7 @@ const sortDirTitle = computed(() => {
 .dk-btn.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
 .dk-views .dk-btn { border-color: transparent; background: transparent; padding: 4px 9px; font-size: var(--fs-caption); }
 .dk-views .dk-btn.on { border-color: var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
-.dk-pill { padding: 4px 8px; font-weight: 500; font-size: var(--fs-micro); }
+.dk-pill { padding: 4px 8px; font-weight: 400; font-size: var(--fs-micro); }
 .dk-pill-n { margin-left: 5px; font-variant-numeric: tabular-nums; color: var(--text-3); }
 .dk-pill.on .dk-pill-n { color: var(--accent-ink); }
 .dk-select { min-height: 28px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: var(--radius-sm); padding: 3px 7px; font-size: var(--fs-caption); font-family: inherit; outline: none; cursor: pointer; }

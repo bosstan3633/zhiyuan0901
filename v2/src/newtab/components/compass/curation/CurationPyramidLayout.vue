@@ -167,11 +167,11 @@ function onMetricDrop(e: DragEvent, m: CurationMetricNode) {
 .cpl-rootcell:hover { background: var(--lv-green-faint); }
 .cpl-rootcell + .cpl-rootcell::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px;
   background: linear-gradient(transparent, var(--border) 25%, var(--border) 75%, transparent); }
-.cpl-eyebrow { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-caption); font-weight: 800; letter-spacing: .14em; color: var(--lv-green-deep); }
+.cpl-eyebrow { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-caption); font-weight: 700; letter-spacing: .14em; color: var(--lv-green-deep); }
 .cpl-eyebrow i { width: 5px; height: 5px; border-radius: 50%; background: var(--lv-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lv-green) 12%, transparent); }
 .cpl-eyebrow.blue { color: var(--info-blue); }
 .cpl-eyebrow.blue i { background: var(--info-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--info-blue) 14%, transparent); }
-.cpl-root-text { font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.cpl-root-text { font-size: var(--fs-title); font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .cpl-root-link { flex: none; margin-left: auto; font-size: var(--fs-caption); color: var(--text-3); opacity: 0; transition: var(--dur-fast); }
 .cpl-rootcell:hover .cpl-root-link { opacity: 1; color: var(--lv-green); }
 .cpl-trunk { width: 2px; height: 30px; margin: 0 auto 6px; background: linear-gradient(var(--lv-mint), var(--lv-rail)); position: relative; }
@@ -210,7 +210,7 @@ ul.org-lv::before { content: ''; position: absolute; top: 0; left: 50%; width: 0
 .node.goal { border-left: 3px solid var(--lv-green); min-width: 200px; }
 .node.goal b, .node.proj b, .node.met b { color: var(--text); font-size: var(--fs-body); overflow-wrap: anywhere; word-break: break-word; }
 .node.proj .np { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.badge { flex: none; font-size: 10px; font-weight: 700; color: var(--lv-green-deep); border: 1px solid var(--lv-mint); border-radius: 999px; padding: 0 7px; }
+.badge { flex: none; font-size: var(--fs-tiny); font-weight: 700; color: var(--lv-green-deep); border: 1px solid var(--lv-mint); border-radius: 999px; padding: 0 7px; }
 .node small { color: var(--text-3); font-size: var(--fs-caption); }
 .node small.warn { color: var(--warning); }
 .node .target { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

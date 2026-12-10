@@ -507,7 +507,7 @@ function emitMetric(key: string): void {
 .pulse-kpi strong {
   color: var(--text);
   font-size: var(--fs-display);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
@@ -521,7 +521,7 @@ function emitMetric(key: string): void {
 .pulse-kpi span {
   color: var(--text-2);
   font-size: var(--fs-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pulse-kpi em {
   color: var(--text-3);

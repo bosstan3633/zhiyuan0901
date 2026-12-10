@@ -1,0 +1,113 @@
+/*
+ * 纸墨白舞台令牌 —— 唯一真值来源：v2/src/shared/styles/tokens.css 的 [data-theme='notion']
+ * 改动前必须回 tokens.css 核对，禁止在此自造色值。
+ * 用途：宣传片 HTML 舞台（1920×1080）。官网 v2/website/tokens.css 同源但命名不同。
+ */
+:root {
+  /* 底与面 */
+  --bg: #F7F6F1;
+  --surface: #FFFEFA;
+  --surface-2: #F1EFE7;
+  --surface-3: #E9E6DC;
+
+  /* 线 */
+  --border: rgba(45, 39, 27, 0.10);
+  --border-strong: rgba(45, 39, 27, 0.17);
+
+  /* 字 */
+  --text: rgba(34, 30, 23, 0.92);
+  --text-2: rgba(40, 35, 26, 0.66);
+  --text-3: rgba(42, 37, 28, 0.54);
+  --text-4: rgba(42, 37, 28, 0.30);
+
+  /* 知源蓝 */
+  --accent: #0B668F;
+  --accent-2: #249ACB;
+  --accent-light: #E7F2F7;
+  --accent-hover: #085678;
+  --accent-ink: #085678;
+  --accent-glow: rgba(11, 102, 143, 0.14);
+
+  /* 语义 */
+  --success: #237A50;
+  --warning: #976A20;
+  --danger: #C0443F;
+
+  /* 热力阶（V4.8.5 指数档位） */
+  --heat-0: #F0EDE6;
+  --heat-1: #CFE1EB;
+  --heat-2: #B9D2E2;
+  --heat-3: #A8C5DA;
+  --heat-4: #7FA6C1;
+  --heat-5: #5387A7;
+  --heat-ink: #2E6581;
+  --heat-ring: rgba(83, 135, 167, 0.38);
+
+  /* 字体：本机无 PingFang，实测回落 Hiragino Sans GB */
+  /* 单一家族：fallback 家族名会让 hyperframes lint 判定「无 @font-face」而报错 */
+  --font-sans: "OPPO Sans", sans-serif;
+  --font-mono: "OPPO Sans", sans-serif;
+}
+
+/* OPPO Sans 4.0 —— 必须原样使用，禁止任何修改（License 2.2）
+   官方 zip 直链：coloros-website-cn.allawnfs.com/font/OPPO_Sans_4.0.zip
+   许可：royalty-free / worldwide，可用于创作 materials（宣传片属此列）
+   义务：2.1 必须显著声明使用了 OPPO Sans → 片尾署名；2.4 保留版权声明 → License Notice 同目录
+   ⚠️ 不可用 pyftsubset 裁剪（构成修改即违约）。可变字体 wght 100–700，GB2312 6763 全覆盖。 */
+@font-face {
+  font-family: "OPPO Sans";
+  src: url("assets/fonts/OPPO Sans 4.0.ttf") format("truetype");
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: block;
+}
+
+/* ── 舞台 ─────────────────────────────────────────────────────────── */
+html, body { margin: 0; background: var(--bg); }
+
+#root {
+  width: 1920px;
+  height: 1080px;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 12 栏发丝线网格（参考 saas-motion-kit 053 Editorial Data：1.5px @ 7% 墨色）
+   承载层级，非装饰；需要时加 .grid 类 */
+#root.grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to right, var(--border) 1.5px, transparent 1.5px);
+  background-size: 160px 100%;
+  pointer-events: none;
+}
+
+/* ── 字阶（OPPO 风格：靠字重建立层级，不靠字号堆叠）
+   Q11 硬线：字幕 ≥56px、辅助 ≥32px，按渲染帧实际像素量。 ─────────────── */
+.t-hero    { font-size: 108px; font-weight: 300; letter-spacing: 0.01em;  line-height: 1.18; }  /* Light 大标题 */
+.t-title   { font-size: 68px;  font-weight: 500; letter-spacing: 0.01em;  line-height: 1.24; }  /* Medium */
+.t-caption { font-size: 58px;  font-weight: 400; letter-spacing: 0.015em; line-height: 1.36; }  /* 字幕档 ≥56px */
+.t-body    { font-size: 40px;  font-weight: 400; letter-spacing: 0.01em;  line-height: 1.55; color: var(--text-2); }
+.t-aux     { font-size: 32px;  font-weight: 400; letter-spacing: 0.02em;  line-height: 1.5;  color: var(--text-3); }  /* ≥32px */
+.t-label   { font-size: 28px;  font-weight: 500; letter-spacing: 0.14em;  line-height: 1.4;  color: var(--text-4); }  /* 眉标，宽字距 */
+.t-num     { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; font-weight: 600; }
+.t-accent  { color: var(--accent); }
+.w-light   { font-weight: 300; }
+.w-medium  { font-weight: 500; }
+.w-semibold{ font-weight: 600; }
+
+/* ── 部件 ─────────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(45, 39, 27, 0.05), 0 8px 24px rgba(45, 39, 27, 0.06);
+}
+.rule { height: 3px; background: var(--text); }
+.rule-soft { height: 1.5px; background: var(--border-strong); }

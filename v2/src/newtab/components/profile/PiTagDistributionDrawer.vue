@@ -117,7 +117,7 @@ const actions = computed(() => {
 .hero { padding: 14px 15px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--surface-2); }
 .hero .k { display: block; margin-bottom: 3px; font-size: var(--fs-micro); color: var(--text-4); letter-spacing: .06em; }
 .hero strong { display: block; margin-bottom: 5px; font-size: var(--fs-title); line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
-.hero strong small { font-size: var(--fs-caption); font-weight: 500; color: var(--text-3); }
+.hero strong small { font-size: var(--fs-caption); font-weight: 400; color: var(--text-3); }
 .counter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
 .counter span { padding: 7px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: var(--fs-micro); color: var(--text-3); }
 .counter b { display: block; margin-bottom: 1px; font-size: var(--fs-sub); color: var(--text); font-variant-numeric: tabular-nums; }

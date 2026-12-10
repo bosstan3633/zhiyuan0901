@@ -259,10 +259,22 @@
               @keydown.ctrl.enter.prevent="saveCapture" @keydown.meta.enter.prevent="saveCapture"></textarea>
           </div>
           <div class="gp-field-row">
-            <!-- V3.7.0（R179）：资源台退役——采集统一入资源卡池，标签由「保存后补全」AI 建议（可保存后编辑） -->
+            <!-- V3.7.0（R179）：资源台退役——采集统一入资源卡池。V4.10.0（断点 1）：落点仍固定资源卡池，
+                 但「标签」从「保存后自动补」升级为采集时就地可打（见下方标签行），不再让「待打标」变永久欠账 -->
             <div class="gp-field">
               <label class="gp-field-label">存入</label>
-              <div class="gp-status-select gp-status-row"><Icon name="folder" :size="13"/> 资源卡池<span class="gp-status-note">· 标签保存后自动补</span></div>
+              <div class="gp-status-select gp-status-row"><Icon name="folder" :size="13"/> 资源卡池<span class="gp-status-note">· 标签在下方就地打</span></div>
+            </div>
+          </div>
+          <div class="gp-field">
+            <label class="gp-field-label">标签（选填 · 逗号分隔，或点选已有标签）</label>
+            <input type="text" class="gp-field-input" v-model="capForm.tagDraft" placeholder="如：竞品调研，方法论/卡片盒"
+              @keydown.ctrl.enter.prevent="saveCapture" @keydown.meta.enter.prevent="saveCapture">
+            <!-- 已有标签体系（根 + 父/子路径）直接点选；已选中的再点一次即移除 -->
+            <div v-if="capTagSuggestions.length" class="gp-tag-sug">
+              <button v-for="t in capTagSuggestions" :key="t" type="button" class="gp-tag-chip"
+                :class="{ on: capTagOnSet.has(t) }"
+                :title="`点选「${t}」· 已选再点即移除`" @click="toggleCapTag(t)">#{{ t }}</button>
             </div>
           </div>
         </div>
@@ -404,7 +416,7 @@ const {
   pickRow, selectHover, lastOpenId, lastOpenTs, openItem,
   openResLink, editItem, isStarred, toggleStar, deleteItem,
   capForm, capSaved, savedResourceId,
-  savedWsId, savedTimer, capLinkPlaceholder, resetCaptureForm, saveCapture,
+  savedWsId, savedTimer, capLinkPlaceholder, capTagSuggestions, capTagOnSet, toggleCapTag, resetCaptureForm, saveCapture,
   AiDrawerGP, aiEnrichJob, aiAdviceJob, gpAiJob, gpAiJobClose,
   capEnrichOn, capEnrichReady, lastEnrichCard, runCardEnrich, aiReopenEnrich,
   capEnrichSave, aiAdviceBusy, aiAdviceDormantDays, aiAdviceRun, linkShort,

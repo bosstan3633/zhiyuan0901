@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="paper-tokens.css">
+<link rel="stylesheet" href="tree.css">
+<link rel="stylesheet" href="flow.css">
+<link rel="stylesheet" href="s1-tools.css">
+<link rel="stylesheet" href="s2-army.css">
+<link rel="stylesheet" href="s3-mirror.css">
+<link rel="stylesheet" href="s6-curation.css">
+<link rel="stylesheet" href="s7-moat.css">
+<link rel="stylesheet" href="s8-end.css">
+<style>
+  /* 场景层：visibility 切换比重全屏 opacity 便宜（composition-contract）
+     默认全隐藏，可见性**只**由时间轴的 tl.set 控制 —— 不留 .on 类，
+     否则 CSS 的 .on 会盖住 GSAP 的 visibility 写入，两场会同时可见。 */
+  .scene { position: absolute; inset: 0; visibility: hidden; }
+
+  /* 眉标：极小、宽字距 —— 只做定位，不做陈述 */
+  .kicker {
+    position: absolute; left: 250px; top: 96px;
+    font-size: 26px; font-weight: 500; letter-spacing: .22em;
+    color: var(--text-4);
+  }
+  /* 点题：最多 6 字，靠图形说剩下的 */
+  .headline {
+    position: absolute; left: 250px; top: 132px;
+    font-size: 52px; font-weight: 600; letter-spacing: .02em;
+    color: var(--text); line-height: 1.3;
+  }
+  .headline em { font-style: normal; color: var(--accent); }
+
+  /* 状态图例：图形自带含义，无需文字解释 */
+  .legend-row {
+    position: absolute; left: 250px; bottom: 56px;
+    display: flex; gap: 56px; align-items: center;
+  }
+  .lg { display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 400; color: var(--text-3); }
+  .lg .chip { width: 34px; height: 34px; border-radius: 9px; flex: none; }
+  .lg .chip.focus   { background: var(--accent); }
+  .lg .chip.plain   { background: var(--surface); border: 1px solid var(--border); }
+  .lg .chip.orphan  { border: 2px dashed var(--warning); }
+  .lg .chip.outcome { background: var(--accent-light); border: 1px solid var(--accent-2); border-radius: 17px; width: 52px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="112.8" data-width="1920" data-height="1080">
+
+  <!-- 音轨：旁白（逐句按 narration_plan 摆位）+ 配乐（已 sidechain ducking）
+       配乐用 music_ducked.wav —— 它已按旁白时间轴压低，挂片不再做二次 ducking
+       ⚠️ data-duration 与 film/timing.json 的 film.duration 必须一致（render.sh 会反向校验，偏差 >0.12s 即失败） -->
+  <audio id="vo" src="audio/narration.wav" data-start="0" data-duration="112.8"
+         data-track-index="1" data-volume="1"></audio>
+  <audio id="bgm" src="audio/music_ducked.wav" data-start="0" data-duration="112.8"
+         data-track-index="2" data-volume="1"></audio>
+
+  <!-- S1 · 十七个工具 -->
+  <div class="scene" id="scene-s1">
+    <div id="s1"></div>
+  </div>
+
+  <!-- S2 · AI 是部队，知源是指挥台 -->
+  <div class="scene" id="scene-s2">
+    <div id="s2"></div>
+  </div>
+
+  <!-- S3 · 镜子段 -->
+  <div class="scene" id="scene-s3">
+    <div id="s3"></div>
+  </div>
+
+  <!-- S6 · 策展 -->
+  <div class="scene" id="scene-s6">
+    <div id="s6"></div>
+  </div>
+
+  <!-- S7 · 护城河 -->
+  <div class="scene" id="scene-s7">
+    <div id="s7"></div>
+  </div>
+
+  <!-- S8 · 品牌尾帧 -->
+  <div class="scene" id="scene-s8">
+    <div id="s8"></div>
+  </div>
+
+  <!-- 场景一：六层方向树 -->
+  <div class="scene" id="scene-tree">
+    <div class="kicker">方向台</div>
+    <div class="headline">六层<em>方向链</em></div>
+    <div id="tree"></div>
+    <div class="legend-row">
+      <div class="lg"><span class="chip focus"></span>主攻</div>
+      <div class="lg"><span class="chip plain"></span>进行中</div>
+      <div class="lg"><span class="chip orphan"></span>断链</div>
+      <div class="lg"><span class="chip outcome"></span>成果</div>
+    </div>
+  </div>
+
+  <!-- 场景二：资源流向 -->
+  <div class="scene" id="scene-flow">
+    <div class="kicker">资源台</div>
+    <div class="headline">一次采集，<em>四处可用</em></div>
+    <div id="flow"></div>
+  </div>
+
+</div>
+
+<script src="icons.js"></script>
+<script src="brands.js"></script>
+<script src="tree.js"></script>
+<script src="flow.js"></script>
+<script src="s1-tools.js"></script>
+<script src="s2-army.js"></script>
+<script src="s3-mirror.js"></script>
+<script src="s6-curation.js"></script>
+<script src="s7-moat.js"></script>
+<script src="s8-end.js"></script>
+<script src="timing.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ── 时间轴真源：旁白 manifest，不手写 ──────────────────────────
+  var T = window.TIMING;            // timing.js 注入（s1..s13 的 start/duration）
+  var D = T.film.duration;          // 全片时长（由旁白 + 留白算出）
+
+  var tl = gsap.timeline({ paused: true });
+
+  // ── 场景注册表：按顺序铺，每场结束硬切到下一场 ────────────────
+  // key = TIMING.scenes 里的场景 id；duration 从时间轴真源读，不手写
+  var SCENES = [
+    { id: 'scene-s1',   key: 's1',
+      build: function () { return S1Tools.build(document.getElementById('s1')); },
+      tl: function (d) { S1Tools.timeline(tl, d, T, T.scenes.s1.start); } },
+    { id: 'scene-s2',   key: 's2',
+      build: function () { return S2Army.build(document.getElementById('s2')); },
+      tl: function (d) { S2Army.timeline(tl, d, T, T.scenes.s2.start); } },
+    { id: 'scene-s3',   key: 's3',
+      build: function () { return S3Mirror.build(document.getElementById('s3')); },
+      tl: function (d) { S3Mirror.timeline(tl, d, T, T.scenes.s3.start); } },
+    { id: 'scene-tree', key: 's4',
+      build: function () { return TreeScene.build(document.getElementById('tree')); },
+      tl: function (d) { TreeScene.timeline(tl, d, T.scenes.s4.duration, T.scenes.s4.start); } },
+    { id: 'scene-flow', key: 's5',
+      build: function () { return FlowScene.build(document.getElementById('flow')); },
+      tl: function (d) { FlowScene.timeline(tl, d, T.scenes.s5.duration, T.scenes.s5.start); } },
+    { id: 'scene-s6',   key: 's6',
+      build: function () { return S6Curation.build(document.getElementById('s6')); },
+      tl: function (d) { S6Curation.timeline(tl, d, T, T.scenes.s6.start); } },
+    { id: 'scene-s7',   key: 's7',
+      build: function () { return S7Moat.build(document.getElementById('s7')); },
+      tl: function (d) { S7Moat.timeline(tl, d, T, T.scenes.s7.start); } },
+    { id: 'scene-s8',   key: 's8',
+      build: function () { return S8End.build(document.getElementById('s8')); },
+      tl: function (d) { S8End.timeline(tl, d, T, T.scenes.s8.start); } }
+  ];
+  SCENES.forEach(function (S) {
+    S.start = T.scenes[S.key].start;
+    S.end = S.start + T.scenes[S.key].duration;
+  });
+
+  // 首帧前同步建完所有 DOM（确定性契约：播放期不创建节点）
+  var doms = SCENES.map(function (S) { return S.build(); });
+  SCENES.forEach(function (S, i) { S.tl(doms[i]); });
+
+  // 场景切换：硬切，保持克制（不用花哨转场）
+  SCENES.forEach(function (S, i) {
+    var at = S.start;
+    if (i > 0) tl.set('#' + SCENES[i - 1].id, { visibility: 'hidden' }, at);
+    tl.set('#' + S.id, { visibility: 'visible' }, at);
+  });
+
+  tl.set({}, {}, D);
+  window.__timelines = { main: tl };
+  window.FILM = { duration: D, fps: 30 };
+})();
+</script>
+</body>
+</html>

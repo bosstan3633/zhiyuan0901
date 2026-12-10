@@ -1,0 +1,123 @@
+{
+  "version": 2,
+  "__wid": "fx-empty-wid-20261210",
+  "compass": {
+    "mission": {
+      "content": "",
+      "updatedAt": 1796875200000
+    },
+    "vision": {
+      "content": "",
+      "updatedAt": 1796875200000
+    },
+    "directions": []
+  },
+  "workspaces": [
+    {
+      "id": "zy-curation",
+      "name": "资源台",
+      "icon": "🗂",
+      "color": "#0F6F9E",
+      "coverTheme": "deep-sea",
+      "order": -1,
+      "archived": false,
+      "kind": "resource"
+    }
+  ],
+  "categories": [],
+  "resources": [],
+  "tasks": [],
+  "curiosities": [],
+  "topics": [],
+  "argCards": [],
+  "aiInsights": [],
+  "topicStatuses": [
+    { "id": "topic-idea", "name": "构思中", "color": "#6F7C86", "order": 0 },
+    { "id": "topic-making", "name": "制作中", "color": "#0F6F9E", "order": 1 },
+    { "id": "topic-ready", "name": "待发布", "color": "#9A6B12", "order": 2 },
+    { "id": "topic-published", "name": "已发布", "color": "#168457", "order": 3, "terminal": true }
+  ],
+  "taskStatuses": [
+    { "id": "task-todo", "name": "待开始", "color": "#6F7C86", "order": 0, "bucket": "todo" },
+    { "id": "task-doing", "name": "进行中", "color": "#0F6F9E", "order": 1, "bucket": "doing" },
+    { "id": "task-done", "name": "已完成", "color": "#168457", "order": 2, "bucket": "done", "terminal": true }
+  ],
+  "topicResourceLinks": [],
+  "supportLinks": [],
+  "curioSupportLinks": [],
+  "curationProjections": [],
+  "resourceFolders": [],
+  "resourceFolderMirrors": [],
+  "planScheduleEvents": [],
+  "dailyFocus": {},
+  "focusAutoDate": "2026-12-10",
+  "tagTree": [],
+  "tagTreeRevision": 1,
+  "fieldConfig": {
+    "argument": [
+      { "key": "title", "label": "节点标题", "order": 0, "type": "text", "visible": true },
+      { "key": "description", "label": "论证描述", "order": 1, "type": "text", "visible": true },
+      { "key": "tags", "label": "标签", "order": 2, "type": "tags", "visible": false },
+      { "key": "createdAt", "label": "创建时间", "order": 3, "type": "date", "visible": false },
+      { "key": "link", "label": "链接", "order": 4, "type": "text", "visible": false },
+      { "key": "assets", "label": "附件", "order": 5, "type": "text", "visible": false }
+    ],
+    "curiosity": [
+      { "key": "question", "label": "问题", "order": 0, "type": "text", "visible": true },
+      { "key": "sourceUrl", "label": "来源链接", "order": 1, "type": "text", "visible": false },
+      { "key": "status", "label": "状态", "options": ["待探索", "探索中", "已求证", "已搁置"], "order": 2, "type": "select", "visible": true },
+      { "key": "createdAt", "label": "创建时间", "order": 3, "type": "date", "visible": false },
+      { "key": "tags", "label": "标签", "order": 4, "type": "tags", "visible": false },
+      { "key": "assets", "label": "附件", "order": 5, "type": "text", "visible": true }
+    ],
+    "resource": [
+      { "key": "title", "label": "标题", "order": 0, "type": "text", "visible": true },
+      { "key": "link", "label": "链接", "order": 1, "type": "text", "visible": true },
+      { "key": "description", "label": "描述", "order": 2, "type": "text", "visible": true },
+      { "key": "sourceType", "label": "来源类型", "options": ["官方", "学术", "媒体", "个人", "AI工具", "个人成果"], "order": 3, "type": "select", "visible": false },
+      { "key": "tags", "label": "标签", "order": 4, "type": "tags", "visible": true },
+      { "key": "createdAt", "label": "创建时间", "order": 5, "type": "date", "visible": false },
+      { "key": "assets", "label": "附件", "order": 6, "type": "text", "visible": true }
+    ],
+    "task": [
+      { "key": "title", "label": "任务名", "order": 0, "type": "text", "visible": true },
+      { "key": "projectId", "label": "所属项目", "order": 1, "type": "text", "visible": true },
+      { "key": "metricId", "label": "成功指标", "order": 2, "type": "text", "visible": true },
+      { "key": "priority", "label": "优先级", "options": ["高", "中", "低"], "order": 3, "type": "select", "visible": true },
+      { "key": "dueDate", "label": "截止时间", "order": 4, "type": "date", "visible": true },
+      { "key": "status", "label": "状态", "options": ["待办", "进行中", "已完成"], "order": 5, "type": "select", "visible": false },
+      { "key": "description", "label": "描述", "order": 6, "type": "text", "visible": false },
+      { "key": "tags", "label": "标签", "order": 7, "type": "tags", "visible": false },
+      { "key": "assets", "label": "附件", "order": 8, "type": "text", "visible": true }
+    ],
+    "thesis": [
+      { "key": "title", "label": "论点", "order": 0, "type": "text", "visible": true },
+      { "key": "description", "label": "论证", "order": 1, "type": "text", "visible": true },
+      { "key": "tags", "label": "标签", "order": 2, "type": "tags", "visible": false },
+      { "key": "createdAt", "label": "创建时间", "order": 3, "type": "date", "visible": false },
+      { "key": "link", "label": "链接", "order": 4, "type": "text", "visible": false },
+      { "key": "assets", "label": "附件", "order": 5, "type": "text", "visible": true }
+    ],
+    "topic": [
+      { "key": "title", "label": "选题", "type": "text", "visible": true, "order": 0 },
+      { "key": "projectId", "label": "所属项目", "type": "text", "visible": true, "order": 1 },
+      { "key": "metricId", "label": "成功指标", "type": "text", "visible": true, "order": 2 },
+      { "key": "statusId", "label": "选题状态", "type": "select", "visible": true, "order": 3 },
+      { "key": "dueDate", "label": "计划执行日期", "type": "date", "visible": true, "order": 4 },
+      { "key": "description", "label": "说明", "type": "text", "visible": false, "order": 5 },
+      { "key": "tags", "label": "标签", "type": "tags", "visible": false, "order": 6 },
+      { "key": "assets", "label": "附件", "type": "text", "visible": true, "order": 7 }
+    ]
+  },
+  "stats": {
+    "weekly": [],
+    "lastVisits": {},
+    "lastReuse": {},
+    "wrr": {
+      "totalCumulativeUsage": 0,
+      "thisWeekUsage": 0,
+      "lastUpdatedAt": 1796875200000
+    }
+  },
+  "activityLogs": []
+}

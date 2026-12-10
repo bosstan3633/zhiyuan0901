@@ -177,35 +177,43 @@ onUnmounted(() => {
 <style scoped>
 .drawer-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,.25);
+  background: var(--overlay-bg);
   z-index: var(--z-overlay);
 }
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0;
-  background: var(--surface);
+  background: var(--work-surface-panel);
+  border-left: 1px solid var(--work-border);
   z-index: calc(var(--z-overlay) + 1);
   box-shadow: var(--shadow-lg);
   display: flex; flex-direction: column;
   max-width: 92vw;
+  outline: none;
 }
 .drawer-header {
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; gap: 10px;
+  padding: var(--work-panel-pad) var(--sp-5);
+  border-bottom: 1px solid var(--work-border);
+  display: flex; align-items: center; gap: var(--work-inline-gap);
+  flex-shrink: 0;
 }
-.drawer-title { font-size: var(--fs-title); font-weight: 600; flex: 1; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.drawer-title {
+  font-size: var(--fs-work-title); font-weight: 600; flex: 1; min-width: 0;
+  color: var(--text); display: flex; align-items: center; gap: var(--work-inline-gap);
+}
 .drawer-title-icon { color: var(--text-3); flex-shrink: 0; }
-.drawer-title-extra { flex-shrink: 0; display: flex; align-items: center; }
+.drawer-title-extra { flex-shrink: 0; display: flex; align-items: center; gap: var(--work-inline-gap); }
 .drawer-close {
-  width: 30px; height: 30px;
+  width: 30px; min-width: 30px; height: 30px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 8px; cursor: pointer; color: var(--text-3);
+  border-radius: var(--work-control-radius); cursor: pointer; color: var(--text-3);
   font-size: 18px; border: none; background: transparent;
-  transition: all var(--dur); font-family: inherit;
+  transition: background var(--dur-fast), color var(--dur-fast); font-family: inherit;
 }
-.drawer-close:hover { background: var(--surface-3); color: var(--text); }
-.drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
-.drawer-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; }
+.drawer-close:hover { background: var(--work-surface-interactive); color: var(--text); }
+.drawer-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.drawer-close:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--work-panel-pad) var(--sp-5); }
+.drawer-footer { padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--work-border); display: flex; flex-wrap: wrap; gap: var(--work-inline-gap); flex-shrink: 0; }
 /* R170-②：左缘拖宽把手 + 拖拽期状态（禁文本选区/过渡，跟手） */
 .drawer-resize { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 5; touch-action: none; }
 .drawer-resize:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -217,13 +225,20 @@ onUnmounted(() => {
   top: 50%; right: auto; bottom: auto; left: 50%;
   transform: translate(-50%, -50%);
   max-width: 96vw;
-  border: 1px solid var(--border);
+  border: 1px solid var(--work-border-strong);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
 .drawer.drawer-mode-modal .drawer-header { padding: var(--sp-4) var(--sp-5); }
 .drawer.drawer-mode-modal .drawer-body { padding: var(--sp-5); }
+
+@media (max-width: 767px) {
+  .drawer-header, .drawer-body, .drawer-footer {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+}
 
 .overlay-enter-active, .overlay-leave-active { transition: opacity var(--dur-slow); }
 .overlay-enter-from, .overlay-leave-to { opacity: 0; }

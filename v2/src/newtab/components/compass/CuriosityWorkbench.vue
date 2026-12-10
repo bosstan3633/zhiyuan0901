@@ -217,19 +217,23 @@ defineExpose({
 </template>
 
 <style scoped>
-.curio-workbench { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 12px; }
-.cw-toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
-.cw-search { display: flex; flex: 1; min-width: 200px; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-3); }
+.curio-workbench { display: flex; min-width: 0; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); }
+.cw-toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: var(--sp-2); border: 1px solid var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-subtle); }
+.cw-search { display: flex; flex: 1; min-width: 200px; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--work-border); border-radius: var(--radius-sm); background: var(--work-surface-panel); color: var(--text-3); }
+.cw-search:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
 .cw-search input { flex: 1; min-width: 0; min-height: 31px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-caption); }
-.cw-toolbar select { min-height: 31px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-caption); }
-.cw-view-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
-.cw-view-switch button { min-height: 25px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--text-3); font: inherit; font-size: var(--fs-micro); font-weight: 650; cursor: pointer; }
+.cw-toolbar select { min-height: 31px; padding: 4px 8px; border: 1px solid var(--work-border); border-radius: var(--radius-sm); background: var(--work-surface-panel); color: var(--text-2); font: inherit; font-size: var(--fs-caption); }
+.cw-toolbar select:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.cw-view-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--work-border); border-radius: var(--radius-sm); background: var(--work-surface-panel); }
+.cw-view-switch button { min-height: 25px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--text-3); font: inherit; font-size: var(--fs-micro); font-weight: 600; cursor: pointer; }
+.cw-view-switch button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .cw-view-switch button.on { background: var(--accent-light); color: var(--accent-ink); }
 .cw-list { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
-.cw-list-item { display: grid; min-width: 0; grid-template-columns: 18px minmax(0, 1fr) 16px; align-items: center; gap: 9px; overflow: hidden; min-height: 54px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); cursor: pointer; transition: border-color var(--dur-fast), background var(--dur-fast); }
-.cw-list-item:hover { border-color: var(--border-strong); background: var(--surface-2); }
-.cw-list-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.cw-check { display: inline-grid; width: 17px; height: 17px; place-items: center; padding: 0; border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--on-accent); cursor: pointer; }
+.cw-list-item { display: grid; min-width: 0; grid-template-columns: 18px minmax(0, 1fr) 16px; align-items: center; gap: 9px; overflow: hidden; min-height: 54px; padding: 9px 11px; border: 1px solid var(--work-border); border-radius: var(--radius-md); background: var(--work-surface-panel); cursor: pointer; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.cw-list-item:hover { border-color: var(--work-border-strong); background: var(--work-surface-subtle); }
+.cw-list-item:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.cw-check { display: inline-grid; width: 17px; height: 17px; place-items: center; padding: 0; border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--work-surface-panel); color: var(--on-accent); cursor: pointer; }
+.cw-check:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .cw-check.done { border-color: var(--success); background: var(--success); }
 .cw-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
 .cw-copy b { display: flex; gap: 4px; overflow: hidden; color: var(--text); font-size: var(--fs-sub); line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
@@ -241,21 +245,22 @@ defineExpose({
 .cw-created { color: var(--text-3); }
 .cw-go { color: var(--text-4); }
 .cw-board { display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr)); gap: 9px; min-height: 480px; overflow-x: auto; }
-.cw-board-col { display: flex; min-height: 480px; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+.cw-board-col { display: flex; min-height: 480px; flex-direction: column; overflow: hidden; border: 1px solid var(--work-border); border-radius: var(--work-panel-radius); background: var(--work-surface-panel); }
 .cw-board-col.over { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.cw-board-col > header { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.cw-board-col > header { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--work-border); }
 .cw-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--text-3); }
 .cw-board-col.is-doing .cw-dot { background: var(--accent); }
 .cw-board-col.is-done .cw-dot { background: var(--success); }
 .cw-board-col header b { flex: 1; color: var(--text); font-size: var(--fs-caption); }
 .cw-board-col header em { color: var(--text-3); font-size: var(--fs-micro); font-style: normal; }
-.cw-board-list { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 6px; overflow: auto; padding: 8px; }
-.cw-board-card { min-width: 0; overflow: hidden; padding: 9px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); cursor: pointer; }
-.cw-board-card:hover { background: var(--surface); box-shadow: var(--shadow-sm); }
-.cw-board-title { display: flex; gap: 4px; color: var(--text); font-size: var(--fs-sub); font-weight: 650; line-height: 1.5; }
+.cw-board-list { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 6px; overflow: auto; padding: var(--sp-2); }
+.cw-board-card { min-width: 0; overflow: hidden; padding: 9px; border: 1px solid var(--work-border); border-radius: var(--radius-md); background: var(--work-surface-subtle); cursor: pointer; }
+.cw-board-card:hover { background: var(--work-surface-panel); box-shadow: var(--shadow-sm); }
+.cw-board-card:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.cw-board-title { display: flex; gap: 4px; color: var(--text); font-size: var(--fs-sub); font-weight: 600; line-height: 1.5; }
 .cw-board-title :deep(svg) { flex: none; margin-top: 3px; color: var(--accent); }
 .cw-board-card footer { margin-top: 7px; color: var(--text-3); font-size: var(--fs-micro); }
-.cw-board-empty { display: grid; min-height: 80px; place-items: center; border: 1px dashed var(--border); border-radius: 9px; color: var(--text-4); font-size: var(--fs-caption); }
+.cw-board-empty { display: grid; min-height: 80px; place-items: center; border: 1px dashed var(--work-border); border-radius: var(--work-card-radius); color: var(--text-4); font-size: var(--fs-caption); }
 @media (max-width: 900px) {
   .cw-board { grid-template-columns: repeat(2, minmax(190px, 1fr)); }
 }

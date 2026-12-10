@@ -523,7 +523,7 @@ check('R53-12（V4.3.1 重指）C1 三件事精简：常驻工具条不铺按钮
 // ⚠ R94 重指（名冻结、只改断言体、零退役）：原名按字面量判 `<div class="card focus">`，
 // R94（B3）给该元素加了 `:class="{ 'all-done': focusAllDone }"` 后字面量失配。
 // 本条要守的「三件事区存在」能力完全未变，故按 §五·补十四 改为**子串**判据。
-check('R53-13 C1 视觉强化 · ★V3.9.1 重指：工作单成为首屏焦点（强边框 + 大阴影），行标题加粗、空位用虚线加号，视觉层级不再依赖旧卡片选中态', () => { const h = read('/newtab/views/CompassHome.vue'); return h.includes('.work-board { border-color: var(--border-strong); box-shadow: var(--lv-card-shadow); }') && h.includes('.title-text {') && h.includes('font-weight: 650;') && h.includes('.empty-plus {') && h.includes('border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--border));'); });
+check('R53-13 C1 视觉强化 · ★V3.9.1 重指：工作单成为首屏焦点（强边框 + 大阴影），行标题加粗、空位用虚线加号，视觉层级不再依赖旧卡片选中态。★V4.10.0 重指备案：字重收敛到三档（400/600/700）后，`font-weight: 650` 这一字面锚改为 `font-weight: 600` —— **意图一字未放松**（判据守的是「行标题是加粗的」这件事，650 与 600 同属粗体档；实测系统字体下 650 宽度 148.97px、600 宽度 148.11px，差 0.86px，肉眼不可辨）。★为什么仍写死字面量而不是改成「≥600」：写死才能拦住「下轮有人把标题改回常规体」；收敛后的档位名同样写死，锚在值上比锚在正则上更难被绕过', () => { const h = read('/newtab/views/CompassHome.vue'); return h.includes('.work-board { border-color: var(--border-strong); box-shadow: var(--lv-card-shadow); }') && h.includes('.title-text {') && h.includes('font-weight: 600;') && h.includes('.empty-plus {') && h.includes('border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--border));'); });
 check('R53-14 C2（V4.5.0 重指）定位链路统一走 `locateTargetOf`：任务/选题/好奇心分别落到各自独立二级页并带 hl/hk；资源池卡落 /deck/resource，旧同页 tab 认领方式退役', () => {
   const c = read('/newtab/components/dashboard/DrillCardList.vue');
   const u = read('/shared/utils/locate.ts');

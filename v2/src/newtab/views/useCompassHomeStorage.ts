@@ -2,7 +2,7 @@ import { ref, computed, watch, onMounted, onUnmounted, onBeforeUnmount, onDeacti
 import type { Ref, ComputedRef } from 'vue'
 import { visibleFields } from '@/shared/utils/fields'
 import type { FieldDef } from '@/shared/models'
-import { subscribeSaveError, getLastSaveOkAt, getBytesInUse, hasUnlimitedStorage, saveDataNow } from '@/shared/storage/repository'
+import { subscribeSaveError, clearLastSaveError, getLastSaveOkAt, getBytesInUse, hasUnlimitedStorage, saveDataNow } from '@/shared/storage/repository'
 import type { SaveError } from '@/shared/storage/repository'
 import { showToast } from '@/shared/components/toast'
 import { useCloudSync, type CloudState } from '../composables/useCloudSync'
@@ -18,6 +18,7 @@ export function useCompassHomeStorage(deps: Pick<ReturnType<typeof useCompassHom
   lastOkTick: Ref<number>
   saveErrSub: (() => void) | null
   storageTimer: number
+  storageBusy: Ref<boolean>
   storageOk: ComputedRef<boolean>
   ERR_LABEL: Record<string, string>
   storageText: ComputedRef<string>
@@ -90,15 +91,18 @@ onUnmounted(() => {
 // ================= 数据存储状态栏（R50-F2） =================
 const saveErr = ref<SaveError | null>(null)
 const lastOkTick = ref(0)
+const storageBusy = ref(false)
 let saveErrSub: (() => void) | null = null
 let storageTimer = 0
 const storageOk = computed(() => !saveErr.value)
 const ERR_LABEL: Record<string, string> = { quota: '存储空间已满', serial: '数据序列化失败', unknown: '未知写入错误' }
-const storageText = computed(() => saveErr.value
-  ? `存储异常 · ${ERR_LABEL[saveErr.value.kind] || '写入失败'}`
-  : lastOkTick.value
-    ? `本机存储正常 · ${timeAgo(lastOkTick.value)}`
-    : '本机存储正常')
+const storageText = computed(() => storageBusy.value
+  ? '正在重试写入…'
+  : saveErr.value
+    ? `存储异常 · ${ERR_LABEL[saveErr.value.kind] || '写入失败'}`
+    : lastOkTick.value
+      ? `本机存储正常 · ${timeAgo(lastOkTick.value)}`
+      : '本机存储正常')
 function timeAgo(ts: number): string {
   const diff = Date.now() - ts
   if (diff < 60_000) return '刚写入'
@@ -106,13 +110,30 @@ function timeAgo(ts: number): string {
   return `${Math.floor(diff / 3_600_000)} 小时前写入`
 }
 async function onStorageClick() {
-  if (saveErr.value) {
-    try { await saveDataNow(); showToast('已重试写入，存储恢复正常') }
-    catch { showToast('重试仍失败，建议导出备份（设置 → 导出数据）') }
-    return
+  if (storageBusy.value) return
+  storageBusy.value = true
+  try {
+    if (saveErr.value) {
+      try {
+        await saveDataNow()
+        clearLastSaveError()
+        saveErr.value = null
+        lastOkTick.value = getLastSaveOkAt() || Date.now()
+        showToast('已重试写入，本机存储已恢复正常')
+      } catch {
+        showToast(
+          '重试写入仍失败，当前改动仍保留在页面中，建议导出备份',
+          { label: '导出备份', cb: () => { void router.push('/settings?page=data') } },
+          { tone: 'error', sticky: true, undo: false },
+        )
+      }
+      return
+    }
+    const bytes = await getBytesInUse()
+    showToast(`存储正常 · 已用 ${(bytes / 1024).toFixed(0)} KB${hasUnlimitedStorage() ? ' · 不限容量' : ''}`)
+  } finally {
+    storageBusy.value = false
   }
-  const bytes = await getBytesInUse()
-  showToast(`存储正常 · 已用 ${(bytes / 1024).toFixed(0)} KB${hasUnlimitedStorage() ? ' · 不限容量' : ''}`)
 }
 
 // ================= 云同步状态（V4.0.4） =================
@@ -135,7 +156,7 @@ function onCloudStatusClick(): void {
  */
 
   return {
-    tFields, taskAssetsOn, onDateKey, gotoAnchor, onAnchorEvt, saveErr, lastOkTick, saveErrSub, storageTimer, storageOk, ERR_LABEL, storageText, timeAgo, onStorageClick,
+    tFields, taskAssetsOn, onDateKey, gotoAnchor, onAnchorEvt, saveErr, lastOkTick, saveErrSub, storageTimer, storageBusy, storageOk, ERR_LABEL, storageText, timeAgo, onStorageClick,
     cloudState, cloudStatusText, cloudStatusDetail, onCloudStatusClick,
   }
 }

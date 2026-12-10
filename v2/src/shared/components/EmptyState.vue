@@ -45,42 +45,47 @@ defineEmits<{ action: []; secondary: [] }>()
     <div v-if="desc" class="es-desc">{{ desc }}</div>
     <div v-if="hint" class="es-hint">{{ hint }}</div>
     <div v-if="actionLabel || secondaryLabel" class="es-acts">
-      <button v-if="actionLabel" class="es-btn" @click="$emit('action')">{{ actionLabel }}</button>
-      <button v-if="secondaryLabel" class="es-btn es-btn-ghost" @click="$emit('secondary')">{{ secondaryLabel }}</button>
+      <button v-if="actionLabel" type="button" class="es-btn" @click="$emit('action')">{{ actionLabel }}</button>
+      <button v-if="secondaryLabel" type="button" class="es-btn es-btn-ghost" @click="$emit('secondary')">{{ secondaryLabel }}</button>
     </div>
   </div>
 </template>
 
 <style scoped>
 .es { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.es-section { padding: 44px 20px; }
-.es-page { padding: 64px 20px; }
-.es-inline { padding: 22px 12px; }
+.es-section { padding: var(--sp-7) var(--sp-5); }
+.es-page { padding: calc(var(--sp-7) + var(--sp-4)) var(--sp-5); }
+.es-inline { padding: var(--sp-5) var(--sp-3); }
 
 .es-art {
   display: flex; align-items: center; justify-content: center;
-  width: 72px; height: 72px; border-radius: 16px;
-  border: 1px dashed var(--border-strong);
+  width: 72px; height: 72px; border-radius: var(--work-panel-radius);
+  border: 1px dashed var(--work-border-strong);
+  background: var(--work-surface-section);
   color: var(--text-4); margin-bottom: 14px;
 }
-.es-page .es-art { width: 86px; height: 86px; border-radius: 20px; }
-.es-inline .es-art { width: 44px; height: 44px; border-radius: 10px; margin-bottom: 10px; }
+.es-page .es-art { width: 86px; height: 86px; border-radius: var(--radius-lg); }
+.es-inline .es-art { width: 44px; height: 44px; border-radius: var(--work-card-radius); margin-bottom: 10px; }
 
-.es-title { font-size: var(--fs-body); font-weight: 600; color: var(--text); margin-bottom: 4px; }
-.es-page .es-title { font-size: var(--fs-title); }
-.es-desc { font-size: var(--fs-sub); color: var(--text-3); line-height: 1.7; max-width: 340px; margin-bottom: 6px; white-space: pre-line; }
+.es-title { font-size: var(--fs-work-body); font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.es-page .es-title { font-size: var(--fs-work-title); }
+.es-desc { font-size: var(--fs-work-sub); color: var(--text-3); line-height: 1.7; max-width: 340px; margin-bottom: 6px; white-space: pre-line; }
 .es-page .es-desc { max-width: 400px; }
 
 /* hint = 「怎么开始」：比 desc 稍亮，作为可执行提示与说明分层 */
-.es-hint { font-size: var(--fs-sub); color: var(--text-2); line-height: 1.7; max-width: 380px; }
-.es-acts { display: flex; gap: 8px; margin-top: 14px; }
+.es-hint { font-size: var(--fs-work-sub); color: var(--text-2); line-height: 1.7; max-width: 380px; }
+.es-acts { display: flex; gap: var(--work-inline-gap); margin-top: 14px; }
 
 .es-btn {
-  padding: 7px 16px; border-radius: var(--radius-sm);
-  border: 1px solid var(--accent); background: var(--accent); color: #fff;
-  font-size: var(--fs-sub); font-weight: 600; cursor: pointer; font-family: inherit;
+  min-height: 34px;
+  padding: var(--sp-2) var(--sp-4); border-radius: var(--work-card-radius);
+  border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  font-size: var(--fs-work-sub); font-weight: 600; cursor: pointer; font-family: inherit;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .es-btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.es-btn-ghost { background: transparent; color: var(--accent-ink); border-color: var(--border-strong); }
+.es-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.es-btn:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.es-btn-ghost { background: transparent; color: var(--accent-ink); border-color: var(--work-border-strong); }
 .es-btn-ghost:hover { background: var(--accent-light); border-color: var(--accent); }
 </style>

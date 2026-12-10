@@ -86,7 +86,7 @@ function fmtTime(ts: number): string {
 </template>
 
 <style scoped>
-.csh-kicker { color: var(--text-3); font-size: var(--fs-micro); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.csh-kicker { color: var(--text-3); font-size: var(--fs-micro); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .csh-title { color: var(--text); font-size: var(--fs-title); font-weight: 700; }
 .csh { display: flex; flex-direction: column; gap: 12px; }
 .csh-note { display: flex; align-items: flex-start; gap: 7px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--text-3); font-size: var(--fs-caption); line-height: 1.55; }
@@ -100,7 +100,7 @@ function fmtTime(ts: number): string {
 .csh-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .csh-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .csh-line b { overflow: hidden; color: var(--text); font-size: var(--fs-sub); text-overflow: ellipsis; white-space: nowrap; }
-.csh-line em { flex: none; padding: 1px 5px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); font-size: 9px; font-style: normal; }
+.csh-line em { flex: none; padding: 1px 5px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); font-style: normal; }
 .csh-meta { display: flex; flex-wrap: wrap; gap: 5px 9px; color: var(--text-3); font-size: var(--fs-micro); }
 .csh-meta .added { color: var(--success); }
 .csh-meta .removed { color: var(--danger); }

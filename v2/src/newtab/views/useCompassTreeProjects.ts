@@ -9,7 +9,7 @@ import CompassRiskModal, { type RiskProjectGroup } from '../components/compass/C
 import type { useCompassTree } from './useCompassTree'
 import { taskStatusOf } from '@/shared/utils/taskStatus'
 
-export function useCompassTreeProjects(deps: Pick<ReturnType<typeof useCompassTree>, 'compassMeta' | 'findProject' | 'd' | 'layerOpen' | 'layerView' | 'activeLayer' | 'ensureTower' | 'projFoldOverride' | 'writeProjFold' | 'expandedMetrics' | 'viewMode' | 'dirFilter' | 'riskOnly' | 'router' | 'panoId' | 'openPano' | 'visionText' | 'missionText' | 'allProjects' | 'store'>): {
+export function useCompassTreeProjects(deps: Pick<ReturnType<typeof useCompassTree>, 'compassMeta' | 'findProject' | 'd' | 'layerOpen' | 'layerView' | 'activeLayer' | 'ensureTower' | 'projFoldOverride' | 'writeProjFold' | 'expandedMetrics' | 'viewMode' | 'dirFilter' | 'riskOnly' | 'router' | 'panoId' | 'openPano' | 'visionText' | 'missionText' | 'allProjects' | 'store' | 'openTaskDetail'>): {
   layerRows5: ComputedRef<{ id: string; title: string; dirName: string; projName: string; projId: string; total: number; done: number; pct: number; orphan: boolean }[]>
   layerRows6: ComputedRef<{ id: string; title: string; status: 'done' | 'todo' | 'doing'; metricId: string | null; metricTitle: string | null; projName: string | null; projId: string; dirName: string | null; orphan: boolean }[]>
   onLayerOpen: (lv: 1 | 2) => void
@@ -40,7 +40,7 @@ export function useCompassTreeProjects(deps: Pick<ReturnType<typeof useCompassTr
   openDirectionEdit: (id: string) => void
   saveDirectionForm: (value: { name: string; term: 'long' | 'mid' | 'short'; status: 'archived' | 'active' | 'paused' }) => void
 } {
-  const { compassMeta, findProject, d, layerOpen, layerView, activeLayer, ensureTower, projFoldOverride, writeProjFold, expandedMetrics, viewMode, dirFilter, riskOnly, router, panoId, openPano, visionText, missionText, allProjects, store } = deps
+  const { compassMeta, findProject, d, layerOpen, layerView, activeLayer, ensureTower, projFoldOverride, writeProjFold, expandedMetrics, viewMode, dirFilter, riskOnly, router, panoId, openPano, visionText, missionText, allProjects, store, openTaskDetail } = deps
 const layerRows5 = computed(() => {
   const out: { id: string; title: string; dirName: string; projName: string; projId: string; total: number; done: number; pct: number; orphan: boolean }[] = []
   for (const g of compassMeta.value.dirs) {
@@ -294,11 +294,13 @@ function showRiskReport() {
   if (!compassMeta.value.counts.risk) { showToast('当前无断链'); return }
   riskOpen.value = true
 }
-/** 给无归属任务挂指标：进任务抽屉让用户选，本函数只做引导（写入口径唯一在任务侧） */
+/** 给无归属任务挂指标：直接打开任务详情抽屉，用户在抽屉的「项目 / 指标」两级下拉里选。
+ *  写入口径唯一在任务侧（TaskDetailDrawer 的 onSelMetricChange 维护 metric.taskIds 双向不变量），
+ *  所以这里只负责把抽屉叫出来，不另造指标选择器。
+ *  ★不自己再 find 一次任务：openTaskDetail 内已按 id 找卡，找不到会给「该任务已不在」回执；
+ *    这里先 find 再静默 return 会把那次回执吞掉。 */
 function bindOrphan(taskId: string) {
-  const t = d.value.tasks.find(x => x.id === taskId)
-  if (!t) return
-  showToast(`「${t.title.slice(0, 14)}」尚无成功指标：请先在指标卡里新建一条，或用任务详情挂载`)
+  openTaskDetail(taskId)
 }
 
 function toggleMetric(id: string) {

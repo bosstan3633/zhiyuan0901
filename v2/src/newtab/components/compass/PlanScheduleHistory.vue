@@ -235,7 +235,7 @@ function remove(event: PlanScheduleEvent): void {
   color: var(--accent-ink);
   font-family: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   padding: 2px 0;
 }
@@ -265,7 +265,7 @@ function remove(event: PlanScheduleEvent): void {
 }
 .psh-created .psh-change {
   color: var(--text-2);
-  font-weight: 650;
+  font-weight: 600;
 }
 .psh-created .psh-rail i {
   background: var(--surface);

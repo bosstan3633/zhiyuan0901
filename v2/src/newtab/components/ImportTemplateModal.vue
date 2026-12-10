@@ -242,7 +242,7 @@ watch(() => props.open, (v) => { if (v) src.value = '' })
 .g-met::before { content: "◎ "; color: var(--accent); }
 .g-auto { color: var(--warning); font-size: var(--fs-caption); font-weight: 400; }
 .g-task { margin: 2px 12px 6px 42px; padding: 5px 10px; background: var(--surface-3); border-radius: 6px; font-size: var(--fs-sub); }
-.g-task .tn { color: var(--text-2); font-weight: 500; }
+.g-task .tn { color: var(--text-2); font-weight: 400; }
 .g-task .td { display: block; font-size: var(--fs-caption); color: var(--text-3); margin-top: 2px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* 场景B 金字塔 */
 .p-pyr { display: flex; flex-direction: column; align-items: center; }

@@ -50,7 +50,7 @@ withDefaults(defineProps<{
   border-radius: 50%;
   background: var(--surface-3);
   color: var(--text-3);
-  font-size: 9px;
+  font-size: var(--fs-micro);
   font-variant-numeric: tabular-nums;
 }
 

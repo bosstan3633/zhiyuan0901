@@ -422,8 +422,25 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
   function saveTaskAssign(): void {
     const task = taskAssignTask.value
     if (!task) return
+    /* V4.10.0（断点 5）：归位必须维护 metric.taskIds 双向不变量。
+       此前只赋值 task.projectId / task.metricId，既不摘旧指标里的 taskIds 也不写新指标，
+       于是方向树指标下那张任务会凭空消失（旧指标残留引用）或新指标下看不到它。
+       口径与任务面板的批量挂载逐字一致：摘旧 + 写新 + 去重。 */
+    const oldMetricId = task.metricId
     task.projectId = taskAssignProject.value || undefined
     task.metricId = taskAssignMetric.value || undefined
+    for (const dir of d.value.compass.directions) {
+      for (const project of dir.projects) {
+        for (const metric of project.metrics) {
+          if (oldMetricId && metric.id === oldMetricId) {
+            metric.taskIds = metric.taskIds.filter(id => id !== task.id)
+          }
+          if (task.metricId && metric.id === task.metricId && !metric.taskIds.includes(task.id)) {
+            metric.taskIds.push(task.id)
+          }
+        }
+      }
+    }
     task.updatedAt = Date.now()
     store.persist()
     taskAssignOpen.value = false

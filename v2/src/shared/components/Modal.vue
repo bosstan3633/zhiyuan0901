@@ -97,46 +97,47 @@ onUnmounted(() => document.removeEventListener('keydown', onKey, true))
   width: var(--md-w); max-width: 96vw; max-height: var(--md-mh); height: var(--md-h, auto);
   z-index: calc(var(--z-modal) + 1);
   display: flex; flex-direction: column;
-  background: var(--surface); color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--work-surface-panel); color: var(--text);
+  border: 1px solid var(--work-border-strong);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-modal);
   overflow: hidden;
   outline: none;
 }
 .md-head {
-  display: flex; align-items: center; gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-5);
-  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: var(--work-stack-gap);
+  padding: var(--work-panel-pad) var(--sp-5);
+  border-bottom: 1px solid var(--work-border);
   flex-shrink: 0;
 }
 .md-title {
   flex: 1; min-width: 0;
-  display: flex; align-items: center; gap: var(--sp-2);
-  font-size: var(--fs-title); font-weight: 600; color: var(--text);
+  display: flex; align-items: center; gap: var(--work-inline-gap);
+  font-size: var(--fs-work-title); font-weight: 600; color: var(--text);
 }
-.md-title-extra { flex-shrink: 0; display: flex; align-items: center; gap: var(--sp-2); }
+.md-title-extra { flex-shrink: 0; display: flex; align-items: center; gap: var(--work-inline-gap); }
 .md-close {
-  width: 30px; height: 30px; flex-shrink: 0;
+  width: 30px; min-width: 30px; height: 30px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  border: none; border-radius: var(--radius-sm); background: transparent;
+  border: none; border-radius: var(--work-control-radius); background: transparent;
   cursor: pointer; color: var(--text-3); font-size: 18px; font-family: inherit;
-  transition: background var(--dur), color var(--dur);
+  transition: background var(--dur-fast), color var(--dur-fast);
 }
-.md-close:hover { background: var(--surface-3); color: var(--text); }
-.md-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.md-close:hover { background: var(--work-surface-interactive); color: var(--text); }
+.md-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.md-close:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 /* 头部下方的固定条（阶段指示等）：不参与滚动 */
-.md-sub { flex-shrink: 0; padding: var(--sp-3) var(--sp-5) 0; }
+.md-sub { flex-shrink: 0; padding: var(--work-stack-gap) var(--sp-5) 0; }
 .md-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-5); }
 /* 底部动作区：在滚动容器之外 ⇒ 天然 sticky，不需要 position:sticky 与 z-index 楼层 */
 .md-foot {
   flex-shrink: 0;
-  padding: var(--sp-4) var(--sp-5);
-  border-top: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: var(--sp-2);
-  background: var(--surface);
+  padding: var(--work-panel-pad) var(--sp-5);
+  border-top: 1px solid var(--work-border);
+  display: flex; flex-direction: column; gap: var(--work-inline-gap);
+  background: var(--work-surface-panel);
 }
-.md-foot:focus-within { box-shadow: inset 0 1px 0 0 var(--border); }
+.md-foot:focus-within { box-shadow: inset 0 1px 0 0 var(--work-border); }
 
 /* 进出场：fade + 2.5% 缩放，缓动走 R155 的强调曲线 */
 .md-fade-enter-active, .md-fade-leave-active { transition: opacity var(--dur-slow) var(--ease-out-soft); }

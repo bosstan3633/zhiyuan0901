@@ -383,9 +383,9 @@ function openDay(key: string): void {
   height: 100%;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
+  border: 1px solid var(--work-border);
+  border-radius: var(--work-panel-radius);
+  background: var(--work-surface-panel);
 }
 .topic-cal-board { flex: 1; min-height: 0; }
 .topic-cal-chip {
@@ -412,12 +412,14 @@ function openDay(key: string): void {
 .topic-cal-chip.done .topic-cal-title { text-decoration: line-through; text-decoration-thickness: 1px; }
 .topic-cal-chip.done .topic-cal-meta em { color: var(--text-3); }
 .topic-cal-chip:hover { border-color: color-mix(in srgb, var(--topic-status) 68%, var(--border)); }
+.topic-cal-chip:focus-visible,
+.topic-cal-focus:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .topic-cal-chip.done:hover { border-color: var(--border-strong); background: var(--surface-2); }
 .topic-cal-chip > button:last-child { padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
 .topic-cal-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
-.topic-cal-title { overflow: hidden; font-size: var(--fs-micro); font-weight: 650; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.topic-cal-title { overflow: hidden; font-size: var(--fs-micro); font-weight: 600; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .topic-cal-meta { display: flex; min-width: 0; flex-wrap: wrap; gap: 3px; color: var(--text-3); font-size: var(--fs-micro); }
-.topic-cal-meta em { color: var(--topic-status); font-style: normal; font-weight: 650; }
+.topic-cal-meta em { color: var(--topic-status); font-style: normal; font-weight: 600; }
 .topic-entry-kind {
   display: inline-flex;
   align-items: center;
@@ -426,7 +428,7 @@ function openDay(key: string): void {
   border-radius: 4px;
   background: color-mix(in srgb, var(--topic-status, var(--accent)) 13%, var(--surface));
   color: var(--topic-status, var(--accent-ink));
-  font-size: 9px;
+  font-size: var(--fs-micro);
   font-style: normal;
   line-height: 1.5;
   vertical-align: 1px;
@@ -434,7 +436,7 @@ function openDay(key: string): void {
 .cal-tone-legend span::before { background: var(--slot-color); }
 .topic-cal-modal-row { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--border); }
 .topic-cal-modal-row.done .cal-modal-copy b { color: var(--text-3); text-decoration: line-through; }
-.topic-cal-modal-status { flex: none; padding: 2px 7px; border-radius: 99px; background: color-mix(in srgb, var(--topic-status) 12%, var(--surface-2)); color: var(--topic-status); font-size: var(--fs-micro); font-weight: 650; }
+.topic-cal-modal-status { flex: none; padding: 2px 7px; border-radius: 99px; background: color-mix(in srgb, var(--topic-status) 12%, var(--surface-2)); color: var(--topic-status); font-size: var(--fs-micro); font-weight: 600; }
 .topic-cal-focus { width: 26px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--accent); cursor: pointer; }
 @media (max-width: 1180px) {
   .topic-cal-board { width: 100%; min-width: 0; min-height: 0; }

@@ -1,0 +1,121 @@
+/* S1 · 十七个工具
+   OPPO 流体设计参数：卡片圆角 24px、阴影极淡 + inset 白高光、字重分层（仅数字 700） */
+#s1 { position: absolute; inset: 0; }
+.s1-stage { position: absolute; inset: 0; }
+
+/* 工具栏底板：两排，图标放大到可辨认（Q11 图形也要够大） */
+.s1-bar {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.06), 0 0 2px rgba(0,0,0,.08),
+              inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* 单个工具槽：图标 + 编号 */
+.s1-slot {
+  position: absolute;
+  width: 150px; height: 190px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start; gap: 6px;
+}
+.s1-ic {
+  width: 150px; height: 150px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent);
+  --ic-2: #fff;
+  background: var(--surface-2);
+  border-radius: 26px;
+  box-shadow: 0 10px 24px rgba(45,39,27,.09), 0 2px 6px rgba(45,39,27,.06),
+              inset 0 2px 0 rgba(255,255,255,.75);
+}
+.s1-ic .ic { width: 104px; height: 104px; overflow: visible; }
+.s1-ic .ic > * { transform-box: fill-box; transform-origin: center; }
+.s1-ic .d  { fill: var(--ic-2); }
+.s1-ic .d2 { fill: rgba(255,255,255,.55); }
+
+/* 真实品牌图标：彩色版保留品牌色；单色版（currentColor）落到墨色，不染成品牌蓝 */
+.s1-ic .brand {
+  width: 96px; height: 96px;
+  display: block;
+  color: var(--text-2);
+}
+.s1-ic .brand > * { transform-box: fill-box; transform-origin: center; }
+
+/* 编号：数字专用 700 + tabular-nums */
+.s1-no {
+  font-size: 34px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  color: var(--text-3);
+}
+
+/* 通知点：每个工具都在抢焦点 */
+.s1-dot {
+  position: absolute; right: 6px; top: 0;
+  width: 30px; height: 30px; border-radius: 15px;
+  background: var(--danger);
+  box-shadow: 0 0 0 5px var(--surface);
+}
+
+/* 第 18 个槽位：知源 logo（「第十八个」就是知源自己） */
+.s1-18 {
+  width: 150px; height: 150px;
+  border-radius: 26px;
+  align-items: center; justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 0 0 8px rgba(36,154,203,.12),
+              0 0 44px rgba(36,154,203,.34),
+              0 14px 32px rgba(11,102,143,.22);
+  background: var(--surface);
+}
+.s1-18 img {
+  display: block;
+  width: 150px; height: 150px;
+}
+
+/* 问号：先占住第 18 个槽位，随即被知源 logo 顶掉 */
+.s1-qmark {
+  position: absolute;
+  width: 150px; height: 150px;
+  border: 4px dashed var(--border-strong);
+  border-radius: 26px;
+  display: flex; align-items: center; justify-content: center;
+}
+.s1-q {
+  font-size: 76px; font-weight: 600; color: var(--text-4);
+  line-height: 1;
+}
+
+/* 调度线 */
+.s1-thread {
+  position: absolute; inset: 0;
+  width: 1920px; height: 1080px;
+  pointer-events: none;
+}
+.s1-thread path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgba(36,154,203,.5));
+}
+
+/* 准星落点 */
+.s1-hub {
+  position: absolute; left: 836px; top: 66px;
+  width: 248px; height: 248px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent);
+  --ic-2: #fff;
+  background: var(--surface);
+  border-radius: 62px;
+  box-shadow: 0 0 0 14px rgba(36,154,203,.12),
+              0 0 70px rgba(36,154,203,.42),
+              0 18px 40px rgba(11,102,143,.26),
+              inset 0 2px 0 rgba(255,255,255,.8);
+}
+.s1-hub .ic { width: 128px; height: 128px; }
+.s1-hub .ic > * { transform-box: fill-box; transform-origin: center; }
+.s1-hub .d { fill: var(--ic-2); }

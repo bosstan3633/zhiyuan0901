@@ -14,7 +14,7 @@
 .cz-empty { grid-column: 1/-1; }
 
 .cz-check { display: inline-grid; width: 20px; height: 20px; place-items: center; color: var(--text-3); cursor: pointer; }
-.cz-status { display: inline-block; flex: none; padding: 2px 8px; border-radius: 99px; font-size: var(--fs-tiny); font-weight: 500; }
+.cz-status { display: inline-block; flex: none; padding: 2px 8px; border-radius: 99px; font-size: var(--fs-tiny); font-weight: 400; }
 .cz-status.pending { background: var(--accent-light); color: var(--accent-ink); }
 .cz-status.exploring { background: var(--tag-warn-bg); color: var(--tag-warn-text); }
 .cz-status.verified { background: var(--tag-ok-bg); color: var(--tag-ok-text); }

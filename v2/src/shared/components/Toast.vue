@@ -10,15 +10,25 @@
  * 不遮挡内容焦点；320px 让每条回执的换行位置稳定，扫读时不用每次重新找起点。
  */
 import Icon from '@/shared/components/Icon.vue'
-import { toastState, runToastAction } from './toast'
+import { toastState, runToastAction, pauseToast, resumeToast } from './toast'
 </script>
 
 <template>
-  <TransitionGroup name="toast" tag="div" class="toast-stack">
-    <div v-for="t in toastState.items" :key="t.id" class="toast" role="status">
+  <TransitionGroup name="toast" tag="div" class="toast-stack" aria-live="polite" aria-atomic="false">
+    <div
+      v-for="t in toastState.items"
+      :key="t.id"
+      class="toast"
+      :class="{ 'tone-error': t.tone === 'error' }"
+      :role="t.tone === 'error' ? 'alert' : 'status'"
+      @mouseenter="pauseToast(t.id)"
+      @mouseleave="resumeToast(t.id)"
+      @focusin="pauseToast(t.id)"
+      @focusout="resumeToast(t.id)"
+    >
       <span class="toast-msg">{{ t.msg }}<b v-if="t.n > 1" class="toast-n"> ×{{ t.n }}</b></span>
-      <button v-if="t.action" class="toast-action" @click="runToastAction(t)">{{ t.action.label }}</button>
-      <button v-if="t.sticky" class="toast-x" title="关闭" @click="toastState.dismiss(t.id)"><Icon name="x" :size="13"/></button>
+      <button v-if="t.action" class="toast-action" type="button" @click="runToastAction(t)">{{ t.action.label }}</button>
+      <button v-if="t.sticky" class="toast-x" type="button" title="关闭" aria-label="关闭" @click="toastState.dismiss(t.id)"><Icon name="x" :size="13"/></button>
     </div>
   </TransitionGroup>
 </template>
@@ -26,17 +36,19 @@ import { toastState, runToastAction } from './toast'
 <style scoped>
 .toast-stack {
   position: fixed; top: 14px; right: 14px;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: var(--work-inline-gap);
   z-index: var(--z-toast); pointer-events: none;
 }
 .toast {
   pointer-events: auto;
   box-sizing: border-box; width: 320px; max-width: calc(100vw - 28px);
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: var(--work-inline-gap);
   background: var(--toast-bg); color: var(--toast-fg);
-  padding: 9px 14px; border-radius: var(--radius-sm); font-size: var(--fs-body); line-height: 1.5;
+  border: 1px solid var(--work-border);
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--work-card-radius); font-size: var(--fs-body); line-height: 1.5;
   box-shadow: var(--shadow-lg);
 }
+.toast.tone-error { border-left: 3px solid var(--danger); }
 .toast-msg { flex: 1; min-width: 0; white-space: pre-line; }
 .toast-n { font-weight: 700; opacity: .7; margin-left: 2px; }
 .toast-action {
@@ -45,12 +57,18 @@ import { toastState, runToastAction } from './toast'
   padding: 2px 10px; border: 1px solid color-mix(in srgb, var(--toast-action) 50%, transparent); border-radius: var(--radius-xs);
 }
 .toast-action:hover { background: color-mix(in srgb, var(--toast-action) 16%, transparent); }
+.toast-action:focus-visible,
+.toast-x:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .toast-x {
   background: none; border: none; color: inherit; font-family: inherit;
   opacity: .55; cursor: pointer; padding: 0 2px; display: flex; align-items: center;
+  border-radius: var(--radius-xs);
 }
 .toast-x:hover { opacity: 1; }
 .toast-move, .toast-enter-active, .toast-leave-active { transition: all var(--dur) var(--ease-out-soft); }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(-8px); }
 .toast-leave-active { position: absolute; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-move, .toast-enter-active, .toast-leave-active { transition: none; }
+}
 </style>

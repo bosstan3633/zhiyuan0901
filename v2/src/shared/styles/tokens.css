@@ -59,6 +59,30 @@
   --fs-headline: 17px;  /* 台面主标题 */
   --fs-display: 22px;   /* 首屏大数 / 品牌位 */
 
+  /* B1-01 · 工作界面角色令牌（执行方案 §4.1；与既有 --fs-* / --radius-* 兼容并存，分批迁移消费） */
+  --fs-work-meta: 11px;
+  --fs-work-caption: 12px;
+  --fs-work-sub: 13px;
+  --fs-work-body: 14px;
+  --fs-work-title: 16px;
+  --fs-work-focus: 18px;
+  --fs-work-content-title: 22px;
+  --work-page-gutter: var(--sp-6);
+  --work-panel-radius: var(--radius);
+  --work-card-radius: var(--radius-sm);
+  --work-control-radius: var(--radius-xs);
+  /* B1-02 · 工作表面与排版节奏令牌（表面→分区→内容→动作；随 compact/cozy 密度联动） */
+  --work-surface-panel: var(--surface);
+  --work-surface-subtle: var(--surface-2);
+  --work-surface-section: var(--surface-2);
+  --work-surface-interactive: var(--surface-3);
+  --work-border: var(--border);
+  --work-border-strong: var(--border-strong);
+  --work-panel-pad: var(--sp-4);
+  --work-section-pad: var(--sp-3);
+  --work-stack-gap: var(--sp-3);
+  --work-inline-gap: var(--sp-2);
+
   /* R155-U4：行高与字号成对声明（原行高散落在 40+ 处内联/组件私有值） */
   --lh-micro: 1.4;
   --lh-tiny: 1.45;
@@ -410,7 +434,17 @@ html, body {
 }
 
 @media (max-width: 1100px) {
-  :root { --page-gutter: var(--sp-5); }
+  :root {
+    --page-gutter: var(--sp-5);
+    --work-page-gutter: var(--sp-5);
+  }
+}
+
+@media (max-width: 960px) {
+  :root {
+    --page-gutter: var(--sp-4);
+    --work-page-gutter: var(--sp-4);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -509,6 +543,10 @@ html, body { font-variant-numeric: tabular-nums; }
   --card-pad-horz: var(--sp-3);
   --card-gap: var(--sp-2);
   --card-min-w: 220px;
+  --work-panel-pad: var(--sp-3);
+  --work-section-pad: var(--sp-2);
+  --work-stack-gap: var(--sp-2);
+  --work-inline-gap: var(--sp-1);
 }
 
 /* G1-R?（emoji→Icon 迁移）：状态彩色圆点改为 Icon dot + 语义工具类

@@ -340,39 +340,39 @@ function removeCard(card: AiInsightCard): void {
 .aip-title { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: var(--fs-caption); }
 .aip-weekly {
   margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 10px; border: 1px solid var(--border); border-radius: var(--radius-full);
-  background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-micro);
+  padding: 3px 10px; border: 1px solid var(--work-border); border-radius: var(--radius-full);
+  background: var(--work-surface-panel); color: var(--text-2); font: inherit; font-size: var(--fs-micro);
   cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast);
 }
-.aip-weekly:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
-.aip-weekly:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.aip-weekly:hover:not(:disabled) { border-color: var(--work-border-strong); color: var(--text); }
+.aip-weekly:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 .aip-weekly:disabled { opacity: 0.55; cursor: default; }
 .aip-count { color: var(--text-3); font-variant-numeric: tabular-nums; }
 .aip-tag {
-  padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--info-blue) 32%, var(--border));
-  border-radius: var(--radius-full); background: var(--surface-2); color: var(--info-blue);
-  font-size: var(--fs-micro); font-weight: 650;
+  padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--info-blue) 32%, var(--work-border));
+  border-radius: var(--radius-full); background: var(--work-surface-subtle); color: var(--info-blue);
+  font-size: var(--fs-micro); font-weight: 600;
 }
 
 /* 卡片视图 */
 .aip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 10px; }
 .aip-card {
-  display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px 13px;
-  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
+  display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: var(--sp-3) 13px;
+  border: 1px solid var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-panel);
   color: var(--text); text-align: left;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-.aip-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.aip-card:hover { border-color: var(--work-border-strong); box-shadow: var(--shadow-sm); }
 .aip-card-main {
   display: flex; flex-direction: column; gap: 7px; min-width: 0; flex: 1;
   border: 0; padding: 0; background: transparent; color: inherit;
   font: inherit; text-align: left; cursor: pointer;
 }
-.aip-card-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
-.aip-card-top { display: flex; align-items: center; gap: 8px; }
+.aip-card-main:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-xs); }
+.aip-card-top { display: flex; align-items: center; gap: var(--sp-2); }
 .aip-type {
   flex: none; padding: 1px 7px; border-radius: var(--radius-full);
-  background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); font-weight: 650;
+  background: var(--work-surface-subtle); color: var(--text-3); font-size: var(--fs-micro); font-weight: 600;
 }
 .aip-date { margin-left: auto; color: var(--text-4); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
 .aip-card-title {
@@ -386,35 +386,35 @@ function removeCard(card: AiInsightCard): void {
   overflow-wrap: anywhere;
 }
 .aip-card-foot {
-  display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px;
-  border-top: 1px solid var(--border); color: var(--text-3); font-size: var(--fs-micro);
+  display: flex; align-items: center; gap: var(--sp-2); margin-top: auto; padding-top: 6px;
+  border-top: 1px solid var(--work-border); color: var(--text-3); font-size: var(--fs-micro);
 }
 .aip-acts { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .aip-act {
   display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
   border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--text-3); cursor: pointer;
 }
-.aip-act:hover { background: var(--surface-2); color: var(--text); }
+.aip-act:hover { background: var(--work-surface-subtle); color: var(--text); }
 .aip-act.danger:hover { color: var(--warning); }
-.aip-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.aip-act:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .aip-cov em { color: var(--text-4); font-style: normal; }
 
 /* 列表视图 */
 .aip-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.aip-item { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.aip-item { border: 1px solid var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-panel); overflow: hidden; }
 .aip-row {
-  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px var(--sp-3);
   border: 0; background: transparent; color: var(--text);
   font: inherit; font-size: var(--fs-caption); text-align: left; cursor: pointer;
 }
-.aip-row:hover { background: var(--surface-2); }
-.aip-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.aip-row-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.aip-row:hover { background: var(--work-surface-subtle); }
+.aip-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.aip-row-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .aip-scope { flex: none; color: var(--text-3); font-size: var(--fs-micro); }
 
 /* 时间线视图 */
 .aip-timeline { display: flex; flex-direction: column; gap: 14px; }
-.aip-day { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+.aip-day { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--sp-3); }
 .aip-day-axis { position: relative; display: flex; flex-direction: column; gap: 2px; padding-left: 16px; }
 .aip-day-axis i {
   position: absolute; left: 3px; top: 6px; width: 7px; height: 7px; border-radius: 50%;
@@ -422,35 +422,36 @@ function removeCard(card: AiInsightCard): void {
 }
 .aip-day-axis b { color: var(--text); font-size: var(--fs-caption); }
 .aip-day-axis span { color: var(--text-4); font-size: var(--fs-micro); }
-.aip-day-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.aip-day-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--sp-2); }
 .aip-tl-card {
-  display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
+  display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px var(--sp-3);
+  border: 1px solid var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-panel);
   color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
-.aip-tl-card:hover { border-color: var(--border-strong); }
-.aip-tl-card b { font-size: var(--fs-caption); font-weight: 650; line-height: 1.45; }
+.aip-tl-card:hover { border-color: var(--work-border-strong); }
+.aip-tl-card:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.aip-tl-card b { font-size: var(--fs-caption); font-weight: 600; line-height: 1.45; }
 .aip-tl-card p {
   margin: 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.6; overflow-wrap: anywhere;
 }
 
 .aip-foot {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px;
-  padding-top: 10px; border-top: 1px solid var(--border);
+  padding-top: 10px; border-top: 1px solid var(--work-border);
   color: var(--text-4); font-size: var(--fs-micro);
 }
 .aip-del {
-  margin-left: auto; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+  margin-left: auto; padding: 2px 8px; border: 1px solid var(--work-border); border-radius: var(--radius-xs);
   background: transparent; color: var(--text-3); font: inherit; font-size: var(--fs-micro); cursor: pointer;
 }
 .aip-del + .aip-del { margin-left: 0; }
-.aip-del:hover { border-color: var(--border-strong); color: var(--text); }
+.aip-del:hover { border-color: var(--work-border-strong); color: var(--text); }
 .aip-del.danger:hover { border-color: var(--warning); color: var(--warning); }
-.aip-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.aip-del:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 
 @media (max-width: 720px) {
   .aip-day { grid-template-columns: 1fr; }
-  .aip-day-axis { flex-direction: row; align-items: baseline; gap: 8px; padding-left: 0; }
+  .aip-day-axis { flex-direction: row; align-items: baseline; gap: var(--sp-2); padding-left: 0; }
   .aip-day-axis i { display: none; }
 }
 </style>

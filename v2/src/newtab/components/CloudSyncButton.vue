@@ -220,7 +220,7 @@ onUnmounted(() => {
   background: color-mix(in srgb, var(--surface) 82%, transparent);
   color: var(--text-3);
   font: inherit;
-  font-size: 9px;
+  font-size: var(--fs-micro);
   cursor: pointer;
 }
 .cloud-sync-more:hover, .cloud-sync-control.open .cloud-sync-more { border-color: var(--border-strong); background: var(--surface); color: var(--text); }
@@ -242,12 +242,12 @@ onUnmounted(() => {
 .csp-head b { display: block; color: var(--text); font-size: var(--fs-sub); }
 .csp-head p { margin: 3px 0 0; color: var(--text-3); font-size: var(--fs-caption); line-height: 1.45; }
 .csp-time { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 8px 9px; border-radius: 8px; background: var(--surface-2); color: var(--text-3); font-size: var(--fs-caption); }
-.csp-time b { color: var(--text-2); font-weight: 650; }
+.csp-time b { color: var(--text-2); font-weight: 600; }
 .csp-auto { display: flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--accent-ink); font-size: var(--fs-micro); }
 .csp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 .csp-actions button { min-height: 31px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-caption); cursor: pointer; }
 .csp-actions button:hover { border-color: var(--accent); color: var(--accent-ink); }
-.csp-actions button.primary { grid-column: 1 / -1; border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 650; }
+.csp-actions button.primary { grid-column: 1 / -1; border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
 .csp-actions button:disabled { opacity: var(--opacity-disabled); cursor: wait; }
 .cloud-sync-btn:hover { border-color: var(--border-strong); background: var(--surface); color: var(--text); }
 .cloud-sync-btn.syncing { border-color: color-mix(in srgb, var(--accent) 42%, var(--border)); color: var(--accent-ink); }
@@ -257,7 +257,7 @@ onUnmounted(() => {
 .cloud-sync-btn.both_changed,
 .cloud-sync-btn.unknown { border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); color: var(--accent-ink); }
 .cloud-sync-btn.in_sync { color: var(--text-2); }
-.cloud-sync-label { font-size: var(--fs-caption); font-weight: 650; }
+.cloud-sync-label { font-size: var(--fs-caption); font-weight: 600; }
 @keyframes cloud-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 820px) {

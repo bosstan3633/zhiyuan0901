@@ -436,7 +436,23 @@ function selectTaskForSlot(task: TaskCard) {
   }
   store.persist()
   pickerOpen.value = false
-  showToast('已添加到今日三件事')
+  /* V4.10.0（断点 6 前半句）：入槽会把任务推进为「进行中」，此前 toast 只说「已添加」，
+     用户不知道状态被改了 —— 表现为"任务莫名变进行中"。
+     ★只补告知，不改状态口径：移出槽位不回滚是 V4.7.8 用户拍板、判据 V478-FS-5 在守，
+     本处不得引入 restoreFocusTaskStatus。撤销按钮只撤「本次入槽」这一个动作。 */
+  if (result.statusWrite?.changed) {
+    showToast('已添加到今日三件事 · 任务已推进为「进行中」', {
+      label: '撤销',
+      cb: () => {
+        restoreFocusTaskStatus(d.value, task, result.statusWrite)
+        removeTodaySlot(pickerSlot.value)
+        store.persist()
+        showToast('已撤销：任务恢复原状态并移出今日三件事')
+      },
+    })
+  } else {
+    showToast('已添加到今日三件事')
+  }
   recordCardOpen(d.value, task)
   store.persistHot()
   drawerRef.value?.open(task)
@@ -872,7 +888,7 @@ function fmtRecentTime(ts?: number): string {
 }
 
 // ---- 附件字段可见性（三件事卡正面徽章显隐） ----
-  const { tFields, taskAssetsOn, onDateKey, gotoAnchor, onAnchorEvt, saveErr, lastOkTick, saveErrSub, storageTimer, storageOk, ERR_LABEL, storageText, timeAgo, onStorageClick, cloudState, cloudStatusText, cloudStatusDetail, onCloudStatusClick } = useCompassHomeStorage({ d, pickerOpen, exportOpen, whyOpen, focusMoreOpen, shiftDate, route, router, onDocClickCloseWhy, store })
+  const { tFields, taskAssetsOn, onDateKey, gotoAnchor, onAnchorEvt, saveErr, lastOkTick, saveErrSub, storageTimer, storageBusy, storageOk, ERR_LABEL, storageText, timeAgo, onStorageClick, cloudState, cloudStatusText, cloudStatusDetail, onCloudStatusClick } = useCompassHomeStorage({ d, pickerOpen, exportOpen, whyOpen, focusMoreOpen, shiftDate, route, router, onDocClickCloseWhy, store })
 const focusMeta = computed(() => {
   const m = new Map<string, { pct: number; stall: boolean; finished: boolean; open: number }>()
   for (const p of focusedProjects.value) {
@@ -1145,7 +1161,7 @@ function goDeck(kind: HandKind): void {
     focusCopyText, focusCopyReason, copyFocusText,
     fmtShortDate, fmtRecentTime, tFields, taskAssetsOn, onDateKey,
     gotoAnchor, onAnchorEvt, saveErr, lastOkTick, saveErrSub,
-    storageTimer, storageOk, ERR_LABEL, storageText, timeAgo,
+    storageTimer, storageBusy, storageOk, ERR_LABEL, storageText, timeAgo,
     onStorageClick, cloudState, cloudStatusText, cloudStatusDetail, onCloudStatusClick, focusMeta,
     readonlyProjectOpen, readonlyProjectId, openFocusProject, handTab, todayInCount,
     todayOutCount, todayOutOps, todayCallCounts, refreshTodayOutOps, battleHost, openReview, focusDoneCount,

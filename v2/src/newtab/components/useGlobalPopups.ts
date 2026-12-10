@@ -695,7 +695,7 @@ const groupedResults = computed(() => {
   return out
 })
   const { escapeHtmlTitle, hlTitle, runFlat, runFlatLocator, openLinkOrLocate, locateOnly, runSearch, setType, clearFilter, onSearchKeydown, scrollToSelected, pickRow, selectHover, lastOpenId, lastOpenTs, openItem, openResLink, editItem, isStarred, toggleStar, deleteItem } = useGlobalPopupsRows({ searchQuery, flatList, runAiEntry, recordSearch, d, store, closeAll, router, currentType, selIndex, syncIdFromIndex, searchQueryRaw, setSearchQuery, typeLabel, resultsEl, selectedId, syncIndexFromId })
-  const { capForm, capSaved, savedResourceId, savedWsId, savedTimer, capLinkPlaceholder, resetCaptureForm, saveCapture, AiDrawerGP, aiEnrichJob, aiAdviceJob, gpAiJob, gpAiJobClose, capEnrichOn, capEnrichReady, lastEnrichCard, runCardEnrich, aiReopenEnrich, capEnrichSave, aiAdviceBusy, aiAdviceDormantDays, aiAdviceRun, linkShort, linkIconName, allProjects, isProjectDone } = useGlobalPopupsCapture({ d, closeAll, store, onSavedKeydown })
+  const { capForm, capSaved, savedResourceId, savedWsId, savedTimer, capLinkPlaceholder, capTagSuggestions, capTagOnSet, toggleCapTag, resetCaptureForm, saveCapture, AiDrawerGP, aiEnrichJob, aiAdviceJob, gpAiJob, gpAiJobClose, capEnrichOn, capEnrichReady, lastEnrichCard, runCardEnrich, aiReopenEnrich, capEnrichSave, aiAdviceBusy, aiAdviceDormantDays, aiAdviceRun, linkShort, linkIconName, allProjects, isProjectDone } = useGlobalPopupsCapture({ d, closeAll, store, onSavedKeydown })
 
   return {
     router, store, d,
@@ -721,7 +721,7 @@ const groupedResults = computed(() => {
     pickRow, selectHover, lastOpenId, lastOpenTs, openItem,
     openResLink, editItem, isStarred, toggleStar, deleteItem,
     capForm, capSaved, savedResourceId,
-    savedWsId, savedTimer, capLinkPlaceholder, resetCaptureForm, saveCapture,
+    savedWsId, savedTimer, capLinkPlaceholder, capTagSuggestions, capTagOnSet, toggleCapTag, resetCaptureForm, saveCapture,
     AiDrawerGP, aiEnrichJob, aiAdviceJob, gpAiJob, gpAiJobClose,
     capEnrichOn, capEnrichReady, lastEnrichCard, runCardEnrich, aiReopenEnrich,
     capEnrichSave, aiAdviceBusy, aiAdviceDormantDays, aiAdviceRun, linkShort,

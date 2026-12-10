@@ -30,7 +30,7 @@ defineProps<{
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: var(--fs-micro); font-weight: 600; color: var(--text-2);
 }
-.tw-next.src-empty .tw-next-v { color: var(--text-3); font-weight: 500; }
+.tw-next.src-empty .tw-next-v { color: var(--text-3); font-weight: 400; }
 .tw-next-src {
   flex: none; font-size: var(--fs-tiny); color: var(--text-4);
   padding: 1px 6px; border-radius: 999px; background: var(--surface-2);

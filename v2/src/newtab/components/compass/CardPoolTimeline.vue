@@ -291,7 +291,11 @@ onBeforeUnmount(clearClickTimer)
   transform: translateY(-1px);
 }
 .cpt-card:active { transform: translateY(0); }
-.cpt-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cpt-card:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+@media (prefers-reduced-motion: reduce) {
+  .cpt-card { transition: none; }
+  .cpt-card:hover { transform: none; }
+}
 .cpt-card.is-done {
   border-color: var(--border);
   border-left-color: var(--border-strong);
@@ -338,7 +342,7 @@ onBeforeUnmount(clearClickTimer)
   background: var(--surface-2);
   color: var(--text-3);
   font-size: var(--fs-tiny);
-  font-weight: 650;
+  font-weight: 600;
 }
 .cpt-card-top { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .cpt-kind {
@@ -381,7 +385,7 @@ onBeforeUnmount(clearClickTimer)
   gap: 4px;
   overflow: hidden;
   color: color-mix(in srgb, var(--status-color) 72%, var(--text));
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

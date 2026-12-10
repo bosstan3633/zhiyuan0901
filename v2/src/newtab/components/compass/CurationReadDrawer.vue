@@ -356,7 +356,7 @@ const taskLink = computed(() => {
 .crd-stat span, .crd-stat small { display: block; color: var(--text-3); font-size: var(--fs-micro); margin-top: 3px; }
 .crd-section { display: flex; flex-direction: column; gap: 8px; }
 .crd-section h3 { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--text); font-size: var(--fs-body); }
-.crd-section h3 span { color: var(--text-3); font-size: var(--fs-caption); font-weight: 500; }
+.crd-section h3 span { color: var(--text-3); font-size: var(--fs-caption); font-weight: 400; }
 .crd-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .crd-section-head span { color: var(--text-3); font-size: var(--fs-caption); white-space: nowrap; }
 .crd-group { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
@@ -371,7 +371,7 @@ const taskLink = computed(() => {
 .crd-info > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; padding: 8px 11px; border-bottom: 1px solid var(--border); }
 .crd-info > div:last-child { border-bottom: 0; }
 .crd-info span { color: var(--text-3); font-size: var(--fs-caption); }
-.crd-info b { color: var(--text); font-size: var(--fs-sub); font-weight: 500; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.crd-info b { color: var(--text); font-size: var(--fs-sub); font-weight: 400; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 .crd-info b.warn { color: var(--warning); }
 .crd-info.compact { margin-bottom: 2px; }
 .crd-task-list { display: flex; flex-direction: column; gap: 6px; }

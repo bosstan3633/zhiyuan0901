@@ -17,7 +17,7 @@
 .zy-score-line strong {
   color: var(--accent-ink);
   font-size: clamp(26px, 2.4vw, 30px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
@@ -64,7 +64,7 @@
 .zy-score-big strong {
   color: var(--accent-ink);
   font-size: clamp(36px, 3.8vw, 44px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
@@ -108,7 +108,7 @@
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
 }
@@ -147,7 +147,7 @@
 .zy-stock-total-btn:hover { color: var(--accent-ink); }
 .zy-stock-total-btn b {
   font-size: 18px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -168,7 +168,7 @@
   color: var(--success);
   font: inherit;
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .zy-import-pill { cursor: pointer; }
@@ -202,12 +202,12 @@
 .zy-grade-weak > span {
   color: var(--text-3);
   font-size: var(--fs-micro);
-  font-weight: 650;
+  font-weight: 600;
 }
 .zy-grade-main > strong {
   color: var(--accent-ink);
   font-size: var(--fs-sub);
-  font-weight: 780;
+  font-weight: 700;
   line-height: 1.2;
 }
 .zy-grade-main > p {
@@ -262,8 +262,8 @@
 }
 .zy-dim b small {
   color: var(--text-4);
-  font-size: 10px;
-  font-weight: 500;
+  font-size: var(--fs-tiny);
+  font-weight: 400;
 }
 .zy-dim i {
   display: block;
@@ -373,12 +373,12 @@
 }
 .pi-index-card.is-tabbed .zy-index-topbar .zy-refresh-time {
   max-width: 126px;
-  font-size: 10px;
+  font-size: var(--fs-tiny);
 }
 .pi-index-card.is-tabbed .zy-index-topbar .zy-refresh-btn {
   min-height: 22px;
   padding: 0 7px;
-  font-size: 10px;
+  font-size: var(--fs-tiny);
 }
 .pi-index-card.is-tabbed .zy-index-brief {
   min-width: 0;
@@ -396,7 +396,7 @@
 .pi-index-card.is-tabbed .zy-score-block .zy-kicker-row { flex: none; }
 .pi-index-card.is-tabbed .zy-score-block .zy-kicker {
   margin: 0;
-  font-size: 10px;
+  font-size: var(--fs-tiny);
   white-space: nowrap;
 }
 .pi-index-card.is-tabbed .zy-score-block .zy-help-btn {
@@ -411,7 +411,7 @@
   font-size: 32px;
   line-height: .9;
 }
-.pi-index-card.is-tabbed .zy-score-max { font-size: 10px; }
+.pi-index-card.is-tabbed .zy-score-max { font-size: var(--fs-tiny); }
 .zy-grade-wrap {
   position: relative;
   display: inline-flex;
@@ -434,11 +434,11 @@
 .zy-grade-badge b {
   color: var(--accent-ink);
   font-size: 11px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .zy-grade-badge em {
   color: var(--text-3);
-  font-size: 10px;
+  font-size: var(--fs-tiny);
   font-style: normal;
 }
 .zy-grade-help {
@@ -490,7 +490,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--text-3);
-  font-size: 10px;
+  font-size: var(--fs-tiny);
   font-weight: 700;
   letter-spacing: .06em;
 }
@@ -520,13 +520,13 @@
 }
 .zy-grade-pop-main > span {
   color: var(--text-3);
-  font-size: 10px;
-  font-weight: 650;
+  font-size: var(--fs-tiny);
+  font-weight: 600;
 }
 .zy-grade-pop-main > strong {
   color: var(--accent-ink);
   font-size: var(--fs-sub);
-  font-weight: 780;
+  font-weight: 700;
 }
 .zy-grade-pop-main > p {
   margin: 0;
@@ -543,8 +543,8 @@
 }
 .zy-grade-pop-row > span {
   color: var(--text-3);
-  font-size: 10px;
-  font-weight: 650;
+  font-size: var(--fs-tiny);
+  font-weight: 600;
 }
 .zy-grade-pop-row > b {
   color: var(--text);
@@ -553,7 +553,7 @@
 }
 .zy-grade-pop-row > small {
   color: var(--text-3);
-  font-size: 10px;
+  font-size: var(--fs-tiny);
   line-height: 1.45;
 }
 .zy-grade-pop-link {
@@ -563,7 +563,7 @@
   background: transparent;
   color: var(--accent-ink);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--fs-tiny);
   cursor: pointer;
 }
 .zy-grade-pop-link:hover { text-decoration: underline; }
@@ -595,7 +595,7 @@
 .pi-index-card.is-tabbed .zy-dim span {
   grid-column: 1;
   grid-row: 1;
-  font-size: 10px;
+  font-size: var(--fs-tiny);
 }
 .pi-index-card.is-tabbed .zy-dim b {
   grid-column: 2;

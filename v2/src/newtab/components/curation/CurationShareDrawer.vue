@@ -555,11 +555,11 @@ watch(
 .cs-paper { --paper-bg: #f7f4ed; --paper-surface: #fffdf8; --paper-ink: #25221c; --paper-ink-2: #4d483f; --paper-ink-3: #71695d; --paper-line: rgba(40,34,24,.18); --paper-accent: #2f5955; --paper-accent-soft: #e7f0ed; height: 360px; overflow: auto; padding: 22px 24px 28px; background: var(--paper-bg); color: var(--paper-ink); font-size: 12px; line-height: 1.65; }
 .cs-preview-section.ink .cs-paper { --paper-bg: #17181c; --paper-surface: #202126; --paper-ink: #f4f0e8; --paper-ink-2: #d8d2c8; --paper-ink-3: #aaa397; --paper-line: rgba(255,255,255,.20); --paper-accent: #c3d0dd; --paper-accent-soft: rgba(195,208,221,.18); }
 .cs-paper-hero { padding-bottom: 17px; border-bottom: 1px solid var(--paper-line); }
-.cs-paper-kicker, .cs-paper-level { display: block; color: var(--paper-accent); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.cs-paper-kicker, .cs-paper-level { display: block; color: var(--paper-accent); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .cs-paper-hero h3 { margin: 6px 0 6px; color: var(--paper-ink); font-size: 20px; line-height: 1.3; letter-spacing: -.02em; }
 .cs-paper-hero p { margin: 0; color: var(--paper-ink-2); font-size: 12px; }
 .cs-paper-metrics { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
-.cs-paper-metrics span { padding: 2px 7px; border: 1px solid var(--paper-line); border-radius: 999px; color: var(--paper-ink-3); font-size: 10px; }
+.cs-paper-metrics span { padding: 2px 7px; border: 1px solid var(--paper-line); border-radius: 999px; color: var(--paper-ink-3); font-size: var(--fs-tiny); }
 .cs-paper-metrics b { color: var(--paper-ink); }
 .cs-paper-node { margin: 15px 0 0; margin-left: calc(var(--depth) * 15px); padding: 12px 13px; border: 1px solid var(--paper-line); border-radius: 8px; background: var(--paper-surface); }
 .cs-paper-node h4 { margin: 4px 0 4px; color: var(--paper-ink); font-size: 14px; line-height: 1.4; }
@@ -567,7 +567,7 @@ watch(
 .cs-paper-cards { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
 .cs-paper-card { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 1px solid var(--paper-line); border-radius: 5px; background: var(--paper-bg); }
 .cs-paper-card b { color: var(--paper-ink); font-size: 11px; font-weight: 600; }
-.cs-paper-card small, .cs-paper-more { color: var(--paper-ink-3); font-size: 10px; line-height: 1.45; }
+.cs-paper-card small, .cs-paper-more { color: var(--paper-ink-3); font-size: var(--fs-tiny); line-height: 1.45; }
 .cs-paper-empty { padding: 10px; border: 1px dashed var(--paper-line); border-radius: 6px; color: var(--paper-ink-3); font-size: 11px; }
 .cs-paper-empty.inline { margin-top: 7px; padding: 6px 8px; }
 .cs-image-row { margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); }

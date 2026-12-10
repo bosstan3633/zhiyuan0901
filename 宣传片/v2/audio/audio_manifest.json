@@ -1,0 +1,406 @@
+{
+  "_generated_by": "kit/make_music.py",
+  "_license": "原创程序合成（numpy/scipy），无第三方素材，无授权风险",
+  "target_lufs": -21.0,
+  "files": {
+    "music": {
+      "path": "audio/music.wav",
+      "integrated_lufs": -21.1,
+      "lra_lu": 3.3,
+      "true_peak_dbfs": -10.0,
+      "duration": 112.8,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -9.99,
+      "rms_dbfs": -23.24,
+      "lufs_reliable": true,
+      "decode_ok": true
+    },
+    "music_ducked": {
+      "path": "audio/music_ducked.wav",
+      "integrated_lufs": -23.6,
+      "lra_lu": 6.3,
+      "true_peak_dbfs": -10.2,
+      "duration": 112.8,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -10.29,
+      "rms_dbfs": -25.77,
+      "lufs_reliable": true,
+      "decode_ok": true
+    },
+    "sfx_whoosh": {
+      "path": "audio/sfx_whoosh.wav",
+      "integrated_lufs": -16.0,
+      "lra_lu": 0.0,
+      "true_peak_dbfs": -6.8,
+      "duration": 0.9,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -6.87,
+      "rms_dbfs": -22.61,
+      "lufs_reliable": true,
+      "decode_ok": true
+    },
+    "sfx_tick": {
+      "path": "audio/sfx_tick.wav",
+      "duration": 0.14,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -6.87,
+      "rms_dbfs": -27.06,
+      "lufs_reliable": false,
+      "lufs_note": "时长 <0.4s 低于 ebur128 积分门限，LUFS 无意义；请看 peak_dbfs / rms_dbfs",
+      "decode_ok": true
+    },
+    "sfx_click": {
+      "path": "audio/sfx_click.wav",
+      "duration": 0.07,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -6.87,
+      "rms_dbfs": -26.02,
+      "lufs_reliable": false,
+      "lufs_note": "时长 <0.4s 低于 ebur128 积分门限，LUFS 无意义；请看 peak_dbfs / rms_dbfs",
+      "decode_ok": true
+    },
+    "sfx_glow_rise": {
+      "path": "audio/sfx_glow_rise.wav",
+      "integrated_lufs": -14.7,
+      "lra_lu": 0.0,
+      "true_peak_dbfs": -6.9,
+      "duration": 1.1,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -6.87,
+      "rms_dbfs": -18.21,
+      "lufs_reliable": true,
+      "decode_ok": true
+    },
+    "sfx_settle": {
+      "path": "audio/sfx_settle.wav",
+      "integrated_lufs": -22.0,
+      "lra_lu": 0.0,
+      "true_peak_dbfs": -6.9,
+      "duration": 1.2,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -6.87,
+      "rms_dbfs": -20.55,
+      "lufs_reliable": true,
+      "decode_ok": true
+    },
+    "sfx_shimmer": {
+      "path": "audio/sfx_shimmer.wav",
+      "integrated_lufs": -17.2,
+      "lra_lu": 0.0,
+      "true_peak_dbfs": -6.8,
+      "duration": 0.8,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s16le",
+      "peak_dbfs": -6.87,
+      "rms_dbfs": -20.19,
+      "lufs_reliable": true,
+      "decode_ok": true
+    }
+  },
+  "beats": {
+    "bpm": 100,
+    "bar_seconds": 2.4,
+    "note": "全片恒定 100 BPM / 4/4，小节线落在 section.start。视觉关键帧对齐 bar 边界即可自然卡点。",
+    "bar_starts": [
+      0.0,
+      2.4,
+      4.8,
+      7.2,
+      9.6,
+      12.0,
+      14.4,
+      16.8,
+      19.2,
+      21.6,
+      24.0,
+      26.4,
+      28.8,
+      31.2,
+      33.6,
+      36.0,
+      38.4,
+      40.8,
+      43.2,
+      45.6,
+      48.0,
+      50.4,
+      52.8,
+      55.2,
+      57.6,
+      60.0,
+      62.4,
+      64.8,
+      67.2,
+      69.6,
+      72.0,
+      74.4,
+      76.8,
+      79.2,
+      81.6,
+      84.0,
+      86.4,
+      88.8,
+      91.2,
+      93.6,
+      96.0,
+      98.4,
+      100.8,
+      103.2,
+      105.6,
+      108.0,
+      110.4,
+      112.8
+    ],
+    "section_boundaries": [
+      {
+        "id": "tension",
+        "name": "质问 / 张力",
+        "start": 0.0,
+        "end": 21.6,
+        "bars": 9,
+        "visual_cue": "工具图标逐个亮起 → 第 18 个空位闪问号 → 互相挤压。鼓撤，只留 pad 开合 + 稀疏钢琴。"
+      },
+      {
+        "id": "turn",
+        "name": "转折 / 打开",
+        "start": 21.6,
+        "end": 36.0,
+        "bars": 6,
+        "visual_cue": "一条线串起图标汇入新标签页，页面亮起纸墨白。上行 riser 在 21.6s 前 1.5s 起。"
+      },
+      {
+        "id": "mirror",
+        "name": "镜子 / 静下来",
+        "start": 36.0,
+        "end": 50.4,
+        "bars": 6,
+        "visual_cue": "画像页：年度热力 + 指数。全部鼓撤，只留 pad + 极稀单音 —— 不打分不催办。"
+      },
+      {
+        "id": "build",
+        "name": "能力 / 稳定推进",
+        "start": 50.4,
+        "end": 88.8,
+        "bars": 16,
+        "visual_cue": "今日三件事 → 六层树 → 四卡池 → 三浮层 → 策展台。软 kick + rim + hat 进入，稳定推进。"
+      },
+      {
+        "id": "resolve",
+        "name": "收尾 / 升起收住",
+        "start": 88.8,
+        "end": 112.8,
+        "bars": 10,
+        "visual_cue": "镜头拉远，节点逐年长出 → 品牌尾帧。鼓在最后 3 小节（103.2s 起）全撤，收住。"
+      }
+    ],
+    "sfx_anchors": [
+      {
+        "t": 1.4,
+        "sfx": "sfx_tick",
+        "why": "第 1 个工具图标亮起"
+      },
+      {
+        "t": 3.2,
+        "sfx": "sfx_tick",
+        "why": "图标继续累加"
+      },
+      {
+        "t": 5.0,
+        "sfx": "sfx_tick",
+        "why": "第 17 个图标亮起"
+      },
+      {
+        "t": 6.4,
+        "sfx": "sfx_click",
+        "why": "第 18 个空位闪问号"
+      },
+      {
+        "t": 14.4,
+        "sfx": "sfx_whoosh",
+        "why": "「能调度它们的东西」—— 线串起图标"
+      },
+      {
+        "t": 21.0,
+        "sfx": "sfx_glow_rise",
+        "why": "转折：页面亮起纸墨白（配合 riser）"
+      },
+      {
+        "t": 24.0,
+        "sfx": "sfx_shimmer",
+        "why": "「知源是你的指挥台」—— 指挥台成形"
+      },
+      {
+        "t": 36.0,
+        "sfx": "sfx_whoosh",
+        "why": "进入镜子段（反向气流）"
+      },
+      {
+        "t": 37.0,
+        "sfx": "sfx_click",
+        "why": "打开画像页"
+      },
+      {
+        "t": 40.5,
+        "sfx": "sfx_shimmer",
+        "why": "热力图逐格点亮"
+      },
+      {
+        "t": 50.4,
+        "sfx": "sfx_glow_rise",
+        "why": "能力段开场：今日三件事浮现"
+      },
+      {
+        "t": 53.0,
+        "sfx": "sfx_tick",
+        "why": "三件事依次落位"
+      },
+      {
+        "t": 56.8,
+        "sfx": "sfx_whoosh",
+        "why": "六层树展开"
+      },
+      {
+        "t": 58.0,
+        "sfx": "sfx_tick",
+        "why": "六层节点逐层落位（可重复 6 次，间隔 0.6s）"
+      },
+      {
+        "t": 65.0,
+        "sfx": "sfx_click",
+        "why": "采集浮层弹出"
+      },
+      {
+        "t": 67.4,
+        "sfx": "sfx_click",
+        "why": "好奇心浮层弹出"
+      },
+      {
+        "t": 70.2,
+        "sfx": "sfx_click",
+        "why": "⌘K 搜索浮层弹出"
+      },
+      {
+        "t": 74.6,
+        "sfx": "sfx_whoosh",
+        "why": "进入策展台"
+      },
+      {
+        "t": 79.4,
+        "sfx": "sfx_tick",
+        "why": "金字塔分层落位"
+      },
+      {
+        "t": 86.4,
+        "sfx": "sfx_glow_rise",
+        "why": "收尾段：镜头拉远（配合 riser）"
+      },
+      {
+        "t": 99.6,
+        "sfx": "sfx_settle",
+        "why": "品牌尾帧落定"
+      }
+    ]
+  },
+  "narration": {
+    "note": "旁白排布来自 kit/narration_plan.json；music_ducked.wav 已按此做 sidechain ducking。",
+    "lines": [
+      {
+        "id": "s1",
+        "start": 1.4,
+        "end": 4.76,
+        "text": "你的工具栏里，已经有十七个工具了。"
+      },
+      {
+        "id": "s2",
+        "start": 6.4,
+        "end": 8.97,
+        "text": "可你缺的不是第十八个。"
+      },
+      {
+        "id": "s3",
+        "start": 11.0,
+        "end": 14.48,
+        "text": "你缺的，是那个能调度它们的东西。"
+      },
+      {
+        "id": "s4",
+        "start": 22.4,
+        "end": 26.12,
+        "text": "AI 是你的部队，知源是你的指挥台。"
+      },
+      {
+        "id": "s5",
+        "start": 28.4,
+        "end": 31.33,
+        "text": "它不替你决策，也不催你。"
+      },
+      {
+        "id": "s6",
+        "start": 37.0,
+        "end": 45.52,
+        "text": "照一次镜子：不打分，不催办，只把现状摆出来。每个数字，都说得清自己怎么来的。"
+      },
+      {
+        "id": "s7",
+        "start": 51.4,
+        "end": 56.32,
+        "text": "每天打开新标签页，先看见今天最重要的三件事。"
+      },
+      {
+        "id": "s8",
+        "start": 58.0,
+        "end": 62.51,
+        "text": "它们挂在哪个项目、指向哪个目标，一目了然。"
+      },
+      {
+        "id": "s9",
+        "start": 65.0,
+        "end": 72.22,
+        "text": "看到值得留的，一按收录；念头一闪，一按留下；需要时，几秒调出。"
+      },
+      {
+        "id": "s10",
+        "start": 77.0,
+        "end": 80.17,
+        "text": "做过的事，不必只留在记录里。"
+      },
+      {
+        "id": "s11",
+        "start": 81.8,
+        "end": 86.22,
+        "text": "围绕一个主题取舍、分层，让判断有论据。"
+      },
+      {
+        "id": "s12",
+        "start": 90.0,
+        "end": 95.14,
+        "text": "工具相同，跑一年，长出来的是各自的护城河。"
+      },
+      {
+        "id": "s13",
+        "start": 102.0,
+        "end": 106.68,
+        "text": "知源调度台。万千可调用，自有我方向。"
+      }
+    ]
+  },
+  "acceptance": {
+    "passed": true,
+    "failures": []
+  }
+}

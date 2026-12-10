@@ -94,7 +94,7 @@ function saveErrorLabel(k: 'quota' | 'serial' | 'unknown'): string {
 .gs-storage-detail { color: var(--text-3); font-size: var(--fs-caption); }
 .gs-about-row-danger { color: var(--danger); }
 .gs-about-row-danger .label { color: var(--danger); }
-.gs-save-error-kind { display: inline-block; padding: 1px 6px; background: rgba(196,68,68,.12); color: var(--danger); border-radius: 4px; font-weight: 500; font-size: var(--fs-caption); margin-right: 4px; }
+.gs-save-error-kind { display: inline-block; padding: 1px 6px; background: rgba(196,68,68,.12); color: var(--danger); border-radius: 4px; font-weight: 400; font-size: var(--fs-caption); margin-right: 4px; }
 
 /* 关于 */
 .gs-about-card { text-align: center; padding: 28px 20px; }

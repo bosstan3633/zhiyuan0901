@@ -223,7 +223,7 @@ function topicDone(topicId: string): boolean {
 }
 .lane-dot {
   width: 15px; height: 15px; border-radius: 999px; display: grid; place-items: center;
-  font-size: 9px; flex: none; background: var(--surface-3); color: var(--text-4);
+  font-size: var(--fs-micro); flex: none; background: var(--surface-3); color: var(--text-4);
 }
 .lane-dot.doing { background: var(--warning-bg-soft); color: var(--warning); }
 .lane-dot.done { background: var(--success-bg-soft); color: var(--success); }
@@ -279,7 +279,7 @@ function topicDone(topicId: string): boolean {
    标题和线索占同一可读列，操作固定在行尾，扫读不再在每一行里寻找按钮。 */
 .ltask-main { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .ltask-t {
-  width: 100%; font-size: var(--fs-body); font-weight: 500; line-height: 1.5; color: var(--text);
+  width: 100%; font-size: var(--fs-body); font-weight: 400; line-height: 1.5; color: var(--text);
   background: none; border: 0; margin: 0; font-family: inherit; text-align: left; cursor: pointer;
   border-radius: var(--radius-sm); min-height: 28px; min-width: 0;
   overflow-wrap: anywhere;
@@ -320,7 +320,7 @@ function topicDone(topicId: string): boolean {
 .ltopic-result { padding: 1px 6px; border-radius: 99px; background: color-mix(in srgb, var(--topic-status) 14%, var(--surface)); color: var(--topic-status); font-size: var(--fs-tiny); font-weight: 700; }
 .ltopic-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); }
 .ltopic.done .ltopic-title { color: var(--text-3); text-decoration: line-through; }
-.ltopic-status { color: var(--topic-status); font-size: var(--fs-tiny); font-weight: 650; }
+.ltopic-status { color: var(--topic-status); font-size: var(--fs-tiny); font-weight: 600; }
 .lb { font-size: var(--fs-tiny); font-weight: 600; padding: 0 5px; border-radius: 3px; white-space: nowrap; }
 .lb-g {
   background: var(--surface-3); border: 0; font-family: inherit; letter-spacing: .04em;

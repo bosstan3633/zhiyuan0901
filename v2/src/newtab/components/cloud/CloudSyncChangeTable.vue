@@ -181,11 +181,11 @@ function fmtTime(ts?: number): string {
 .cct-row.actionable:hover, .cct-row.actionable:focus-visible { border-color: var(--accent); background: var(--accent-light); outline: none; }
 .cct-type { padding: 2px 5px; border-radius: 5px; background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); text-align: center; }
 .cct-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cct-main b { overflow: hidden; color: var(--text); font-size: var(--fs-caption); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.cct-main b { overflow: hidden; color: var(--text); font-size: var(--fs-caption); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .cct-reason { overflow: hidden; color: var(--text-3); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
 .cct-status { justify-self: start; padding: 2px 6px; border-radius: 999px; font-size: var(--fs-micro); font-weight: 700; }
 .cct-status-wrap { min-width: 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.cct-action { padding: 1px 5px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); font-size: 9px; }
+.cct-action { padding: 1px 5px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); font-size: var(--fs-micro); }
 .cct-action.available { color: var(--accent-ink); background: var(--accent-light); }
 .cct-action.deleted, .cct-action.conflict { color: var(--danger); background: var(--danger-bg-soft); }
 .cct-action.restored, .cct-action.rolled_back { color: var(--success); background: var(--success-bg-soft); }
@@ -193,7 +193,7 @@ function fmtTime(ts?: number): string {
 .cct-status.removed { color: var(--danger); background: var(--danger-bg-soft); }
 .cct-status.changed { color: var(--warning); background: var(--warning-bg-soft); }
 .cct-fields { min-width: 0; display: flex; flex-wrap: wrap; gap: 3px; }
-.cct-fields i { padding: 1px 5px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); font-size: 10px; font-style: normal; }
+.cct-fields i { padding: 1px 5px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); font-size: var(--fs-tiny); font-style: normal; }
 .cct-fields i.whole { color: var(--text-3); }
 .cct-row time { color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; text-align: right; }
 .cct-empty { min-height: 150px; display: grid; place-items: center; align-content: center; gap: 6px; padding: 24px; border: 1px dashed var(--border); border-radius: 10px; color: var(--text-3); text-align: center; }

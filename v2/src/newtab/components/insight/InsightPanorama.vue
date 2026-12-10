@@ -182,7 +182,7 @@ function shownOf(row: { items: PanoramaItem[]; visible: number; listCount: numbe
   color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 700; letter-spacing: var(--tracking-kicker);
 }
 .izp-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.izp-thesis-text { margin: 0; color: var(--text); font-size: var(--fs-headline); font-weight: 650; line-height: var(--lh-title); }
+.izp-thesis-text { margin: 0; color: var(--text); font-size: var(--fs-headline); font-weight: 600; line-height: var(--lh-title); }
 .izp-thesis-meta {
   display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: var(--sp-3);
   color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums;
@@ -244,7 +244,7 @@ function shownOf(row: { items: PanoramaItem[]; visible: number; listCount: numbe
 .izp-point-x { flex: 1; min-width: 0; }
 .izp-point-x b {
   display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
-  color: var(--text); font-size: var(--fs-body); font-weight: 650; line-height: 1.5;
+  color: var(--text); font-size: var(--fs-body); font-weight: 600; line-height: 1.5;
 }
 .izp-point-x p { margin-top: 2px; color: var(--text-2); font-size: var(--fs-caption); line-height: 1.65; }
 
@@ -261,7 +261,7 @@ function shownOf(row: { items: PanoramaItem[]; visible: number; listCount: numbe
   background: var(--accent); color: var(--on-accent); font-size: var(--fs-micro); font-weight: 700;
 }
 .izp-action-x { flex: 1; min-width: 0; }
-.izp-action-x b { display: block; color: var(--text); font-size: var(--fs-body); font-weight: 650; }
+.izp-action-x b { display: block; color: var(--text); font-size: var(--fs-body); font-weight: 600; }
 .izp-action-x p { margin-top: 2px; color: var(--text-2); font-size: var(--fs-caption); line-height: 1.6; }
 
 /* ④ 证据底座 */
@@ -293,7 +293,7 @@ function shownOf(row: { items: PanoramaItem[]; visible: number; listCount: numbe
 .izp-src { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .izp-src-st {
   flex: none; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-xs);
-  background: var(--surface); color: var(--text-3); font-size: var(--fs-tiny); font-weight: 650;
+  background: var(--surface); color: var(--text-3); font-size: var(--fs-tiny); font-weight: 600;
 }
 .izp-src-st[data-status="ok"] { border-color: var(--success-border); background: var(--success-bg-soft); color: var(--success); }
 .izp-src-st[data-status="partial"] { border-color: var(--warning-border); background: var(--warning-bg-soft); color: var(--warning); }
@@ -322,7 +322,7 @@ a.izp-src-t:focus-visible { outline: 2px solid var(--accent); outline-offset: 1p
 
 /* ⑤ 阅读顺序条 */
 .izp-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--sp-4); color: var(--text-3); font-size: var(--fs-micro); }
-.izp-flow b { color: var(--text-2); font-weight: 650; }
+.izp-flow b { color: var(--text-2); font-weight: 600; }
 .izp-ar { color: var(--lv-green); }
 .izp-empty, .izp-tail { margin: var(--sp-4) 0 0; color: var(--text-3); font-size: var(--fs-caption); }
 
