@@ -7,6 +7,34 @@
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
+.mindmap-shell.is-r06-embedded {
+  flex: 1;
+  min-height: 0;
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.mindmap-shell.is-r06-embedded .mindmap-canvas {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  height: calc(100vh - 128px);
+  background-color: var(--bg);
+}
+.mindmap-shell.is-r06-embedded .mindmap-help {
+  top: 10px;
+}
+.mindmap-canvas.is-space-pan {
+  cursor: grab;
+}
+.mindmap-canvas.is-panning {
+  cursor: grabbing;
+  user-select: none;
+}
 .mindmap-shell:fullscreen,
 .mindmap-shell.is-fs-fallback {
   width: 100%;

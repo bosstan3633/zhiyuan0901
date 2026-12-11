@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="apple">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知源 · 策展台 R06 全界面重构高保真原型</title>
+<style>
+/* ===== 四套正式主题令牌（严格对齐 tokens.css） ===== */
+:root, [data-theme="apple"] {
+  --bg: #F3F7FA;
+  --rail-bg: #F7FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #F0F5F9;
+  --surface-3: #E5EEF5;
+  --border: rgba(15, 38, 56, 0.09);
+  --border-strong: rgba(15, 38, 56, 0.18);
+  --text: #0F1E2B;
+  --text-2: #3A5064;
+  --text-3: #647B8F;
+  --text-4: #8FA3B5;
+  --accent: #0F6F9E;
+  --accent-hover: #0B587E;
+  --accent-ink: #0B5A82;
+  --accent-light: rgba(15, 111, 158, 0.10);
+  --on-accent: #FFFFFF;
+  --success: #16804A;
+  --success-bg: rgba(22, 128, 74, 0.11);
+  --warning: #B8650B;
+  --warning-bg: rgba(184, 101, 11, 0.11);
+  --warning-border: rgba(184, 101, 11, 0.28);
+  --danger: #C53030;
+  --danger-bg: rgba(197, 48, 48, 0.10);
+  --info: #1D6FD8;
+  --purple: #6D48C7;
+  --dot-color: rgba(15, 38, 56, 0.09);
+  --line-color: rgba(15, 111, 158, 0.26);
+  --shadow-sm: 0 1px 2px rgba(15, 30, 43, 0.05);
+  --shadow-md: 0 6px 20px rgba(15, 30, 43, 0.08);
+  --shadow-lg: 0 16px 40px rgba(15, 30, 43, 0.14);
+  --focus-ring: 0 0 0 2.5px rgba(15, 111, 158, 0.32);
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+}
+
+[data-theme="raycast"] {
+  --bg: #080A0D;
+  --rail-bg: #0D1116;
+  --surface: #11161C;
+  --surface-2: #171E26;
+  --surface-3: #1F2833;
+  --border: rgba(210, 228, 245, 0.09);
+  --border-strong: rgba(210, 228, 245, 0.18);
+  --text: #EFF5FB;
+  --text-2: #B8C8D8;
+  --text-3: #8397AA;
+  --text-4: #5C7084;
+  --accent: #1579AD;
+  --accent-hover: #1B8EC9;
+  --accent-ink: #64BCE8;
+  --accent-light: rgba(21, 121, 173, 0.18);
+  --on-accent: #FFFFFF;
+  --success: #34C47C;
+  --success-bg: rgba(52, 196, 124, 0.14);
+  --warning: #E6A23C;
+  --warning-bg: rgba(230, 162, 60, 0.15);
+  --warning-border: rgba(230, 162, 60, 0.34);
+  --danger: #F16A6A;
+  --danger-bg: rgba(241, 106, 106, 0.14);
+  --info: #5BA4F8;
+  --purple: #A78BFA;
+  --dot-color: rgba(210, 228, 245, 0.09);
+  --line-color: rgba(100, 188, 232, 0.34);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.6);
+  --focus-ring: 0 0 0 2.5px rgba(100, 188, 232, 0.38);
+}
+
+[data-theme="notion"] {
+  --bg: #F7F6F1;
+  --rail-bg: #F2F0E9;
+  --surface: #FFFEFA;
+  --surface-2: #F1EFE7;
+  --surface-3: #E7E4D9;
+  --border: rgba(45, 38, 24, 0.10);
+  --border-strong: rgba(45, 38, 24, 0.20);
+  --text: #1F1C16;
+  --text-2: #4E483C;
+  --text-3: #766E5E;
+  --text-4: #9C9382;
+  --accent: #0B668F;
+  --accent-hover: #085173;
+  --accent-ink: #085478;
+  --accent-light: rgba(11, 102, 143, 0.10);
+  --on-accent: #FFFFFF;
+  --success: #217648;
+  --success-bg: rgba(33, 118, 72, 0.11);
+  --warning: #A65B08;
+  --warning-bg: rgba(166, 91, 8, 0.11);
+  --warning-border: rgba(166, 91, 8, 0.28);
+  --danger: #B83227;
+  --danger-bg: rgba(184, 50, 39, 0.10);
+  --info: #1E64B5;
+  --purple: #6445B5;
+  --dot-color: rgba(45, 38, 24, 0.10);
+  --line-color: rgba(11, 102, 143, 0.28);
+  --shadow-sm: 0 1px 2px rgba(45, 38, 24, 0.05);
+  --shadow-md: 0 6px 18px rgba(45, 38, 24, 0.08);
+  --shadow-lg: 0 16px 38px rgba(45, 38, 24, 0.14);
+  --focus-ring: 0 0 0 2.5px rgba(11, 102, 143, 0.30);
+}
+
+[data-theme="oppo"] {
+  --bg: #F2F7FA;
+  --rail-bg: #F6FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #EDF4F8;
+  --surface-3: #E1ECF3;
+  --border: rgba(14, 52, 74, 0.08);
+  --border-strong: rgba(14, 52, 74, 0.16);
+  --text: #0E2230;
+  --text-2: #3A5468;
+  --text-3: #637E92;
+  --text-4: #8FA7B8;
+  --accent: #0E7AA6;
+  --accent-hover: #0A6388;
+  --accent-ink: #0A6286;
+  --accent-light: rgba(14, 122, 166, 0.11);
+  --on-accent: #FFFFFF;
+  --success: #14824E;
+  --success-bg: rgba(20, 130, 78, 0.11);
+  --warning: #BD680A;
+  --warning-bg: rgba(189, 104, 10, 0.11);
+  --warning-border: rgba(189, 104, 10, 0.28);
+  --danger: #C93636;
+  --danger-bg: rgba(201, 54, 54, 0.10);
+  --info: #1A73D9;
+  --purple: #6A49C9;
+  --dot-color: rgba(14, 122, 166, 0.11);
+  --line-color: rgba(14, 122, 166, 0.30);
+  --shadow-sm: 0 1px 3px rgba(14, 52, 74, 0.05);
+  --shadow-md: 0 8px 22px rgba(14, 52, 74, 0.08);
+  --shadow-lg: 0 18px 42px rgba(14, 52, 74, 0.14);
+  --focus-ring: 0 0 0 2.5px rgba(14, 122, 166, 0.32);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 13px; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font-family: inherit; }
+
+/* ===== 顶部全局导航栏（48px，对齐真实 App.vue） ===== */
+.global-topbar {
+  position: sticky; top: 0; z-index: 60; height: 48px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; gap: 12px;
+}
+.gt-left { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.brand-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px;
+  cursor: pointer; margin-right: 6px; text-decoration: none; color: inherit;
+}
+.brand-logo {
+  width: 20px; height: 20px; border-radius: 5px; background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center; font-weight: 800; font-size: 11px;
+}
+.brand-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.brand-en { font-size: 11px; color: var(--text-3); }
+.gt-tab {
+  height: 30px; padding: 0 11px; border-radius: 8px; border: 0; background: transparent;
+  color: var(--text-2); font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.gt-tab:hover { background: var(--surface-2); color: var(--text); }
+.gt-tab.active { background: var(--accent-light); color: var(--accent-ink); font-weight: 600; }
+.gt-divider { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+.gt-right { display: flex; align-items: center; gap: 8px; }
+.theme-switcher {
+  display: inline-flex; padding: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); gap: 2px;
+}
+.theme-btn {
+  height: 24px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent;
+  color: var(--text-3); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.theme-btn.active { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
+.proto-badge {
+  padding: 3px 8px; border-radius: var(--radius-full); background: var(--accent-light);
+  color: var(--accent-ink); font-size: 11px; font-weight: 700;
+}
+
+/* ===== R06 策展台双栏命令台架构 ===== */
+.curation-layout {
+  display: flex; align-items: flex-start;
+  height: calc(100vh - 48px); width: 100%; overflow: hidden;
+}
+
+/* ===== 左侧 304px 可折叠策展命令栏 ===== */
+.curation-rail {
+  width: 304px; flex: 0 0 304px; height: 100%;
+  background: var(--rail-bg); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: width 0.2s ease, flex-basis 0.2s ease, opacity 0.16s ease;
+}
+.curation-rail.collapsed {
+  width: 0; flex-basis: 0; border-right: 0; opacity: 0; pointer-events: none;
+}
+.rail-topbar {
+  height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+}
+.rail-ws-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rail-ws-ico {
+  width: 26px; height: 26px; border-radius: 7px; background: var(--accent-light);
+  display: grid; place-items: center; font-size: 14px; flex-shrink: 0;
+}
+.rail-ws-meta { min-width: 0; display: flex; flex-direction: column; }
+.rail-ws-name {
+  font-size: 13.5px; font-weight: 700; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rail-ws-desc {
+  font-size: 11px; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rail-top-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.rail-icon-btn {
+  width: 28px; height: 28px; border-radius: 7px; border: 1px solid transparent;
+  background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer;
+}
+.rail-icon-btn:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+
+.rail-scroll {
+  flex: 1; overflow-y: auto; padding: 14px 12px 16px;
+  display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;
+}
+
+/* Zone 1: L1 中心论点北极星卡 */
+.thesis-northstar {
+  padding: 13px 13px 11px; border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 65%), var(--surface);
+  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.tn-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tn-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 7px; border-radius: var(--radius-full);
+  background: var(--accent); color: var(--on-accent);
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em;
+}
+.tn-edit-link {
+  border: 0; background: transparent; color: var(--accent-ink);
+  font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 2px 4px; border-radius: 5px;
+}
+.tn-edit-link:hover { background: var(--accent-light); }
+.tn-title {
+  margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.45;
+  cursor: pointer;
+}
+.tn-desc {
+  margin: 0; font-size: 11.5px; color: var(--text-2); line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tn-foot {
+  display: flex; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border);
+}
+.tn-btn {
+  flex: 1; height: 27px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-2); font-size: 11.5px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.tn-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+
+/* Zone 2: 2x2 单源账本 Bento */
+.rail-sec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; font-weight: 700; color: var(--text-3); letter-spacing: 0.04em;
+  padding: 0 2px; margin-bottom: 6px;
+}
+.bento-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.bento-cell {
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface);
+  display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, transform 0.12s;
+}
+.bento-cell:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent-light) 45%, var(--surface)); }
+.bento-k { font-size: 11px; color: var(--text-3); display: flex; align-items: center; justify-content: space-between; }
+.bento-v { font-size: 18px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.bento-sub { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Zone 3: L1-L4 实时论证大纲树 */
+.outline-tree { display: flex; flex-direction: column; gap: 2px; }
+.outline-row {
+  width: 100%; min-height: 30px; padding: 4px 8px; border-radius: 7px; border: 1px solid transparent;
+  background: transparent; color: var(--text-2); font-size: 12px; text-align: left;
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.outline-row:hover { background: var(--surface-2); color: var(--text); }
+.outline-row.active {
+  background: var(--accent-light); border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent-ink); font-weight: 600;
+}
+.outline-lv {
+  font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px;
+  background: var(--surface-2); color: var(--text-3); flex-shrink: 0;
+}
+.outline-row.active .outline-lv { background: var(--accent); color: var(--on-accent); }
+.outline-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.outline-cnt {
+  font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; flex-shrink: 0;
+}
+
+/* Zone 4: 底部哨兵与台数据卡 */
+.rail-footer {
+  padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--rail-bg); flex-shrink: 0;
+}
+.sentinel-card {
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sentinel-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+.sentinel-upd { border: 0; background: transparent; color: var(--text-2); font-size: 11px; cursor: pointer; padding: 0; }
+.sentinel-upd:hover { color: var(--accent-ink); text-decoration: underline; }
+.sentinel-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sentinel-btn {
+  height: 28px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-2); font-size: 11.5px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.sentinel-btn:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
+.sentinel-btn.full { grid-column: 1 / -1; }
+
+/* ===== 右侧主舞台 ===== */
+.curation-stage {
+  flex: 1; min-width: 0; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* 50px 轻量舞台栏 */
+.stage-bar {
+  height: 50px; flex-shrink: 0; padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.stage-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.rail-expand-btn {
+  width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-2); display: none; place-items: center; cursor: pointer; flex-shrink: 0;
+}
+.rail-expand-btn.show { display: grid; }
+.rail-expand-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+.stage-search {
+  position: relative; width: 220px; max-width: 100%;
+}
+.stage-search input {
+  width: 100%; height: 30px; padding: 0 28px 0 28px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); font-size: 12px; outline: none; transition: border-color 0.14s, background 0.14s;
+}
+.stage-search input:focus { border-color: var(--accent); background: var(--surface); box-shadow: var(--focus-ring); }
+.stage-search .s-ico { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; font-size: 12px; }
+.stage-search .s-clr {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--surface-3);
+  color: var(--text-2); font-size: 11px; cursor: pointer; display: none; place-items: center;
+}
+.stage-search.has-q .s-clr { display: grid; }
+
+.sel-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+  border-radius: var(--radius-full); background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 11.5px; color: var(--text-2); min-width: 0; max-width: 280px;
+}
+.sel-pill b { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-pill span { color: var(--text-3); flex-shrink: 0; }
+
+/* 居中分段切换器（金字塔 / 树状） */
+.stage-seg {
+  display: inline-flex; padding: 3px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid var(--border); gap: 2px; flex-shrink: 0;
+}
+.seg-btn {
+  height: 26px; padding: 0 12px; border-radius: 6px; border: 0; background: transparent;
+  color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+
+/* 右侧动作组 */
+.stage-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.st-btn {
+  height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+}
+.st-btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); color: var(--text); }
+.st-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.st-btn.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.st-btn.primary {
+  border-color: var(--accent); background: var(--accent); color: var(--on-accent); padding: 0 13px;
+}
+.st-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+
+/* 快捷键条（按需展开） */
+.shortcuts-bar {
+  display: none; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 7px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  font-size: 11.5px; color: var(--text-2); flex-shrink: 0;
+}
+.shortcuts-bar.open { display: flex; }
+.shortcuts-bar kbd {
+  padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font-size: 10.5px; font-weight: 700; margin-right: 4px;
+}
+
+/* ===== 沉浸式策展画布视口 ===== */
+.canvas-viewport {
+  flex: 1; position: relative; overflow: auto;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+  cursor: default;
+}
+.canvas-viewport.panning-ready { cursor: grab; }
+.canvas-viewport.panning { cursor: grabbing; user-select: none; }
+
+.canvas-stage {
+  position: relative; min-width: 100%; min-height: 100%;
+  padding: 32px 44px 80px;
+  display: flex; justify-content: center; align-items: flex-start;
+}
+.canvas-viewport[data-layout="tree"] .canvas-stage {
+  justify-content: flex-start; padding: 36px 48px 80px;
+}
+
+/* SVG 树状折线连接层 */
+.tree-connectors {
+  position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1;
+}
+.tree-connectors path {
+  fill: none; stroke: var(--line-color); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ===== 金字塔布局（向下展开） ===== */
+.pyramid-root {
+  display: flex; flex-direction: column; align-items: center; gap: 28px; position: relative; z-index: 2;
+}
+.pyramid-children {
+  display: flex; align-items: flex-start; justify-content: center; gap: 20px; position: relative;
+  padding-top: 22px;
+}
+.pyramid-children::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 1.5px; height: 22px; background: var(--line-color);
+}
+.pyramid-branch {
+  display: flex; flex-direction: column; align-items: center; position: relative;
+}
+.pyramid-branch::before {
+  content: ""; position: absolute; top: -22px; left: 50%; width: 1.5px; height: 22px; background: var(--line-color);
+}
+.pyramid-children > .pyramid-branch::after {
+  content: ""; position: absolute; top: -22px; left: 0; right: 0; height: 1.5px; background: var(--line-color);
+}
+.pyramid-children > .pyramid-branch:first-child::after { left: 50%; }
+.pyramid-children > .pyramid-branch:last-child::after { right: 50%; }
+.pyramid-children > .pyramid-branch:only-child::after { display: none; }
+
+/* ===== 树状布局（向右展开） ===== */
+.tree-branch {
+  display: flex; align-items: center; gap: 44px; position: relative; z-index: 2;
+}
+.tree-children {
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+/* ===== 论证节点卡片（L1–L4 精修） ===== */
+.mind-node {
+  width: 292px; padding: 12px 13px; border-radius: var(--radius-md);
+  border: 1px solid var(--border); background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: 7px;
+  position: relative; transition: border-color 0.14s, box-shadow 0.14s, transform 0.12s;
+  outline: none;
+}
+.mind-node:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+.mind-node.selected {
+  border-color: var(--accent); box-shadow: 0 0 0 2.5px var(--accent-light), var(--shadow-md);
+}
+.mind-node.search-hit {
+  border-color: var(--warning); box-shadow: 0 0 0 3px var(--warning-bg);
+}
+.mind-node.l1-root {
+  width: 420px; padding: 15px 17px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 60%, var(--surface)), var(--surface) 62%);
+}
+.canvas-viewport[data-layout="tree"] .mind-node.l1-root { width: 320px; }
+
+.mn-head { display: flex; align-items: center; gap: 6px; }
+.mn-lv {
+  padding: 1px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800;
+  background: var(--surface-2); color: var(--text-3);
+}
+.mind-node.l1-root .mn-lv { background: var(--accent); color: var(--on-accent); }
+.mn-type { font-size: 11px; color: var(--text-3); flex: 1; }
+.mn-head-tools {
+  display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.14s;
+}
+.mind-node:hover .mn-head-tools, .mind-node.selected .mn-head-tools { opacity: 1; }
+.mn-tool {
+  width: 22px; height: 22px; border-radius: 5px; border: 0; background: transparent;
+  color: var(--text-3); font-size: 11px; cursor: pointer; display: grid; place-items: center;
+}
+.mn-tool:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.mn-tool.danger:hover { background: var(--danger-bg); color: var(--danger); }
+.mn-tool:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.mn-title {
+  font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.42;
+  cursor: text; word-break: break-word;
+}
+.mind-node.l1-root .mn-title { font-size: 15px; cursor: pointer; }
+.mn-desc {
+  font-size: 12px; color: var(--text-2); line-height: 1.55; cursor: text; word-break: break-word;
+}
+.mn-desc.muted { color: var(--text-4); font-style: italic; }
+.mn-inline-input {
+  width: 100%; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--accent);
+  background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; outline: none;
+}
+
+/* 关联资源与选题 chips */
+.mn-chips { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.mn-chip {
+  display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+  border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2);
+  font-size: 11.5px; color: var(--text-2); cursor: pointer; transition: border-color 0.12s, background 0.12s;
+}
+.mn-chip:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.mn-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.mn-dot.official { background: var(--accent); }
+.mn-dot.academic { background: var(--purple); }
+.mn-dot.media { background: var(--warning); }
+.mn-dot.own-work { background: var(--success); }
+.mn-chip-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-chip-badge {
+  font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+  background: var(--success-bg); color: var(--success); flex-shrink: 0;
+}
+.mn-chip-rm {
+  width: 18px; height: 18px; border-radius: 4px; border: 0; background: transparent;
+  color: var(--text-3); font-size: 13px; cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+}
+.mn-chip-rm:hover { background: var(--danger-bg); color: var(--danger); }
+
+/* 附件缩略条 */
+.mn-assets { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; padding-top: 2px; }
+.mn-asset-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+  border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text-2); font-size: 11px; cursor: pointer;
+}
+.mn-asset-pill:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+/* 节点底部渐进披露操作 */
+.mn-foot {
+  display: flex; align-items: center; gap: 5px; padding-top: 6px; border-top: 1px solid var(--border);
+}
+.mn-btn {
+  height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-2); font-size: 11px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+}
+.mn-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.mn-btn.accent { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); }
+
+/* 底部微状态栏 */
+.canvas-status {
+  height: 28px; flex-shrink: 0; padding: 0 18px;
+  background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; color: var(--text-3);
+}
+.cs-left { display: flex; align-items: center; gap: 12px; }
+.cs-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block; margin-right: 4px; }
+
+/* ===== 抽屉与弹窗 ===== */
+.drawer-mask {
+  position: fixed; inset: 0; background: rgba(8, 14, 22, 0.36); z-index: 90;
+  display: none; justify-content: flex-end;
+}
+.drawer-mask.open { display: flex; }
+.drawer-panel {
+  width: min(540px, 94vw); height: 100%; background: var(--surface);
+  border-left: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.drawer-panel.wide { width: min(640px, 94vw); }
+.drawer-head {
+  height: 52px; padding: 0 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+}
+.drawer-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.drawer-close {
+  width: 28px; height: 28px; border-radius: 7px; border: 0; background: transparent;
+  color: var(--text-3); font-size: 18px; cursor: pointer; display: grid; place-items: center;
+}
+.drawer-close:hover { background: var(--surface-2); color: var(--text); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.drawer-foot {
+  padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0;
+}
+
+.field-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-2); margin-bottom: 5px; }
+.field-in, .field-ta {
+  width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 13px; outline: none;
+}
+.field-in:focus, .field-ta:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.field-ta { resize: vertical; line-height: 1.6; }
+.kicker-box {
+  padding: 8px 11px; border-radius: 8px; background: var(--accent-light);
+  color: var(--accent-ink); font-size: 12px; line-height: 1.5;
+}
+.kv-box {
+  display: grid; grid-template-columns: 88px 1fr; gap: 7px 10px;
+  padding: 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2);
+  font-size: 12px;
+}
+.kv-box span { color: var(--text-3); }
+.kv-box b { color: var(--text); font-weight: 600; }
+
+/* 弹窗（关联卡片 / 台数据菜单） */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(8, 14, 22, 0.42); z-index: 100;
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-mask.open { display: flex; }
+.modal-box {
+  width: min(560px, 94vw); max-height: 84vh; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.pick-row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+  cursor: pointer; transition: border-color 0.12s, background 0.12s;
+}
+.pick-row:hover { border-color: var(--accent); background: var(--surface-2); }
+.pick-row.picked { border-color: var(--accent); background: var(--accent-light); }
+.pick-row input { accent-color: var(--accent); }
+.pick-main { flex: 1; min-width: 0; }
+.pick-main b { display: block; font-size: 12.5px; color: var(--text); }
+.pick-main small { color: var(--text-3); font-size: 11px; }
+
+/* 分享预览纸 */
+.share-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.share-opt {
+  padding: 10px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface);
+  text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+}
+.share-opt.on { border-color: var(--accent); background: var(--accent-light); }
+.share-opt b { font-size: 12.5px; color: var(--text); }
+.share-opt small { font-size: 11px; color: var(--text-3); line-height: 1.45; }
+.share-paper {
+  padding: 16px 18px; border-radius: 10px; border: 1px solid var(--border-strong);
+  background: #FFFDF8; color: #25221C; max-height: 260px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.share-paper.ink { background: #181A1F; color: #F1EDE5; }
+.share-paper h4 { margin: 0; font-size: 16px; }
+.share-paper p { margin: 0; font-size: 12px; opacity: 0.82; line-height: 1.55; }
+.share-paper-node {
+  padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(128,128,128,0.25);
+  font-size: 12px;
+}
+
+/* 弹出菜单（台数据） */
+.pop-menu {
+  position: fixed; z-index: 110; width: 252px; padding: 6px;
+  border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface);
+  box-shadow: var(--shadow-lg); display: none; flex-direction: column; gap: 2px;
+}
+.pop-menu.open { display: flex; }
+.pop-item {
+  width: 100%; padding: 8px 10px; border-radius: 7px; border: 0; background: transparent;
+  text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+}
+.pop-item:hover { background: var(--surface-2); }
+.pop-item b { font-size: 12.5px; color: var(--text); }
+.pop-item small { font-size: 11px; color: var(--text-3); }
+.pop-div { height: 1px; background: var(--border); margin: 4px 6px; }
+
+/* 列表项（历史 / 论证卡 / 下钻） */
+.list-card {
+  padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+}
+.list-card b { display: block; font-size: 12.5px; color: var(--text); margin-bottom: 2px; }
+.list-card p { margin: 0; font-size: 11.5px; color: var(--text-2); line-height: 1.5; }
+.list-card small { font-size: 11px; color: var(--text-3); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px);
+  padding: 8px 16px; border-radius: var(--radius-full); background: var(--text); color: var(--surface);
+  font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-lg);
+  opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- 全局顶栏 48px -->
+<header class="global-topbar">
+  <div class="gt-left">
+    <a class="brand-chip" href="javascript:void(0)" onclick="showToast('点击品牌位进入「画像洞察」')">
+      <span class="brand-logo">知</span>
+      <span class="brand-name">知源</span>
+      <span class="brand-en">ownway</span>
+    </a>
+    <button class="gt-tab" onclick="showToast('已对齐 R03 调度台')">调度台</button>
+    <button class="gt-tab" onclick="showToast('已对齐 R04 方向台')">方向台</button>
+    <span class="gt-divider"></span>
+    <button class="gt-tab active">🔬 AI 原生产品方法论</button>
+    <button class="gt-tab" onclick="showToast('可切换至其他策展台')">📚 B端增长案例库</button>
+  </div>
+  <div class="gt-right">
+    <span class="proto-badge">R06 策展台重构原型</span>
+    <div class="theme-switcher" role="group" aria-label="切换四套正式主题">
+      <button class="theme-btn active" data-set-theme="apple">极简白</button>
+      <button class="theme-btn" data-set-theme="raycast">光速黑</button>
+      <button class="theme-btn" data-set-theme="notion">纸墨白</button>
+      <button class="theme-btn" data-set-theme="oppo">知源蓝</button>
+    </div>
+  </div>
+</header>
+
+<!-- 主体双栏命令台 -->
+<div class="curation-layout">
+  <!-- 左侧 304px 可折叠策展命令栏 -->
+  <aside id="rail" class="curation-rail" aria-label="策展命令栏">
+    <div class="rail-topbar">
+      <div class="rail-ws-id">
+        <span class="rail-ws-ico" id="railWsIcon">🔬</span>
+        <div class="rail-ws-meta">
+          <span class="rail-ws-name" id="railWsName">AI 原生产品方法论</span>
+          <span class="rail-ws-desc" id="railWsDesc">面向企业级产品的架构与交互证据树</span>
+        </div>
+      </div>
+      <div class="rail-top-acts">
+        <button class="rail-icon-btn" title="编辑策展台名称与描述" onclick="editWorkspaceMeta()">✎</button>
+        <button class="rail-icon-btn" title="收起策展命令栏" onclick="toggleRail()">◧</button>
+      </div>
+    </div>
+
+    <div class="rail-scroll">
+      <!-- Zone 1: L1 中心论点北极星卡 -->
+      <section class="thesis-northstar" aria-label="L1 中心论点">
+        <div class="tn-top">
+          <span class="tn-badge">L1 · 中心论点</span>
+          <button class="tn-edit-link" onclick="openThesisDrawer()">编辑论点 ›</button>
+        </div>
+        <h2 class="tn-title" id="railThesisTitle" onclick="openThesisDrawer()"></h2>
+        <p class="tn-desc" id="railThesisDesc"></p>
+        <div class="tn-foot">
+          <button class="tn-btn" onclick="openLinkModal('root')">🔗 关联资源</button>
+          <button class="tn-btn" onclick="openThesisDrawer()">✦ 论点详情</button>
+        </div>
+      </section>
+
+      <!-- Zone 2: 策展单源账本 2x2 Bento -->
+      <section aria-label="策展单源账本">
+        <div class="rail-sec-head">
+          <span>策展单源账本</span>
+          <span>点击下钻</span>
+        </div>
+        <div class="bento-2x2" id="railBento"></div>
+      </section>
+
+      <!-- Zone 3: L1-L4 实时论证大纲树 -->
+      <section aria-label="L1 至 L4 论证大纲">
+        <div class="rail-sec-head">
+          <span>L1–L4 论证大纲</span>
+          <span id="outlineSummary"></span>
+        </div>
+        <div class="outline-tree" id="outlineTree"></div>
+      </section>
+    </div>
+
+    <!-- Zone 4: 底部哨兵与台数据卡 -->
+    <div class="rail-footer">
+      <div class="sentinel-card">
+        <div class="sentinel-top">
+          <span>● 画布自动保存</span>
+          <button class="sentinel-upd" onclick="openDrillDrawer('recent')">更新于 今天 ›</button>
+        </div>
+        <div class="sentinel-acts">
+          <button class="sentinel-btn" id="dataMenuBtn" onclick="toggleDataMenu(event)">🗄 台数据 ▾</button>
+          <button class="sentinel-btn" onclick="openHistoryDrawer()">🕒 操作记录</button>
+          <button class="sentinel-btn full" id="openAllResBtn" onclick="openAllResources()">↗ 打开本台全部资源链接</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右侧主舞台 -->
+  <main class="curation-stage">
+    <!-- 50px 轻量舞台栏 -->
+    <header class="stage-bar">
+      <div class="stage-left">
+        <button id="expandRailBtn" class="rail-expand-btn" title="展开策展命令栏" onclick="toggleRail()">◧</button>
+        <div id="searchWrap" class="stage-search">
+          <span class="s-ico">⌕</span>
+          <input id="searchInput" type="text" placeholder="检索节点、资源、标签…" oninput="onSearchInput(this.value)" />
+          <button class="s-clr" title="清除检索" onclick="clearSearch()">×</button>
+        </div>
+        <div class="sel-pill" id="selectionPill"></div>
+      </div>
+
+      <div class="stage-seg" role="tablist" aria-label="切换画布布局">
+        <button id="segPyramid" class="seg-btn active" role="tab" aria-selected="true" onclick="setLayout('pyramid')">▤ 金字塔</button>
+        <button id="segTree" class="seg-btn" role="tab" aria-selected="false" onclick="setLayout('tree')">⑂ 树状</button>
+      </div>
+
+      <div class="stage-right">
+        <button id="btnUndo" class="st-btn" title="撤销（⌘/Ctrl+Z）" onclick="undo()">↶ 上一步</button>
+        <button id="btnRedo" class="st-btn" title="重做（⇧⌘Z）" onclick="redo()">↷ 下一步</button>
+        <button id="btnHelp" class="st-btn" onclick="toggleShortcuts()">? 快捷键</button>
+        <button id="btnFs" class="st-btn" onclick="toggleFullscreen()">⛶ 全屏</button>
+        <button class="st-btn primary" onclick="openShareDrawer()">↗ 分享成果</button>
+      </div>
+    </header>
+
+    <!-- 按需展开快捷键条 -->
+    <div id="shortcutsBar" class="shortcuts-bar">
+      <span><kbd>Tab</kbd>新建子分支</span>
+      <span><kbd>Shift+Enter</kbd>新建同级</span>
+      <span><kbd>双击 / Enter</kbd>就地编辑</span>
+      <span><kbd>空格 + 拖拽</kbd>平移画布</span>
+      <span><kbd>⌘Z / ⇧⌘Z</kbd>撤销 / 重做</span>
+      <span><kbd>?</kbd>切换帮助</span>
+    </div>
+
+    <!-- 沉浸式策展画布 -->
+    <div id="canvasViewport" class="canvas-viewport" data-layout="pyramid">
+      <div id="canvasStage" class="canvas-stage"></div>
+    </div>
+
+    <!-- 底部轻量状态条 -->
+    <footer class="canvas-status">
+      <div class="cs-left" id="canvasStatusLeft"></div>
+      <span>按住空格可拖动画布 · 双击节点标题/说明即可就地编辑 · 节点最多支持 L4</span>
+    </footer>
+  </main>
+</div>
+
+<!-- 台数据弹出菜单 -->
+<div id="dataMenu" class="pop-menu" role="menu">
+  <button class="pop-item" onclick="closeDataMenu(); showToast('已打开 JSON 备份导入选择器')"><b>导入 JSON 备份</b><small>按 ID 并集合并论点树与镜像投射</small></button>
+  <button class="pop-item" onclick="closeDataMenu(); showToast('已打开成果 HTML 恢复弹窗（支持新建或合并）')"><b>导入成果 HTML</b><small>从知源分享产物恢复 L1–L4 结构</small></button>
+  <button class="pop-item" onclick="closeDataMenu(); importDemoTemplate()"><b>导入金字塔模板</b><small>演示一键追加新论证分支并记入历史</small></button>
+  <div class="pop-div"></div>
+  <button class="pop-item" onclick="closeDataMenu(); showToast('已导出《AI 原生产品方法论》JSON 备份')"><b>导出 JSON 备份</b><small>保存本台完整结构与镜像关系</small></button>
+  <button class="pop-item" onclick="closeDataMenu(); cleanMirrors()"><b>清理本台镜像卡</b><small>只移除本台投射，资源卡池源卡保留</small></button>
+</div>
+
+<!-- 通用右侧抽屉（论点详情 / 资源详情 / 论证卡 / 操作记录 / 账本下钻 / 分享成果） -->
+<div id="drawerMask" class="drawer-mask" onclick="if(event.target===this) closeDrawer()">
+  <div id="drawerPanel" class="drawer-panel">
+    <div class="drawer-head">
+      <h3 id="drawerTitle">详情</h3>
+      <button class="drawer-close" onclick="closeDrawer()">×</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+    <div id="drawerFoot" class="drawer-foot"></div>
+  </div>
+</div>
+
+<!-- 关联卡片多选弹窗（LinkCardsModal） -->
+<div id="linkModalMask" class="modal-mask" onclick="if(event.target===this) closeLinkModal()">
+  <div class="modal-box">
+    <div class="drawer-head">
+      <h3 id="linkModalTitle">关联资源卡 / 选题卡</h3>
+      <button class="drawer-close" onclick="closeLinkModal()">×</button>
+    </div>
+    <div class="drawer-body" id="linkModalBody"></div>
+    <div class="drawer-foot">
+      <button class="st-btn" onclick="closeLinkModal()">取消</button>
+      <button class="st-btn primary" onclick="confirmLinkModal()">确认关联</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ===== 初始真实口径演示数据（L1 中心论点 + L2-L4 论证节点 + 资源卡 + 选题成果卡 + 论证卡） =====
+const state = {
+  layout: 'pyramid',
+  railCollapsed: false,
+  selectedId: 'root',
+  searchQuery: '',
+  workspace: {
+    icon: '🔬',
+    name: 'AI 原生产品方法论',
+    desc: '面向企业级产品的架构与交互证据树'
+  },
+  thesis: {
+    id: 'thesis-1',
+    title: 'AI 原生产品的核心壁垒不是模型本身，而是「单源上下文 + 低摩擦工作流闭环」',
+    description: '当模型推理能力逐步商品化，用户真正留存的决定因素是：系统能否在工作现场持续沉淀结构化上下文，并把每一次 AI 产出直接回流到可执行对象中。',
+    linkedResIds: ['res-1'],
+    assets: [{ id: 'at-1', name: '上下文飞轮架构图.png', kind: 'image', size: '420KB' }]
+  },
+  nodes: [
+    {
+      id: 'n-1', parentId: '', order: 0,
+      name: '证据维度一：上下文单源化决定 AI 上限',
+      description: '跨模块割裂会导致提示词重复拼接与事实漂移，单一真源才是 Agent 可靠执行的前提。',
+      linkedResIds: ['res-2', 'res-3'],
+      linkedTopicIds: ['top-1'],
+      assets: [{ id: 'at-2', name: '单源数据模型对比.pdf', kind: 'pdf', size: '1.2MB' }]
+    },
+    {
+      id: 'n-1-1', parentId: 'n-1', order: 0,
+      name: '双向引用与零拷贝镜像',
+      description: '资源卡保留唯一真身，策展台只持只读快照投射，避免多处副本失真。',
+      linkedResIds: ['res-4'],
+      linkedTopicIds: [],
+      assets: []
+    },
+    {
+      id: 'n-1-2', parentId: 'n-1', order: 1,
+      name: '派生索引缓存与低延迟检索',
+      description: '按变更序列失效的记忆层可将跨台切换 P95 压低 40% 以上。',
+      linkedResIds: ['res-5'],
+      linkedTopicIds: [],
+      assets: []
+    },
+    {
+      id: 'n-2', parentId: '', order: 1,
+      name: '证据维度二：工作流闭环优于对话孤岛',
+      description: '把 AI 能力嵌入「采集 → 调度 → 策展 → 复盘」具体节点，而非独立聊天窗。',
+      linkedResIds: ['res-6'],
+      linkedTopicIds: ['top-2'],
+      assets: [{ id: 'at-3', name: '四台面交互闭环.png', kind: 'image', size: '680KB' }]
+    },
+    {
+      id: 'n-2-1', parentId: 'n-2', order: 0,
+      name: 'AI 只建议、人握最终确认权',
+      description: '所有写库动作经预览确认并支持一键撤销，建立高信任人机协作。',
+      linkedResIds: ['res-7'],
+      linkedTopicIds: [],
+      assets: []
+    },
+    {
+      id: 'n-3', parentId: '', order: 2,
+      name: '证据维度三：可交付成果驱动知识复利',
+      description: '支持「分享给人 HTML」与「交给 Agent ZIP」双轨导出，让研究直接进入传播与二次推理。',
+      linkedResIds: ['res-8'],
+      linkedTopicIds: [],
+      assets: []
+    }
+  ],
+  resourcePool: [
+    { id: 'res-1', title: 'Context Engineering for AI Agents (Anthropic)', sourceType: 'official', url: 'https://www.anthropic.com', mirror: true, desc: '长程 Agent 成败取决于上下文策展与噪声控制。', tags: ['Agent', '上下文'] },
+    { id: 'res-2', title: 'Local-First Software: You Own Your Data', sourceType: 'academic', url: 'https://www.inkandswitch.com', mirror: true, desc: '本地优先架构下的单源状态与冲突合并范式。', tags: ['架构', '本地优先'] },
+    { id: 'res-3', title: 'Linear Method: Principles for Modern Software', sourceType: 'official', url: 'https://linear.app/method', mirror: false, desc: '高密度工作台如何以键盘优先和极简层级降低认知摩擦。', tags: ['交互', '工作台'] },
+    { id: 'res-4', title: '知源镜像投射与资源池解耦设计说明', sourceType: 'own-work', url: 'https://ownway.local/mirror', mirror: false, desc: '源卡删改不影响已归档快照，移出镜像不伤真身。', tags: ['知源', '数据模型'] },
+    { id: 'res-5', title: 'V4.9.0 派生索引记忆层性能实测报告', sourceType: 'own-work', url: 'https://ownway.local/perf', mirror: false, desc: 'P95 响应下降 42%~77% 的基准数据记录。', tags: ['性能'] },
+    { id: 'res-6', title: 'Beyond Chatbots: Embedded AI UX Patterns', sourceType: 'media', url: 'https://nngroup.com', mirror: true, desc: '嵌入式上下文触发比独立对话框任务完成率高 2.4 倍。', tags: ['UX', 'AI产品'] },
+    { id: 'res-7', title: 'Human-in-the-Loop Reversible Actions 规范', sourceType: 'academic', url: 'https://arxiv.org', mirror: true, desc: '可逆操作与撤销窗口是建立自动化信任的底座。', tags: ['人机协同'] },
+    { id: 'res-8', title: 'Agent-Readable Knowledge Bundles 设计草案', sourceType: 'own-work', url: 'https://ownway.local/agent-zip', mirror: false, desc: 'content.md + content.json + 独立附件目录标准结构。', tags: ['交付', 'Agent'] },
+    { id: 'res-9', title: 'Raycast / Notion 左侧命令栏信息密度对比', sourceType: 'media', url: 'https://raycast.com', mirror: true, desc: '304px 固定侧栏 + 50px 舞台栏的黄金视野分配。', tags: ['UI', '重构'] }
+  ],
+  topicPool: [
+    { id: 'top-1', title: '《为什么个人知识库必须升级为资源调度层》', status: '待发布' },
+    { id: 'top-2', title: '内部工作坊：AI 原生 B 端工作台设计实战', status: '制作中' },
+    { id: 'top-3', title: '《从金字塔原理到 Agent 可读知识包》', status: '构思中' }
+  ],
+  argCards: [
+    { id: 'arg-1', title: '反例校验：纯对话式 RAG 的衰减曲线', content: '当文档超过 200 篇且缺乏显式论点结构时，向量召回会出现大量似是而非的片段，必须依靠人工策展的 L1-L4 骨架锚定。', updatedAt: '今天 00:45' },
+    { id: 'arg-2', title: '边界条件：何时不需要重型策展台', content: '一次性临时问答无需建台，只有需要跨周沉淀、多方评审或持续复用的课题才进入策展台。', updatedAt: '昨天 21:10' }
+  ],
+  history: [],
+  historyIndex: -1,
+  shareOpt: { exportKind: 'human', format: 'reading', theme: 'paper', links: true, attachments: true }
+};
+
+let uidSeq = 100;
+let linkTargetId = null;
+let linkPickedRes = new Set();
+let linkPickedTopic = new Set();
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function cloneSnap() {
+  return JSON.stringify({ thesis: state.thesis, nodes: state.nodes, argCards: state.argCards });
+}
+
+function pushHistory(label) {
+  const snap = cloneSnap();
+  state.history = state.history.slice(0, state.historyIndex + 1);
+  state.history.push({ id: 'h-' + (++uidSeq), label, time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }), snap });
+  if (state.history.length > 12) state.history.shift();
+  state.historyIndex = state.history.length - 1;
+}
+
+function restoreSnap(idx) {
+  const item = state.history[idx];
+  if (!item) return;
+  const parsed = JSON.parse(item.snap);
+  state.thesis = parsed.thesis;
+  state.nodes = parsed.nodes;
+  state.argCards = parsed.argCards;
+  state.historyIndex = idx;
+  renderAll();
+}
+
+function undo() {
+  if (state.historyIndex <= 0) return;
+  restoreSnap(state.historyIndex - 1);
+  showToast('已撤销至上一步');
+}
+
+function redo() {
+  if (state.historyIndex >= state.history.length - 1) return;
+  restoreSnap(state.historyIndex + 1);
+  showToast('已重做下一步');
+}
+
+function levelOf(node) {
+  let lv = 2, cur = node;
+  while (cur && cur.parentId) {
+    cur = state.nodes.find(n => n.id === cur.parentId);
+    if (!cur) break;
+    lv++;
+  }
+  return lv;
+}
+
+function childrenOf(parentId) {
+  return state.nodes.filter(n => (n.parentId || '') === parentId).sort((a, b) => a.order - b.order);
+}
+
+function getRes(id) { return state.resourcePool.find(r => r.id === id); }
+function getTopic(id) { return state.topicPool.find(t => t.id === id); }
+
+function allLinkedResourceIds() {
+  const set = new Set(state.thesis.linkedResIds || []);
+  state.nodes.forEach(n => (n.linkedResIds || []).forEach(id => set.add(id)));
+  return [...set];
+}
+
+function allAssets() {
+  const out = [];
+  (state.thesis.assets || []).forEach(a => out.push({ ...a, owner: 'L1 中心论点', ownerId: 'root' }));
+  state.nodes.forEach(n => (n.assets || []).forEach(a => out.push({ ...a, owner: n.name, ownerId: n.id })));
+  return out;
+}
+
+function nodeMatchesSearch(node) {
+  const q = state.searchQuery.trim().toLowerCase();
+  if (!q) return false;
+  if ((node.name + ' ' + (node.description || '')).toLowerCase().includes(q)) return true;
+  return (node.linkedResIds || []).some(id => {
+    const r = getRes(id);
+    return r && (r.title + ' ' + r.desc + ' ' + (r.tags || []).join(' ')).toLowerCase().includes(q);
+  });
+}
+
+// ===== 渲染左侧命令栏 =====
+function renderRail() {
+  document.getElementById('railWsIcon').textContent = state.workspace.icon;
+  document.getElementById('railWsName').textContent = state.workspace.name;
+  document.getElementById('railWsDesc').textContent = state.workspace.desc;
+  document.getElementById('railThesisTitle').textContent = state.thesis.title;
+  document.getElementById('railThesisDesc').textContent = state.thesis.description;
+
+  const resIds = allLinkedResourceIds();
+  const mirrorCount = resIds.filter(id => getRes(id)?.mirror).length;
+  const assets = allAssets();
+
+  document.getElementById('railBento').innerHTML = `
+    <button class="bento-cell" onclick="openDrillDrawer('nodes')">
+      <span class="bento-k">论证节点 <span>›</span></span>
+      <span class="bento-v">${state.nodes.length}</span>
+      <span class="bento-sub">${childrenOf('').length} 个一级分支</span>
+    </button>
+    <button class="bento-cell" onclick="openDrillDrawer('resources')">
+      <span class="bento-k">论据卡 <span>›</span></span>
+      <span class="bento-v">${resIds.length}</span>
+      <span class="bento-sub">含镜像 ${mirrorCount} 张</span>
+    </button>
+    <button class="bento-cell" onclick="openDrillDrawer('assets')">
+      <span class="bento-k">佐证附件 <span>›</span></span>
+      <span class="bento-v">${assets.length}</span>
+      <span class="bento-sub">图片 / PDF</span>
+    </button>
+    <button class="bento-cell" onclick="openArgDrawer()">
+      <span class="bento-k">论证卡 <span>›</span></span>
+      <span class="bento-v">${state.argCards.length}</span>
+      <span class="bento-sub">本台叙事要点</span>
+    </button>
+  `;
+
+  document.getElementById('outlineSummary').textContent = `${state.nodes.length + 1} 节点`;
+  const rows = [];
+  rows.push(`
+    <button class="outline-row ${state.selectedId === 'root' ? 'active' : ''}" onclick="selectAndReveal('root')">
+      <span class="outline-lv">L1</span>
+      <span class="outline-name">${escapeHtml(state.thesis.title)}</span>
+      <span class="outline-cnt">${(state.thesis.linkedResIds || []).length}</span>
+    </button>
+  `);
+  function walkOutline(parentId, depth) {
+    childrenOf(parentId).forEach(n => {
+      const lv = levelOf(n);
+      const cnt = (n.linkedResIds || []).length + (n.linkedTopicIds || []).length;
+      rows.push(`
+        <button class="outline-row ${state.selectedId === n.id ? 'active' : ''}" style="padding-left:${8 + depth * 12}px" onclick="selectAndReveal('${n.id}')">
+          <span class="outline-lv">L${lv}</span>
+          <span class="outline-name">${escapeHtml(n.name)}</span>
+          <span class="outline-cnt">${cnt || ''}</span>
+        </button>
+      `);
+      walkOutline(n.id, depth + 1);
+    });
+  }
+  walkOutline('', 1);
+  document.getElementById('outlineTree').innerHTML = rows.join('');
+  document.getElementById('openAllResBtn').textContent = `↗ 打开本台全部资源链接 (${resIds.length})`;
+}
+
+// ===== 渲染舞台栏与状态条 =====
+function renderStageChrome() {
+  document.getElementById('btnUndo').disabled = state.historyIndex <= 0;
+  document.getElementById('btnRedo').disabled = state.historyIndex >= state.history.length - 1;
+  document.getElementById('segPyramid').classList.toggle('active', state.layout === 'pyramid');
+  document.getElementById('segTree').classList.toggle('active', state.layout === 'tree');
+  document.getElementById('canvasViewport').setAttribute('data-layout', state.layout);
+
+  const pill = document.getElementById('selectionPill');
+  if (state.selectedId === 'root') {
+    pill.innerHTML = `<span>当前</span><b>L1 · 中心论点</b><span>${(state.thesis.linkedResIds || []).length} 资源</span>`;
+  } else {
+    const n = state.nodes.find(x => x.id === state.selectedId);
+    if (n) {
+      pill.innerHTML = `<span>当前</span><b>L${levelOf(n)} · ${escapeHtml(n.name)}</b><span>${(n.linkedResIds || []).length} 资源</span>`;
+    }
+  }
+
+  const resCount = allLinkedResourceIds().length;
+  const hitCount = state.searchQuery.trim() ? state.nodes.filter(nodeMatchesSearch).length : 0;
+  document.getElementById('canvasStatusLeft').innerHTML = `
+    <span><i class="cs-dot"></i><b>${state.nodes.length}</b> 个论证节点</span>
+    <span><b>${resCount}</b> 张已挂资源</span>
+    ${state.searchQuery.trim() ? `<span style="color:var(--warning);font-weight:700">命中 ${hitCount} 个节点</span>` : ''}
+  `;
+}
+
+// ===== 渲染画布节点 =====
+function renderNodeCard(node) {
+  const lv = levelOf(node);
+  const kids = childrenOf(node.id);
+  const sibs = childrenOf(node.parentId || '');
+  const idx = sibs.findIndex(s => s.id === node.id);
+  const sel = state.selectedId === node.id;
+  const hit = nodeMatchesSearch(node);
+
+  const topicChips = (node.linkedTopicIds || []).map(tid => {
+    const t = getTopic(tid);
+    if (!t) return '';
+    return `<div class="mn-chip" onclick="event.stopPropagation(); showToast('已打开选题卡：${escapeAttr(t.title)}')">
+      <span class="mn-chip-badge">成果</span>
+      <span class="mn-chip-title">${escapeHtml(t.title)}</span>
+      <span style="font-size:10px;color:var(--text-3)">${escapeHtml(t.status)}</span>
+      <button class="mn-chip-rm" title="解除关联" onclick="event.stopPropagation(); unlinkTopic('${node.id}','${t.id}')">×</button>
+    </div>`;
+  }).join('');
+
+  const resChips = (node.linkedResIds || []).map(rid => {
+    const r = getRes(rid);
+    if (!r) return '';
+    return `<div class="mn-chip" onclick="event.stopPropagation(); openResourceDrawer('${r.id}')" ondblclick="event.stopPropagation(); showToast('已打开外链：${escapeAttr(r.url)}')">
+      <span class="mn-dot ${r.sourceType || 'official'}"></span>
+      <span class="mn-chip-title">${escapeHtml(r.title)}</span>
+      <button class="mn-chip-rm" title="解除关联（资源卡池保留）" onclick="event.stopPropagation(); unlinkResource('${node.id}','${r.id}')">×</button>
+    </div>`;
+  }).join('');
+
+  const assetStrip = (node.assets || []).length ? `<div class="mn-assets">
+    ${node.assets.map(a => `<button class="mn-asset-pill" onclick="event.stopPropagation(); showToast('预览附件：${escapeAttr(a.name)}（${a.size}）')">📎 ${escapeHtml(a.name)}</button>`).join('')}
+  </div>` : '';
+
+  return `
+    <article class="mind-node ${sel ? 'selected' : ''} ${hit ? 'search-hit' : ''}" data-node-id="${node.id}" tabindex="0" onclick="selectNode('${node.id}')">
+      <div class="mn-head">
+        <span class="mn-lv">L${lv}</span>
+        <span class="mn-type">${kids.length ? kids.length + ' 个子分支' : '论证节点'}</span>
+        <div class="mn-head-tools">
+          <button class="mn-tool" ${idx <= 0 ? 'disabled' : ''} title="前移" onclick="event.stopPropagation(); reorderNode('${node.id}', -1)">←</button>
+          <button class="mn-tool" ${idx >= sibs.length - 1 ? 'disabled' : ''} title="后移" onclick="event.stopPropagation(); reorderNode('${node.id}', 1)">→</button>
+          <button class="mn-tool danger" title="删除分支" onclick="event.stopPropagation(); deleteNode('${node.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="mn-title" ondblclick="event.stopPropagation(); startInlineEdit(this, '${node.id}', 'name')" title="双击编辑标题">${escapeHtml(node.name)}</div>
+      <div class="mn-desc ${node.description ? '' : 'muted'}" ondblclick="event.stopPropagation(); startInlineEdit(this, '${node.id}', 'description')" title="双击编辑说明">${escapeHtml(node.description || '双击补充分支说明')}</div>
+      ${(topicChips || resChips) ? `<div class="mn-chips">${topicChips}${resChips}</div>` : ''}
+      ${assetStrip}
+      <div class="mn-foot">
+        <button class="mn-btn accent" onclick="event.stopPropagation(); openLinkModal('${node.id}')">🔗 关联卡片</button>
+        ${lv < 4 ? `<button class="mn-btn" onclick="event.stopPropagation(); createChild('${node.id}')">＋ 子节点</button>` : ''}
+        <button class="mn-btn" onclick="event.stopPropagation(); createSibling('${node.id}')">＋ 同级</button>
+      </div>
+    </article>
+  `;
+}
+
+function renderRootCard() {
+  const sel = state.selectedId === 'root';
+  const resChips = (state.thesis.linkedResIds || []).map(rid => {
+    const r = getRes(rid);
+    if (!r) return '';
+    return `<div class="mn-chip" onclick="event.stopPropagation(); openResourceDrawer('${r.id}')">
+      <span class="mn-dot ${r.sourceType || 'official'}"></span>
+      <span class="mn-chip-title">${escapeHtml(r.title)}</span>
+      <button class="mn-chip-rm" title="解除关联" onclick="event.stopPropagation(); unlinkResource('root','${r.id}')">×</button>
+    </div>`;
+  }).join('');
+  const assetStrip = (state.thesis.assets || []).length ? `<div class="mn-assets">
+    ${state.thesis.assets.map(a => `<button class="mn-asset-pill" onclick="event.stopPropagation(); showToast('预览附件：${escapeAttr(a.name)}（${a.size}）')">🖼 ${escapeHtml(a.name)}</button>`).join('')}
+  </div>` : '';
+
+  return `
+    <article class="mind-node l1-root ${sel ? 'selected' : ''}" data-node-id="root" tabindex="0" onclick="selectNode('root')">
+      <div class="mn-head">
+        <span class="mn-lv">L1</span>
+        <span class="mn-type">中心论点 · 论点卡</span>
+        <span style="font-size:12px;color:var(--accent-ink)">🏛</span>
+      </div>
+      <div class="mn-title" onclick="event.stopPropagation(); openThesisDrawer()">${escapeHtml(state.thesis.title)}</div>
+      <div class="mn-desc" onclick="event.stopPropagation(); openThesisDrawer()">${escapeHtml(state.thesis.description)}</div>
+      ${resChips ? `<div class="mn-chips">${resChips}</div>` : ''}
+      ${assetStrip}
+      <div class="mn-foot">
+        <button class="mn-btn accent" onclick="event.stopPropagation(); openLinkModal('root')">🔗 关联资源</button>
+        <button class="mn-btn" onclick="event.stopPropagation(); createChild('root')">＋ 一级分支</button>
+        <button class="mn-btn" onclick="event.stopPropagation(); openThesisDrawer()">📄 论点详情</button>
+      </div>
+    </article>
+  `;
+}
+
+function renderPyramidBranch(node) {
+  const kids = childrenOf(node.id);
+  return `
+    <div class="pyramid-branch">
+      ${renderNodeCard(node)}
+      ${kids.length ? `<div class="pyramid-children">${kids.map(renderPyramidBranch).join('')}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderTreeBranch(node) {
+  const kids = childrenOf(node.id);
+  return `
+    <div class="tree-branch" data-tree-branch="${node.id}">
+      ${renderNodeCard(node)}
+      ${kids.length ? `<div class="tree-children">${kids.map(renderTreeBranch).join('')}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderCanvas() {
+  const stage = document.getElementById('canvasStage');
+  const roots = childrenOf('');
+  if (state.layout === 'pyramid') {
+    stage.innerHTML = `
+      <div class="pyramid-root">
+        ${renderRootCard()}
+        ${roots.length ? `<div class="pyramid-children">${roots.map(renderPyramidBranch).join('')}</div>` : ''}
+      </div>
+    `;
+  } else {
+    stage.innerHTML = `
+      <svg id="treeSvg" class="tree-connectors"></svg>
+      <div class="tree-branch" data-tree-branch="root">
+        ${renderRootCard()}
+        ${roots.length ? `<div class="tree-children">${roots.map(renderTreeBranch).join('')}</div>` : ''}
+      </div>
+    `;
+    requestAnimationFrame(drawTreeConnectors);
+  }
+}
+
+function drawTreeConnectors() {
+  if (state.layout !== 'tree') return;
+  const stage = document.getElementById('canvasStage');
+  const svg = document.getElementById('treeSvg');
+  if (!stage || !svg) return;
+  const sr = stage.getBoundingClientRect();
+  const paths = [];
+  stage.querySelectorAll('[data-tree-branch]').forEach(branch => {
+    const parent = branch.querySelector(':scope > .mind-node');
+    const childWrap = branch.querySelector(':scope > .tree-children');
+    if (!parent || !childWrap) return;
+    const pr = parent.getBoundingClientRect();
+    const px = pr.right - sr.left - 1;
+    const py = pr.top - sr.top + pr.height / 2;
+    childWrap.querySelectorAll(':scope > .tree-branch').forEach(cb => {
+      const cn = cb.querySelector(':scope > .mind-node');
+      if (!cn) return;
+      const cr = cn.getBoundingClientRect();
+      const cx = cr.left - sr.left + 1;
+      const cy = cr.top - sr.top + cr.height / 2;
+      const mx = px + Math.max(18, (cx - px) / 2);
+      paths.push(`<path d="M ${px} ${py} H ${mx} V ${cy} H ${cx}" />`);
+    });
+  });
+  svg.setAttribute('width', Math.ceil(stage.scrollWidth));
+  svg.setAttribute('height', Math.ceil(stage.scrollHeight));
+  svg.innerHTML = paths.join('');
+}
+
+function renderAll() {
+  renderRail();
+  renderStageChrome();
+  renderCanvas();
+}
+
+// ===== 节点 CRUD 与画布交互 =====
+function selectNode(id) {
+  state.selectedId = id;
+  renderRail();
+  renderStageChrome();
+  document.querySelectorAll('.mind-node').forEach(el => {
+    el.classList.toggle('selected', el.getAttribute('data-node-id') === id);
+  });
+}
+
+function selectAndReveal(id) {
+  selectNode(id);
+  const el = document.querySelector(`[data-node-id="${id}"]`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+}
+
+function createChild(parentId) {
+  const pNode = parentId === 'root' ? null : state.nodes.find(n => n.id === parentId);
+  const nextLv = pNode ? levelOf(pNode) + 1 : 2;
+  if (nextLv > 4) { showToast('策展画布最多支持到 L4 层级'); return; }
+  const siblings = childrenOf(parentId === 'root' ? '' : parentId);
+  const newNode = {
+    id: 'n-' + (++uidSeq),
+    parentId: parentId === 'root' ? '' : parentId,
+    order: siblings.length,
+    name: `新 L${nextLv} 论证分支`,
+    description: '',
+    linkedResIds: [],
+    linkedTopicIds: [],
+    assets: []
+  };
+  state.nodes.push(newNode);
+  state.selectedId = newNode.id;
+  pushHistory(`新建分支「${newNode.name}」`);
+  renderAll();
+  selectAndReveal(newNode.id);
+  showToast(`已创建 L${nextLv} 子分支（双击标题可编辑）`);
+}
+
+function createSibling(nodeId) {
+  const cur = state.nodes.find(n => n.id === nodeId);
+  if (!cur) return;
+  createChild(cur.parentId || 'root');
+}
+
+function deleteNode(nodeId) {
+  const cur = state.nodes.find(n => n.id === nodeId);
+  if (!cur) return;
+  const toRemove = new Set([nodeId]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    state.nodes.forEach(n => {
+      if (toRemove.has(n.parentId) && !toRemove.has(n.id)) { toRemove.add(n.id); changed = true; }
+    });
+  }
+  state.nodes = state.nodes.filter(n => !toRemove.has(n.id));
+  if (toRemove.has(state.selectedId)) state.selectedId = 'root';
+  pushHistory(`删除分支「${cur.name}」`);
+  renderAll();
+  showToast(`已移入回收站（共 ${toRemove.size} 个节点，可按 ⌘Z 撤销）`);
+}
+
+function reorderNode(nodeId, dir) {
+  const cur = state.nodes.find(n => n.id === nodeId);
+  if (!cur) return;
+  const sibs = childrenOf(cur.parentId || '');
+  const idx = sibs.findIndex(s => s.id === nodeId);
+  const swap = sibs[idx + dir];
+  if (!swap) return;
+  const tmp = cur.order;
+  cur.order = swap.order;
+  swap.order = tmp;
+  pushHistory(dir < 0 ? `前移「${cur.name}」` : `后移「${cur.name}」`);
+  renderAll();
+}
+
+function startInlineEdit(el, nodeId, field) {
+  const node = state.nodes.find(n => n.id === nodeId);
+  if (!node) return;
+  const input = document.createElement('input');
+  input.className = 'mn-inline-input';
+  input.value = node[field] || '';
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+  const commit = () => {
+    const val = input.value.trim();
+    if (field === 'name' && !val) { renderAll(); return; }
+    if (node[field] !== val) {
+      node[field] = val;
+      pushHistory(field === 'name' ? `重命名分支「${val}」` : '更新分支说明');
+    }
+    renderAll();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { e.preventDefault(); renderAll(); }
+  });
+}
+
+function unlinkResource(ownerId, resId) {
+  if (ownerId === 'root') {
+    state.thesis.linkedResIds = (state.thesis.linkedResIds || []).filter(id => id !== resId);
+  } else {
+    const n = state.nodes.find(x => x.id === ownerId);
+    if (n) n.linkedResIds = (n.linkedResIds || []).filter(id => id !== resId);
+  }
+  pushHistory('解除节点资源关联');
+  renderAll();
+  showToast('已解除关联，资源卡仍保留在资源卡池');
+}
+
+function unlinkTopic(nodeId, topicId) {
+  const n = state.nodes.find(x => x.id === nodeId);
+  if (!n) return;
+  n.linkedTopicIds = (n.linkedTopicIds || []).filter(id => id !== topicId);
+  pushHistory('解除节点选题关联');
+  renderAll();
+  showToast('已解除选题关联，选题卡本体保留');
+}
+
+// ===== 抽屉系统 =====
+function openDrawer(title, bodyHtml, footHtml, wide = false) {
+  document.getElementById('drawerTitle').textContent = title;
+  document.getElementById('drawerBody').innerHTML = bodyHtml;
+  document.getElementById('drawerFoot').innerHTML = footHtml;
+  document.getElementById('drawerPanel').classList.toggle('wide', wide);
+  document.getElementById('drawerMask').classList.add('open');
+}
+function closeDrawer() { document.getElementById('drawerMask').classList.remove('open'); }
+
+function openThesisDrawer() {
+  const roots = childrenOf('');
+  openDrawer(
+    '🏛 中心论点卡（L1）',
+    `
+      <div class="kicker-box">论点卡 · 策展台 L1 · 与左侧北极星卡、画布根节点完全同源</div>
+      <div>
+        <label class="field-label">论点标题</label>
+        <input id="dThesisTitle" class="field-in" value="${escapeAttr(state.thesis.title)}" />
+      </div>
+      <div>
+        <label class="field-label">论点内容与边界</label>
+        <textarea id="dThesisDesc" class="field-ta" rows="4">${escapeHtml(state.thesis.description)}</textarea>
+      </div>
+      <div class="kv-box">
+        <span>卡型</span><b>论点卡 · 金字塔根节点</b>
+        <span>关联结构</span><b>${state.nodes.length} 个论证节点 · ${roots.length} 个一级分支</b>
+        <span>证据资产</span><b>${allLinkedResourceIds().length} 张资源卡 · ${allAssets().length} 个附件</b>
+      </div>
+      <div>
+        <label class="field-label">一级支撑分支</label>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${roots.map(r => `<div class="list-card"><div><b>${escapeHtml(r.name)}</b><small>${childrenOf(r.id).length} 个子节点 · ${(r.linkedResIds||[]).length} 张资源</small></div><button class="st-btn" onclick="closeDrawer(); selectAndReveal('${r.id}')">定位</button></div>`).join('')}
+        </div>
+      </div>
+    `,
+    `
+      <button class="st-btn" onclick="showToast('AI 论点体检：当前 3 个一级分支均具备可检验事实支撑')">✦ AI 论点体检</button>
+      <button class="st-btn" onclick="closeDrawer()">关闭</button>
+      <button class="st-btn primary" onclick="saveThesisDrawer()">保存修改</button>
+    `
+  );
+}
+
+function saveThesisDrawer() {
+  const t = document.getElementById('dThesisTitle').value.trim();
+  const d = document.getElementById('dThesisDesc').value.trim();
+  if (!t) { showToast('论点标题不能为空'); return; }
+  state.thesis.title = t;
+  state.thesis.description = d;
+  pushHistory('修改中心论点');
+  closeDrawer();
+  renderAll();
+  showToast('中心论点已更新');
+}
+
+function openResourceDrawer(resId) {
+  const r = getRes(resId);
+  if (!r) return;
+  openDrawer(
+    '资源卡详情',
+    `
+      ${r.mirror ? `<div class="kicker-box">📡 镜像卡为只读投射 —— 源卡位于资源卡池，编辑请定位到源卡</div>` : `<div class="kicker-box">📄 本台原生资源卡 —— 修改后实时同步当前策展台</div>`}
+      <div><label class="field-label">标题</label><input class="field-in" value="${escapeAttr(r.title)}" ${r.mirror ? 'readonly' : ''} /></div>
+      <div><label class="field-label">原始链接</label><input class="field-in" value="${escapeAttr(r.url)}" readonly /></div>
+      <div><label class="field-label">核心摘要</label><textarea class="field-ta" rows="4" ${r.mirror ? 'readonly' : ''}>${escapeHtml(r.desc)}</textarea></div>
+      <div class="kv-box">
+        <span>来源类型</span><b>${r.sourceType}</b>
+        <span>标签</span><b>${(r.tags || []).map(x => '#' + x).join('  ') || '—'}</b>
+      </div>
+    `,
+    `
+      <button class="st-btn" onclick="showToast('已在新标签打开：${escapeAttr(r.url)}')">↗ 打开链接</button>
+      ${r.mirror ? `<button class="st-btn primary" onclick="closeDrawer(); showToast('已定位至资源卡池源卡')">📍 定位到源卡</button>` : `<button class="st-btn primary" onclick="closeDrawer(); showToast('已保存资源卡')">保存</button>`}
+    `
+  );
+}
+
+function openArgDrawer() {
+  const listHtml = state.argCards.length ? state.argCards.map(a => `
+    <div class="list-card">
+      <div><b>${escapeHtml(a.title)}</b><p>${escapeHtml(a.content)}</p><small>更新于 ${a.updatedAt}</small></div>
+      <button class="st-btn" style="color:var(--danger)" onclick="deleteArg('${a.id}')">删除</button>
+    </div>
+  `).join('') : '<div style="color:var(--text-3);font-size:12px">暂无本台论证卡</div>';
+
+  openDrawer(
+    `🧠 本台论证卡（${state.argCards.length}）`,
+    `
+      <div class="kicker-box">论证卡只服务本策展台叙事：不进四卡池、不计入全库资源统计，删除进回收站可还原。</div>
+      <div>
+        <label class="field-label">新建论证要点</label>
+        <input id="argNewTitle" class="field-in" placeholder="一句可被检验的论证要点（必填）" style="margin-bottom:8px" />
+        <textarea id="argNewContent" class="field-ta" rows="3" placeholder="补充依据、边界与反例（可选）"></textarea>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="field-label" style="margin:0">已有论证卡</label>
+        ${listHtml}
+      </div>
+    `,
+    `
+      <button class="st-btn" onclick="closeDrawer()">关闭</button>
+      <button class="st-btn primary" onclick="addArg()">＋ 新建论证卡</button>
+    `
+  );
+}
+
+function addArg() {
+  const t = document.getElementById('argNewTitle').value.trim();
+  const c = document.getElementById('argNewContent').value.trim();
+  if (!t) { showToast('请输入论证要点标题'); return; }
+  state.argCards.unshift({ id: 'arg-' + (++uidSeq), title: t, content: c || '待补充展开说明', updatedAt: '刚刚' });
+  pushHistory(`新建论证卡「${t}」`);
+  renderRail();
+  openArgDrawer();
+  showToast('已新建本台论证卡');
+}
+
+function deleteArg(id) {
+  state.argCards = state.argCards.filter(a => a.id !== id);
+  pushHistory('删除论证卡');
+  renderRail();
+  openArgDrawer();
+  showToast('已移入回收站');
+}
+
+function openHistoryDrawer() {
+  const rows = state.history.slice().reverse().map((h, revIdx) => {
+    const realIdx = state.history.length - 1 - revIdx;
+    const isCur = realIdx === state.historyIndex;
+    return `
+      <div class="list-card" style="${isCur ? 'border-color:var(--accent);background:var(--accent-light)' : ''}">
+        <div><b>${escapeHtml(h.label)} ${isCur ? '<span style="color:var(--accent-ink)">（当前）</span>' : ''}</b><small>${h.time}</small></div>
+        ${isCur ? '' : `<button class="st-btn" onclick="restoreSnap(${realIdx}); closeDrawer(); showToast('已回滚至：${escapeAttr(h.label)}')">回滚</button>`}
+      </div>
+    `;
+  }).join('');
+  openDrawer('🕒 画布操作记录（最近 12 步）', `<div style="display:flex;flex-direction:column;gap:8px">${rows}</div>`, `<button class="st-btn" onclick="closeDrawer()">关闭</button>`);
+}
+
+function openDrillDrawer(mode) {
+  if (mode === 'nodes') {
+    const html = state.nodes.map(n => `
+      <div class="list-card">
+        <div><b>L${levelOf(n)} · ${escapeHtml(n.name)}</b><small>${(n.linkedResIds||[]).length} 张资源 · ${(n.linkedTopicIds||[]).length} 张成果选题</small></div>
+        <button class="st-btn" onclick="closeDrawer(); selectAndReveal('${n.id}')">定位</button>
+      </div>
+    `).join('');
+    openDrawer(`论证节点清单（${state.nodes.length}）`, `<div style="display:flex;flex-direction:column;gap:8px">${html}</div>`, `<button class="st-btn" onclick="closeDrawer()">关闭</button>`);
+  } else if (mode === 'resources') {
+    const ids = allLinkedResourceIds();
+    const html = ids.map(id => {
+      const r = getRes(id);
+      return `<div class="list-card"><div><b>${escapeHtml(r.title)}</b><small>${r.mirror ? '📡 镜像投射' : '📄 本台原生'} · ${r.sourceType}</small></div><button class="st-btn" onclick="openResourceDrawer('${r.id}')">详情</button></div>`;
+    }).join('');
+    openDrawer(`本台论据卡清单（${ids.length}）`, `<div style="display:flex;flex-direction:column;gap:8px">${html}</div>`, `<button class="st-btn" onclick="closeDrawer()">关闭</button>`);
+  } else if (mode === 'assets') {
+    const list = allAssets();
+    const html = list.map(a => `<div class="list-card"><div><b>📎 ${escapeHtml(a.name)}</b><small>所属：${escapeHtml(a.owner)} · ${a.size}</small></div><button class="st-btn" onclick="closeDrawer(); selectAndReveal('${a.ownerId}')">定位</button></div>`).join('');
+    openDrawer(`佐证附件清单（${list.length}）`, `<div style="display:flex;flex-direction:column;gap:8px">${html}</div>`, `<button class="st-btn" onclick="closeDrawer()">关闭</button>`);
+  } else {
+    openDrawer('最近更新流水', `<div class="list-card"><div><b>今日共更新 3 处结构与 2 张资源关联</b><small>最后写入：今天 01:18</small></div></div>`, `<button class="st-btn" onclick="closeDrawer()">关闭</button>`);
+  }
+}
+
+// ===== 分享成果抽屉（分享给人 HTML / 交给 Agent ZIP / 高清长图） =====
+function openShareDrawer() {
+  const o = state.shareOpt;
+  const isAgent = o.exportKind === 'agent';
+  const paperHtml = `
+    <div class="share-paper ${o.theme === 'ink' ? 'ink' : ''}">
+      <small style="letter-spacing:.1em;opacity:.7;font-weight:700">策展成果 · ${isAgent ? 'Agent 可读包' : (o.format === 'reading' ? '阅读长文' : '论证树')}</small>
+      <h4>${escapeHtml(state.thesis.title)}</h4>
+      <p>${escapeHtml(state.thesis.description)}</p>
+      ${state.nodes.slice(0, 4).map(n => `<div class="share-paper-node"><b>L${levelOf(n)} · ${escapeHtml(n.name)}</b><div style="opacity:.75;margin-top:2px">${(n.linkedResIds||[]).length} 张支撑资源</div></div>`).join('')}
+    </div>
+  `;
+  openDrawer(
+    '↗ 分享这份策展成果',
+    `
+      <div class="kicker-box">${isAgent ? 'Agent 可读包 ZIP · 含 content.md + content.json + 独立附件目录' : '自包含单文件 HTML · 接收方无需安装知源 · 离线可阅读'}</div>
+      <div>
+        <label class="field-label">导出对象</label>
+        <div class="share-grid-2">
+          <button class="share-opt ${!isAgent ? 'on' : ''}" onclick="state.shareOpt.exportKind='human'; openShareDrawer()"><b>📖 分享给人</b><small>自包含 HTML，图片可点开大图并左右切换</small></button>
+          <button class="share-opt ${isAgent ? 'on' : ''}" onclick="state.shareOpt.exportKind='agent'; openShareDrawer()"><b>✦ 交给 Agent</b><small>ZIP 含 MD / JSON / 无 Base64 HTML 与独立附件</small></button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label">分享版式与主题</label>
+        <div class="share-grid-2">
+          <button class="share-opt ${o.format==='reading'?'on':''}" onclick="state.shareOpt.format='reading'; openShareDrawer()"><b>阅读长文</b><small>先结论后证据，适合阅读与打印</small></button>
+          <button class="share-opt ${o.format==='tree'?'on':''}" onclick="state.shareOpt.format='tree'; openShareDrawer()"><b>论证树</b><small>横向展开 L1–L4，适合演示讨论</small></button>
+        </div>
+        <div class="share-grid-2" style="margin-top:8px">
+          <button class="share-opt ${o.theme==='paper'?'on':''}" onclick="state.shareOpt.theme='paper'; openShareDrawer()"><b>纸白阅读版</b></button>
+          <button class="share-opt ${o.theme==='ink'?'on':''}" onclick="state.shareOpt.theme='ink'; openShareDrawer()"><b>墨黑演示版</b></button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label">实时预览</label>
+        ${paperHtml}
+      </div>
+    `,
+    `
+      <button class="st-btn" onclick="showToast('已生成并下载高清长图 PNG（L1–L4 全景）')">🖼 下载高清长图</button>
+      <button class="st-btn primary" onclick="closeDrawer(); showToast('${isAgent ? '已下载 Agent 可读包 ZIP' : '已下载自包含策展分享 HTML'}')">${isAgent ? '下载 Agent ZIP' : '下载分享 HTML'}</button>
+    `,
+    true
+  );
+}
+
+// ===== 关联卡片多选弹窗 =====
+function openLinkModal(targetId) {
+  linkTargetId = targetId;
+  if (targetId === 'root') {
+    linkPickedRes = new Set(state.thesis.linkedResIds || []);
+    linkPickedTopic = new Set();
+    document.getElementById('linkModalTitle').textContent = '关联资源卡 → L1 中心论点';
+  } else {
+    const n = state.nodes.find(x => x.id === targetId);
+    linkPickedRes = new Set(n?.linkedResIds || []);
+    linkPickedTopic = new Set(n?.linkedTopicIds || []);
+    document.getElementById('linkModalTitle').textContent = `关联资源 / 选题 → ${n?.name || ''}`;
+  }
+  renderLinkModalBody();
+  document.getElementById('linkModalMask').classList.add('open');
+}
+
+function renderLinkModalBody() {
+  const resHtml = state.resourcePool.map(r => {
+    const on = linkPickedRes.has(r.id);
+    return `<label class="pick-row ${on ? 'picked' : ''}">
+      <input type="checkbox" ${on ? 'checked' : ''} onchange="togglePickRes('${r.id}')" />
+      <div class="pick-main"><b>${escapeHtml(r.title)}</b><small>${r.sourceType} · ${escapeHtml(r.desc)}</small></div>
+    </label>`;
+  }).join('');
+  const topicHtml = linkTargetId === 'root' ? '' : `
+    <label class="field-label" style="margin-top:8px">选题成果卡</label>
+    ${state.topicPool.map(t => {
+      const on = linkPickedTopic.has(t.id);
+      return `<label class="pick-row ${on ? 'picked' : ''}">
+        <input type="checkbox" ${on ? 'checked' : ''} onchange="togglePickTopic('${t.id}')" />
+        <div class="pick-main"><b>${escapeHtml(t.title)}</b><small>状态：${escapeHtml(t.status)}</small></div>
+      </label>`;
+    }).join('')}
+  `;
+  document.getElementById('linkModalBody').innerHTML = `
+    <label class="field-label">资源卡池（已选 ${linkPickedRes.size} 张）</label>
+    ${resHtml}
+    ${topicHtml}
+  `;
+}
+
+function togglePickRes(id) {
+  if (linkPickedRes.has(id)) linkPickedRes.delete(id); else linkPickedRes.add(id);
+  renderLinkModalBody();
+}
+function togglePickTopic(id) {
+  if (linkPickedTopic.has(id)) linkPickedTopic.delete(id); else linkPickedTopic.add(id);
+  renderLinkModalBody();
+}
+function closeLinkModal() { document.getElementById('linkModalMask').classList.remove('open'); }
+function confirmLinkModal() {
+  if (linkTargetId === 'root') {
+    state.thesis.linkedResIds = [...linkPickedRes];
+  } else {
+    const n = state.nodes.find(x => x.id === linkTargetId);
+    if (n) {
+      n.linkedResIds = [...linkPickedRes];
+      n.linkedTopicIds = [...linkPickedTopic];
+    }
+  }
+  pushHistory('更新节点关联卡片');
+  closeLinkModal();
+  renderAll();
+  showToast('已更新节点关联卡片');
+}
+
+// ===== 顶部与命令栏操作 =====
+function toggleRail() {
+  state.railCollapsed = !state.railCollapsed;
+  document.getElementById('rail').classList.toggle('collapsed', state.railCollapsed);
+  document.getElementById('expandRailBtn').classList.toggle('show', state.railCollapsed);
+  if (state.layout === 'tree') setTimeout(drawTreeConnectors, 220);
+}
+
+function setLayout(next) {
+  state.layout = next;
+  renderStageChrome();
+  renderCanvas();
+}
+
+function onSearchInput(val) {
+  state.searchQuery = val;
+  document.getElementById('searchWrap').classList.toggle('has-q', !!val.trim());
+  renderStageChrome();
+  renderCanvas();
+}
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  onSearchInput('');
+}
+
+function toggleShortcuts() {
+  const bar = document.getElementById('shortcutsBar');
+  const open = bar.classList.toggle('open');
+  document.getElementById('btnHelp').classList.toggle('on', open);
+  if (state.layout === 'tree') requestAnimationFrame(drawTreeConnectors);
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    showToast('已切换沉浸全屏模式（按 Esc 退出）');
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+
+function toggleDataMenu(ev) {
+  ev.stopPropagation();
+  const menu = document.getElementById('dataMenu');
+  if (menu.classList.contains('open')) { closeDataMenu(); return; }
+  const rect = ev.currentTarget.getBoundingClientRect();
+  menu.style.left = Math.max(12, rect.left) + 'px';
+  menu.style.bottom = (window.innerHeight - rect.top + 8) + 'px';
+  menu.classList.add('open');
+}
+function closeDataMenu() { document.getElementById('dataMenu').classList.remove('open'); }
+
+function importDemoTemplate() {
+  const n = {
+    id: 'n-' + (++uidSeq), parentId: '', order: childrenOf('').length,
+    name: '模板追加：商业化与留存验证', description: '由金字塔模板一键导入的新增一级分支。',
+    linkedResIds: ['res-9'], linkedTopicIds: [], assets: []
+  };
+  state.nodes.push(n);
+  state.selectedId = n.id;
+  pushHistory('导入金字塔模板分支');
+  renderAll();
+  selectAndReveal(n.id);
+  showToast('已从模板导入新分支');
+}
+
+function cleanMirrors() {
+  const mirrorSet = new Set(state.resourcePool.filter(r => r.mirror).map(r => r.id));
+  state.thesis.linkedResIds = (state.thesis.linkedResIds || []).filter(id => !mirrorSet.has(id));
+  state.nodes.forEach(n => { n.linkedResIds = (n.linkedResIds || []).filter(id => !mirrorSet.has(id)); });
+  pushHistory('清理本台镜像卡');
+  renderAll();
+  showToast('已清理本台镜像投射（资源卡池源卡保留，可 ⌘Z 撤销）');
+}
+
+function openAllResources() {
+  showToast(`已批量打开本台 ${allLinkedResourceIds().length} 个有效资源原始链接`);
+}
+
+function editWorkspaceMeta() {
+  openDrawer(
+    '编辑策展台信息',
+    `
+      <div><label class="field-label">策展台名称</label><input id="wsNameIn" class="field-in" value="${escapeAttr(state.workspace.name)}" /></div>
+      <div><label class="field-label">一句话定位描述</label><input id="wsDescIn" class="field-in" value="${escapeAttr(state.workspace.desc)}" /></div>
+    `,
+    `<button class="st-btn" onclick="closeDrawer()">取消</button><button class="st-btn primary" onclick="saveWsMeta()">保存</button>`
+  );
+}
+function saveWsMeta() {
+  const n = document.getElementById('wsNameIn').value.trim();
+  const d = document.getElementById('wsDescIn').value.trim();
+  if (n) state.workspace.name = n;
+  state.workspace.desc = d;
+  closeDrawer();
+  renderRail();
+  showToast('已更新策展台信息');
+}
+
+// ===== 空格+拖拽平移画布 =====
+let spaceDown = false, isPanning = false, panX = 0, panY = 0, scrollL = 0, scrollT = 0;
+const vp = document.getElementById('canvasViewport');
+window.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select')) return;
+  if (e.code === 'Space' && !spaceDown) {
+    spaceDown = true;
+    vp.classList.add('panning-ready');
+  }
+  if (e.key === '?') { e.preventDefault(); toggleShortcuts(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+  }
+  if (e.key === 'Tab') { e.preventDefault(); createChild(state.selectedId); }
+  if (e.key === 'Enter' && e.shiftKey && state.selectedId !== 'root') { e.preventDefault(); createSibling(state.selectedId); }
+  if (e.key === 'Escape') { closeDrawer(); closeLinkModal(); closeDataMenu(); }
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') {
+    spaceDown = false; isPanning = false;
+    vp.classList.remove('panning-ready', 'panning');
+  }
+});
+vp.addEventListener('mousedown', e => {
+  if (!spaceDown && e.button !== 1) return;
+  e.preventDefault();
+  isPanning = true;
+  vp.classList.add('panning');
+  panX = e.clientX; panY = e.clientY;
+  scrollL = vp.scrollLeft; scrollT = vp.scrollTop;
+});
+window.addEventListener('mousemove', e => {
+  if (!isPanning) return;
+  vp.scrollLeft = scrollL - (e.clientX - panX);
+  vp.scrollTop = scrollT - (e.clientY - panY);
+});
+window.addEventListener('mouseup', () => {
+  if (isPanning) { isPanning = false; vp.classList.remove('panning'); }
+});
+document.addEventListener('click', closeDataMenu);
+window.addEventListener('resize', () => { if (state.layout === 'tree') drawTreeConnectors(); });
+
+// 主题切换
+document.querySelectorAll('[data-set-theme]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.getAttribute('data-set-theme');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('[data-set-theme]').forEach(b => b.classList.toggle('active', b === btn));
+  });
+});
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+// 初始化
+pushHistory('初始策展画布状态');
+renderAll();
+</script>
+</body>
+</html>

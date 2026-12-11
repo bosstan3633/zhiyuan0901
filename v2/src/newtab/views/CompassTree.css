@@ -8,6 +8,11 @@
 }
 .compass-layout.is-curation { overflow-x: hidden; }
 
+.compass-rail-resizer {
+  margin-left: -4px;
+  margin-right: -4px;
+}
+
 /* ══ 右侧主舞台 ══ */
 .stage-main {
   flex: 1;
@@ -16,6 +21,17 @@
   flex-direction: column;
   min-height: calc(100vh - 48px);
   background: var(--bg);
+  container-type: inline-size;
+  container-name: compass-stage;
+}
+
+@container compass-stage (max-width: 780px) {
+  .stage-bar {
+    padding: 8px 14px;
+  }
+  .canvas {
+    padding: 16px 14px 48px;
+  }
 }
 
 /* 50px 轻量舞台栏（吸顶紧贴全局 48px 顶栏下方） */
@@ -540,6 +556,7 @@
 
 @media (max-width: 960px) {
   .compass-layout { flex-direction: column; }
+  .compass-rail-resizer { display: none; }
   .stage-bar { position: static; padding: 8px 14px; }
   .canvas { padding: 14px 14px 48px; }
 }

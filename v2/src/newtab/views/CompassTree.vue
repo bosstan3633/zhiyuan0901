@@ -23,6 +23,8 @@ import ImportTemplateModal from '../components/ImportTemplateModal.vue'
 import DirectionFormModal from '../components/compass/DirectionFormModal.vue'
 import CompassRiskModal from '../components/compass/CompassRiskModal.vue'
 import ExportMenu, { type ExportFmt } from '../components/dashboard/ExportMenu.vue'
+import RailResizer from '@/shared/components/RailResizer.vue'
+import { useResizableRail } from '@/newtab/composables/useResizableRail'
 import { emitOpenDrawer } from '@/shared/utils/bus'
 import { useCompassTree } from './useCompassTree'
 
@@ -66,6 +68,23 @@ function setRailCollapsed(next: boolean) {
   railCollapsed.value = next
   try { sessionStorage.setItem(RAIL_COLLAPSE_KEY, next ? '1' : '0') } catch { /* ignore */ }
 }
+
+const {
+  railWidth: compassRailWidth,
+  railStyle: compassRailStyle,
+  dragging: compassRailDragging,
+  minWidth: compassRailMin,
+  maxWidth: compassRailMax,
+  startDrag: startCompassRailDrag,
+  resetWidth: resetCompassRailWidth,
+  onKeydown: onCompassRailKeydown,
+} = useResizableRail({
+  storageKey: 'zy.railWidth.compass',
+  defaultWidth: 304,
+  minWidth: 236,
+  maxWidth: 520,
+  cssVarName: '--compass-rail-w',
+})
 
 const activeLayerView = computed<1 | 2 | 3 | 5 | 6 | null>(() => layerOpen.value ?? layerView.value ?? null)
 const activeRailProjectId = computed(() => {
@@ -279,11 +298,14 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
       'is-pano': viewMode === 'pano',
       'is-curation': viewMode === 'curation',
       'is-rail-collapsed': railCollapsed,
+      'is-rail-resizing': compassRailDragging,
     }"
+    :style="compassRailStyle"
   >
-    <!-- ══ R04 左侧可折叠战略命令栏（304px -> 0px） ══ -->
+    <!-- ══ R04 左侧可折叠战略命令栏（支持自由拖拽调宽） ══ -->
     <CompassCommandRail
       :collapsed="railCollapsed"
+      :resizing="compassRailDragging"
       :vision-text="visionText"
       :mission-text="missionText"
       :meta="compassMeta"
@@ -302,6 +324,19 @@ function reorderMetricWithinProject(dragId: string, targetId: string, mode: 't' 
       @toggle-risk="toggleRiskOnly"
       @open-risk-modal="showRiskReport"
       @clear-filters="onClearAllFilters"
+    />
+
+    <RailResizer
+      v-if="!railCollapsed"
+      class="compass-rail-resizer"
+      :value="compassRailWidth"
+      :min="compassRailMin"
+      :max="compassRailMax"
+      :dragging="compassRailDragging"
+      label="拖拽调整方向台左侧战略命令栏宽度，双击恢复默认"
+      @start="startCompassRailDrag"
+      @reset="resetCompassRailWidth"
+      @keydown="onCompassRailKeydown"
     />
 
     <!-- ══ R04 右侧主舞台：50px 轻量舞台栏 + 发丝线工作画布 ══ -->

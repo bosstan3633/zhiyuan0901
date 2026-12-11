@@ -1,140 +1,257 @@
 <template>
-  <div class="ws-page" v-if="workspace">
-    <!-- R84（W1）：台身份页头——图标 + 台名 + 台描述 + 右端结构摘要（一行 ≤40px）。
-         改前：仅资源台有一段 R73-S5a 写死的 .ws-hub-head（无图标、非台名剥图标/description），
-         而 **策展台的台名与台描述在页面内零出现**——用户置身于某个策展台，却不知道这是哪个台。
-         现统一为这一条，所有台都渲染。V3.7.0（R179）：资源台退役，hub 回落文案与 ? 教学气泡随之下线。 -->
-      <!-- 左侧分类导航（第八轮：树形 2 级 + 置顶分区 + 拖拽排序/挂子级；R48-V2：Linear 风格树 + 展开/折叠） -->
-      <div class="ws-content">
-      <!-- R109（F13）：顶部三模块移入滚动容器（与卡片同 padding/滚动域）——顶栏/指标条/工具条/网格右缘成一条直线 -->
-    <!-- V4.7：页头保持三段式，但职责重新分层。
-         ① 台身份只保留分类与更新时间；
-         ② 中心论点卡只承载论点正文与详情入口；
-         ③ 右侧全局功能模块承担分享主行动、两枚读数与检索/台数据/打开全部资源等次级动作。
-         画布布局切换回到高频操作的画布工具条。 -->
-    <div class="ws-head">
-      <div class="ws-id-head">
-        <span class="wsh-icon"><template v-if="workspace.icon">{{ workspace.icon }}</template><Icon v-else name="folder" :size="13"/></span>
-        <span class="wsh-name-wrap">
-          <b class="wsh-name">{{ wsDisplayNameOf(workspace) }}</b>
-          <button class="wsh-info-trigger" type="button" title="编辑台名、描述与图标"
-            aria-haspopup="menu" :aria-expanded="wsInfoMenuOpen" @click.stop="toggleWsInfoMenu">
-            <Icon name="edit" :size="11"/>
-          </button>
-          <div v-if="wsInfoMenuOpen" class="wsh-info-menu" role="menu" data-a11y-container @click.stop>
-            <button type="button" role="menuitem" @click="onRenameWorkspace"><Icon name="edit" :size="12"/> 重命名</button>
-            <button type="button" role="menuitem" @click="onEditWorkspaceDesc"><Icon name="filetext" :size="12"/> 编辑描述</button>
-            <button type="button" role="menuitem" @click="onPickWorkspaceIcon"><Icon name="palette" :size="12"/> 更换图标</button>
-          </div>
-        </span>
-        <!-- V3.7.0（R179）：资源台页头分支退役——策展台两态描述 + 摘要 + 更新流水入口为唯一形态 -->
-        <span v-if="wsHeadDescOwn" class="wsh-desc" :title="wsHeadDescOwn">· {{ wsHeadDescOwn }}</span>
-        <span class="wsh-spacer" />
-        <span class="wsh-summary">
-          <b>{{ categories.length }}</b> 个分类
-          <span class="wsh-upd" v-pressable title="查看最近更新流水" @click.stop="openDrill('recent')"> · 更新于 <b>{{ lastUpdateText }}</b></span>
-        </span>
-        <button class="wsh-fold-btn" type="button" :aria-expanded="!wsConsoleFolded"
-          :title="wsConsoleFolded ? '展开论点与全局功能控制台' : '收起控制台，释放更多画布空间'"
-          @click="toggleWsConsoleFold">
-          {{ wsConsoleFolded ? '展开控制台 ▾' : '收起控制台 ▴' }}
-        </button>
-        <button class="hero-btn primary share-action wsh-share-btn" title="分享为高清长图或自包含 HTML" @click="shareOpen = true"><Icon name="share" :size="13"/> 分享成果</button>
-      </div>
-      <div id="ws-curation-console" ref="consoleRef" class="ws-curation-console" v-show="!wsConsoleFolded" :style="consoleSplitStyle">
-      <!-- 中心论点卡是信息主舞台：有论点时整卡可打开详情，内部控件各自阻止冒泡；
-           空态仍由原生按钮承担创建动作。 -->
-      <div class="thesis-banner" :class="{ empty: !thesisCard }"
-        v-pressable="!!thesisCard"
-        :aria-label="thesisCard ? `打开中心论点详情：${thesisCard.title}` : undefined"
-        @click="onThesisBannerClick">
-        <template v-if="thesisCard">
-          <div class="tb-content">
-            <span class="tb-kicker"><span class="tb-badge"><Icon name="landmark" :size="11"/> L1</span><span class="tb-kicker-label">中心论点 · 论点卡</span><span class="tb-kicker-sep">·</span><span class="tb-kicker-label">金字塔根节点</span></span>
-            <span class="tb-title" :title="thesisCard.title">{{ thesisCard.title }}</span>
-            <span class="tb-desc-row">
-              <span class="tb-desc" :title="thesisCard.description || ''">
-                {{ thesisCard.description || '先写结论，再长出支撑分支' }}
-              </span>
-            </span>
-          </div>
-          <span class="tb-side">
-            <button class="tb-detail" type="button" @click.stop="openThesisCard">
-              查看论点详情 <Icon name="arrowright" :size="12"/>
-            </button>
-          </span>
-        </template>
-        <template v-else>
-          <button class="thesis-empty-inner" type="button" @click.stop="openThesisCreate">
-            <span class="thesis-empty-pill" aria-hidden="true"><Icon name="landmark" :size="12"/></span>
-            <span class="tb-hint">点击确立本策展台的 <b>L1 中心论点</b>，让研究从判断出发</span>
-            <span class="tb-btn">开始确立 <Icon name="arrowright" :size="12"/></span>
-          </button>
-        </template>
-      </div>
+  <div
+    v-if="workspace"
+    class="curation-layout"
+    :class="{ 'rail-collapsed': railCollapsed, 'is-resizing': railDragging }"
+    :style="railStyle"
+  >
+    <!-- R06 左侧策展指挥栏（对齐方向台 / 调度台双栏命令台架构） -->
+    <CurationCommandRail
+      :collapsed="railCollapsed"
+      :resizing="railDragging"
+      :ws-icon="workspace.icon || ''"
+      :ws-name="wsDisplayNameOf(workspace)"
+      :ws-desc="wsHeadDescOwn"
+      :ws-info-menu-open="wsInfoMenuOpen"
+      :thesis="thesisCard"
+      :thesis-card-count="thesisLinkedCards.length"
+      :nodes="wsCats"
+      :selected-id="mind.selectedId.value"
+      :cards-by-cat="mind.cardsByCat.value"
+      :search-query="debouncedQuery"
+      :node-count="mind.nodeCount.value"
+      :total-card-count="metrics.total"
+      :mirrored-card-count="metrics.mirrored"
+      :attachment-count="metrics.attachmentCount"
+      :asset-kind-breakdown="assetKindBreakdown"
+      :arg-card-count="argCardsOfWs.length"
+      :last-update-text="lastUpdateText"
+      :archived-hint-count="archivedHintCount"
+      :openable-count="curationOpenableCards.length"
+      :history-count="history.historyEntries.value.length"
+      :import-menu-open="importMenuOpen"
+      @collapse="toggleRailCollapsed"
+      @toggle-ws-info="toggleWsInfoMenu"
+      @rename-ws="onRenameWorkspace"
+      @edit-ws-desc="onEditWorkspaceDesc"
+      @pick-ws-icon="onPickWorkspaceIcon"
+      @open-thesis="openThesisCard"
+      @create-thesis="openThesisCreate"
+      @link-thesis="openThesisLink"
+      @open-drill="openDrill"
+      @open-arguments="openNewArgument"
+      @select-node="onRailSelectNode"
+      @toggle-import-menu="toggleImportMenu"
+      @open-history="historyLogOpen = true"
+      @open-all-resources="openAllCurationResources"
+      @open-lifecycle="router.push('/profile#lifecycle')"
+    />
 
-      <!-- V4.7.1 F6：中心论点与全局功能之间的垂直分隔条；比例只进 UIPrefs，不碰业务数据。 -->
-      <div class="ws-console-split" role="separator" aria-orientation="vertical"
-        :aria-valuemin="WS_CONSOLE_SPLIT_MIN" :aria-valuemax="WS_CONSOLE_SPLIT_MAX" :aria-valuenow="wsConsoleSplit"
-        aria-label="调整中心论点与全局功能区域的宽度" tabindex="0"
-        title="拖拽调整宽度；双击恢复 62%；方向键每次 2%"
-        @pointerdown="startConsoleSplitDrag" @pointermove="moveConsoleSplitDrag"
-        @pointerup="endConsoleSplitDrag" @pointercancel="endConsoleSplitDrag"
-        @dblclick="resetConsoleSplit" @keydown="onConsoleSplitKeydown" />
+    <!-- 拖拽调宽手柄 -->
+    <RailResizer
+      v-if="!railCollapsed"
+      class="cur-rail-resizer"
+      :value="railWidth"
+      :min="railMinWidth"
+      :max="railMaxWidth"
+      :dragging="railDragging"
+      label="调整策展指挥栏宽度"
+      @start="startRailDrag"
+      @reset="resetRailWidth"
+      @keydown="onRailKeydown"
+    />
 
-      <!-- ③ 行动条 / 全局功能模块：分享成果是唯一主行动；论据/附件读数与低频动作收进右栏，
-           中心论点只保留论点正文与详情入口。画布布局切换仍在画布工具条。 -->
-      <div class="cur-global-panel" role="region" aria-label="全局功能">
-        <div class="ws-toolbar cur-toolbar">
-          <div class="cur-global-head">
-            <span class="cur-global-title">全局功能</span>
+    <!-- R06 右侧策展画布舞台 -->
+    <section class="cur-stage-main" aria-label="策展画布舞台">
+      <!-- 50px 顶部舞台控制条 -->
+      <header class="cur-stage-bar">
+        <div class="cur-stage-left">
+          <button
+            v-if="railCollapsed"
+            type="button"
+            class="cur-expand-btn"
+            title="展开策展指挥栏"
+            aria-label="展开策展指挥栏"
+            @click="toggleRailCollapsed"
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="2" />
+              <line x1="6" y1="2.5" x2="6" y2="13.5" />
+              <path d="M9.2 6.2L11 8l-1.8 1.8" />
+            </svg>
+          </button>
+
+          <div class="cur-stage-search">
+            <span class="cur-search-icon"><Icon name="search" :size="13" /></span>
+            <input
+              type="text"
+              v-model="searchQuery"
+              placeholder="检索节点与资源卡…"
+              aria-label="检索论证节点与资源卡"
+              title="全台检索：匹配节点标题与说明，以及节点下资源卡的标题、描述、标签与来源"
+            />
+            <span v-if="debouncedQuery.trim()" class="cur-search-hits">{{ searchMatchCount }} 处</span>
+            <button
+              v-if="searchQuery"
+              type="button"
+              class="cur-search-clear"
+              title="清空检索"
+              aria-label="清空检索"
+              @click="searchQuery = ''"
+            >×</button>
           </div>
-          <span class="cur-metrics" data-curation-metrics="2">
-            <button class="cur-metric" type="button" title="点击查看全部卡片明细（台内 + 镜像）" @click.stop="openDrill('total')">
-              <span class="mbox-label"><Icon name="barchart" :size="13"/> 论据卡</span>
-              <span class="mbox-value">{{ metrics.total }}<span v-if="metrics.mirrored" class="mbox-sub">（镜像 <Icon name="satellite" :size="12"/> {{ metrics.mirrored }}）</span></span>
-            </button>
-            <button class="cur-metric" type="button" title="点击查看附件明细" @click.stop="openDrill('assets')">
-              <span class="mbox-label"><Icon name="paperclip" :size="13"/> 佐证附件</span>
-              <span class="mbox-value">{{ metrics.attachmentCount }}<span v-if="assetKindBreakdown" class="mbox-sub">（{{ assetKindBreakdown }}）</span></span>
-            </button>
-          </span>
-          <div class="cur-global-actions">
-            <div class="toolbar-search">
-              <span class="s-icon"><Icon name="search" :size="13"/></span>
-              <input type="text" v-model="searchQuery" placeholder="检索论证节点..."
-                title="全台检索：匹配节点标题与说明，以及节点下资源卡的标题、描述、标签与来源">
-            </div>
-            <!-- V4.1.2：页面设置退役，必要的数据动作收进一个「台数据」菜单。 -->
-            <div class="cur-import" :class="{ open: importMenuOpen }">
-              <button ref="importMenuTrigger" class="hero-btn ghost cur-import-trigger" type="button"
-                title="导入、导出或清理本策展台数据" aria-haspopup="menu" :aria-expanded="importMenuOpen"
-                @click.stop="toggleImportMenu"><Icon name="database" :size="13"/> 台数据 <span class="cur-import-caret" aria-hidden="true">▾</span></button>
-            </div>
-            <button class="hero-btn ghost cur-open-all" type="button" :disabled="!curationOpenableCards.length"
-              :title="curationOpenableCards.length ? `打开本台 ${curationOpenableCards.length} 个资源原始链接` : '本台暂无可打开的资源原始链接'"
-              @click="openAllCurationResources">
-              <Icon name="external" :size="13"/> 打开全部资源<span v-if="curationOpenableCards.length"> {{ curationOpenableCards.length }}</span>
-            </button>
-            <!-- V4.9.3：论证卡入口（此前零展示面、零创建入口） -->
-            <button class="hero-btn ghost cur-open-all" type="button"
-              :title="`本台论证卡 ${argCardsOfWs.length} 张 · 新建 / 查看 / 删除`"
-              @click="openNewArgument">
-              <Icon name="brain" :size="13"/> 论证卡<span v-if="argCardsOfWs.length"> {{ argCardsOfWs.length }}</span>
-            </button>
+
+          <div class="cur-stage-sel" :class="{ muted: mind.selectedId.value === 'root' }" aria-live="polite">
+            <span class="cur-sel-lv">L{{ mind.selectedLevel.value }}</span>
+            <span class="cur-sel-name" :title="mind.selectedLabel.value">{{ mind.selectedLabel.value }}</span>
           </div>
         </div>
-      </div>
-      </div>
-      <div v-if="wsConsoleFolded" class="ws-console-folded-bar">
-        <span class="tb-badge"><Icon name="landmark" :size="11"/> L1</span>
-        <button class="ws-folded-title" type="button" @click="openThesisCard">
-          {{ thesisCard ? thesisCard.title : '点击确立本策展台的 L1 中心论点' }}
-        </button>
-        <button class="wsh-fold-btn" type="button" aria-controls="ws-curation-console" aria-expanded="false"
-          @click="toggleWsConsoleFold">展开控制台 ▾</button>
-      </div>
-    </div>
+
+        <div class="cur-layout-seg" role="group" aria-label="切换画布布局">
+          <button
+            type="button"
+            :class="{ on: mind.layout.value === 'pyramid' }"
+            title="金字塔：向下展开，适合阅读与演示"
+            @click="mind.setLayout('pyramid')"
+          >
+            <Icon name="layers" :size="12" /> 金字塔
+          </button>
+          <button
+            type="button"
+            :class="{ on: mind.layout.value === 'tree' }"
+            title="树状：向右展开，适合密集整理"
+            @click="mind.setLayout('tree')"
+          >
+            <Icon name="branch" :size="12" /> 树状
+          </button>
+        </div>
+
+        <div class="cur-stage-right">
+          <div class="cur-stage-history" role="group" aria-label="撤销与重做">
+            <button
+              type="button"
+              class="cur-bar-icon"
+              :disabled="!history.canUndo.value"
+              :title="history.canUndo.value ? `撤销：${history.undoLabel.value}` : '没有可撤销的操作'"
+              aria-label="撤销"
+              @click="history.undo"
+            >
+              <Icon name="arrowleft" :size="12" />
+            </button>
+            <button
+              type="button"
+              class="cur-bar-icon"
+              :disabled="!history.canRedo.value"
+              :title="history.canRedo.value ? `重做：${history.redoLabel.value}` : '没有可重做的操作'"
+              aria-label="重做"
+              @click="history.redo"
+            >
+              <Icon name="arrowright" :size="12" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="cur-bar-btn"
+            :class="{ on: mindMapRef?.helpOpen }"
+            title="画布快捷键"
+            @click="mindMapRef?.toggleHelp()"
+          >
+            <Icon name="question" :size="12" /> <span class="cur-bar-label">快捷键</span>
+          </button>
+
+          <button
+            type="button"
+            class="cur-bar-btn"
+            :aria-pressed="mind.fullscreen.value"
+            :title="mind.fullscreen.value ? '退出全屏（Esc）' : '全屏编辑策展画布'"
+            @click="mindMapRef?.toggleFullscreen()"
+          >
+            <Icon name="fullscreen" :size="12" /> <span class="cur-bar-label">{{ mind.fullscreen.value ? '退出全屏' : '全屏' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="cur-share-cta"
+            title="分享为高清长图或自包含 HTML"
+            @click="shareOpen = true"
+          >
+            <Icon name="share" :size="12" /> 分享成果
+          </button>
+        </div>
+      </header>
+
+      <!-- 策展画布主体（金字塔 / 树状共享同一份 Category 树） -->
+      <CurationMindMap
+        ref="mindMapRef"
+        class="curation-workspace"
+        :hide-bar="true"
+        :layout="mind.layout.value"
+        :thesis="thesisCard"
+        :nodes="wsCats"
+        :roots="mind.rootCats.value"
+        :selected-id="mind.selectedId.value"
+        :selected-label="mind.selectedLabel.value"
+        :selected-level="mind.selectedLevel.value"
+        :selected-card-count="mind.selectedCards.value.length"
+        :node-count="mind.nodeCount.value"
+        :linked-resource-count="mind.linkedResourceCount.value"
+        :edit-request-id="mind.editRequestId.value"
+        :edit-request-seq="mind.editRequestSeq.value"
+        :cards-by-cat="mind.cardsByCat.value"
+        :topics="d.topics"
+        :topic-statuses="d.topicStatuses"
+        :thesis-cards="mind.thesisCards.value"
+        :search-query="debouncedQuery"
+        :keyboard-drag-source="mind.keyboardDragSource.value"
+        :keyboard-drag-target="mind.keyboardDragTarget.value"
+        :reveal-id="mind.revealId.value"
+        :keyboard-drag-hint="mind.keyboardDragHint.value"
+        :fullscreen="mind.fullscreen.value"
+        :fullscreen-fallback="mind.fullscreenFallback.value"
+        :can-undo="history.canUndo.value"
+        :can-redo="history.canRedo.value"
+        :undo-label="history.undoLabel.value"
+        :redo-label="history.redoLabel.value"
+        :history-entries="history.historyEntries.value"
+        :current-history-id="history.currentHistoryId.value"
+        :remote-downloader="downloadNodeAsset"
+        @update:layout="mind.setLayout"
+        @select="mind.selectNode"
+        @create-child="onMindCreateChild"
+        @create-sibling="onMindCreateSibling"
+        @cut="mind.cutNode"
+        @paste="onMindPaste"
+        @rename="onMindRename"
+        @update-description="onMindDescription"
+        @reorder-sibling="onMindReorder"
+        @link-resource="openLinkCards"
+        @unlink-resource="onUnlinkResource"
+        @open-resource="onCardClick"
+        @open-resource-link="openResourceLink"
+        @open-resource-context="openResCtx"
+        @open-topic="onOpenCurationTopic"
+        @unlink-topic="onUnlinkCurationTopic"
+        @open-node-assets="openNodeAssets"
+        @drop-node-asset-files="ingestAssetFiles"
+        @preview-node-asset="(id, asset) => openNodeAssetPreview(asset, id)"
+        @remove-node-asset="removeNodeAsset"
+        @open-thesis="openThesisCard"
+        @link-thesis="openThesisLink"
+        @unlink-thesis="onUnlinkThesis"
+        @open-create-thesis="openThesisCreate"
+        @move="onMindMove"
+        @keyboard-drag-start="mind.startKeyboardDrag"
+        @keyboard-drag-target="mind.moveKeyboardTarget"
+        @keyboard-drag-confirm="onMindConfirmKeyboardMove"
+        @keyboard-drag-cancel="mind.cancelKeyboardDrag"
+        @remove-node="onMindRemove"
+        @update:fullscreen="mind.setFullscreenState($event.on, $event.fallback)"
+        @undo="history.undo"
+        @redo="history.redo"
+        @open-history="historyLogOpen = true"
+      />
+    </section>
 
     <Teleport to="body">
       <div v-if="importMenuOpen" class="cur-import-popover cur-import-portal" :style="importMenuStyle"
@@ -163,7 +280,7 @@
       </div>
     </Teleport>
 
-    <!-- V4.1.2：页面设置退役后，图标编辑保留为台名区域的轻量浮层。 -->
+    <!-- 图标编辑浮层 -->
     <Teleport to="body">
       <div v-if="iconPickOpen" class="icon-pick-mask" @click="iconPickOpen = false" />
       <div v-if="iconPickOpen" class="icon-pick" data-a11y-container :style="{ left: iconPickPos.left + 'px', top: iconPickPos.top + 'px' }" @click.stop>
@@ -182,12 +299,7 @@
       </div>
     </Teleport>
 
-    <!-- R75（R18）指标条按台身份分流 → V3.7.0（R179）：资源台 3 格随资源台退役，策展台 3 格为唯一形态 -->
-    <!-- R62-1：策展台指标条——R98（W8）5 格 → 3 格：构成明细本就与总数格 hint 同源同文（并入即删格）；
-         「🕐 最近更新」降为页头摘要「· 更新 X」（可点进流水下钻，入口不断） -->
-    <!-- R113-N2：生命周期入口收敛到 设置→总览（原就地面板移除） -->
-
-    <!-- R108（T3）：金字塔 Markdown 模板导入弹窗（仅策展台入口；hasThesis 决定 H1 是否被采用） -->
+    <!-- 金字塔 Markdown 模板导入弹窗 -->
     <ImportTemplateModal
       :open="pyramidImportOpen"
       mode="pyramid"
@@ -197,88 +309,15 @@
       @confirm="confirmPyramidImport"
     />
 
-    <!-- 下钻抽屉（R62-2） -->
+    <!-- 下钻抽屉 -->
     <CurationDrillDrawer :open="drillOpen" :mode="drillMode" :cat-rows="drillCatRows" :native-cards="drillNative" :mirror-cards="drillMirror" :card-rows="drillCardRows" :asset-rows="metrics.attachmentItems" :recent-rows="drillRecent"
       :card-exists="cardExistsGlobally" :referenced-asset-ids="referencedAssetIds"
       @close="drillOpen=false" @jump-cat="onDrillJumpCat" @open-card="onDrillOpenCard" @locate="onDrillLocate"
       @locate-asset="onDrillLocateAsset" @cleanup-asset="onDrillCleanupAsset" @cleanup-orphans="onDrillCleanupOrphans" />
 
-    <!-- R110-LC（T3）：归档卡已从默认视图隐藏——底部一行降级提示（R113-N2 起点击跳 设置→总览·资源生命周期） -->
-    <div v-if="archivedHintCount" class="ws-archived-hint" v-pressable @click="router.push('/profile#lifecycle')">
-      <Icon name="package" :size="13"/> 另有 {{ archivedHintCount }} 张已归档卡片未显示（点此在 设置 › 总览 · 资源生命周期 中查看 / 恢复）
-    </div>
-
-    <!-- ③ 策展画布：金字塔 / 树状共享同一份 Category 树；左侧目录与旧四视图已退役 -->
-    <CurationMindMap
-      class="curation-workspace"
-      :layout="mind.layout.value"
-      :thesis="thesisCard"
-      :nodes="wsCats"
-      :roots="mind.rootCats.value"
-      :selected-id="mind.selectedId.value"
-      :selected-label="mind.selectedLabel.value"
-      :selected-level="mind.selectedLevel.value"
-      :selected-card-count="mind.selectedCards.value.length"
-      :node-count="mind.nodeCount.value"
-      :linked-resource-count="mind.linkedResourceCount.value"
-      :edit-request-id="mind.editRequestId.value"
-      :edit-request-seq="mind.editRequestSeq.value"
-      :cards-by-cat="mind.cardsByCat.value"
-      :topics="d.topics"
-      :topic-statuses="d.topicStatuses"
-      :thesis-cards="mind.thesisCards.value"
-      :search-query="debouncedQuery"
-      :keyboard-drag-source="mind.keyboardDragSource.value"
-      :keyboard-drag-target="mind.keyboardDragTarget.value"
-      :reveal-id="mind.revealId.value"
-      :keyboard-drag-hint="mind.keyboardDragHint.value"
-      :fullscreen="mind.fullscreen.value"
-      :fullscreen-fallback="mind.fullscreenFallback.value"
-      :can-undo="history.canUndo.value"
-      :can-redo="history.canRedo.value"
-      :undo-label="history.undoLabel.value"
-      :redo-label="history.redoLabel.value"
-      :history-entries="history.historyEntries.value"
-      :current-history-id="history.currentHistoryId.value"
-      :remote-downloader="downloadNodeAsset"
-      @update:layout="mind.setLayout"
-      @select="mind.selectNode"
-      @create-child="onMindCreateChild"
-      @create-sibling="onMindCreateSibling"
-      @cut="mind.cutNode"
-      @paste="onMindPaste"
-      @rename="onMindRename"
-      @update-description="onMindDescription"
-      @reorder-sibling="onMindReorder"
-      @link-resource="openLinkCards"
-      @unlink-resource="onUnlinkResource"
-      @open-resource="onCardClick"
-      @open-resource-link="openResourceLink"
-      @open-resource-context="openResCtx"
-      @open-topic="onOpenCurationTopic"
-      @unlink-topic="onUnlinkCurationTopic"
-      @open-node-assets="openNodeAssets"
-      @drop-node-asset-files="ingestAssetFiles"
-      @preview-node-asset="(id, asset) => openNodeAssetPreview(asset, id)"
-      @remove-node-asset="removeNodeAsset"
-      @open-thesis="openThesisCard"
-      @link-thesis="openThesisLink"
-      @unlink-thesis="onUnlinkThesis"
-      @open-create-thesis="openThesisCreate"
-      @move="onMindMove"
-      @keyboard-drag-start="mind.startKeyboardDrag"
-      @keyboard-drag-target="mind.moveKeyboardTarget"
-      @keyboard-drag-confirm="onMindConfirmKeyboardMove"
-      @keyboard-drag-cancel="mind.cancelKeyboardDrag"
-      @remove-node="onMindRemove"
-      @update:fullscreen="mind.setFullscreenState($event.on, $event.fallback)"
-      @undo="history.undo"
-      @redo="history.redo"
-      @open-history="historyLogOpen = true" />
     <CurationHistoryDrawer :open="historyLogOpen" :entries="history.historyEntries.value"
       :current-id="history.currentHistoryId.value"
       @close="historyLogOpen = false" @rollback="onHistoryRollback" />
-    </div>
 
     <CurationThesisDrawer :open="thesisOpen" :card="thesisCard" :nodes="wsCats" :ws-id="workspaceId" :ws-name="wsDisplayName"
       :root-count="mind.rootBranchCount.value" :resource-count="mind.linkedResourceCount.value"
@@ -493,15 +532,16 @@ import LinkCardsModal from '@/newtab/components/LinkCardsModal.vue'
 import CurationDrillDrawer from '@/newtab/components/CurationDrillDrawer.vue'
 import type { DrillCatRow, DrillCardRow } from '@/newtab/components/CurationDrillDrawer.vue'
 import CurationMindMap from '@/newtab/components/curation/CurationMindMap.vue'
+import CurationCommandRail from '@/newtab/components/curation/CurationCommandRail.vue'
 import CurationThesisDrawer from '@/newtab/components/curation/CurationThesisDrawer.vue'
 import CurationShareDrawer from '@/newtab/components/curation/CurationShareDrawer.vue'
 import CurationNodeAssetDrawer from '@/newtab/components/curation/CurationNodeAssetDrawer.vue'
-import CurationAssetStrip from '@/newtab/components/curation/CurationAssetStrip.vue'
 import CurationAssetPreviewModal from '@/newtab/components/curation/CurationAssetPreviewModal.vue'
 import CurationHistoryDrawer from '@/newtab/components/curation/CurationHistoryDrawer.vue'
 // R169-老账③：两代抽屉容器合并——资源详情抽屉改走共享壳；V4.7.9 T4：策展台弹窗统一收口到共享 Modal.vue
 import Drawer from '@/shared/components/Drawer.vue'
 import Modal from '@/shared/components/Modal.vue'
+import RailResizer from '@/shared/components/RailResizer.vue'
 import { useConfirm } from '@/shared/components/confirm'
 import { buildCatIndex, buildBucketIndex } from '@/shared/utils/catIndex'
 import { toOpenableUrl } from '@/shared/utils/link'
@@ -523,7 +563,7 @@ import { useCurationMindMap } from '@/newtab/composables/useCurationMindMap'
 import { useCurationCanvasHistory } from '@/newtab/composables/useCurationCanvasHistory'
 import { useWsMeta } from '@/newtab/composables/useWsMeta'
 import { useWsAssetHygiene } from '@/newtab/composables/useWsAssetHygiene'
-import { useWsConsoleSplit } from '@/newtab/composables/useWsConsoleSplit'
+import { useResizableRail } from '@/newtab/composables/useResizableRail'
 // R113-N2：LifecyclePanel / useLifecycle 移除——入口收敛到 设置→总览（GlobalSettings）
 // R115：视图/侧栏/打开/抽屉/拖拽/金字塔六域拆入 composables（04-59 技术债第三批）；实现原位迁出、零行为变更。
 
@@ -1216,6 +1256,56 @@ watch(searchQuery, (v) => {
   if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
   searchDebounceTimer = setTimeout(() => { debouncedQuery.value = v }, 150)
 })
+const searchMatchCount = computed(() => {
+  const q = debouncedQuery.value.trim().toLowerCase()
+  if (!q) return 0
+  let hits = 0
+  if (thesisCard.value && `${thesisCard.value.title} ${thesisCard.value.description || ''}`.toLowerCase().includes(q)) hits++
+  for (const node of wsCats.value) {
+    const cards = mind.cardsByCat.value.get(node.id) || []
+    const hay = `${node.name || ''} ${node.description || ''} ${cards.map(c => `${c.title} ${c.description || ''} ${(c.tags || []).join(' ')}`).join(' ')}`.toLowerCase()
+    if (hay.includes(q)) hits++
+  }
+  return hits
+})
+
+// ===== R06 左侧策展指挥栏折叠与拖拽调宽 =====
+const mindMapRef = ref<InstanceType<typeof CurationMindMap> | null>(null)
+const RAIL_COLLAPSED_KEY = 'zy.curation.railCollapsed'
+const railCollapsed = ref(typeof localStorage !== 'undefined' && localStorage.getItem(RAIL_COLLAPSED_KEY) === '1')
+function toggleRailCollapsed(): void {
+  railCollapsed.value = !railCollapsed.value
+  try { localStorage.setItem(RAIL_COLLAPSED_KEY, railCollapsed.value ? '1' : '0') } catch { /* ignore */ }
+  void nextTick(() => {
+    mindMapRef.value?.scheduleTreeConnectors()
+    setTimeout(() => mindMapRef.value?.scheduleTreeConnectors(), 240)
+  })
+}
+const {
+  railWidth,
+  dragging: railDragging,
+  railStyle,
+  minWidth: railMinWidth,
+  maxWidth: railMaxWidth,
+  startDrag: startRailDrag,
+  onKeydown: onRailKeydown,
+  resetWidth: resetRailWidth,
+} = useResizableRail({
+  storageKey: 'zy.railWidth.curation',
+  defaultWidth: 304,
+  minWidth: 236,
+  maxWidth: 520,
+  cssVarName: '--curation-rail-w',
+  onResize: () => mindMapRef.value?.scheduleTreeConnectors(),
+})
+function onRailSelectNode(id: string): void {
+  if (id === 'root') {
+    mind.selectNode('root')
+    mindMapRef.value?.scrollToRoot()
+  } else {
+    mind.revealNode(id)
+  }
+}
 const archivedHintCount = computed(() => allResources.value.filter(r => r.lifecycleArchived).length)
 const assetKindBreakdown = computed(() => {
   const counts = new Map<string, number>()
@@ -1324,7 +1414,10 @@ function positionImportMenu() {
     maxHeight: `${maxHeight}px`,
   }
 }
-function toggleImportMenu() {
+function toggleImportMenu(event?: MouseEvent) {
+  if (event?.currentTarget instanceof HTMLElement) {
+    importMenuTrigger.value = event.currentTarget
+  }
   importMenuOpen.value = !importMenuOpen.value
   wsInfoMenuOpen.value = false
   if (importMenuOpen.value) void nextTick(positionImportMenu)
@@ -1393,13 +1486,7 @@ function openImport() {
   importModalOpen.value = true
 }
 
-// ===== V4.7.1 F6：策展台顶部双栏拖拽（UIPrefs.wsConsoleSplit，左栏百分比） =====
-// 实现迁至 composables/useWsConsoleSplit.ts；标识符经解构保留原绑定，模板零改动。
-const {
-  WS_CONSOLE_SPLIT_MIN, WS_CONSOLE_SPLIT_MAX, consoleRef, wsConsoleSplit, consoleSplitStyle,
-  wsConsoleFolded, toggleWsConsoleFold,
-  startConsoleSplitDrag, moveConsoleSplitDrag, endConsoleSplitDrag, resetConsoleSplit, onConsoleSplitKeydown,
-} = useWsConsoleSplit({ store })
+
 
 onMounted(() => {
   document.addEventListener('click', closeHeaderMenus)

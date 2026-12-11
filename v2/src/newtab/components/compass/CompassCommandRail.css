@@ -1,5 +1,5 @@
 .command-rail {
-  width: 304px;
+  width: var(--compass-rail-w, 304px);
   flex-shrink: 0;
   background: var(--rail-bg, var(--surface));
   border-right: 1px solid var(--border);
@@ -10,6 +10,9 @@
   top: 48px;
   transition: width 240ms var(--ease-out-soft), opacity 180ms var(--ease-out-soft), border-color 180ms var(--ease-out-soft);
   overflow: hidden;
+}
+.command-rail.resizing {
+  transition: none;
 }
 .command-rail.collapsed {
   width: 0;

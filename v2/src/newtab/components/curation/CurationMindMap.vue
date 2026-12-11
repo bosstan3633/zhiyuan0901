@@ -10,6 +10,7 @@ import { showToast } from '@/shared/components/toast'
 import CurationMindNode from './CurationMindNode.vue'
 import CurationAssetStrip from './CurationAssetStrip.vue'
 import { setOverlayFsHost } from '@/shared/utils/overlayHost'
+import { useCanvasHandPan } from '@/newtab/composables/useCanvasHandPan'
 import type { Category, ResourceCard, TopicCard, TopicStatusDef } from '@/shared/models'
 import type { CurationCanvasLayout } from '@/newtab/composables/useCurationMindMap'
 import type { CurationHistoryEntry } from '@/newtab/composables/useCurationCanvasHistory'
@@ -45,6 +46,7 @@ const props = defineProps<{
   redoLabel: string
   historyEntries: CurationHistoryEntry[]
   currentHistoryId: string
+  hideBar?: boolean
   remoteDownloader?: (meta: import('@/shared/models').AssetMeta) => Promise<Blob | null>
 }>()
 
@@ -93,6 +95,13 @@ const canvasRef = ref<HTMLElement | null>(null)
 const shellRef = ref<HTMLElement | null>(null)
 const localFallback = ref(false)
 const helpOpen = ref(false)
+const {
+  spaceHeld,
+  panning,
+  onPointerDown: onPanPointerDown,
+  onMouseDown: onPanMouseDown,
+  onAuxClick: onPanAuxClick,
+} = useCanvasHandPan(canvasRef)
 
 /* V3.9.14：树状连线改用真实节点坐标生成 SVG 正交折线。
    父子分支在 DOM 里是横向 flex，但父节点与子节点并非天然同高；用伪元素固定
@@ -441,12 +450,28 @@ onBeforeUnmount(() => {
   setOverlayFsHost(null)
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => { /* 卸载后浏览器可能已退出 */ })
 })
+
+function toggleHelp(): void {
+  helpOpen.value = !helpOpen.value
+}
+
+function scrollToRoot(): void {
+  canvasRef.value?.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+}
+
+defineExpose({
+  toggleFullscreen,
+  toggleHelp,
+  helpOpen,
+  scheduleTreeConnectors,
+  scrollToRoot,
+})
 </script>
 
 <template>
-  <section ref="shellRef" class="mindmap-shell" :class="{ 'is-fullscreen': fullscreen, 'is-fs-fallback': fullscreenFallback }"
+  <section ref="shellRef" class="mindmap-shell" :class="{ 'is-fullscreen': fullscreen, 'is-fs-fallback': fullscreenFallback, 'is-r06-embedded': hideBar && !fullscreen }"
     aria-label="策展思维导图" @keydown="onCanvasKeydown">
-    <div class="mindmap-bar">
+    <div v-if="!hideBar || fullscreen" class="mindmap-bar">
       <div class="mindmap-title">
         <span class="mindmap-title-icon"><Icon name="tree" :size="15"/></span>
         <span>
@@ -508,7 +533,7 @@ onBeforeUnmount(() => {
     <div v-if="keyboardDragHint" class="mindmap-keyboard-hint" role="status">
       <Icon name="arrowupdown" :size="12"/> {{ keyboardDragHint }}
     </div>
-    <div ref="canvasRef" class="mindmap-canvas" :data-layout="layout" tabindex="-1" @dragend="clearDrag">
+    <div ref="canvasRef" class="mindmap-canvas" :class="{ 'is-space-pan': spaceHeld, 'is-panning': panning }" :data-layout="layout" tabindex="-1" @dragend="clearDrag" @pointerdown="onPanPointerDown" @mousedown="onPanMouseDown" @auxclick="onPanAuxClick">
       <div class="mind-stage">
         <svg v-if="layout === 'tree'" class="mind-connectors" :width="connectorSize.width"
           :height="connectorSize.height" :viewBox="`0 0 ${connectorSize.width} ${connectorSize.height}`"

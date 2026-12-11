@@ -27,7 +27,7 @@ import type { AiJob, AiRow } from '@/shared/ai/job'
 import { AiDrawer } from '@/newtab/components/lazyAiDrawer'
 import { subscribeSaveError, getLastSaveOkAt, getBytesInUse, hasUnlimitedStorage, saveDataNow } from '@/shared/storage/repository'
 import type { SaveError } from '@/shared/storage/repository'
-import type { TaskCard, Project, FocusSlot, CuriosityCard, ResourceCard } from '@/shared/models'
+import type { TaskCard, TopicCard, Project, FocusSlot, CuriosityCard, ResourceCard } from '@/shared/models'
 import { showToast } from '@/shared/components/toast'
 import Icon from '@/shared/components/Icon.vue'
 import AiEntryButton from '@/shared/components/AiEntryButton.vue'
@@ -51,6 +51,8 @@ import { hideFocusHistorySlot } from '@/shared/utils/focusCalendar'
 import { weekUsageOf } from '@/shared/storage/stats'
 import { useResourceOpen } from '@/newtab/composables/useResourceOpen'
 import AssetPreview from '@/shared/components/AssetPreview.vue'
+import RailResizer from '@/shared/components/RailResizer.vue'
+import { useResizableRail } from '@/newtab/composables/useResizableRail'
 import TodayBattleHost from '../components/dashboard/TodayBattleHost.vue'
 import { useCompassHome, type FocusCell, type HandKind } from './useCompassHome'
 const {
@@ -111,6 +113,193 @@ const topicManagerRef = ref<InstanceType<typeof TopicManagerPanel> | null>(null)
 const taskWorkOptsOpen = ref(false)
 function openAllResources(): void {
   resourceFolderGridRef.value?.openAll()
+}
+
+/* ===== R03 双栏建筑级调度台：左侧指令轨 + 右侧主舞台 ===== */
+const R03_RAIL_KEY = 'zy.compassHome.r03RailCollapsed'
+const R03_FOCUS_KEY = 'zy.compassHome.r03FocusCollapsed'
+function readBoolPref(key: string): boolean {
+  if (typeof localStorage === 'undefined') return false
+  return localStorage.getItem(key) === '1'
+}
+const railCollapsed = ref(readBoolPref(R03_RAIL_KEY))
+const focusCollapsed = ref(readBoolPref(R03_FOCUS_KEY))
+const {
+  railWidth: dispatchRailWidth,
+  railStyle: dispatchRailStyle,
+  dragging: dispatchRailDragging,
+  minWidth: dispatchRailMin,
+  maxWidth: dispatchRailMax,
+  startDrag: startDispatchRailDrag,
+  resetWidth: resetDispatchRailWidth,
+  onKeydown: onDispatchRailKeydown,
+} = useResizableRail({
+  storageKey: 'zy.railWidth.dispatch',
+  defaultWidth: 300,
+  minWidth: 236,
+  maxWidth: 500,
+  cssVarName: '--r03-rail-w',
+})
+function toggleRailCollapsed(): void {
+  railCollapsed.value = !railCollapsed.value
+  if (typeof localStorage !== 'undefined') localStorage.setItem(R03_RAIL_KEY, railCollapsed.value ? '1' : '0')
+}
+function toggleFocusCollapsed(): void {
+  focusCollapsed.value = !focusCollapsed.value
+  if (typeof localStorage !== 'undefined') localStorage.setItem(R03_FOCUS_KEY, focusCollapsed.value ? '1' : '0')
+}
+
+const railScope = ref<'unscheduled' | 'all'>('all')
+const railShowDone = ref(false)
+const railTopicSearch = ref('')
+const railIsTopicMode = computed(() => handTab.value === 'topic')
+const railProjectLabel = computed(() => (taskWorkProject.value ? projectName(taskWorkProject.value) : ''))
+
+function railTaskDone(task: TaskCard): boolean {
+  return taskStatusClassOf(task) === 'done'
+}
+function railTopicStatus(topic: TopicCard) {
+  return pickerTopicStatusOptions.value.find(s => s.id === topic.statusId)
+}
+function railTopicDone(topic: TopicCard): boolean {
+  return !!railTopicStatus(topic)?.terminal
+}
+function railTopicStatusName(topic: TopicCard): string {
+  return railTopicStatus(topic)?.name || '构思中'
+}
+function railTopicStatusColor(topic: TopicCard): string {
+  return railTopicStatus(topic)?.color || 'var(--accent)'
+}
+function railFmtDue(due?: string): string {
+  if (!due) return '未落图'
+  if (due === todayKey.value) return '今日'
+  return due.slice(5).replace('-', '/')
+}
+
+const railTaskItems = computed<TaskCard[]>(() => {
+  const q = taskWorkSearch.value.trim().toLowerCase()
+  const pj = taskWorkProject.value
+  const rows = liveTasks.value.filter(task => {
+    if (pj && task.projectId !== pj) return false
+    if (!railShowDone.value && railTaskDone(task)) return false
+    if (railScope.value === 'unscheduled' && task.dueDate) return false
+    if (q) {
+      const hay = `${task.title} ${projectName(task.projectId)} ${metricName(task.metricId)}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+  const copy = [...rows]
+  if (taskWorkSort.value === 'due') {
+    return copy.sort((a, b) => {
+      const ad = a.dueDate || '9999-99-99'
+      const bd = b.dueDate || '9999-99-99'
+      return ad.localeCompare(bd) || (b.updatedAt || 0) - (a.updatedAt || 0)
+    })
+  }
+  if (taskWorkSort.value === 'unplanned') {
+    return copy.sort((a, b) => {
+      const ap = a.dueDate ? 1 : 0
+      const bp = b.dueDate ? 1 : 0
+      return ap - bp || (b.createdAt || 0) - (a.createdAt || 0)
+    })
+  }
+  return copy.sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || ((b.createdAt || 0) - (a.createdAt || 0)))
+})
+
+const railTopicItems = computed<TopicCard[]>(() => {
+  const q = railTopicSearch.value.trim().toLowerCase()
+  const pj = taskWorkProject.value
+  const rows = liveTopics.value.filter(topic => {
+    if (pj && topic.projectId !== pj) return false
+    if (!railShowDone.value && railTopicDone(topic)) return false
+    if (railScope.value === 'unscheduled' && topic.dueDate) return false
+    if (q) {
+      const hay = `${topic.title} ${topic.description || ''} ${projectName(topic.projectId)} ${metricName(topic.metricId)}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+  const copy = [...rows]
+  if (taskWorkSort.value === 'due') {
+    return copy.sort((a, b) => {
+      const ad = a.dueDate || '9999-99-99'
+      const bd = b.dueDate || '9999-99-99'
+      return ad.localeCompare(bd) || (b.updatedAt || 0) - (a.updatedAt || 0)
+    })
+  }
+  if (taskWorkSort.value === 'unplanned') {
+    return copy.sort((a, b) => {
+      const ap = a.dueDate ? 1 : 0
+      const bp = b.dueDate ? 1 : 0
+      return ap - bp || (b.createdAt || 0) - (a.createdAt || 0)
+    })
+  }
+  return copy.sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || ((b.createdAt || 0) - (a.createdAt || 0)))
+})
+
+const railUnscheduledCount = computed(() => {
+  if (railIsTopicMode.value) {
+    return liveTopics.value.filter(t => !railTopicDone(t) && !t.dueDate && (!taskWorkProject.value || t.projectId === taskWorkProject.value)).length
+  }
+  return liveTasks.value.filter(t => !railTaskDone(t) && !t.dueDate && (!taskWorkProject.value || t.projectId === taskWorkProject.value)).length
+})
+const railTodayCount = computed(() => {
+  if (railIsTopicMode.value) return liveTopics.value.filter(t => t.dueDate === todayKey.value).length
+  return liveTasks.value.filter(t => t.dueDate === todayKey.value).length
+})
+
+function toggleRailProjectFilter(projectId: string): void {
+  taskWorkProject.value = taskWorkProject.value === projectId ? '' : projectId
+}
+
+function railDragStart(event: DragEvent, kind: 'task' | 'topic', id: string): void {
+  if (!event.dataTransfer) return
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('text/plain', `${kind}:${id}`)
+}
+
+const focusDropIdx = ref(-1)
+function onFocusSlotDrop(event: DragEvent, idx: number): void {
+  event.preventDefault()
+  focusDropIdx.value = -1
+  if (focusIsHistorical.value) {
+    showToast('历史日期只读；请先回到今天再调整三件事')
+    return
+  }
+  const payload = event.dataTransfer?.getData('text/plain') || ''
+  if (!payload) return
+  const [kind, id] = payload.includes(':') ? payload.split(':', 2) : ['task', payload]
+  pickerSlot.value = idx
+  if (kind === 'topic') {
+    const topic = liveTopics.value.find(t => t.id === id)
+    if (topic) selectTopicGuarded(topic)
+    return
+  }
+  const task = liveTasks.value.find(t => t.id === id)
+  if (task) selectTaskGuarded(task)
+}
+
+function addRailTopicToFocus(topic: TopicCard): void {
+  if (focusIsHistorical.value) {
+    showToast('历史日期只读；请先回到今天再调整三件事')
+    return
+  }
+  const empty = focusCells.value.find(c => !c.slot)
+  if (!empty) {
+    showToast('今日三件事已满（3/3）——可先移出一件，或直接拖到目标格替换')
+    return
+  }
+  pickerSlot.value = empty.idx
+  selectTopicGuarded(topic)
+}
+
+const unlinkedTaskCount = computed(() =>
+  liveTasks.value.filter(t => !t.projectId || !t.metricId).length
+)
+function openFirstUnlinkedAssign(): void {
+  const target = liveTasks.value.find(t => !t.projectId || !t.metricId)
+  if (target) openTaskAssign(target)
 }
 
 const RESOURCE_SPLIT_KEY = 'zy.compassHome.resourceSplit'
@@ -315,32 +504,211 @@ watch(
 
 <template>
   <div class="page">
-    <header class="desk-head">
-      <div class="desk-focus-projects" aria-label="当前主攻项目">
-        <span class="desk-focus-label">当前主攻</span>
-        <button v-for="project in focusedProjects.slice(0, 3)" :key="project.id" type="button"
-          class="desk-focus-project" @click="openFocusProject(project)">
-          <Icon name="main-focus" :size="12" />
-          <span>{{ project.name }}</span>
-          <i class="desk-fp-track" aria-hidden="true"><em :style="{ width: projectProgress(project).pct + '%' }" /></i>
-          <small>{{ projectProgress(project).pct }}%</small>
-        </button>
-        <span v-if="!focusedProjects.length" class="desk-focus-empty">在方向台设置主攻项目</span>
-      </div>
-      <div class="desk-actions">
-        <span class="desk-today-io" title="今日入台与调出次数">今日入台 <b>{{ todayInCount }}</b> · 调出 <b>{{ todayOutCount }}</b></span>
-        <button class="why-trigger battle-trigger" type="button" @click="openReview">
-          <Icon name="trendup" :size="13" />
-          <span>今日战报</span>
-        </button>
-      </div>
-    </header>
+    <div ref="deskLayoutRef" class="desk-layout desk-layout-single" :class="['r03-workbench', { 'rail-collapsed': railCollapsed, 'rail-resizing': dispatchRailDragging }]" :style="dispatchRailStyle">
+      <!-- R03 左侧常驻指令轨：主攻项目进度 + 持久化待排任务/选题清单 -->
+      <aside v-show="!railCollapsed" class="r03-left-rail" aria-label="主攻项目与待排清单">
+        <section class="r03-rail-section r03-rail-projects-wrap" aria-label="当前主攻项目">
+          <div class="desk-focus-projects" :class="'r03-rail-projects'" aria-label="当前主攻项目">
+            <header class="r03-rail-head">
+              <span class="desk-focus-label">当前主攻</span>
+              <button v-if="taskWorkProject" class="r03-rail-reset" type="button" @click="taskWorkProject = ''">查看全部</button>
+            </header>
+            <div v-if="focusedProjects.length" class="r03-project-list">
+              <div
+                v-for="project in focusedProjects.slice(0, 3)"
+                :key="project.id"
+                class="r03-project-row"
+                :class="{ active: taskWorkProject === project.id }"
+              >
+                <button
+                  type="button"
+                  class="desk-focus-project"
+                  :class="{ active: taskWorkProject === project.id }"
+                  :title="`点击按「${project.name}」筛选任务与清单`"
+                  @click="toggleRailProjectFilter(project.id)"
+                >
+                  <span class="r03-fp-top">
+                    <Icon name="main-focus" :size="12" />
+                    <span class="r03-fp-name">{{ project.name }}</span>
+                    <small>{{ projectProgress(project).pct }}%</small>
+                  </span>
+                  <i class="desk-fp-track" aria-hidden="true"><em :style="{ width: projectProgress(project).pct + '%' }" /></i>
+                </button>
+                <button
+                  type="button"
+                  class="r03-fp-detail"
+                  title="打开项目详情"
+                  aria-label="打开项目详情"
+                  @click="openFocusProject(project)"
+                >
+                  <Icon name="arrowright" :size="12" />
+                </button>
+              </div>
+            </div>
+            <span v-else class="desk-focus-empty">在方向台设置主攻项目</span>
+          </div>
+        </section>
 
-    <div ref="deskLayoutRef" class="desk-layout desk-layout-single">
+        <section class="r03-rail-section r03-rail-inbox" :aria-label="railIsTopicMode ? '选题清单' : '任务清单'">
+          <header class="r03-rail-head">
+            <div class="r03-inbox-title">
+              <b>{{ railIsTopicMode ? '选题清单' : '任务清单' }}</b>
+              <span class="r03-inbox-count">{{ railIsTopicMode ? railTopicItems.length : railTaskItems.length }}</span>
+            </div>
+            <span class="r03-inbox-today">今日已排 {{ railTodayCount }}</span>
+          </header>
+
+          <label class="r03-rail-search">
+            <Icon name="search" :size="13" />
+            <input
+              v-if="railIsTopicMode"
+              v-model="railTopicSearch"
+              type="search"
+              placeholder="搜索选题、项目或指标…"
+              aria-label="搜索选题清单"
+            >
+            <input
+              v-else
+              v-model="taskWorkSearch"
+              type="search"
+              placeholder="搜索任务、项目或指标…"
+              aria-label="搜索任务清单"
+            >
+          </label>
+
+          <div class="r03-rail-controls">
+            <div class="r03-scope-tabs" role="tablist" aria-label="清单范围">
+              <button type="button" role="tab" :aria-selected="railScope === 'unscheduled'" :class="{ on: railScope === 'unscheduled' }" @click="railScope = 'unscheduled'">
+                未落图 <em>{{ railUnscheduledCount }}</em>
+              </button>
+              <button type="button" role="tab" :aria-selected="railScope === 'all'" :class="{ on: railScope === 'all' }" @click="railScope = 'all'">
+                全部
+              </button>
+            </div>
+            <select v-model="taskWorkSort" class="r03-rail-sort" aria-label="清单排序">
+              <option value="recent">最新入池</option>
+              <option value="unplanned">未落图优先</option>
+              <option value="due">按计划日期</option>
+            </select>
+          </div>
+
+          <label class="r03-rail-done-toggle">
+            <input v-model="railShowDone" type="checkbox">
+            <span>显示已完成</span>
+            <span class="r03-rail-drag-hint">拖到日历或三件事排期</span>
+          </label>
+
+          <div v-if="!railIsTopicMode" class="r03-inbox-list">
+            <article
+              v-for="task in railTaskItems"
+              :key="task.id"
+              class="r03-inbox-item cal-pool-task"
+              :class="{ done: railTaskDone(task), scheduled: !!task.dueDate }"
+              :style="{ '--item-status': taskWorkStatusMeta(task).color }"
+              role="button"
+              tabindex="0"
+              draggable="true"
+              @dragstart="railDragStart($event, 'task', task.id)"
+              @click="openTaskWork(task)"
+              @keydown.enter.prevent="openTaskWork(task)"
+              @keydown.space.prevent="openTaskWork(task)"
+            >
+              <button
+                type="button"
+                class="r03-item-check"
+                :class="taskStatusClassOf(task)"
+                :aria-label="railTaskDone(task) ? '恢复为待开始' : '标记完成'"
+                @click.stop="toggleTaskWorkStatus(task.id)"
+              >
+                <Icon v-if="railTaskDone(task)" name="check" :size="10" />
+              </button>
+              <div class="r03-item-copy">
+                <span class="r03-item-title">{{ task.title }}</span>
+                <span class="r03-item-meta">
+                  <span>{{ projectName(task.projectId) }}</span>
+                  <span class="r03-item-due" :class="{ scheduled: !!task.dueDate }">{{ railFmtDue(task.dueDate) }}</span>
+                </span>
+              </div>
+              <div class="r03-item-actions">
+                <button type="button" title="加入今日三件事" @click.stop="requestTaskFocus(task)">三件事</button>
+                <button type="button" title="排入今日计划" @click.stop="setTaskWorkDue(task.id, todayKey)">排今日</button>
+              </div>
+            </article>
+            <div v-if="!railTaskItems.length" class="r03-inbox-empty">
+              {{ railScope === 'unscheduled' ? '当前筛选下没有未落图任务' : '当前筛选下没有任务' }}
+            </div>
+          </div>
+
+          <div v-else class="r03-inbox-list">
+            <article
+              v-for="topic in railTopicItems"
+              :key="topic.id"
+              class="r03-inbox-item is-topic topic-pool-item"
+              :class="{ done: railTopicDone(topic), scheduled: !!topic.dueDate }"
+              :style="{ '--item-status': railTopicStatusColor(topic) }"
+              role="button"
+              tabindex="0"
+              draggable="true"
+              @dragstart="railDragStart($event, 'topic', topic.id)"
+              @click="scheduleTopicPreview(topic)"
+              @keydown.enter.prevent="openTopicPreview(topic)"
+              @keydown.space.prevent="openTopicPreview(topic)"
+            >
+              <button
+                type="button"
+                class="r03-item-check"
+                :class="{ done: railTopicDone(topic) }"
+                :aria-label="railTopicDone(topic) ? '恢复选题' : '标记选题完成'"
+                @click.stop="toggleTopicWorkStatus(topic.id)"
+              >
+                <Icon v-if="railTopicDone(topic)" name="check" :size="10" />
+              </button>
+              <div class="r03-item-copy">
+                <span class="r03-item-title">{{ topic.title }}</span>
+                <span class="r03-item-meta">
+                  <span>{{ railTopicStatusName(topic) }}</span>
+                  <span class="r03-item-due" :class="{ scheduled: !!topic.dueDate }">{{ railFmtDue(topic.dueDate) }}</span>
+                </span>
+              </div>
+              <div class="r03-item-actions">
+                <button type="button" title="加入今日三件事" @click.stop="addRailTopicToFocus(topic)">三件事</button>
+                <button type="button" title="排入今日计划" @click.stop="setTopicWorkDue(topic.id, todayKey)">排今日</button>
+              </div>
+            </article>
+            <div v-if="!railTopicItems.length" class="r03-inbox-empty">
+              {{ railScope === 'unscheduled' ? '当前筛选下没有未落图选题' : '当前筛选下没有选题' }}
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <RailResizer
+        v-if="!railCollapsed"
+        class="r03-rail-resizer"
+        :value="dispatchRailWidth"
+        :min="dispatchRailMin"
+        :max="dispatchRailMax"
+        :dragging="dispatchRailDragging"
+        label="拖拽调整调度台左侧主攻与清单栏宽度，双击恢复默认"
+        @start="startDispatchRailDrag"
+        @reset="resetDispatchRailWidth"
+        @keydown="onDispatchRailKeydown"
+      />
+
       <main class="desk-main">
-        <section id="zy-mod-tasks" ref="workBoardRef" class="work-board desk-row desk-row-primary" :class="{ 'all-done': focusAllDone }" aria-labelledby="focusTitle">
+        <section id="zy-mod-tasks" ref="workBoardRef" class="work-board desk-row desk-row-primary" :class="{ 'all-done': focusAllDone }" :data-collapsed="focusCollapsed ? '1' : undefined" aria-labelledby="focusTitle">
           <header class="board-head">
             <div class="board-title">
+              <button
+                class="icon-btn r03-rail-toggle"
+                type="button"
+                :title="railCollapsed ? '展开左侧主攻与清单轨' : '收起左侧主攻与清单轨'"
+                :aria-label="railCollapsed ? '展开左侧主攻与清单轨' : '收起左侧主攻与清单轨'"
+                :aria-expanded="!railCollapsed"
+                @click="toggleRailCollapsed"
+              >
+                <Icon :name="railCollapsed ? 'arrowright' : 'arrowleft'" :size="14" />
+              </button>
               <span class="board-ico"><Icon name="compass" :size="18" /></span>
               <div>
                 <h2 id="focusTitle">今天，先做这三件</h2>
@@ -348,6 +716,14 @@ watch(
               </div>
             </div>
             <div class="board-tools">
+              <div class="desk-actions">
+                <span class="desk-today-io" title="今日入台与调出次数">今日入台 <b>{{ todayInCount }}</b> · 调出 <b>{{ todayOutCount }}</b></span>
+                <button class="why-trigger battle-trigger" type="button" @click="openReview">
+                  <Icon name="trendup" :size="13" />
+                  <span>今日战报</span>
+                </button>
+              </div>
+              <span class="tool-sep" />
               <button class="icon-btn" type="button" title="前一天" aria-label="前一天" @click="shiftDate(-1)"><Icon name="arrowleft" :size="14" /></button>
               <input v-model="focusDateValue" class="focus-date-input" type="date" :max="todayKey" aria-label="查看指定日期的三件事" title="查看指定日期的三件事">
               <button class="icon-btn" type="button" title="后一天" aria-label="后一天" @click="shiftDate(1)"><Icon name="arrowright" :size="14" /></button>
@@ -358,6 +734,7 @@ watch(
               <div class="focus-more-wrap">
                 <button class="icon-btn" type="button" title="更多" aria-label="更多" :aria-expanded="focusMoreOpen" @click.stop="focusMoreOpen = !focusMoreOpen"><Icon name="menu" :size="14" /></button>
                 <div v-if="focusMoreOpen" class="focus-more-menu" role="presentation" data-a11y-container @click.stop>
+                  <button type="button" @click="toggleFocusCollapsed(); focusMoreOpen = false"><Icon :name="focusCollapsed ? 'arrowdown' : 'arrowup'" :size="13" /> {{ focusCollapsed ? '展开今日三件事' : '收起今日三件事' }}</button>
                   <button type="button" @click="reshuffleFocus(); focusMoreOpen = false"><Icon name="shuffle" :size="13" /> 换一批</button>
                   <button type="button" @click="openFocusReview(); focusMoreOpen = false"><AiEntryButton variant="inline" label="AI 复核顺序" /></button>
                   <button type="button" @click="openExportModal(); focusMoreOpen = false"><Icon name="download" :size="13" /> 导出 CSV</button>
@@ -367,9 +744,11 @@ watch(
             </div>
           </header>
 
+          <template v-if="!focusCollapsed">
           <div class="focus-list">
             <template v-for="c in focusCells" :key="c.idx">
-              <article v-if="c.task" class="focus-row focus-card" :class="{ done: c.slot && focusSlotDone(c.slot), historical: focusIsHistorical }" role="button" tabindex="0"
+              <article v-if="c.task" class="focus-row focus-card" :class="[c.slot && focusSlotStatusClass(c.slot), { done: c.slot && focusSlotDone(c.slot), historical: focusIsHistorical, 'is-drop-target': focusDropIdx === c.idx }]" role="button" tabindex="0"
+                @dragover.prevent @dragenter.prevent="focusDropIdx = c.idx" @dragleave.self="focusDropIdx = -1" @drop="onFocusSlotDrop($event, c.idx)"
                 @click="openCellTask(c)" @keydown.enter.prevent="openCellTask(c)" @keydown.space.prevent="openCellTask(c)">
                 <button class="row-check" :class="{ done: c.slot && focusSlotDone(c.slot), readonly: focusIsHistorical }" type="button" :aria-label="c.slot && focusSlotDone(c.slot) ? '已完成（历史快照只读）' : focusIsHistorical ? '未完成（历史快照只读）' : '切换完成状态'" @click.stop="c.slot && toggleTodayDone(c.slot)">
                   <Icon v-if="c.slot && focusSlotDone(c.slot)" name="check" :size="14" />
@@ -407,7 +786,8 @@ watch(
                 </footer>
               </article>
 
-              <article v-else-if="c.topic" class="focus-row focus-card topic-focus-card" :class="{ done: c.slot && focusSlotDone(c.slot), historical: focusIsHistorical }" role="button" tabindex="0"
+              <article v-else-if="c.topic" class="focus-row focus-card topic-focus-card" :class="[c.slot && focusSlotStatusClass(c.slot), { done: c.slot && focusSlotDone(c.slot), historical: focusIsHistorical, 'is-drop-target': focusDropIdx === c.idx }]" role="button" tabindex="0"
+                @dragover.prevent @dragenter.prevent="focusDropIdx = c.idx" @dragleave.self="focusDropIdx = -1" @drop="onFocusSlotDrop($event, c.idx)"
                 @click="scheduleTopicPreview(c.topic)"
                 @dblclick.stop.prevent="openTopicPreviewDirect(c.topic)"
                 @keydown.enter.prevent="openTopicPreview(c.topic)"
@@ -482,11 +862,13 @@ watch(
                 </div>
               </article>
 
-              <article v-else class="focus-row focus-card empty-row" role="button" tabindex="0" @click="openPicker(c.idx)" @keydown.enter.prevent="openPicker(c.idx)" @keydown.space.prevent="openPicker(c.idx)">
+              <article v-else class="focus-row focus-card empty-row" :class="{ 'is-drop-target': focusDropIdx === c.idx }" role="button" tabindex="0"
+                @dragover.prevent @dragenter.prevent="focusDropIdx = c.idx" @dragleave.self="focusDropIdx = -1" @drop="onFocusSlotDrop($event, c.idx)"
+                @click="openPicker(c.idx)" @keydown.enter.prevent="openPicker(c.idx)" @keydown.space.prevent="openPicker(c.idx)">
                 <span class="empty-plus"><Icon name="plus" :size="14" /></span>
                 <div class="row-main">
                   <div class="row-title empty-title">选择第 {{ c.idx + 1 }} 件重点</div>
-                  <div class="row-meta"><span>从任务卡 / 选题卡中选择，或让 AI 推荐</span></div>
+                  <div class="row-meta"><span>从任务卡 / 选题卡中选择，或让 AI 推荐 · 亦支持左侧拖入</span></div>
                 </div>
               </article>
             </template>
@@ -494,10 +876,11 @@ watch(
 
           <div v-if="focusAllDone" class="done-banner"><Icon name="check" :size="13" /> 今日三件事已闭环 · 专注带来从容</div>
           <footer class="board-foot">
-            <span><Icon name="clock" :size="12" /> {{ focusIsHistorical ? '历史日期只读 · 完成状态按当天快照展示' : '整行点开详情 · 左侧勾选才算完成' }}</span>
+            <span><Icon name="clock" :size="12" /> {{ focusIsHistorical ? '历史日期只读 · 完成状态按当天快照展示' : '整行点开详情 · 左侧勾选才算完成 · 支持从左侧清单拖入' }}</span>
             <span class="board-foot-spacer" />
             <span>Ctrl + ← / → 切换日期</span>
           </footer>
+          </template>
         </section>
 
         <section ref="handBoardRef" class="hand-board card-pool-board desk-row desk-row-secondary" aria-labelledby="handTitle">
@@ -544,6 +927,11 @@ watch(
                   <Icon name="search" :size="13" />
                   <input v-model="taskWorkSearch" placeholder="搜索任务、项目或指标" aria-label="搜索任务" title="搜索任务、项目或指标">
                 </label>
+                <span v-if="taskWorkProject" class="r03-filter-chip">
+                  <Icon name="main-focus" :size="11" />
+                  <span>{{ railProjectLabel }}</span>
+                  <button type="button" aria-label="清除项目筛选" @click="taskWorkProject = ''"><Icon name="x" :size="11" /></button>
+                </span>
                 <label class="twt-field">
                   <span>项目</span>
                   <select v-model="taskWorkProject" aria-label="按项目筛选任务">
@@ -568,6 +956,16 @@ watch(
                     <option value="focus">主攻项目（{{ taskWorkCounts.focus }}）</option>
                   </select>
                 </label>
+                <button
+                  v-if="unlinkedTaskCount > 0"
+                  type="button"
+                  class="r03-assign-btn"
+                  title="为未挂项目或未挂指标的任务归位"
+                  @click="openFirstUnlinkedAssign"
+                >
+                  <Icon name="package" :size="12" />
+                  <span>任务归位 {{ unlinkedTaskCount }}</span>
+                </button>
                 <div class="twt-opts-wrap">
                   <button type="button" class="twt-opts-btn" :class="{ on: taskWorkOptsOpen }" :aria-expanded="taskWorkOptsOpen" @click.stop="taskWorkOptsOpen = !taskWorkOptsOpen">
                     视图选项 ▾
@@ -612,6 +1010,7 @@ watch(
               :metric-names="taskWorkMetricNames"
               :sort-mode="taskWorkSort"
               :group-mode="taskWorkGroup"
+              :default-list-collapsed="true"
               @open-task="openTaskWork"
               @open-topic="scheduleTopicPreview"
               @open-topic-link="openTopicPreviewDirect"
@@ -667,7 +1066,7 @@ watch(
           </div>
 
           <div v-else-if="handTab === 'topic'" class="topic-workbench-home">
-            <TopicManagerPanel ref="topicManagerRef" />
+            <TopicManagerPanel ref="topicManagerRef" :default-list-collapsed="true" />
           </div>
 
           <div v-else-if="handTab === 'curiosity'" class="curiosity-workbench-home">

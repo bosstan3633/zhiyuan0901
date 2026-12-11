@@ -1821,3 +1821,605 @@
   border-radius: var(--radius-xs);
   background: var(--surface-2);
 }
+
+/* ============================================================
+   R03 调度台建筑级双栏工作台（300px 左侧常驻指令轨 + 1fr 右侧主舞台）
+   纯 tokens.css 语义令牌，兼容 raycast / apple / notion / oppo 四套主题
+   ============================================================ */
+.page {
+  width: min(1560px, 100%);
+  padding-top: var(--sp-4);
+}
+
+.desk-layout.desk-layout-single.r03-workbench {
+  grid-template-columns: var(--r03-rail-w, 300px) 16px minmax(0, 1fr);
+  column-gap: 0;
+  row-gap: var(--sp-4);
+  align-items: start;
+}
+.desk-layout.desk-layout-single.r03-workbench.rail-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-layout.desk-layout-single.r03-workbench .r03-rail-resizer {
+  grid-column: 2;
+  grid-row: 1;
+  width: 16px;
+}
+.desk-layout.desk-layout-single.r03-workbench .desk-main {
+  grid-column: 3;
+  grid-row: 1;
+  gap: var(--sp-4);
+  container-type: inline-size;
+  container-name: dispatch-main;
+}
+.desk-layout.desk-layout-single.r03-workbench.rail-collapsed .desk-main {
+  grid-column: 1;
+}
+
+/* 调度台右侧主舞台按可用宽度自适应排版 */
+@container dispatch-main (max-width: 840px) {
+  .focus-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .twt-primary {
+    flex-wrap: wrap;
+  }
+  .task-work-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+@container dispatch-main (max-width: 560px) {
+  .focus-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── 左侧常驻指令轨 ── */
+.r03-left-rail {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  top: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-height: calc(100vh - 28px);
+  min-width: 0;
+}
+
+.r03-rail-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--work-border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.r03-rail-projects-wrap {
+  padding: var(--sp-3);
+  flex: none;
+}
+.r03-rail-projects {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.r03-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.r03-rail-reset {
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.r03-rail-reset:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.r03-project-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.r03-project-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.r03-project-row:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+.r03-project-row.active {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.r03-rail-projects .desk-focus-project {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: var(--sp-2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+.r03-rail-projects .desk-focus-project:hover,
+.r03-rail-projects .desk-focus-project.active {
+  background: transparent;
+  color: var(--accent-ink);
+}
+.r03-fp-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.r03-fp-top > :deep(svg) {
+  flex: none;
+  color: var(--accent);
+}
+.r03-fp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--text);
+}
+.r03-project-row.active .r03-fp-name {
+  color: var(--accent-ink);
+}
+.r03-rail-projects .desk-focus-project .desk-fp-track {
+  width: 100%;
+  height: 4px;
+}
+.r03-fp-detail {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.r03-fp-detail:hover {
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+
+/* ── 左侧持久化待排清单 ── */
+.r03-rail-inbox {
+  flex: 1 1 auto;
+  min-height: 360px;
+  padding: var(--sp-3);
+  gap: var(--sp-2);
+  overflow: hidden;
+}
+.r03-inbox-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.r03-inbox-title b {
+  color: var(--text);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.r03-inbox-count {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+}
+.r03-inbox-today {
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.r03-rail-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 30px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.r03-rail-search:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.r03-rail-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-caption);
+}
+
+.r03-rail-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.r03-scope-tabs {
+  display: inline-flex;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.r03-scope-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 24px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.r03-scope-tabs button.on {
+  background: var(--surface);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-sm);
+}
+.r03-scope-tabs em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  opacity: .75;
+}
+.r03-rail-sort {
+  min-height: 26px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-micro);
+  cursor: pointer;
+}
+.r03-rail-done-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  cursor: pointer;
+}
+.r03-rail-done-toggle input {
+  accent-color: var(--accent);
+}
+.r03-rail-drag-hint {
+  margin-left: auto;
+  color: var(--text-4);
+  font-size: var(--fs-tiny);
+}
+
+.r03-inbox-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-right: var(--sp-1);
+}
+.r03-inbox-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--item-status, var(--border-strong));
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: grab;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.r03-inbox-item:hover {
+  border-color: var(--border-strong);
+  border-left-color: var(--item-status, var(--accent));
+  background: var(--surface);
+}
+.r03-inbox-item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+.r03-inbox-item.done {
+  opacity: .56;
+}
+.r03-inbox-item.done .r03-item-title {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+.r03-item-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.r03-item-check.done {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.r03-item-check.doing {
+  border-color: var(--accent);
+}
+.r03-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.r03-item-title {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1.38;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r03-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  color: var(--text-3);
+  font-size: var(--fs-tiny);
+}
+.r03-item-meta > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r03-item-due {
+  flex: none;
+  padding: 0 var(--sp-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.r03-item-due.scheduled {
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.r03-item-actions {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  display: inline-flex;
+  gap: var(--sp-1);
+  opacity: 0;
+  pointer-events: none;
+  background: var(--surface);
+  padding: var(--sp-1);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-sm);
+  transition: opacity var(--dur-fast);
+}
+.r03-inbox-item:hover .r03-item-actions,
+.r03-inbox-item:focus-within .r03-item-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.r03-item-actions button {
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  cursor: pointer;
+}
+.r03-item-actions button:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.r03-inbox-empty {
+  padding: var(--sp-5) var(--sp-3);
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  text-align: center;
+}
+
+/* ── 右侧今日三件事：建筑级语义左侧条 + 拖拽落位高亮 ── */
+.r03-rail-toggle {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.r03-rail-toggle:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.work-board[data-collapsed="1"] .board-head {
+  border-bottom: 0;
+}
+.focus-row.focus-card {
+  border-left: 3px solid var(--border-strong);
+  transition: border-color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast);
+}
+.focus-row.focus-card.doing,
+.focus-row.focus-card.topic-focus-card {
+  border-left-color: var(--accent);
+}
+.focus-row.focus-card.done {
+  border-left-color: var(--success);
+}
+.focus-row.focus-card.is-drop-target {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-light);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* ── 右侧卡片池：底划线建筑页签 + 激活筛选芯片 + 任务归位按钮 ── */
+.hand-head {
+  padding: 0 var(--sp-4);
+  min-height: 50px;
+}
+.hand-head-main {
+  width: 100%;
+  justify-content: space-between;
+}
+.hand-tabs {
+  gap: var(--sp-1);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.hand-tab {
+  position: relative;
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+  border-radius: 0;
+  font-weight: 600;
+}
+.hand-tab.on {
+  background: transparent;
+  color: var(--accent-ink);
+}
+.hand-tab.on::after {
+  content: '';
+  position: absolute;
+  left: var(--sp-2);
+  right: var(--sp-2);
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.r03-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 28px;
+  padding: 0 var(--sp-2);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  border-radius: var(--radius-full);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.r03-filter-chip button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.r03-filter-chip button:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.r03-assign-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 30px;
+  padding: 0 var(--sp-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  border-radius: var(--radius-full);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.r03-assign-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+@media (max-width: 1180px) {
+  .desk-layout.desk-layout-single.r03-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-layout.desk-layout-single.r03-workbench .r03-rail-resizer {
+    display: none;
+  }
+  .desk-layout.desk-layout-single.r03-workbench .desk-main {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .r03-left-rail {
+    position: static;
+    max-height: none;
+  }
+  .r03-rail-inbox {
+    max-height: 340px;
+  }
+}

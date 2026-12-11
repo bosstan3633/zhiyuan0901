@@ -5,6 +5,7 @@ import type { Project } from '@/shared/models'
 
 const props = defineProps<{
   collapsed: boolean
+  resizing?: boolean
   visionText: string
   missionText: string
   meta: CompassMeta
@@ -79,7 +80,7 @@ function projectById(projects: Project[], id: string): Project | undefined {
 </script>
 
 <template>
-  <aside class="command-rail" :class="{ collapsed }" aria-label="战略命令栏">
+  <aside class="command-rail" :class="{ collapsed, resizing }" aria-label="战略命令栏">
     <div class="rail-topbar">
       <div class="rail-topbar-title">
         <span class="rail-topbar-icon" aria-hidden="true">
