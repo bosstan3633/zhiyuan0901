@@ -3,7 +3,10 @@
   display: flex;
   align-items: stretch;
   height: calc(100vh - 48px);
-  width: 100%;
+  width: min(1560px, 100%);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+  box-sizing: border-box;
   overflow: hidden;
   background: var(--bg);
   --r07-rail-w: 304px;
@@ -20,6 +23,7 @@
   flex: 0 0 var(--r07-rail-w);
   height: 100%;
   background: var(--rail-bg);
+  border-left: 1px solid var(--border);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -30,9 +34,13 @@
 .r07-rail.collapsed {
   width: 0 !important;
   flex-basis: 0 !important;
+  border-left: 0;
   border-right: 0;
   opacity: 0;
   pointer-events: none;
+}
+.r07-rail.collapsed ~ .r07-stage {
+  border-left: 1px solid var(--border);
 }
 
 .r07-rail-topbar {
@@ -273,6 +281,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-right: 1px solid var(--border);
   container-type: inline-size;
   container-name: settings-stage;
 }

@@ -1,9 +1,9 @@
 .task-calendar,
 .topic-calendar {
-  --cal-day-head-height: 24px;
-  --cal-day-chip-height: 24px;
+  --cal-day-head-height: 22px;
+  --cal-day-chip-height: 22px;
   --cal-day-list-gap: 3px;
-  --cal-day-pad-y: 5px;
+  --cal-day-pad-y: 4px;
   --cal-day-list-offset: 3px;
   --cal-month-row-min: calc(
     var(--cal-day-head-height)
@@ -19,8 +19,8 @@
 }
 
 .task-calendar {
-  --cal-month-height: clamp(830px, 86vh, 860px);
-  --cal-week-height: clamp(660px, 74vh, 730px);
+  --cal-month-height: clamp(640px, 70vh, 700px);
+  --cal-week-height: clamp(390px, 46vh, 450px);
   display: grid;
   grid-template-columns: minmax(210px, var(--cal-list-width, 280px)) 12px minmax(0, 1fr);
   align-items: stretch;
@@ -31,7 +31,8 @@
 }
 
 .task-calendar.is-week {
-  height: var(--cal-week-height);
+  height: auto;
+  min-height: var(--cal-week-height);
 }
 
 .task-calendar.list-hidden {
@@ -867,16 +868,17 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
 }
 
 .cal-grid.is-week {
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(310px, auto);
 }
 
 .cal-grid.is-week .cal-day {
-  min-height: 0;
+  min-height: 310px;
+  padding-bottom: 10px;
 }
 
 .cal-grid.is-week .cal-day-list {
-  max-height: calc(100% - 32px);
-  overflow-y: auto;
+  max-height: none;
+  overflow-y: visible;
 }
 
 .cal-day {

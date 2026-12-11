@@ -31,8 +31,7 @@ const route = useRoute()
 watch(() => route.query, (query) => {
   if (query.all === '1' || typeof query.hl === 'string') allOpen.value = true
 }, { immediate: true })
-/* 调度台由 KeepAlive 缓存，切到方向台/策展台时组件只失活不卸载；
-   抽屉又 Teleport 到 body，若不在这里收口会把遮罩与高层抽屉一路带到下一模块。 */
+
 onDeactivated(() => {
   allOpen.value = false
   detailOpen.value = false
@@ -40,7 +39,6 @@ onDeactivated(() => {
 })
 
 const folders = computed<ResourceFolder[]>(() => store.data ? resourceFoldersOf(store.data) : [])
-const pinnedFolders = computed<ResourceFolder[]>(() => folders.value.filter(folder => folder.pinned === true))
 
 interface FolderModule {
   folder: ResourceFolder
@@ -48,10 +46,11 @@ interface FolderModule {
   preview: ResourceCard[]
 }
 
-const folderModules = computed<FolderModule[]>(() => {
+/** V4.15.3：合并常用夹列表，置顶常用夹自动排在最前并高亮，不再在无置顶时渲染占空间的空虚线框 */
+const orderedModules = computed<FolderModule[]>(() => {
   const data = store.data
   if (!data) return []
-  return folders.value.map(folder => {
+  const list = folders.value.map(folder => {
     const mirrors = resourceFolderMirrorsOf(data, folder.id)
     const cards = mirrors
       .map(mirror => mirrorResourceOf(mirror, data.resources))
@@ -62,12 +61,10 @@ const folderModules = computed<FolderModule[]>(() => {
       preview: cards.slice(0, 2),
     }
   })
+  return list.sort((a, b) => Number(b.folder.pinned === true) - Number(a.folder.pinned === true))
 })
-const pinnedModules = computed(() => {
-  const pinnedIds = new Set(pinnedFolders.value.map(folder => folder.id))
-  return folderModules.value.filter(item => pinnedIds.has(item.folder.id))
-})
-const regularModules = computed(() => folderModules.value.filter(item => item.folder.pinned !== true))
+
+const pinnedCount = computed(() => orderedModules.value.filter(m => m.folder.pinned === true).length)
 
 function openFolders(folderId = ''): void {
   focusedFolderId.value = folderId
@@ -97,106 +94,74 @@ function togglePinned(folder: ResourceFolder): void {
   showToast(result.message)
 }
 
-/** V4.7.1：资源页「查看全部」由宿主经 ref 调用，直接展开全部资源卡抽屉。 */
 function openAll(): void {
   allOpen.value = true
 }
-defineExpose({ openAll })
+defineExpose({ openAll, openFolders })
 </script>
 
 <template>
   <div class="home-resource-folders">
-    <section class="hrf-section hrf-pinned" aria-labelledby="hrfPinnedTitle">
-      <div class="hrf-section-head">
-        <div class="hrf-section-title"><b id="hrfPinnedTitle">顶置</b><span>常用夹置顶后固定在这里</span></div>
-        <div class="hrf-section-actions"><button type="button" @click="openFolders()">管理</button></div>
+    <div class="hrf-bar">
+      <div class="hrf-bar-title">
+        <Icon name="folder" :size="14" />
+        <b>常用夹</b>
+        <span class="hrf-bar-count">{{ orderedModules.length }}</span>
+        <span v-if="pinnedCount" class="hrf-bar-sub">{{ pinnedCount }} 个置顶 · 只存镜像，源卡仍在资源池</span>
+        <span v-else class="hrf-bar-sub">按场景归组镜像 · 点图钉可置顶到最前</span>
       </div>
-      <div v-if="pinnedModules.length" class="hrf-grid hrf-pinned-grid">
-        <article
-          v-for="item in pinnedModules"
-          :key="item.folder.id"
-          class="hrf-folder hrf-custom-folder is-pinned"
-        >
-          <button
-            class="hrf-folder-main"
-            type="button"
-            :title="`${item.folder.name} · ${item.count} 张资源镜像`"
-            @click="openFolderDetail(item.folder)"
-          >
-            <span class="hrf-icon"><Icon name="folder" :size="17" /></span>
-            <span class="hrf-copy">
-              <b>{{ item.folder.name }} <em>{{ item.count }}</em></b>
-              <small>{{ item.preview.length ? `${item.preview[0].title}${item.count > 1 ? ` 等 ${item.count} 张` : ''}` : '这个常用夹还是空的' }}</small>
-            </span>
-            <Icon name="arrowright" :size="13" class="hrf-arrow" />
-          </button>
-          <button
-            class="hrf-pin-toggle"
-            type="button"
-            :class="{ on: item.folder.pinned }"
-            :aria-pressed="item.folder.pinned === true"
-            :title="item.folder.pinned ? '取消置顶' : '置顶'"
-            @click.stop="togglePinned(item.folder)"
-          >
-            <Icon name="pin" :size="12" />
-          </button>
-        </article>
+      <div class="hrf-bar-actions">
+        <button type="button" class="hrf-act-btn" @click="openFolders()">管理</button>
+        <button type="button" class="hrf-act-btn is-primary" @click="openFolders()">
+          <Icon name="plus" :size="12" /> 新建常用夹
+        </button>
       </div>
-      <button v-else class="hrf-pin-empty" type="button" @click="openFolders()">
-        <Icon name="pin" :size="13" />
-        <span>还没有置顶常用夹。在常用夹管理中置顶后，会固定在这里。</span>
-        <b>管理常用夹</b>
-      </button>
-    </section>
+    </div>
 
-    <section class="hrf-section hrf-custom" aria-labelledby="hrfCustomTitle">
-      <div class="hrf-section-head">
-        <div class="hrf-section-title"><b id="hrfCustomTitle">我的常用夹</b><span>只存镜像 · 源卡仍在资源池</span></div>
-        <div class="hrf-section-actions">
-          <button type="button" @click="openFolders()">管理</button>
-          <button class="is-primary" type="button" @click="openFolders()">＋ 新建常用夹</button>
-        </div>
-      </div>
-      <div v-if="regularModules.length" class="hrf-grid">
-        <article
-          v-for="item in regularModules"
-          :key="item.folder.id"
-          class="hrf-folder hrf-custom-folder"
+    <div v-if="orderedModules.length" class="hrf-grid">
+      <article
+        v-for="item in orderedModules"
+        :key="item.folder.id"
+        class="hrf-folder"
+        :class="{ 'is-pinned': item.folder.pinned === true }"
+      >
+        <button
+          class="hrf-folder-main"
+          type="button"
+          :title="`${item.folder.name} · ${item.count} 张资源镜像`"
+          @click="openFolderDetail(item.folder)"
         >
-          <button
-            class="hrf-folder-main"
-            type="button"
-            :title="`${item.folder.name} · ${item.count} 张资源镜像`"
-            @click="openFolderDetail(item.folder)"
-          >
-            <span class="hrf-icon"><Icon name="folder" :size="17" /></span>
-            <span class="hrf-copy">
-              <b>{{ item.folder.name }} <em>{{ item.count }}</em></b>
-              <small>{{ item.preview.length ? `${item.preview[0].title}${item.count > 1 ? ` 等 ${item.count} 张` : ''}` : '这个常用夹还是空的' }}</small>
+          <span class="hrf-icon"><Icon name="folder" :size="16" /></span>
+          <span class="hrf-copy">
+            <span class="hrf-name-row">
+              <b>{{ item.folder.name }}</b>
+              <em>{{ item.count }}</em>
             </span>
-            <Icon name="arrowright" :size="13" class="hrf-arrow" />
-          </button>
-          <button
-            class="hrf-pin-toggle"
-            type="button"
-            :class="{ on: item.folder.pinned }"
-            :aria-pressed="item.folder.pinned === true"
-            :title="item.folder.pinned ? '取消置顶' : '置顶'"
-            @click.stop="togglePinned(item.folder)"
-          >
-            <Icon name="pin" :size="12" />
-          </button>
-        </article>
-      </div>
-      <div v-else class="hrf-empty">
-        <span class="hrf-empty-ico"><Icon name="folder" :size="16" /></span>
-        <div>
-          <b>{{ folders.length ? '常用夹都已置顶' : '还没有自建常用夹' }}</b>
-          <small>{{ folders.length ? '已置顶的常用夹都在上方，取消置顶后会回到这里。' : '新建后可按场景归组资源镜像，置顶后会出现在上方。' }}</small>
-        </div>
-        <button type="button" @click="openFolders()">新建常用夹</button>
-      </div>
-    </section>
+            <small>{{ item.preview.length ? `${item.preview[0].title}${item.count > 1 ? ` 等 ${item.count} 张` : ''}` : '空常用夹 · 点击整理' }}</small>
+          </span>
+          <Icon name="arrowright" :size="12" class="hrf-arrow" />
+        </button>
+        <button
+          class="hrf-pin-toggle"
+          type="button"
+          :class="{ on: item.folder.pinned === true }"
+          :aria-pressed="item.folder.pinned === true"
+          :title="item.folder.pinned ? '取消置顶' : '置顶到最前'"
+          @click.stop="togglePinned(item.folder)"
+        >
+          <Icon name="pin" :size="12" />
+        </button>
+      </article>
+    </div>
+
+    <button v-else class="hrf-empty" type="button" @click="openFolders()">
+      <span class="hrf-empty-ico"><Icon name="folder" :size="15" /></span>
+      <span class="hrf-empty-copy">
+        <b>还没有常用夹</b>
+        <small>按主题或工作流归组高频资源卡镜像，置顶后始终排在最前。</small>
+      </span>
+      <span class="hrf-empty-cta">＋ 新建常用夹</span>
+    </button>
 
     <ResourceFolderDrawer
       :open="foldersOpen"
@@ -218,51 +183,292 @@ defineExpose({ openAll })
 </template>
 
 <style scoped>
-.home-resource-folders { display: flex; min-width: 0; flex-direction: column; gap: 9px; }
-.hrf-section { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
-.hrf-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.hrf-section-title { display: flex; min-width: 0; align-items: baseline; flex-direction: row; gap: 6px; }
-.hrf-section-title b { flex: none; color: var(--text-2); font-size: var(--fs-caption); }
-.hrf-section-title span { overflow: hidden; color: var(--text-3); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
-.hrf-section-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-.hrf-section-actions button, .hrf-empty button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 3px 8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-micro); font-weight: 600; cursor: pointer; }
-.hrf-section-actions button:hover, .hrf-empty button:hover { background: var(--work-surface-subtle); color: var(--accent-ink); }
-.hrf-section-actions button:focus-visible, .hrf-empty button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.hrf-section-actions .is-primary { border-color: color-mix(in srgb, var(--accent) 32%, var(--work-border)); background: var(--accent-light); color: var(--accent-ink); }
-.hrf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.hrf-pin-empty { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 36px; padding: 6px 9px; border: 1px dashed var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-subtle); color: var(--text-3); font: inherit; font-size: var(--fs-micro); text-align: left; cursor: pointer; }
-.hrf-pin-empty > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hrf-pin-empty b { flex: none; color: var(--accent-ink); font-size: var(--fs-micro); }
-.hrf-pin-empty:hover { border-color: var(--accent); color: var(--text-2); }
-.hrf-pin-empty:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); color: var(--text-2); }
-.hrf-folder { position: relative; min-width: 0; min-height: 54px; border: 1px solid var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-panel); transition: border-color var(--dur), background var(--dur), transform var(--dur); }
-.hrf-folder:hover { border-color: var(--work-border-strong); background: var(--work-surface-subtle); transform: translateY(-1px); }
+.home-resource-folders {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hrf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hrf-bar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-2);
+}
+.hrf-bar-title b {
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.hrf-bar-count {
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hrf-bar-sub {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hrf-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.hrf-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+}
+.hrf-act-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.hrf-act-btn.is-primary {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.hrf-act-btn.is-primary:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+.hrf-act-btn:focus-visible,
+.hrf-folder-main:focus-visible,
+.hrf-pin-toggle:focus-visible,
+.hrf-empty:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.hrf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 9px;
+}
+
+.hrf-folder {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast);
+}
+.hrf-folder:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
 @media (prefers-reduced-motion: reduce) {
   .hrf-folder:hover { transform: none; }
 }
-.hrf-folder.is-pinned { border-color: color-mix(in srgb, var(--accent) 26%, var(--border)); }
-.hrf-folder-main { display: grid; width: 100%; min-height: 52px; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 7px; padding: 7px 30px 7px 9px; border: 0; border-radius: inherit; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.hrf-folder-main:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.hrf-pin-toggle { position: absolute; top: 5px; right: 5px; display: grid; width: 24px; height: 24px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-3); opacity: .55; cursor: pointer; }
-.hrf-pin-toggle:hover { border-color: var(--work-border); background: var(--work-surface-panel); color: var(--accent-ink); opacity: 1; }
-.hrf-pin-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--accent); background: var(--work-surface-panel); color: var(--accent-ink); opacity: 1; }
-.hrf-pin-toggle.on { background: var(--accent-light); color: var(--accent-ink); opacity: 1; }
-.hrf-folder.is-pinned .hrf-pin-toggle { border-color: color-mix(in srgb, var(--accent) 24%, transparent); }
-.hrf-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--surface-3); color: var(--accent-ink); }
-.hrf-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
-.hrf-copy b { overflow: hidden; color: var(--text); font-size: var(--fs-caption); text-overflow: ellipsis; white-space: nowrap; }
-.hrf-copy b em { display: inline-grid; min-width: 16px; height: 16px; place-items: center; margin-left: 3px; padding: 0 4px; border-radius: 99px; background: var(--surface-3); color: var(--text-3); font-size: var(--fs-tiny); font-style: normal; vertical-align: 1px; }
-.hrf-copy small { overflow: hidden; color: var(--text-3); font-size: var(--fs-tiny); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-.hrf-empty { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 10px; border: 1px dashed var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-subtle); color: var(--text-3); font-size: var(--fs-micro); }
-.hrf-empty > div { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
-.hrf-empty b { color: var(--text-2); font-size: var(--fs-caption); }
-.hrf-empty-ico { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; background: var(--work-surface-panel); color: var(--text-3); }
-.hrf-arrow { position: absolute; right: 9px; bottom: 9px; color: var(--text-3); }
-@media (max-width: 1200px) {
-  .hrf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hrf-folder.is-pinned {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-light) 32%, var(--surface));
 }
-@media (max-width: 900px) {
-  .hrf-grid { grid-template-columns: minmax(0, 1fr); }
-  .hrf-section-head { align-items: center; }
+
+.hrf-folder-main {
+  display: grid;
+  width: 100%;
+  min-height: 58px;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  padding: 9px 32px 9px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hrf-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent-ink);
+}
+.hrf-folder.is-pinned .hrf-icon {
+  background: var(--accent-light);
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.hrf-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.hrf-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.hrf-name-row b {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hrf-name-row em {
+  flex: none;
+  display: inline-grid;
+  min-width: 18px;
+  height: 16px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.hrf-copy small {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hrf-pin-toggle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-3);
+  opacity: .42;
+  cursor: pointer;
+  transition: opacity var(--dur-fast), background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+}
+.hrf-folder:hover .hrf-pin-toggle,
+.hrf-pin-toggle:focus-visible,
+.hrf-pin-toggle.on {
+  opacity: 1;
+}
+.hrf-pin-toggle:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+.hrf-pin-toggle.on {
+  background: var(--accent-light);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--accent-ink);
+}
+.hrf-arrow {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  color: var(--text-4);
+  opacity: 0;
+  transition: opacity var(--dur-fast), transform var(--dur-fast);
+}
+.hrf-folder:hover .hrf-arrow {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.hrf-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.hrf-empty:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+.hrf-empty-ico {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+.hrf-empty-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.hrf-empty-copy b {
+  font-size: var(--fs-caption);
+  color: var(--text);
+}
+.hrf-empty-copy small {
+  font-size: var(--fs-micro);
+  color: var(--text-3);
+}
+.hrf-empty-cta {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 600;
 }
 </style>

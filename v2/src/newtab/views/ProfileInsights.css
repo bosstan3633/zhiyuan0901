@@ -1,9 +1,12 @@
-/* ===== V4.13.0 画像洞察 R05 双栏命令台布局（对齐 R04 方向台） ===== */
+/* ===== V4.13.0 画像洞察 R05 双栏命令台布局（对齐调度台 / 方向台 1560px + --page-gutter） ===== */
 .profile-layout {
   display: flex;
   align-items: flex-start;
   min-height: calc(100vh - 48px);
-  width: 100%;
+  width: min(1560px, 100%);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+  box-sizing: border-box;
   background: var(--bg);
 }
 .profile-layout.rail-resizing :deep(.profile-rail) {
@@ -16,8 +19,12 @@
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 48px);
+  border-right: 1px solid var(--border);
   container-type: inline-size;
   container-name: profile-stage;
+}
+.profile-layout :deep(.profile-rail.collapsed) ~ .profile-stage {
+  border-left: 1px solid var(--border);
 }
 
 /* ===== 50px 轻量舞台栏（Sticky 贴顶于 48px 全局顶栏下方） ===== */

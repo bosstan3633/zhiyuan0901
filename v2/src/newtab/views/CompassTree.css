@@ -3,7 +3,10 @@
   display: flex;
   align-items: flex-start;
   min-height: calc(100vh - 48px);
-  width: 100%;
+  width: min(1560px, 100%);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+  box-sizing: border-box;
   background: var(--bg);
 }
 .compass-layout.is-curation { overflow-x: hidden; }
@@ -21,8 +24,12 @@
   flex-direction: column;
   min-height: calc(100vh - 48px);
   background: var(--bg);
+  border-right: 1px solid var(--border);
   container-type: inline-size;
   container-name: compass-stage;
+}
+.compass-layout :deep(.command-rail.collapsed) ~ .stage-main {
+  border-left: 1px solid var(--border);
 }
 
 @container compass-stage (max-width: 780px) {

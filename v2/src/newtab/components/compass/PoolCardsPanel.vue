@@ -816,9 +816,26 @@ function deleteSelected() {
 .pcp-target-row input { accent-color: var(--accent); }
 .pcp-target-row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* G3（V3.8.27）：原 .pcp-empty 的 padding/字号已由 EmptyState 三档尺寸接管；class 仅留作外部门禁选择器 */
-.pcp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.pcp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; min-height: 94px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer; transition: all var(--dur) ease; }
-.pcp-card:hover { border-color: var(--border-strong); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.pcp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 12px; }
+.pcp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast);
+}
+.pcp-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: var(--surface);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
 .pcp-card.picked { border-color: var(--accent); background: var(--accent-light); }
 /* R2-④：定位高亮——与 workspace.css 的 .res-card.flash 同一视觉语言（该表在调度台不加载，故本地定义） */
 .pcp-card.flash, .pcp-row.flash { animation: pcp-flash 2s ease-out; }
@@ -828,24 +845,25 @@ function deleteSelected() {
   100% { box-shadow: none; }
 }
 .pcp-top { display: flex; align-items: flex-start; gap: 6px; }
-.pcp-title { flex: 1; min-width: 0; font-size: var(--fs-body); font-weight: 600; line-height: 1.4; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
-.pcp-pin { flex-shrink: 0; font-size: var(--fs-tiny); }
+.pcp-title { flex: 1; min-width: 0; font-size: var(--fs-body); font-weight: 600; line-height: 1.45; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.pcp-pin { flex-shrink: 0; font-size: var(--fs-tiny); color: var(--accent-ink); }
 /* ★W17-C07：常驻图钉按钮的置顶态（未置顶走中性色，置顶后实心强调） */
 .pcp-pin-btn.on { color: var(--accent-ink); background: var(--accent-light); border-color: var(--accent); }
 .pcp-pin-btn.on .zy-ico, .pcp-pin-btn.on svg { fill: currentColor; }
-.pcp-star-btn.on { color: #b77900; background: color-mix(in srgb, #f5b942 18%, transparent); }
+.pcp-star-btn.on { color: var(--warning); background: color-mix(in srgb, var(--warning) 16%, transparent); }
 .pcp-star-btn.on .zy-ico, .pcp-star-btn.on svg { fill: currentColor; }
 .pcp-check { flex-shrink: 0; width: 18px; height: 18px; border: 1px solid var(--border-strong); border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-caption); color: var(--accent); }
-.pcp-del { border: none; background: transparent; color: var(--text-3); cursor: pointer; font-size: var(--fs-caption); border-radius: 5px; padding: 2px 5px; flex-shrink: 0; transition: color var(--dur-fast), background var(--dur-fast); font-family: inherit; }
+.pcp-del { border: none; background: transparent; color: var(--text-3); cursor: pointer; font-size: var(--fs-caption); border-radius: var(--radius-xs); padding: 2px 5px; flex-shrink: 0; transition: color var(--dur-fast), background var(--dur-fast), opacity var(--dur-fast); font-family: inherit; }
 .pcp-card:hover .pcp-del { opacity: 1; }
 .pcp-del:hover { color: var(--danger); background: var(--danger-bg-soft); }
-/* ★W15-T2/T3（用户拍板 2026-10-16）：行末动作区**常驻**（原先 opacity:0 只在 hover 出现，
-   等于"不进详情就能删"这件事事实上没有出口）——低对比度常驻、hover 转 danger。 */
-.pcp-r-acts { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+/* ★W15-T2/T3 + V4.15.3：行末动作区常驻可达、静态克制弱化，悬停/聚焦清晰高亮 */
+.pcp-r-acts { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; opacity: .62; transition: opacity var(--dur-fast); }
+.pcp-row:hover .pcp-r-acts,
+.pcp-row:focus-within .pcp-r-acts { opacity: 1; }
 .pcp-act {
   border: none; background: transparent; color: var(--text-3); cursor: pointer;
   min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: var(--fs-caption); border-radius: 5px; padding: 2px 6px; font-family: inherit;
+  font-size: var(--fs-caption); border-radius: var(--radius-xs); padding: 2px 6px; font-family: inherit;
   transition: color var(--dur-fast), background var(--dur-fast);
 }
 .pcp-act:hover { color: var(--accent-ink); background: var(--accent-light); }
@@ -861,37 +879,52 @@ function deleteSelected() {
   align-items: center;
   justify-content: center;
   flex: none;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
   cursor: pointer;
 }
 .pcp-r-acts :deep(.rc-action:hover),
 .pcp-top :deep(.rc-action:hover) { color: var(--accent); background: var(--accent-light); }
 .pcp-mirror-wrap { position: relative; display: inline-flex; }
-.pcp-mirror-badge { font-size: var(--fs-micro); color: var(--accent-ink); background: var(--accent-light); border-radius: 99px; padding: 1px 6px; margin-left: 6px; }
-.pcp-folder-badge { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-micro); color: var(--text-2); background: var(--surface-3); border-radius: 99px; padding: 1px 6px; margin-left: 6px; }
+.pcp-mirror-badge { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-micro); color: var(--accent-ink); background: var(--accent-light); border-radius: var(--radius-full); padding: 1px 7px; margin-left: 6px; font-weight: 600; }
+.pcp-folder-badge { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-micro); color: var(--text-2); background: var(--surface-3); border-radius: var(--radius-full); padding: 1px 7px; margin-left: 6px; }
 /* ★W15-T3 分组下拉 + 组头 */
-.pcp-group-sec { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.pcp-group-sec { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .pcp-group-h {
-  display: flex; align-items: baseline; gap: 8px; padding: 4px 10px 2px;
+  display: flex; align-items: baseline; gap: 8px; padding: 6px 12px 4px;
   font-size: var(--fs-caption); font-weight: 700; color: var(--text-2);
 }
-.pcp-group-h .c { font-weight: 400; color: var(--text-4); font-variant-numeric: tabular-nums; }
-.pcp-foot { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; font-size: var(--fs-tiny); color: var(--text-3); flex-wrap: wrap; }
+.pcp-group-h .c { font-weight: 600; color: var(--text-4); font-variant-numeric: tabular-nums; }
+.pcp-foot { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; font-size: var(--fs-tiny); color: var(--text-3); flex-wrap: wrap; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
 .pcp-mark { flex-shrink: 0; }
-.pcp-tag { min-width: 0; flex-shrink: 1; padding: 0 6px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
-.pcp-date { margin-left: auto; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-/* R3-Ca：视图切换段控件 + 列表视图（行高固定、标签全展开；★W15-T2 行末动作常驻——与网格同一套令牌） */
-.pcp-list { display: flex; flex-direction: column; gap: 4px; }
-.pcp-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: border-color var(--dur) ease, background var(--dur) ease; }
-.pcp-row:hover { border-color: var(--border-strong); }
+.pcp-tag { min-width: 0; flex-shrink: 1; padding: 1px 7px; border-radius: var(--radius-full); background: var(--surface-3); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.pcp-date { margin-left: auto; font-variant-numeric: tabular-nums; flex-shrink: 0; font-size: var(--fs-micro); color: var(--text-3); }
+/* R3-Ca + V4.15.3：模块化列表视图（清晰卡距、呼吸留白与左缘聚焦反馈） */
+.pcp-list { display: flex; flex-direction: column; gap: 6px; }
+.pcp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.pcp-row:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent-light) 18%, var(--surface));
+  box-shadow: var(--shadow-sm);
+}
 .pcp-row.picked { border-color: var(--accent); background: var(--accent-light); }
-.pcp-r-title { flex: 0 1 auto; min-width: 120px; font-size: var(--fs-sub); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pcp-r-tags { flex: 1 1 auto; min-width: 0; display: inline-flex; gap: 4px; overflow: hidden; }
-.pcp-r-marks { flex-shrink: 0; display: inline-flex; gap: 4px; font-size: var(--fs-tiny); color: var(--text-3); }
-.pcp-tag-none { padding: 0 6px; border-radius: 99px; background: var(--tag-warn-bg); color: var(--tag-warn-text); white-space: nowrap; font-size: var(--fs-tiny); }
-.render-more { margin-top: 12px; padding: 9px; text-align: center; font-size: var(--fs-sub); color: var(--text-3); border: 1px dashed var(--border); border-radius: var(--radius-sm); cursor: pointer; }
-.render-more:hover { color: var(--accent); border-color: var(--accent); }
+.pcp-r-title { flex: 0 1 auto; min-width: 140px; font-size: var(--fs-sub); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcp-r-tags { flex: 1 1 auto; min-width: 0; display: inline-flex; gap: 5px; overflow: hidden; }
+.pcp-r-marks { flex-shrink: 0; display: inline-flex; gap: 5px; font-size: var(--fs-tiny); color: var(--text-3); }
+.pcp-tag-none { padding: 1px 7px; border-radius: var(--radius-full); background: var(--tag-warn-bg); color: var(--tag-warn-text); white-space: nowrap; font-size: var(--fs-tiny); }
+.render-more { margin-top: 12px; padding: 10px; text-align: center; font-size: var(--fs-sub); color: var(--text-3); border: 1px dashed var(--border); border-radius: var(--radius-md); cursor: pointer; transition: color var(--dur-fast), border-color var(--dur-fast), background-color var(--dur-fast); }
+.render-more:hover { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-light); }
 /* ★W17-C05：组头可点折叠 */
 .pcp-group-toggle { border: 0; background: transparent; padding: 0; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; color: inherit; }
 .pcp-group-ar { font-size: var(--fs-tiny); color: var(--text-4); }

@@ -1095,73 +1095,88 @@ watch(
           <div
             v-if="visitedHandTabs.resource"
             v-show="handTab === 'resource'"
-            ref="resourceSplitGridRef"
-            class="hand-grid hand-grid-aux resource-tab-grid resource-split-grid"
-            :style="resourceSplitStyle"
+            class="resource-workbench-home"
           >
-            <section class="hand-col" aria-labelledby="resColTitle">
-              <header class="hand-col-head">
-                <Icon name="filetext" :size="14" />
-                <b id="resColTitle">资源卡</b>
-                <span class="hand-count">{{ liveResources.length }}</span>
-                <button class="hand-link" type="button" @click="openAllResources">查看全部 <Icon name="arrowright" :size="12" /></button>
-              </header>
+            <!-- Module 1：资源卡总览指挥带 -->
+            <header class="res-stage-bar">
+              <div class="res-stage-stats">
+                <span class="res-stat-pill is-strong">
+                  <Icon name="filetext" :size="13" />
+                  <span>在库资源</span>
+                  <b>{{ liveResources.length }}</b>
+                </span>
+                <span class="res-stat-pill">
+                  <Icon name="trendup" :size="13" />
+                  <span>本周复用</span>
+                  <b>{{ weeklyReuse }}</b>
+                </span>
+              </div>
+              <div class="res-stage-actions">
+                <button class="res-all-btn" type="button" @click="openAllResources">
+                  <Icon name="layers" :size="13" />
+                  <span>管理全部资源卡</span>
+                  <Icon name="arrowright" :size="12" />
+                </button>
+              </div>
+            </header>
+
+            <!-- Module 2：常用夹横向精装带 -->
+            <section class="res-module-card" aria-label="常用夹">
               <HomeResourceFolderGrid ref="resourceFolderGridRef" />
             </section>
 
-            <div
-              class="resource-splitter"
-              role="separator"
-              aria-label="调整资源文件夹与采集时间列表宽度"
-              aria-orientation="vertical"
-              :aria-valuenow="resourceSplitRatio"
-              aria-valuemin="30"
-              aria-valuemax="70"
-              tabindex="0"
-              title="拖拽调整宽度，双击复位"
-              @pointerdown="startResourceSplitDrag"
-              @dblclick.prevent="resetResourceSplit"
-              @keydown="onResourceSplitKeydown"
-            />
-
-            <section class="hand-col recent-resource-panel resource-timeline-panel" aria-labelledby="recentResTitle">
-              <header class="hand-col-head">
-                <Icon name="clock" :size="14" />
-                <b id="recentResTitle">采集时间</b>
-                <span class="hand-count">{{ resourceTimeCards.length }} 张</span>
-                <span class="resource-weekly-reuse">本周复用 {{ weeklyReuse }} 次</span>
-                <button class="hand-link" type="button" @click="openAllResources">查看全部 <Icon name="arrowright" :size="12" /></button>
+            <!-- Module 3：采集流多列卡片网格 -->
+            <section class="res-module-card" aria-labelledby="recentResTitle">
+              <header class="res-stream-head">
+                <div class="res-stream-title">
+                  <Icon name="clock" :size="14" />
+                  <b id="recentResTitle">近期采集流</b>
+                  <span class="hand-count">{{ resourceTimeCards.length }} 张</span>
+                </div>
+                <div class="resource-time-tabs" role="tablist" aria-label="按采集时间浏览资源卡">
+                  <button
+                    v-for="tab in resourceTimeTabs"
+                    :key="tab.id"
+                    type="button"
+                    role="tab"
+                    :aria-selected="resourceTimeTab === tab.id"
+                    :class="{ on: resourceTimeTab === tab.id }"
+                    @click="resourceTimeTab = tab.id"
+                  >
+                    {{ tab.label }} <em>{{ tab.count }}</em>
+                  </button>
+                </div>
               </header>
-              <div class="resource-time-tabs" role="tablist" aria-label="按采集时间浏览资源卡">
-                <button
-                  v-for="tab in resourceTimeTabs"
-                  :key="tab.id"
-                  type="button"
-                  role="tab"
-                  :aria-selected="resourceTimeTab === tab.id"
-                  :class="{ on: resourceTimeTab === tab.id }"
-                  @click="resourceTimeTab = tab.id"
-                >
-                  {{ tab.label }} <em>{{ tab.count }}</em>
-                </button>
-              </div>
-              <div class="recent-list resource-recent-list resource-time-list">
+
+              <div v-if="resourceTimeCards.length" class="res-stream-grid">
                 <button
                   v-for="r in resourceTimeCards"
                   :key="r.id"
-                  class="recent-item"
+                  class="res-stream-card"
                   type="button"
                   title="单击查看详情 · 双击打开链接"
                   @click="openResourceTimeCard(r)"
                   @dblclick.prevent="openResourceTimeLink(r)"
                 >
-                  <Icon :name="r.linkType === 'file' ? 'filetext' : r.link ? 'link' : 'package'" :size="13" />
-                  <span class="recent-copy">
-                    <span class="recent-title">{{ r.title }}</span>
-                    <span class="recent-meta">{{ fmtRecentTime(r.importedAt || r.createdAt || 0) }}</span>
-                  </span>
+                  <div class="rsc-top">
+                    <span class="rsc-kind-ico">
+                      <Icon :name="r.linkType === 'file' ? 'filetext' : r.link ? 'link' : 'package'" :size="13" />
+                    </span>
+                    <span class="rsc-title">{{ r.title }}</span>
+                  </div>
+                  <div class="rsc-foot">
+                    <span v-for="tag in (r.tags || []).slice(0, 2)" :key="tag" class="rsc-tag">{{ tag }}</span>
+                    <span v-if="!(r.tags || []).length" class="rsc-tag is-muted">{{ resourceKindLabel(r) }}</span>
+                    <span class="rsc-time">{{ fmtRecentTime(r.importedAt || r.createdAt || 0) }}</span>
+                  </div>
                 </button>
-                <div v-if="!resourceTimeCards.length" class="rail-empty">{{ resourceTimeEmpty }}</div>
+              </div>
+              <div v-else class="res-stream-empty">
+                <span class="res-empty-text">{{ resourceTimeEmpty }}</span>
+                <div class="res-empty-acts">
+                  <button v-if="resourceTimeTab !== '7d'" type="button" class="res-empty-btn" @click="resourceTimeTab = '7d'">查看近七日</button>
+                  <button type="button" class="res-empty-btn is-accent" @click="openAllResources">浏览全部 {{ liveResources.length }} 张资源卡</button>
+                </div>
               </div>
             </section>
           </div>

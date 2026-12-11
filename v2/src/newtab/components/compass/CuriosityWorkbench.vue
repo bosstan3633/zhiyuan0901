@@ -217,7 +217,7 @@ defineExpose({
 </template>
 
 <style scoped>
-.curio-workbench { display: flex; min-width: 0; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); }
+.curio-workbench { display: flex; min-width: 0; flex-direction: column; gap: var(--sp-3); padding: 12px 16px 16px; }
 .cw-toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: var(--sp-2); border: 1px solid var(--work-border); border-radius: var(--work-card-radius); background: var(--work-surface-subtle); }
 .cw-search { display: flex; flex: 1; min-width: 200px; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--work-border); border-radius: var(--radius-sm); background: var(--work-surface-panel); color: var(--text-3); }
 .cw-search:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }

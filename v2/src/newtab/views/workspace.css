@@ -2,7 +2,11 @@
 .curation-layout {
   display: flex;
   align-items: stretch;
-  height: calc(100vh - 50px);
+  width: min(1560px, 100%);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+  box-sizing: border-box;
+  height: calc(100vh - 48px);
   min-height: 0;
   overflow: hidden;
   background: var(--bg);
@@ -18,8 +22,12 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--bg);
+  border-right: 1px solid var(--border);
   container-type: inline-size;
   container-name: curation-stage;
+}
+.curation-layout :deep(.cur-rail.collapsed) ~ .cur-stage-main {
+  border-left: 1px solid var(--border);
 }
 .cur-stage-bar {
   height: 50px;

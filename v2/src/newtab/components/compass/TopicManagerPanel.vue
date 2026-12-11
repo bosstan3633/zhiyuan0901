@@ -604,9 +604,9 @@ defineExpose({ resetForFresh, openDetail })
 </template>
 
 <style scoped>
-.topic-manager { --topic-calendar-height: clamp(820px, 84vh, 840px); position: relative; display: flex; min-width: 0; flex-direction: column; gap: 9px; }
+.topic-manager { --topic-calendar-height: clamp(620px, 68vh, 690px); position: relative; display: flex; min-width: 0; flex-direction: column; gap: 9px; }
 .topic-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 92%, var(--accent-light)); }
-.topic-toolbar.compact { justify-content: flex-end; padding: 4px 6px; border-color: transparent; background: transparent; }
+.topic-toolbar.compact { justify-content: flex-end; padding: 4px 0; border-color: transparent; background: transparent; }
 .topic-toolbar-main, .topic-toolbar-actions { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
 .topic-toolbar-main { flex: 1; }
 .topic-filter-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-2); font-family: inherit; font-size: var(--fs-micro); font-weight: 600; cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast); }

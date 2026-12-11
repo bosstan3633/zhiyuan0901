@@ -820,17 +820,15 @@ const backupReminderDot = computed(() => {
 .topbar { position: sticky; top: 0; z-index: var(--z-sticky); height: 48px; display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
 /* R106（F2）：顶栏内容容器按路由对齐各页正文容器（左缘一致） */
 .topbar-inner { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
-/* R155-①：全局容器统一 1440（原注释写 1560，但 align-page 实际早已是 1440 ⇒ 属注释漂移，非事实）。
-   设置页 1200 / 手册 1120 一并对齐到 1440，并把 padding 统一为 36px——
-   仅统一 max-width 而留不同 padding，左缘仍会差 12px，"跨台对齐"不成立。 */
-.topbar-inner.align-page { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
-.topbar-inner.align-settings { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
-.topbar-inner.align-manual { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
+/* V4.15.3：顶栏与全站五页壳层统一 1560px 居中 + --page-gutter，左栏展开或收起后均与左侧/右侧模块严格左对齐 */
+.topbar-inner.align-page,
+.topbar-inner.align-settings,
+.topbar-inner.align-manual { width: min(1560px, 100%); max-width: 1560px; margin: 0 auto; padding: 0 var(--page-gutter); box-sizing: border-box; }
 .brand-chip:focus-visible, .tab:focus-visible, .icon-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .tabs { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 /* 品牌位（logo 16px + 知源 13px/700 + ownway 11px 次要字） */
-.brand-chip { display: flex; align-items: center; gap: 6px; margin-right: var(--sp-3); padding: var(--sp-1) var(--sp-2); border-radius: var(--work-card-radius); cursor: pointer; flex-shrink: 0; transition: background var(--dur-fast), box-shadow var(--dur-fast); }
+.brand-chip { display: flex; align-items: center; gap: 6px; margin-left: -4px; margin-right: var(--sp-3); padding: var(--sp-1) var(--sp-2) var(--sp-1) 4px; border-radius: var(--work-card-radius); cursor: pointer; flex-shrink: 0; transition: background var(--dur-fast), box-shadow var(--dur-fast); }
 .brand-chip:hover { background: var(--surface-2); }
 /* M6（B7-e · V3.8.40）：热区下限 28px。顶栏三处点击目标实测只有 20.8 / 23px——
    规范 M6 写「热区保持 ≥28px」。用 min-height 撑**盒子**而不改内部字号与 padding：
