@@ -1,0 +1,3970 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="apple">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知源 ownway · 方向台 R04 全界面重构高保真原型</title>
+<style>
+/* ==========================================================================
+   DESIGN TOKENS — 4 Formal Themes (1:1 Aligned with DESIGN.md & R03 调度台)
+   ========================================================================== */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --topbar-h: 52px;
+  --stagebar-h: 50px;
+  --rail-w: 304px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+}
+
+/* 1. Apple 极简白 (Light) */
+[data-theme="apple"] {
+  --bg: #F3F7FA;
+  --rail-bg: #F7FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #EDF4F8;
+  --surface-3: #E3EEF4;
+  --surface-hover: rgba(15, 111, 158, 0.055);
+  --border: rgba(15, 27, 36, 0.09);
+  --border-strong: rgba(15, 27, 36, 0.16);
+  --text: rgba(15, 27, 36, 0.92);
+  --text-2: rgba(15, 27, 36, 0.64);
+  --text-3: rgba(15, 27, 36, 0.42);
+  --accent: #0F6F9E;
+  --accent-hover: #0C5A82;
+  --accent-light: #E7F4FA;
+  --accent-ink: #0B557A;
+  --accent-border: rgba(15, 111, 158, 0.24);
+  --ok: #15803D;
+  --ok-bg: rgba(21, 128, 61, 0.09);
+  --warn: #B45309;
+  --warn-bg: rgba(180, 83, 9, 0.10);
+  --danger: #BE123C;
+  --danger-bg: rgba(190, 18, 60, 0.09);
+  --teal: #0F766E;
+  --teal-bg: rgba(15, 118, 110, 0.10);
+  --shadow-sm: 0 1px 2px rgba(15, 27, 36, 0.04);
+  --shadow-md: 0 10px 30px rgba(15, 27, 36, 0.10), 0 1px 3px rgba(15, 27, 36, 0.05);
+  --shadow-lg: 0 24px 60px rgba(15, 27, 36, 0.16), 0 2px 8px rgba(15, 27, 36, 0.06);
+  --backdrop: rgba(15, 27, 36, 0.28);
+}
+
+/* 2. Raycast 光速黑 (Dark) */
+[data-theme="raycast"] {
+  --bg: #080A0D;
+  --rail-bg: #0C1015;
+  --surface: #11161C;
+  --surface-2: #171D25;
+  --surface-3: #1E2631;
+  --surface-hover: rgba(168, 221, 245, 0.06);
+  --border: rgba(245, 250, 255, 0.09);
+  --border-strong: rgba(245, 250, 255, 0.17);
+  --text: rgba(245, 250, 255, 0.96);
+  --text-2: rgba(245, 250, 255, 0.64);
+  --text-3: rgba(245, 250, 255, 0.40);
+  --accent: #1579AD;
+  --accent-hover: #1B8EC9;
+  --accent-light: rgba(21, 121, 173, 0.20);
+  --accent-ink: #A8DDF5;
+  --accent-border: rgba(168, 221, 245, 0.28);
+  --ok: #4ADE80;
+  --ok-bg: rgba(74, 222, 128, 0.12);
+  --warn: #FBBF24;
+  --warn-bg: rgba(251, 191, 36, 0.13);
+  --danger: #FB7185;
+  --danger-bg: rgba(251, 113, 133, 0.13);
+  --teal: #2DD4BF;
+  --teal-bg: rgba(45, 212, 191, 0.13);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --backdrop: rgba(0, 0, 0, 0.56);
+}
+
+/* 3. Notion 纸墨白 (Warm Paper) */
+[data-theme="notion"] {
+  --bg: #F7F6F1;
+  --rail-bg: #F4F2EA;
+  --surface: #FFFEFA;
+  --surface-2: #F1EFE7;
+  --surface-3: #E8E5DA;
+  --surface-hover: rgba(34, 30, 23, 0.045);
+  --border: rgba(34, 30, 23, 0.095);
+  --border-strong: rgba(34, 30, 23, 0.18);
+  --text: rgba(34, 30, 23, 0.92);
+  --text-2: rgba(34, 30, 23, 0.64);
+  --text-3: rgba(34, 30, 23, 0.42);
+  --accent: #0B668F;
+  --accent-hover: #085173;
+  --accent-light: rgba(11, 102, 143, 0.10);
+  --accent-ink: #084E6E;
+  --accent-border: rgba(11, 102, 143, 0.24);
+  --ok: #2B6E44;
+  --ok-bg: rgba(43, 110, 68, 0.10);
+  --warn: #A35709;
+  --warn-bg: rgba(163, 87, 9, 0.11);
+  --danger: #B4233C;
+  --danger-bg: rgba(180, 35, 60, 0.10);
+  --teal: #116B66;
+  --teal-bg: rgba(17, 107, 102, 0.10);
+  --shadow-sm: 0 1px 2px rgba(34, 30, 23, 0.04);
+  --shadow-md: 0 10px 28px rgba(34, 30, 23, 0.09);
+  --shadow-lg: 0 22px 56px rgba(34, 30, 23, 0.15);
+  --backdrop: rgba(34, 30, 23, 0.28);
+}
+
+/* 4. Oppo 知源蓝 (Brand Cool) */
+[data-theme="oppo"] {
+  --bg: #F2F7FA;
+  --rail-bg: #F5F9FC;
+  --surface: #FFFFFF;
+  --surface-2: #EAF3F8;
+  --surface-3: #DFECF4;
+  --surface-hover: rgba(14, 122, 166, 0.06);
+  --border: rgba(13, 28, 36, 0.09);
+  --border-strong: rgba(13, 28, 36, 0.17);
+  --text: rgba(13, 28, 36, 0.94);
+  --text-2: rgba(13, 28, 36, 0.64);
+  --text-3: rgba(13, 28, 36, 0.42);
+  --accent: #0E7AA6;
+  --accent-hover: #0A6287;
+  --accent-light: #E2F3FB;
+  --accent-ink: #095C7E;
+  --accent-border: rgba(14, 122, 166, 0.26);
+  --ok: #0E8758;
+  --ok-bg: rgba(14, 135, 88, 0.10);
+  --warn: #C2640A;
+  --warn-bg: rgba(194, 100, 10, 0.11);
+  --danger: #C81E45;
+  --danger-bg: rgba(200, 30, 69, 0.10);
+  --teal: #0D7A72;
+  --teal-bg: rgba(13, 122, 114, 0.10);
+  --shadow-sm: 0 1px 2px rgba(13, 28, 36, 0.04);
+  --shadow-md: 0 12px 30px rgba(14, 122, 166, 0.10);
+  --shadow-lg: 0 24px 60px rgba(13, 28, 36, 0.16);
+  --backdrop: rgba(13, 28, 36, 0.30);
+}
+
+/* ==========================================================================
+   BASE RESET & TYPOGRAPHY
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%; overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 14px; line-height: 1.5;
+  color: var(--text); background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select {
+  font-family: inherit; font-size: inherit; color: inherit;
+}
+button { cursor: pointer; border: none; background: transparent; padding: 0; }
+a { color: inherit; text-decoration: none; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+/* ==========================================================================
+   APP SHELL (52px Topbar + Collapsible Left Command Rail + Right Stage)
+   ========================================================================== */
+.app-shell {
+  display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden;
+}
+
+/* Topbar */
+.topbar {
+  height: var(--topbar-h); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  z-index: 30;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand {
+  display: flex; align-items: center; gap: 8px; padding-right: 10px;
+  border-right: 1px solid var(--border); flex-shrink: 0;
+}
+.brand-mark {
+  width: 24px; height: 24px; border-radius: 7px;
+  background: var(--accent); color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: 13px;
+}
+.brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+.brand-sub { font-size: 12px; color: var(--text-3); font-weight: 500; }
+
+.primary-nav { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.nav-tab {
+  height: 32px; padding: 0 12px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 500; color: var(--text-2);
+  transition: background 160ms var(--ease), color 160ms var(--ease);
+}
+.nav-tab:hover { background: var(--surface-hover); color: var(--text); }
+.nav-tab.active {
+  background: var(--accent-light); color: var(--accent-ink); font-weight: 600;
+}
+
+.pinned-links {
+  display: flex; align-items: center; gap: 2px;
+  padding-left: 8px; border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+.pin-link {
+  height: 28px; padding: 0 8px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; color: var(--text-2); white-space: nowrap;
+  transition: background 140ms var(--ease), color 140ms var(--ease);
+}
+.pin-link:hover { background: var(--surface-hover); color: var(--text); }
+
+/* Theme switcher */
+.theme-switcher {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.theme-btn {
+  height: 24px; padding: 0 8px; border-radius: 4px;
+  font-size: 11.5px; font-weight: 500; color: var(--text-2);
+  transition: all 140ms var(--ease);
+}
+.theme-btn:hover { color: var(--text); }
+.theme-btn.active {
+  background: var(--surface); color: var(--text); font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.kbd-btn {
+  height: 30px; padding: 0 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-2);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-2);
+  transition: border-color 140ms var(--ease), color 140ms var(--ease);
+}
+.kbd-btn:hover { border-color: var(--border-strong); color: var(--text); }
+.kbd {
+  font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
+  padding: 1px 4px; border-radius: 4px; background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.sync-pill {
+  height: 28px; padding: 0 10px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border); background: var(--surface-2);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-2);
+}
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+
+/* Buttons */
+.btn {
+  height: 30px; padding: 0 11px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 12.5px; font-weight: 500; color: var(--text);
+  border: 1px solid var(--border); background: var(--surface);
+  transition: all 150ms var(--ease); white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.btn-primary {
+  background: var(--accent); color: #fff; border-color: transparent; font-weight: 600;
+}
+.btn-primary:hover { background: var(--accent-hover); border-color: transparent; color: #fff; }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+.btn-ghost:hover { background: var(--surface-hover); color: var(--text); border-color: transparent; }
+.btn-sm { height: 26px; padding: 0 8px; font-size: 12px; }
+.btn-xs { height: 22px; padding: 0 7px; font-size: 11.5px; }
+.btn-danger { color: var(--danger); border-color: rgba(190,18,60,0.22); background: var(--danger-bg); }
+.btn-danger:hover { filter: brightness(0.96); }
+.btn-accent-soft {
+  background: var(--accent-light); color: var(--accent-ink); border-color: var(--accent-border);
+}
+.btn-accent-soft:hover { filter: brightness(0.97); }
+
+/* Workspace Split */
+.workspace {
+  flex: 1; display: flex; min-height: 0; overflow: hidden;
+}
+
+/* ==========================================================================
+   LEFT STRATEGIC COMMAND RAIL (304px -> 0px collapsible, Production Craft)
+   ========================================================================== */
+.command-rail {
+  width: var(--rail-w); flex-shrink: 0;
+  background: var(--rail-bg);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0;
+  transition: width 240ms var(--ease), opacity 180ms var(--ease), border-color 180ms var(--ease);
+  overflow: hidden;
+}
+.command-rail.collapsed {
+  width: 0; opacity: 0; border-right-color: transparent; pointer-events: none;
+}
+
+/* Rail Topbar (50px, aligned with Stage Bar height — houses Collapse button cleanly) */
+.rail-topbar {
+  height: var(--stagebar-h); flex-shrink: 0;
+  padding: 0 12px 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.rail-topbar-title {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em;
+}
+.rail-topbar-icon {
+  width: 22px; height: 22px; border-radius: 6px;
+  background: var(--accent-light); color: var(--accent-ink);
+  display: grid; place-items: center;
+}
+.rail-collapse-btn {
+  width: 28px; height: 28px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-3); transition: all 140ms var(--ease);
+}
+.rail-collapse-btn:hover { background: var(--surface-2); color: var(--text); }
+
+/* Stage Bar Docked Expand Button (only visible when rail is collapsed) */
+.stage-expand-btn {
+  height: 30px; padding: 0 10px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--text-2);
+  background: var(--surface-2); border: 1px solid var(--border);
+  transition: all 150ms var(--ease);
+}
+.stage-expand-btn:hover {
+  background: var(--accent-light); color: var(--accent-ink); border-color: var(--accent-border);
+}
+
+.rail-scroll {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 12px 12px 14px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* Zone 1: North Star Card (L1/L2 Vision & Mission) */
+.rail-anchor {
+  padding: 13px 14px;
+  border-radius: 11px;
+  background: radial-gradient(120% 90% at 0% 0%, var(--accent-light) 0%, var(--surface) 62%);
+  border: 1px solid var(--accent-border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color 160ms var(--ease);
+}
+.rail-anchor:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 111, 158, 0.10);
+}
+.rail-anchor.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+.rail-anchor-head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+}
+.rail-eyebrow {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--text-3); text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.rail-anchor-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700; color: var(--accent-ink);
+}
+.rail-edit-pill {
+  font-size: 11px; font-weight: 600; color: var(--accent-ink);
+  padding: 1px 7px; border-radius: var(--radius-pill);
+  background: var(--surface); border: 1px solid var(--accent-border);
+}
+.rail-anchor-vision {
+  font-size: 13px; font-weight: 700; color: var(--text);
+  line-height: 1.48; letter-spacing: -0.01em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.rail-anchor-divider {
+  height: 1px; background: var(--border); margin: 8px 0;
+}
+.rail-anchor-mission {
+  font-size: 11.8px; color: var(--text-2); line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Zone 2: 6-Layer Bento-Hairline Spine Matrix */
+.rail-section-title {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; font-weight: 700; color: var(--text-3);
+  letter-spacing: 0.03em; margin-bottom: 7px; padding: 0 2px;
+}
+.ledger-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.ledger-cell {
+  padding: 8px 9px; background: var(--surface);
+  display: flex; flex-direction: column; gap: 3px; text-align: left;
+  transition: background 140ms var(--ease);
+  position: relative;
+}
+.ledger-cell:hover { background: var(--surface-2); }
+.ledger-cell.active { background: var(--accent-light); }
+.ledger-cell.active::after {
+  content: ''; position: absolute; left: 0; top: 0; right: 0; height: 2px; background: var(--accent);
+}
+.ledger-cell-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  font-size: 10.5px; color: var(--text-3); font-weight: 600;
+}
+.ledger-l-tag {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  padding: 0 4px; border-radius: 3px;
+  background: var(--surface-2); color: var(--text-3);
+}
+.ledger-cell.active .ledger-l-tag { background: var(--accent); color: #fff; }
+.ledger-cell-val {
+  font-size: 15px; font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums; line-height: 1.2;
+  display: inline-flex; align-items: baseline; gap: 2px;
+}
+.ledger-cell-sub {
+  font-size: 11px; font-weight: 600; color: var(--teal);
+}
+.ledger-cell.active .ledger-cell-val, .ledger-cell.active .ledger-cell-top {
+  color: var(--accent-ink);
+}
+
+/* Zone 3: Strategic Outline Tree (Card-Framed Goal Groups) */
+.rail-tree-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2px 7px;
+}
+.tree-goal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.tree-goal:last-child { margin-bottom: 0; }
+.tree-goal-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 9px;
+  font-size: 12.2px; font-weight: 700; color: var(--text);
+  cursor: pointer; transition: background 130ms var(--ease);
+}
+.tree-goal-row:hover { background: var(--surface-hover); }
+.tree-goal-row.filtered { background: var(--accent-light); color: var(--accent-ink); }
+.tree-chevron {
+  width: 16px; height: 16px; flex-shrink: 0;
+  display: grid; place-items: center; color: var(--text-3);
+  border-radius: 4px; transition: transform 160ms var(--ease), background 120ms;
+}
+.tree-chevron:hover { background: var(--surface-2); color: var(--text); }
+.tree-chevron.collapsed { transform: rotate(-90deg); }
+.tree-goal-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-goal-term {
+  font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-pill);
+  background: var(--surface-2); color: var(--text-3); border: 1px solid var(--border); flex-shrink: 0;
+}
+.tree-projects {
+  padding: 4px 6px 6px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 38%, var(--surface));
+  display: flex; flex-direction: column; gap: 2px;
+}
+.tree-proj-row {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 8px; border-radius: 7px;
+  font-size: 12.2px; color: var(--text-2); cursor: pointer;
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.tree-proj-row:hover { background: var(--surface); color: var(--text); }
+.tree-proj-row.active {
+  background: var(--accent-light); color: var(--accent-ink); font-weight: 600;
+}
+.tree-proj-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  background: var(--text-3);
+}
+.tree-proj-dot.focused {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+.tree-proj-dot.stalled {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-bg);
+}
+.tree-pin-svg { width: 11px; height: 11px; flex-shrink: 0; color: var(--accent); opacity: 0.85; }
+.tree-proj-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-proj-prog { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.tree-mini-bar {
+  width: 24px; height: 3.5px; border-radius: 99px; background: var(--surface-3); overflow: hidden;
+}
+.tree-mini-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+.tree-proj-row.is-stalled .tree-mini-fill { background: var(--warn); }
+.tree-proj-pct {
+  font-size: 10.8px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text-3); min-width: 26px; text-align: right;
+}
+
+/* Zone 4: Risk Sentinel Footer (Elevated Status Card) */
+.rail-footer {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--rail-bg);
+}
+.risk-card {
+  padding: 9px 11px; border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+.risk-card.has-risk {
+  background: linear-gradient(135deg, var(--warn-bg) 0%, var(--surface) 75%);
+  border-color: rgba(180, 83, 9, 0.24);
+}
+.risk-card.clean {
+  background: linear-gradient(135deg, var(--ok-bg) 0%, var(--surface) 75%);
+  border-color: rgba(21, 128, 61, 0.22);
+}
+.risk-status {
+  display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+}
+.risk-status.has-risk { color: var(--warn); }
+.risk-status.clean { color: var(--ok); }
+.rail-footer-actions { display: flex; align-items: center; gap: 4px; }
+
+/* ==========================================================================
+   RIGHT MAIN STAGE (Slim 50px Stage Bar + Clean Scrollable Canvas)
+   ========================================================================== */
+.main-stage {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg);
+}
+
+/* Slim Stage Bar (Replaces legacy 3-row stacked header) */
+.stage-bar {
+  height: var(--stagebar-h); flex-shrink: 0;
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.stage-bar-left, .stage-bar-center, .stage-bar-right {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.icon-btn {
+  width: 30px; height: 30px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-2); border: 1px solid transparent;
+  transition: all 140ms var(--ease);
+}
+.icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+.icon-btn.active { background: var(--accent-light); color: var(--accent-ink); border-color: var(--accent-border); }
+
+/* Single-source neutral readings */
+.readings-strip {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 0 10px; height: 30px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 12px;
+}
+.reading-item {
+  display: inline-flex; align-items: center; gap: 4px; color: var(--text-2);
+  cursor: pointer; transition: color 130ms var(--ease);
+}
+.reading-item:hover { color: var(--text); }
+.reading-item strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.reading-item.is-warn strong { color: var(--warn); }
+.reading-item.is-accent strong { color: var(--accent-ink); }
+.reading-item.active-filter { color: var(--accent-ink); font-weight: 600; }
+.reading-sep { width: 1px; height: 12px; background: var(--border-strong); }
+
+.filter-chip {
+  height: 24px; padding: 0 8px; border-radius: var(--radius-pill);
+  background: var(--accent-light); color: var(--accent-ink);
+  border: 1px solid var(--accent-border);
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 600;
+}
+.filter-chip button { font-size: 13px; line-height: 1; opacity: 0.75; }
+.filter-chip button:hover { opacity: 1; }
+
+/* Segmented View Switcher */
+.seg-switch {
+  display: inline-flex; align-items: center; padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.seg-btn {
+  height: 26px; padding: 0 12px; border-radius: 4px;
+  font-size: 12.5px; font-weight: 500; color: var(--text-2);
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: all 150ms var(--ease);
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn.active {
+  background: var(--surface); color: var(--text); font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Main Scroll Canvas */
+.stage-canvas {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 64px;
+}
+
+/* ==========================================================================
+   VIEW 1: PROJECT TOWER (Hairline Architecture, Zero Nested Card Cages)
+   ========================================================================== */
+.tower-wrap { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+.goal-section { display: flex; flex-direction: column; gap: 12px; }
+.goal-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 2px 10px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.goal-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.goal-layer-tag {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em;
+  padding: 2px 6px; border-radius: 4px;
+  background: var(--surface-2); color: var(--text-3); border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.goal-title {
+  font-size: 16px; font-weight: 700; letter-spacing: -0.015em; color: var(--text);
+  cursor: text; border-radius: 4px; padding: 1px 4px; margin: -1px -4px;
+}
+.goal-title:hover { background: var(--surface-hover); }
+.goal-meta { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 7px; height: 20px; border-radius: var(--radius-pill);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge-neutral { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.badge-accent { background: var(--accent-light); color: var(--accent-ink); border: 1px solid var(--accent-border); }
+.badge-ok { background: var(--ok-bg); color: var(--ok); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
+.badge-teal { background: var(--teal-bg); color: var(--teal); }
+
+.goal-actions {
+  display: flex; align-items: center; gap: 4px; opacity: 0.85;
+  transition: opacity 150ms var(--ease);
+}
+.goal-section:hover .goal-actions { opacity: 1; }
+
+/* Project Tower Surface — Single Surface + 3px Left Accent Rail */
+.project-list { display: flex; flex-direction: column; gap: 12px; }
+.project-tower {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease);
+}
+.project-tower.is-focused { border-left-color: var(--accent); }
+.project-tower.is-stalled { border-left-color: var(--warn); }
+.project-tower.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
+.project-tower.pulse-locate {
+  animation: pulseLocate 1.4s var(--ease);
+}
+@keyframes pulseLocate {
+  0% { box-shadow: 0 0 0 0 var(--accent); border-color: var(--accent); }
+  40% { box-shadow: 0 0 0 5px var(--accent-light); border-color: var(--accent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.project-head {
+  padding: 13px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.project-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.drag-handle {
+  color: var(--text-3); cursor: grab; font-size: 13px; padding: 2px;
+  opacity: 0.55; transition: opacity 120ms;
+}
+.drag-handle:hover { opacity: 1; color: var(--text); }
+.project-collapse-btn {
+  width: 22px; height: 22px; border-radius: 4px;
+  display: grid; place-items: center; color: var(--text-3);
+  transition: background 120ms, transform 160ms var(--ease);
+}
+.project-collapse-btn:hover { background: var(--surface-hover); color: var(--text); }
+.project-collapse-btn.collapsed { transform: rotate(-90deg); }
+
+.project-title-group { min-width: 0; flex: 1; }
+.project-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.project-title {
+  font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer;
+  letter-spacing: -0.01em;
+}
+.project-title:hover { color: var(--accent-ink); }
+.project-next-step {
+  margin-top: 3px; font-size: 12.5px; color: var(--text-2);
+  display: flex; align-items: center; gap: 6px;
+}
+.next-step-label {
+  font-size: 11px; font-weight: 600; color: var(--text-3);
+  padding: 0 5px; border-radius: 3px; background: var(--surface-2);
+}
+
+.project-head-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* Progress Ring */
+.ring-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.ring-svg { width: 26px; height: 26px; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--surface-3); stroke-width: 3; }
+.ring-fg { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 260ms var(--ease); }
+.ring-text { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2); }
+
+/* Attribution Rail (No nested card boxes — hairline dividers + left guide) */
+.project-body { padding: 4px 16px 14px 28px; }
+.attribution-rail {
+  border-left: 1.5px solid var(--border);
+  padding-left: 16px;
+  display: flex; flex-direction: column;
+}
+.metric-block {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  transition: background 140ms var(--ease);
+}
+.metric-block:last-child { border-bottom: none; }
+.metric-block.drag-over {
+  background: var(--accent-light); border-radius: var(--radius-sm);
+  padding-left: 8px; padding-right: 8px; margin-left: -8px; margin-right: -8px;
+}
+.metric-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 8px;
+}
+.metric-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.metric-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  margin-left: -20.5px; margin-right: 4px; flex-shrink: 0;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.metric-dot.is-zero { background: var(--warn); }
+.metric-title {
+  font-size: 13.5px; font-weight: 600; color: var(--text);
+  cursor: text; border-radius: 4px; padding: 1px 4px; margin: -1px -4px;
+}
+.metric-title:hover { background: var(--surface-hover); }
+.metric-prog-inline {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+}
+.mini-bar {
+  width: 56px; height: 4px; border-radius: 99px; background: var(--surface-3); overflow: hidden;
+}
+.mini-bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 240ms var(--ease); }
+.mini-bar-label { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.metric-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+
+/* Task & Topic Rows inside Metric */
+.metric-items { display: flex; flex-direction: column; gap: 2px; padding-left: 4px; }
+.task-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px; border-radius: var(--radius-sm);
+  transition: background 120ms var(--ease);
+  position: relative;
+}
+.task-row:hover { background: var(--surface-hover); }
+.task-row.is-done .task-title { text-decoration: line-through; color: var(--text-3); }
+.task-check {
+  width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0;
+  border: 1.5px solid var(--border-strong); background: var(--surface);
+  display: grid; place-items: center; color: #fff; font-size: 10px;
+  transition: all 140ms var(--ease);
+}
+.task-check:hover { border-color: var(--accent); }
+.task-check.checked { background: var(--accent); border-color: var(--accent); }
+.task-title {
+  flex: 1; min-width: 0; font-size: 13px; color: var(--text); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.task-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-3); flex-shrink: 0; }
+.task-unbind-btn {
+  opacity: 0; width: 20px; height: 20px; border-radius: 4px;
+  display: grid; place-items: center; color: var(--text-3); font-size: 13px;
+  transition: opacity 120ms, background 120ms, color 120ms;
+}
+.task-row:hover .task-unbind-btn { opacity: 1; }
+.task-unbind-btn:hover { background: var(--danger-bg); color: var(--danger); }
+
+.zero-task-prompt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 10px; border-radius: var(--radius-sm);
+  background: var(--warn-bg); border: 1px dashed rgba(180, 83, 9, 0.30);
+  font-size: 12px; color: var(--warn);
+}
+
+/* Orphan Tasks Box inside Project */
+.orphan-box {
+  margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px dashed var(--border-strong);
+}
+.orphan-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; font-weight: 600; color: var(--warn); margin-bottom: 6px;
+}
+
+/* ==========================================================================
+   VIEW 2: PROJECT PANORAMA (Horizontal Metric Swimlanes + Orphan Lane)
+   ========================================================================== */
+.pano-wrap { display: flex; flex-direction: column; height: 100%; gap: 14px; }
+.pano-header {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 14px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.pano-proj-select {
+  height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--surface-2);
+  font-weight: 600; font-size: 14px; color: var(--text); max-width: 280px;
+}
+.pano-stats { display: flex; align-items: center; gap: 14px; font-size: 12.5px; color: var(--text-2); }
+.pano-stats strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.pano-lanes {
+  flex: 1; min-height: 0; display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px;
+  align-items: flex-start;
+}
+.pano-lane {
+  flex: 1 0 320px; max-width: 420px; max-height: 100%;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.pano-lane.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
+.pano-lane.is-orphan { border-style: dashed; background: var(--surface-2); }
+.pano-lane-head {
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.pano-lane-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pano-lane-title { font-size: 13.5px; font-weight: 700; color: var(--text); cursor: pointer; }
+.pano-lane-title:hover { color: var(--accent-ink); }
+.pano-lane-body {
+  flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+  min-height: 120px;
+}
+.pano-task-card {
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  display: flex; align-items: flex-start; gap: 8px; cursor: grab;
+  transition: border-color 130ms, background 130ms;
+}
+.pano-task-card:hover { border-color: var(--border-strong); background: var(--surface); }
+.pano-task-card.is-done .pano-task-title { text-decoration: line-through; color: var(--text-3); }
+.pano-task-title { font-size: 13px; color: var(--text); line-height: 1.4; cursor: pointer; }
+.pano-lane-foot {
+  padding: 8px 10px; border-top: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   VIEW 3: SIX-LAYER CURATION MIRROR (Pyramid & Tree Layouts)
+   ========================================================================== */
+.curation-wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.curation-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: var(--radius-md);
+  background: var(--surface); border: 1px solid var(--border);
+}
+.curation-root-band {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.curation-root-card {
+  padding: 14px 16px; border-radius: var(--radius-md);
+  background: var(--surface); border: 1px solid var(--border);
+  border-top: 2px solid var(--accent); cursor: pointer;
+  transition: border-color 150ms, background 150ms;
+}
+.curation-root-card:hover { background: var(--surface-hover); border-color: var(--accent); }
+.curation-root-label { font-size: 11px; font-weight: 700; color: var(--accent-ink); margin-bottom: 4px; }
+.curation-root-text { font-size: 14px; font-weight: 600; color: var(--text); }
+
+/* Pyramid Org-Chart Columns */
+.pyramid-goals {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px;
+  align-items: start;
+}
+.pyramid-goal-col {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); overflow: hidden;
+}
+.pyramid-goal-head {
+  padding: 12px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.pyramid-goal-head:hover { background: var(--surface-3); }
+.pyramid-proj-card {
+  margin: 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm); background: var(--surface);
+}
+.pyramid-proj-head {
+  padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.pyramid-proj-head:hover { background: var(--surface-hover); }
+.pyramid-metric {
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+  transition: background 140ms;
+}
+.pyramid-metric:last-child { border-bottom: none; }
+.pyramid-metric.drag-over { background: var(--accent-light); }
+.pyramid-metric-title {
+  font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;
+}
+.pyramid-task {
+  padding: 4px 6px; border-radius: 4px; font-size: 12px; color: var(--text-2);
+  display: flex; align-items: center; gap: 6px; cursor: grab;
+}
+.pyramid-task:hover { background: var(--surface-hover); color: var(--text); }
+
+/* Curation Tree Layout */
+.curation-tree {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 16px 20px;
+}
+.ctree-node { padding: 5px 0; }
+.ctree-children {
+  padding-left: 20px; margin-left: 8px; border-left: 1px solid var(--border);
+}
+.ctree-row {
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ctree-row:hover { background: var(--surface-hover); }
+.ctree-row.drag-over { background: var(--accent-light); }
+
+/* ==========================================================================
+   EXCLUSIVE LAYER VIEWS (L1/L2 Panel & L3/L5/L6 Layer Lists)
+   ========================================================================== */
+.layer-view-wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.layer-panel-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 20px 24px;
+}
+.layer-textarea {
+  width: 100%; min-height: 84px; padding: 10px 12px; margin-top: 8px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: var(--surface-2); font-size: 14px; line-height: 1.6; resize: vertical;
+}
+.layer-textarea:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+
+.chain-flow {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 14px;
+}
+.chain-step {
+  padding: 10px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.chain-step-num { font-size: 10.5px; font-weight: 700; color: var(--accent-ink); }
+.chain-step-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.chain-step-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.list-group-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); overflow: hidden;
+}
+.list-group-head {
+  padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 700;
+}
+.list-row {
+  padding: 11px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  transition: background 120ms;
+}
+.list-row:last-child { border-bottom: none; }
+.list-row:hover { background: var(--surface-hover); }
+
+/* ==========================================================================
+   DRAWERS, MODALS, POPOVERS & TOAST
+   ========================================================================== */
+.overlay-backdrop {
+  position: fixed; inset: 0; background: var(--backdrop);
+  z-index: 60; display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.overlay-backdrop.open { display: flex; }
+
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 520px; max-width: 94vw;
+  background: var(--surface); border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-lg); z-index: 70;
+  display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform 240ms var(--ease);
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.drawer-title { font-size: 15.5px; font-weight: 700; color: var(--text); }
+.drawer-crumb { font-size: 11.5px; color: var(--text-3); margin-bottom: 2px; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+.drawer-foot {
+  padding: 12px 20px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--surface);
+}
+
+/* ==========================================================================
+   PRODUCTION-PARITY TASK & TOPIC DETAIL DRAWER (TaskDetailDrawer.vue 1:1)
+   ========================================================================== */
+.drawer.is-task-drawer { width: 530px; }
+.drawer.is-topic-drawer { width: 540px; }
+.ts-drawer-head {
+  padding: 14px 18px 12px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.check-lg {
+  width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; margin-top: 2px;
+  border: 1.5px solid var(--border-strong); background: var(--surface);
+  display: grid; place-items: center; color: #fff;
+  transition: all 150ms var(--ease);
+}
+.check-lg:hover { border-color: var(--ok); }
+.check-lg.checked { background: var(--ok); border-color: var(--ok); }
+.ts-head-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ts-title {
+  width: 100%; border: 1px solid transparent; border-radius: 6px;
+  padding: 3px 6px; margin: -3px -6px;
+  background: transparent; font-size: 15.5px; font-weight: 700; line-height: 1.4;
+  color: var(--text); resize: none; overflow: hidden;
+}
+.ts-title:hover { background: var(--surface-2); }
+.ts-title:focus { outline: none; background: var(--surface-2); border-color: var(--accent-border); }
+.ts-title.is-done { text-decoration: line-through; color: var(--text-3); }
+.ts-head-row2 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ds-status-chip2 {
+  height: 24px; padding: 0 9px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong); background: var(--surface-2);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 600; color: var(--text);
+}
+.ds-status-chip2:hover { border-color: var(--accent-border); }
+.ds-status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.ds-status-dot.todo { background: var(--text-3); }
+.ds-status-dot.doing { background: var(--accent); }
+.ds-status-dot.blocked { background: var(--danger); }
+.ds-status-dot.done { background: var(--ok); }
+
+.ts-drawer-summary {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.ts-summary-btn {
+  padding: 9px 10px; border-radius: 9px; text-align: left;
+  background: var(--surface-2); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+  transition: all 140ms var(--ease);
+}
+.ts-summary-btn:hover { border-color: var(--border-strong); }
+.ts-summary-btn.active { background: var(--accent-light); border-color: var(--accent-border); }
+.ts-summary-lbl { font-size: 11px; color: var(--text-3); font-weight: 600; }
+.ts-summary-val { font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.ts-summary-btn.active .ts-summary-lbl, .ts-summary-btn.active .ts-summary-val { color: var(--accent-ink); }
+.ts-detail-filter {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px; border-radius: 8px;
+  background: var(--accent-light); border: 1px solid var(--accent-border);
+  font-size: 12px; color: var(--accent-ink); font-weight: 600;
+}
+
+.ts-section-card {
+  padding: 12px 13px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 9px;
+}
+.ts-plan-hero {
+  background: linear-gradient(180deg, var(--accent-light) 0%, var(--surface-2) 100%);
+  border-color: var(--accent-border);
+}
+.ts-section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.ts-section-title { font-size: 12px; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+.ts-section-sub { font-size: 11.5px; color: var(--text-3); }
+.focus-history-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.focus-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--radius-pill);
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+}
+.focus-pill.is-done { background: var(--ok-bg); color: var(--ok); border-color: rgba(21,128,61,0.2); }
+.focus-pill.is-today { background: var(--accent); color: #fff; border-color: transparent; }
+.ts-plan-edit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ts-plan-hint { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+
+.ts-owner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ts-pano-link {
+  font-size: 12px; font-weight: 600; color: var(--accent-ink);
+  display: inline-flex; align-items: center; gap: 4px; width: fit-content;
+}
+.ts-pano-link:hover { text-decoration: underline; }
+.ts-pano-link:disabled { opacity: 0.4; pointer-events: none; }
+
+.ts-resource-row {
+  padding: 8px 10px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+.ts-resource-row:hover { border-color: var(--accent-border); }
+.ts-resource-title { font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer; }
+.ts-resource-title:hover { color: var(--accent-ink); }
+.ts-resource-why { font-size: 11.5px; color: var(--text-2); margin-top: 3px; line-height: 1.4; }
+
+.ts-link-row { display: flex; align-items: center; gap: 6px; }
+.tag-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--radius-pill);
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 11.5px; color: var(--text-2);
+}
+.tag-chip button { font-size: 12px; opacity: 0.6; }
+.tag-chip button:hover { opacity: 1; color: var(--danger); }
+.tag-input-inline {
+  width: 110px; height: 24px; padding: 0 7px; border-radius: var(--radius-pill);
+  border: 1px dashed var(--border-strong); background: transparent; font-size: 11.5px;
+}
+.tag-input-inline:focus { outline: none; border-style: solid; border-color: var(--accent); background: var(--surface); }
+.ds-meta {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  font-size: 11.5px; color: var(--text-3); padding: 2px 0;
+}
+.ds-details {
+  border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px;
+  background: var(--surface-2);
+}
+.ds-details summary {
+  cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-2);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.arm-del-btn {
+  height: 30px; padding: 0 11px; border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 600; color: var(--text-2);
+  border: 1px solid var(--border); background: transparent;
+  transition: all 140ms var(--ease);
+}
+.arm-del-btn:hover { color: var(--danger); border-color: rgba(190,18,60,0.28); background: var(--danger-bg); }
+.arm-del-btn.armed { background: var(--danger); color: #fff; border-color: var(--danger); }
+.topic-outcome {
+  background: linear-gradient(135deg, var(--teal-bg) 0%, var(--surface-2) 100%);
+  border-color: rgba(15, 118, 110, 0.25);
+}
+
+.modal {
+  width: 560px; max-width: 92vw; max-height: 86vh;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.modal.modal-lg { width: 760px; }
+.modal-head {
+  padding: 15px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.modal-title { font-size: 15px; font-weight: 700; }
+.modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.modal-foot {
+  padding: 12px 20px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+}
+
+.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
+.input, .select, .textarea {
+  width: 100%; padding: 8px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--surface-2);
+  font-size: 13.5px; color: var(--text);
+}
+.input:focus, .select:focus, .textarea:focus {
+  outline: none; border-color: var(--accent); background: var(--surface);
+}
+.textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
+.stat-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stat-tile {
+  padding: 10px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  text-align: center;
+}
+.stat-tile-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-tile-lbl { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+/* Risk Modal 2-Column Layout */
+.risk-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.risk-col {
+  padding: 10px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.risk-col-title { font-size: 12px; font-weight: 700; color: var(--warn); margin-bottom: 6px; }
+.risk-item {
+  padding: 6px 8px; border-radius: 5px; font-size: 12.5px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.risk-item:hover { background: var(--surface); color: var(--accent-ink); }
+
+/* Context Menu */
+.ctx-menu {
+  position: fixed; z-index: 90; min-width: 176px;
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  padding: 5px; display: none; flex-direction: column; gap: 2px;
+}
+.ctx-menu.open { display: flex; }
+.ctx-item {
+  padding: 7px 10px; border-radius: var(--radius-sm);
+  font-size: 12.5px; color: var(--text); text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.ctx-item:hover { background: var(--surface-hover); }
+.ctx-item.danger { color: var(--danger); }
+.ctx-item.danger:hover { background: var(--danger-bg); }
+.ctx-sep { height: 1px; background: var(--border); margin: 3px 4px; }
+
+/* Toast + Undo */
+.toast-stack {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  padding: 9px 14px; border-radius: var(--radius-md);
+  background: var(--text); color: var(--surface);
+  box-shadow: var(--shadow-md); font-size: 13px; font-weight: 500;
+  display: flex; align-items: center; gap: 12px;
+  animation: toastIn 180ms var(--ease);
+}
+.toast-undo {
+  padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 700;
+  background: var(--accent); color: #fff;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Command Palette */
+.cmd-input {
+  width: 100%; padding: 14px 18px; font-size: 14.5px;
+  border: none; border-bottom: 1px solid var(--border); background: transparent;
+}
+.cmd-input:focus { outline: none; }
+.cmd-results { max-height: 360px; overflow-y: auto; padding: 8px; }
+.cmd-item {
+  padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.cmd-item:hover { background: var(--surface-hover); }
+
+/* Empty state */
+.empty-state {
+  padding: 48px 20px; text-align: center; color: var(--text-3);
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-md);
+  background: var(--surface);
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- ================= TOPBAR (52px, Aligned with R03 调度台) ================= -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <div class="brand-mark">知</div>
+        <span class="brand-name">知源</span>
+        <span class="brand-sub">ownway</span>
+      </div>
+      <nav class="primary-nav" aria-label="主导航">
+        <button class="nav-tab" onclick="showToast('已对齐 R03 调度台壳层规范，当前位于方向台原型')">调度台</button>
+        <button class="nav-tab active">方向台</button>
+      </nav>
+      <div class="pinned-links">
+        <button class="pin-link" onclick="showToast('快捷入口：JS智能体一体机')">JS智能体一体机</button>
+        <button class="pin-link" onclick="showToast('快捷入口：我的原则')">我的原则</button>
+        <button class="pin-link" onclick="showToast('快捷入口：我的解决方案库')">我的解决方案库</button>
+        <button class="pin-link" onclick="showToast('快捷入口：JS工作')">JS工作</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="theme-switcher" role="group" aria-label="主题切换">
+        <button class="theme-btn active" data-set-theme="apple" onclick="setTheme('apple')">极简白</button>
+        <button class="theme-btn" data-set-theme="raycast" onclick="setTheme('raycast')">光速黑</button>
+        <button class="theme-btn" data-set-theme="notion" onclick="setTheme('notion')">纸墨白</button>
+        <button class="theme-btn" data-set-theme="oppo" onclick="setTheme('oppo')">知源蓝</button>
+      </div>
+      <button class="kbd-btn" onclick="openCmdPalette()" title="全局搜索 (⌘K)">
+        <span>搜索六层</span>
+        <span class="kbd">⌘K</span>
+      </button>
+      <div class="sync-pill" title="本地存储正常">
+        <span class="sync-dot"></span>
+        <span>待同步</span>
+      </div>
+      <button class="btn btn-primary" onclick="openDirectionModal(null)">+ 新建目标</button>
+    </div>
+  </header>
+
+  <!-- ================= WORKSPACE SPLIT ================= -->
+  <div class="workspace">
+    <!-- LEFT STRATEGIC COMMAND RAIL (304px) -->
+    <aside class="command-rail" id="commandRail">
+      <!-- Rail Header (50px, aligned with Stage Bar) -->
+      <div class="rail-topbar">
+        <div class="rail-topbar-title">
+          <span class="rail-topbar-icon">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><polygon points="10.4,5.6 9.1,9.1 5.6,10.4 6.9,6.9" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span>战略命令栏</span>
+        </div>
+        <button class="rail-collapse-btn" onclick="state.railCollapsed=true;renderAll()" title="收起战略命令栏">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><path d="M10.5 6.2L8.7 8l1.8 1.8"/></svg>
+        </button>
+      </div>
+
+      <div class="rail-scroll">
+        <!-- Zone 1: North Star Vision & Mission Card -->
+        <div class="rail-anchor" id="railAnchor" onclick="openLayerView(1)">
+          <div class="rail-anchor-head">
+            <span class="rail-anchor-badge">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.2l1.8 4.4 4.7.4-3.6 3.1 1.1 4.6L8 11.2l-4 2.5 1.1-4.6L1.5 6l4.7-.4L8 1.2z"/></svg>
+              <span>L1–L2 北极星锚点</span>
+            </span>
+            <span class="rail-edit-pill">编辑</span>
+          </div>
+          <div class="rail-anchor-vision" id="anchorVisionText"></div>
+          <div class="rail-anchor-divider"></div>
+          <div class="rail-anchor-mission" id="anchorMissionText"></div>
+        </div>
+
+        <!-- Zone 2: 6-Layer Bento-Hairline Spine Matrix -->
+        <div class="rail-ledger">
+          <div class="rail-section-title">
+            <span>六层单源账本</span>
+            <span style="font-weight:500;opacity:.75;">点击下钻清单</span>
+          </div>
+          <div class="ledger-grid" id="ledgerGrid"></div>
+        </div>
+
+        <!-- Zone 3: Strategic Outline Tree -->
+        <div class="rail-tree-wrap">
+          <div class="rail-tree-head">
+            <span class="rail-eyebrow">目标 › 项目大纲</span>
+            <button class="btn btn-ghost btn-xs" onclick="clearAllFilters()" id="railResetBtn" style="display:none;">显示全部</button>
+          </div>
+          <div id="railTree"></div>
+        </div>
+      </div>
+
+      <!-- Zone 4: Risk Sentinel Footer -->
+      <div class="rail-footer" id="railFooter"></div>
+    </aside>
+
+    <!-- RIGHT MAIN STAGE -->
+    <main class="main-stage">
+      <!-- Slim 50px Stage Bar -->
+      <div class="stage-bar" id="stageBar"></div>
+
+      <!-- Dynamic Stage Canvas -->
+      <div class="stage-canvas" id="stageCanvas"></div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= OVERLAYS: DRAWERS & MODALS ================= -->
+<div class="overlay-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="mainDrawer" aria-modal="true"></aside>
+
+<div class="overlay-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="mainModal" role="dialog" aria-modal="true"></div>
+</div>
+
+<!-- Context Menu -->
+<div class="ctx-menu" id="ctxMenu"></div>
+
+<!-- Toast Stack -->
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+/* ==========================================================================
+   STATE & AUTHENTIC DOMAIN DATA (Aligned with R03 & Real Direction Desk)
+   ========================================================================== */
+const state = {
+  theme: 'apple',
+  railCollapsed: false,
+  viewMode: 'tower',       // 'tower' | 'pano' | 'curation'
+  activeLayerView: null,   // null | 1 | 2 | 3 | 5 | 6
+  curationLayout: 'pyramid', // 'pyramid' | 'tree'
+  activePanoProjectId: 'p1',
+  filters: {
+    goalId: null,
+    onlyFocused: false,
+    onlyStalled: false,
+    onlyRisk: false,
+    curationGoalId: '',
+    curationProjectId: '',
+    layer6Type: 'all' // 'all' | 'task' | 'topic' | 'orphan'
+  },
+  collapsedProjects: {},
+  curationCollapsedGoals: {},
+  vision: '以 AI 原生工具与系统化内容工程，放大个人与小团队的长期复利产出。',
+  mission: '每天把最重要的三件事与六层战略链路对齐，让每一次执行都能沉淀为可复用的资产与方法论。',
+  directions: [
+    { id: 'd1', name: '打造 AI 驱动的 B 端产品管理与赋能体系', term: 'mid', status: 'active' },
+    { id: 'd2', name: '构建可持续复利的内容生产与个人知识工程', term: 'long', status: 'active' },
+    { id: 'd3', name: '探索「教育 + AI」垂直场景的创新课题落地', term: 'short', status: 'paused' }
+  ],
+  projects: [
+    {
+      id: 'p1', directionId: 'd1', name: 'JS产品管理及 AI 赋能',
+      isFocused: true, pinned: true,
+      nextStep: '完善产品激励计提事宜并输出全生命周期细则评审稿',
+      lastActivityDays: 1,
+      diagnoseFingerprint: 'ok-1',
+      diagnoseCache: {
+        fingerprint: 'ok-1',
+        verdict: '整体链路健康，主攻推进节奏稳定，存在 1 项待挂接的未归属任务。',
+        advice: [
+          '优先将「梳理 Q1 研发协同规范」挂接到「产品管理系统建设及可视化呈现」指标下，消除断链。',
+          '「AI 赋能工作实践场景集合」已完成 2/3，建议本周收口并沉淀为团队复用模板。'
+        ]
+      }
+    },
+    {
+      id: 'p2', directionId: 'd2', name: '内容生产工程',
+      isFocused: true, pinned: false,
+      nextStep: '完成个人知识库索引方案并沉淀内容生产 Skill 解决方案包',
+      lastActivityDays: 2,
+      diagnoseFingerprint: 'stale',
+      diagnoseCache: {
+        fingerprint: 'old-fp',
+        verdict: '核心指标推进良好，但「短视频脚本自动化流水线」尚无支撑任务。',
+        advice: [
+          '为「短视频脚本自动化流水线」拆解 2–3 个可执行任务，或暂缓该指标。',
+          '继续保持选题成果与支撑任务的双轨对照，确保每次调研都有可发布产出。'
+        ]
+      }
+    },
+    {
+      id: 'p3', directionId: 'd2', name: '知源调度台',
+      isFocused: false, pinned: true,
+      nextStep: '完成 R04 方向台全界面重构原型验收并转入生产开发',
+      lastActivityDays: 0,
+      diagnoseFingerprint: null,
+      diagnoseCache: null
+    },
+    {
+      id: 'p4', directionId: 'd3', name: '教育+AI课题',
+      isFocused: false, pinned: false,
+      nextStep: '',
+      lastActivityDays: 18,
+      diagnoseFingerprint: null,
+      diagnoseCache: null
+    }
+  ],
+  metrics: [
+    { id: 'm1', projectId: 'p1', title: '产品管理全生命周期制度及各个环节实施细则', target: '形成覆盖立项-研发-发布-复盘的 4 阶段制度文档并评审通过', acceptance: '管理层签字确认且在 2 个核心产品线试运行' },
+    { id: 'm2', projectId: 'p1', title: 'AI 赋能工作实践场景集合', target: '落地 ≥ 6 个高频 AI 提效工作流并形成团队 SOP', acceptance: '团队成员平均周耗时下降 25%' },
+    { id: 'm3', projectId: 'p1', title: '产品管理系统建设及可视化呈现', target: '上线产品全盘看板，支持里程碑与健康度自动聚合', acceptance: '周会直接用看板过会，替代手工 PPT' },
+
+    { id: 'm4', projectId: 'p2', title: '构建内容生产 Skill 解决方案包', target: '封装选题、大纲、润色、视觉排版 4 套标准 Skill', acceptance: '单篇深度长文生产周期缩短至 3 小时内' },
+    { id: 'm5', projectId: 'p2', title: '短视频脚本自动化流水线', target: '打通热点抓取 → 结构化分镜 → 提词稿一键生成', acceptance: '连续输出 5 期实测脚本且完播率达标' },
+
+    { id: 'm6', projectId: 'p3', title: '知源产品上线并使用', target: '完成调度台 R03 与方向台 R04 重构并稳定日用', acceptance: '连续 30 天作为个人主力工作台，回归测试全绿' },
+
+    { id: 'm7', projectId: 'p4', title: '完成 K12 AI 助教核心场景调研报告', target: '访谈 8 位一线教师并输出痛点与产品原型机会图谱', acceptance: '形成可直接立项的 PRD 草案' }
+  ],
+  tasks: [
+    { id: 't1', projectId: 'p1', metricId: 'm1', title: '完善产品激励计提事宜', status: 'doing', priority: 'P0', dueDate: '2026-12-11', notes: '对齐财务口径与季度考核节点，输出细则 V2。' },
+    { id: 't2', projectId: 'p1', metricId: 'm1', title: '起草产品立项与需求变更评审清单', status: 'done', priority: 'P1', dueDate: '2026-12-09', notes: '已完成并在内部同步。' },
+    { id: 't3', projectId: 'p1', metricId: 'm2', title: '两个大赛的申报材料整理与 AI 案例提炼', status: 'done', priority: 'P0', dueDate: '2026-12-10', notes: '已提交终版。' },
+    { id: 't4', projectId: 'p1', metricId: 'm2', title: '沉淀 PRD 智能评审 Prompt 模板库', status: 'done', priority: 'P1', dueDate: '2026-12-08', notes: '' },
+    { id: 't5', projectId: 'p1', metricId: 'm2', title: '组织研发与产品团队 AI 工作流实操工作坊', status: 'todo', priority: 'P1', dueDate: '2026-12-16', notes: '' },
+    { id: 't6', projectId: 'p1', metricId: 'm3', title: '产品盘点与研讨工作策划', status: 'done', priority: 'P1', dueDate: '2026-12-08', notes: '' },
+    { id: 't7', projectId: 'p1', metricId: null, title: '梳理 Q1 跨部门研发协同规范', status: 'todo', priority: 'P2', dueDate: '2026-12-18', notes: '尚未挂接到具体成功指标（演示未归属任务收容与拖拽挂接）。' },
+
+    { id: 't8', projectId: 'p2', metricId: 'm4', title: '盘点 HTML 的高阶交互用法', status: 'done', priority: 'P1', dueDate: '2026-12-11', notes: '' },
+    { id: 't9', projectId: 'p2', metricId: 'm4', title: '个人知识库优化，特别是索引层面，产出解决方案', status: 'done', priority: 'P0', dueDate: '2026-12-11', notes: '重点解决检索召回率与跨项目双链。' },
+    { id: 't10', projectId: 'p2', metricId: 'm4', title: 'X 书签消化，技能沉淀，投入生产', status: 'doing', priority: 'P1', dueDate: '2026-12-13', notes: '' },
+    { id: 't11', projectId: 'p2', metricId: null, title: '整理 2026 年度高赞长文选题复盘表', status: 'todo', priority: 'P2', dueDate: '2026-12-20', notes: '' },
+
+    { id: 't12', projectId: 'p3', metricId: 'm6', title: '产品应用实践与 R03 调度台 V4.11.0 打包发版', status: 'done', priority: 'P0', dueDate: '2026-12-10', notes: '已完成 V4.11.0 打包。' },
+    { id: 't13', projectId: 'p3', metricId: 'm6', title: '完成方向台 R04 全界面重构高保真原型设计与验收', status: 'doing', priority: 'P0', dueDate: '2026-12-12', notes: '保持与调度台完全一致的架构规范与四套主题。' },
+
+    { id: 't14', projectId: 'p4', metricId: 'm7', title: '梳理教育+AI 头部产品商业模式对比', status: 'todo', priority: 'P2', dueDate: '2026-11-22', notes: '超过 14 天未更新，触发项目停滞提醒。' }
+  ],
+  // Topic outcomes (成果选题 — excluded from task completion rate!)
+  topics: [
+    { id: 'tp1', projectId: 'p2', metricId: 'm4', title: '深度长文：《从碎片收藏到 AI 知识引擎的索引重构》', stage: '已发布', outcomeUrl: 'articles/ai-knowledge-index.md', dueDate: '2026-12-10', tags: ['深度长文', '知识工程'], focusHistory: [{ date: '2026-12-09', done: true }, { date: '2026-12-10', done: true }], attachments: [{ name: '索引架构对比图.png', type: '图片', size: '420 KB' }], aiTouched: true, createdAt: '2026-12-02 10:15', updatedAt: '2026-12-10 18:40', notes: '代表性成果选题，不计入任务完成率。' },
+    { id: 'tp2', projectId: 'p1', metricId: 'm2', title: '内部分享：《B端产品经理如何构建自己的 AI 赋能工具箱》', stage: '打磨中', outcomeUrl: 'vault/AI赋能工具箱讲稿.md', dueDate: '2026-12-15', tags: ['内部分享', 'AI工作流'], focusHistory: [{ date: '2026-12-11', done: false }], attachments: [], aiTouched: false, createdAt: '2026-12-05 14:20', updatedAt: '2026-12-11 09:30', notes: '用于管理层与团队宣讲，已沉淀 4 个真实业务提效案例。' },
+    { id: 'tp3', projectId: 'p3', metricId: 'm6', title: '设计复盘：《知源调度台与方向台 100x 视觉与架构重构笔记》', stage: '构思中', outcomeUrl: '', dueDate: '', tags: ['设计复盘'], focusHistory: [], attachments: [], aiTouched: false, createdAt: '2026-12-11 08:00', updatedAt: '2026-12-11 08:00', notes: '' }
+  ],
+  // Resource Card Pool (R166: Independent Resource Cards, linked via supportLinks table)
+  resources: [
+    { id: 'r1', title: '产品全生命周期激励与计提口径测算表 V2', kind: '方案模板', url: 'docs/incentive-model-v2.xlsx', heat: 8, summary: '含立项/交付/回款三阶段计提比例公式与财务核对清单。' },
+    { id: 'r2', title: 'PRD 智能评审 Prompt 工程与 Rubric 评分标准', kind: 'Prompt 资产', url: 'vault/PRD智能评审Prompt.md', heat: 12, summary: '覆盖需求完整性、边界条件与研发可测性的 18 条检查项。' },
+    { id: 'r3', title: '知源 DESIGN.md 四套主题 Token 与排版规范', kind: '设计规范', url: 'docs/DESIGN.md', heat: 15, summary: 'Apple 极简白 / Raycast 光速黑 / Notion 纸墨白 / Oppo 知源蓝权威基准。' },
+    { id: 'r4', title: '个人知识库双链索引与混合检索架构白皮书', kind: '方法论', url: 'docs/hybrid-rag-index.pdf', heat: 6, summary: '向量召回 + BM25 + 图谱标签的三层检索融合实践。' },
+    { id: 'r5', title: '跨部门研发协同与需求变更评审 SOP', kind: '流程文档', url: 'docs/rd-collab-sop.md', heat: 4, summary: '明确需求冻结窗口、紧急插单审批与里程碑回溯机制。' }
+  ],
+  // Independent supportLinks table (R166: cards never store each other's IDs; unlinking only removes the link)
+  supportLinks: [
+    { id: 'sl1', targetType: 'task', targetId: 't1', resourceId: 'r1', source: 'ai', why: '直接提供激励计提口径公式与财务核对模板，可复用至评审稿。' },
+    { id: 'sl2', targetType: 'task', targetId: 't1', resourceId: 'r5', source: 'manual', why: '' },
+    { id: 'sl3', targetType: 'task', targetId: 't4', resourceId: 'r2', source: 'manual', why: '' },
+    { id: 'sl4', targetType: 'task', targetId: 't9', resourceId: 'r4', source: 'ai', why: '包含索引分层与双链召回优化的核心实施方案。' },
+    { id: 'sl5', targetType: 'task', targetId: 't13', resourceId: 'r3', source: 'manual', why: '' },
+    { id: 'sl6', targetType: 'topic', targetId: 'tp1', resourceId: 'r4', source: 'manual', why: '' },
+    { id: 'sl7', targetType: 'topic', targetId: 'tp2', resourceId: 'r2', source: 'ai', why: '可作为讲稿中「PRD 评审提效」章节的一手演示素材。' }
+  ],
+  railCollapsedGoals: {},
+  todayDate: '2026-12-11',
+  todayFocusIds: ['t1', 't8', 't9'],
+  drawerDetailFocus: 'all', // 'all' | 'focus' | 'resources' | 'owner'
+  armDeleteId: null,
+  undoStack: null
+};
+
+// Enrich tasks with production TaskDetailDrawer metadata on boot
+(function hydrateTaskMeta() {
+  const presets = {
+    t1: { url: 'docs/incentive-v2.docx', tags: ['激励体系', '财务对齐'], focusHistory: [{ date: '2026-12-09', done: false }, { date: '2026-12-11', done: false }], attachments: [{ name: '季度激励测算表_v2.pdf', type: 'PDF', size: '1.2 MB' }], aiTouched: true, createdAt: '2026-12-03 09:40', updatedAt: '2026-12-11 08:15' },
+    t9: { url: 'vault/知识库索引方案.md', tags: ['知识工程', '索引优化'], focusHistory: [{ date: '2026-12-10', done: false }, { date: '2026-12-11', done: true }], attachments: [{ name: '索引召回对比.html', type: 'HTML', size: '86 KB' }], aiTouched: true, createdAt: '2026-12-04 11:20', updatedAt: '2026-12-11 10:05' },
+    t13: { url: 'docs/R04方向台重构.md', tags: ['R04重构', '前端交互'], focusHistory: [{ date: '2026-12-11', done: false }], attachments: [{ name: '方向台重构草图.png', type: '图片', size: '640 KB' }], aiTouched: false, createdAt: '2026-12-10 16:00', updatedAt: '2026-12-11 09:50' }
+  };
+  state.tasks.forEach((t, idx) => {
+    const p = presets[t.id] || {};
+    t.url = p.url ?? '';
+    t.tags = p.tags ? [...p.tags] : (t.metricId ? ['链路任务'] : ['待归属']);
+    t.focusHistory = p.focusHistory ? [...p.focusHistory] : (t.status === 'done' ? [{ date: t.dueDate || '2026-12-10', done: true }] : []);
+    t.attachments = p.attachments ? [...p.attachments] : [];
+    t.aiTouched = !!p.aiTouched;
+    t.createdAt = p.createdAt || `2026-12-0${(idx % 7) + 1} 10:00`;
+    t.updatedAt = p.updatedAt || `2026-12-11 09:1${idx % 9}`;
+  });
+})();
+
+/* ==========================================================================
+   COMPUTED HELPERS & SINGLE-SOURCE READINGS
+   ========================================================================== */
+const TERM_MAP = { long: '远期', mid: '中期', short: '近期' };
+const STATUS_MAP = { active: '进行中', paused: '暂停', archived: '归档' };
+const TASK_STATUS_MAP = { todo: '待开始', doing: '进行中', blocked: '已阻塞', done: '已完成' };
+const TOPIC_STAGE_LIST = ['构思中', '打磨中', '已发布'];
+
+function uid(prefix) { return prefix + '_' + Math.random().toString(36).slice(2, 8); }
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function isProjectStalled(p) { return (p.lastActivityDays || 0) >= 14; }
+function getProjectMetrics(pid) { return state.metrics.filter(m => m.projectId === pid); }
+function getMetricTasks(mid) { return state.tasks.filter(t => t.metricId === mid); }
+function getMetricTopics(mid) { return state.topics.filter(tp => tp.metricId === mid); }
+function getProjectTasks(pid) { return state.tasks.filter(t => t.projectId === pid); }
+function getProjectOrphans(pid) { return state.tasks.filter(t => t.projectId === pid && !t.metricId); }
+
+function getMetricProgress(mid) {
+  const list = getMetricTasks(mid);
+  const done = list.filter(t => t.status === 'done').length;
+  return { done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+}
+
+function getProjectProgress(pid) {
+  const list = getProjectTasks(pid);
+  const done = list.filter(t => t.status === 'done').length;
+  return { done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+}
+
+function getProjectNextStep(p) {
+  if (p.nextStep && p.nextStep.trim()) return { text: p.nextStep.trim(), derived: false };
+  const active = state.tasks.find(t => t.projectId === p.id && t.status !== 'done');
+  if (active) return { text: active.title, derived: true };
+  return { text: '暂无下一步，点击项目补充或新增任务', derived: true };
+}
+
+function getProjectRisks(pid) {
+  const zeroMetrics = getProjectMetrics(pid).filter(m => getMetricTasks(m.id).length === 0);
+  const orphans = getProjectOrphans(pid);
+  return { zeroMetrics, orphans, count: zeroMetrics.length + orphans.length };
+}
+
+function getAllRisks() {
+  const groups = [];
+  let total = 0;
+  state.directions.forEach(d => {
+    const projs = state.projects.filter(p => p.directionId === d.id);
+    projs.forEach(p => {
+      const r = getProjectRisks(p.id);
+      if (r.count > 0) {
+        total += r.count;
+        groups.push({ direction: d, project: p, ...r });
+      }
+    });
+  });
+  return { total, groups };
+}
+
+function getDirectionHealth() {
+  const activeDirs = state.directions.filter(d => d.status !== 'archived');
+  if (!activeDirs.length) return 100;
+  const healthy = activeDirs.filter(d => {
+    const ps = state.projects.filter(p => p.directionId === d.id);
+    if (!ps.length) return false;
+    return ps.some(p => !isProjectStalled(p));
+  }).length;
+  return Math.round((healthy / activeDirs.length) * 100);
+}
+
+function getVisibleProjects(dirId) {
+  return state.projects.filter(p => {
+    if (dirId && p.directionId !== dirId) return false;
+    if (state.filters.onlyFocused && !p.isFocused) return false;
+    if (state.filters.onlyStalled && !isProjectStalled(p)) return false;
+    if (state.filters.onlyRisk && getProjectRisks(p.id).count === 0) return false;
+    return true;
+  }).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+}
+
+function getProjectFingerprint(pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return '';
+  const r = getProjectRisks(pid);
+  const prog = getProjectProgress(pid);
+  return `${p.name}|${p.nextStep}|${r.count}|${prog.done}/${prog.total}`;
+}
+
+function renderProgressRing(pct, size = 26) {
+  const r = 10, c = 2 * Math.PI * r;
+  const off = c - (pct / 100) * c;
+  return `<div class="ring-wrap" title="任务完成率 ${pct}%">
+    <svg class="ring-svg" style="width:${size}px;height:${size}px" viewBox="0 0 24 24">
+      <circle class="ring-bg" cx="12" cy="12" r="${r}"></circle>
+      <circle class="ring-fg" cx="12" cy="12" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle>
+    </svg>
+    <span class="ring-text">${pct}%</span>
+  </div>`;
+}
+
+/* ==========================================================================
+   MASTER RENDER
+   ========================================================================== */
+function renderAll() {
+  renderRail();
+  renderStageBar();
+  renderCanvas();
+}
+
+const SVG_PIN = `<svg class="tree-pin-svg" viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.6l4.6 4.6-1.1 1.1-1.3-.4-2.6 2.6.5 2.4-1.1 1.1-2.5-2.5-3.2 3.2-.9-.9 3.2-3.2-2.5-2.5 1.1-1.1 2.4.5 2.6-2.6-.4-1.3 1.1-1.1z"/></svg>`;
+const SVG_CHEVRON = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>`;
+const SVG_WARN = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2L14.2 13H1.8L8 2.2z"/><line x1="8" y1="6.2" x2="8" y2="9.2"/><circle cx="8" cy="11.2" r=".6" fill="currentColor"/></svg>`;
+const SVG_CHECK_CIRCLE = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.4-3.6"/></svg>`;
+
+function renderRail() {
+  const rail = document.getElementById('commandRail');
+  rail.classList.toggle('collapsed', state.railCollapsed);
+
+  // Zone 1: North Star Vision & Mission Card
+  document.getElementById('anchorVisionText').textContent = state.vision;
+  document.getElementById('anchorMissionText').textContent = state.mission;
+  document.getElementById('railAnchor').classList.toggle('active', state.activeLayerView === 1 || state.activeLayerView === 2);
+
+  // Zone 2: 6-Layer Bento-Hairline Spine Matrix
+  const layers = [
+    { num: 1, name: '愿景', val: state.vision.trim() ? '1' : '0' },
+    { num: 2, name: '使命', val: state.mission.trim() ? '1' : '0' },
+    { num: 3, name: '目标', val: String(state.directions.length) },
+    { num: 4, name: '项目', val: String(state.projects.length) },
+    { num: 5, name: '指标', val: String(state.metrics.length) },
+    { num: 6, name: '任务/果', val: String(state.tasks.length), sub: `+${state.topics.length}果` }
+  ];
+  document.getElementById('ledgerGrid').innerHTML = layers.map(l => `
+    <button class="ledger-cell ${state.activeLayerView === l.num ? 'active' : ''}" onclick="handleLedgerClick(${l.num})">
+      <div class="ledger-cell-top"><span class="ledger-l-tag">L${l.num}</span><span>${l.name}</span></div>
+      <div class="ledger-cell-val"><span>${l.val}</span>${l.sub ? `<span class="ledger-cell-sub">${l.sub}</span>` : ''}</div>
+    </button>
+  `).join('');
+
+  // Zone 3: Strategic Outline Tree (Card-Framed Goal Groups)
+  const hasFilter = !!(state.filters.goalId || state.filters.onlyFocused || state.filters.onlyStalled || state.filters.onlyRisk);
+  document.getElementById('railResetBtn').style.display = hasFilter ? 'inline-flex' : 'none';
+
+  document.getElementById('railTree').innerHTML = state.directions.map(d => {
+    const projs = state.projects.filter(p => p.directionId === d.id);
+    const isGoalFiltered = state.filters.goalId === d.id;
+    const isCollapsed = !!state.railCollapsedGoals[d.id];
+    return `<div class="tree-goal">
+      <div class="tree-goal-row ${isGoalFiltered ? 'filtered' : ''}" onclick="selectRailGoal('${d.id}')">
+        <span class="tree-chevron ${isCollapsed ? 'collapsed' : ''}" onclick="event.stopPropagation();state.railCollapsedGoals['${d.id}']=!state.railCollapsedGoals['${d.id}'];renderRail()" title="展开/收起项目">${SVG_CHEVRON}</span>
+        <span class="tree-goal-name" title="${esc(d.name)}">${esc(d.name)}</span>
+        <span class="tree-goal-term">${TERM_MAP[d.term]}</span>
+      </div>
+      ${isCollapsed ? '' : `<div class="tree-projects">
+        ${projs.map(p => {
+          const prog = getProjectProgress(p.id);
+          const stalled = isProjectStalled(p);
+          const isActive = (state.viewMode === 'pano' && state.activePanoProjectId === p.id && !state.activeLayerView);
+          const dotCls = stalled ? 'stalled' : (p.isFocused ? 'focused' : '');
+          return `<div class="tree-proj-row ${isActive ? 'active' : ''} ${stalled ? 'is-stalled' : ''}" onclick="selectRailProject('${p.id}')">
+            <span class="tree-proj-dot ${dotCls}" title="${p.isFocused ? '主攻项目' : (stalled ? '停滞 14d+' : '进行中')}"></span>
+            ${p.pinned ? SVG_PIN : ''}
+            <span class="tree-proj-name" title="${esc(p.name)}">${esc(p.name)}</span>
+            <span class="tree-proj-prog">
+              <span class="tree-mini-bar"><span class="tree-mini-fill" style="width:${prog.pct}%"></span></span>
+              <span class="tree-proj-pct">${prog.pct}%</span>
+            </span>
+          </div>`;
+        }).join('')}
+      </div>`}
+    </div>`;
+  }).join('');
+
+  // Zone 4: Elevated Risk Sentinel Card
+  const risks = getAllRisks();
+  document.getElementById('railFooter').innerHTML = `
+    <div class="risk-card ${risks.total > 0 ? 'has-risk' : 'clean'}">
+      <div class="risk-status ${risks.total > 0 ? 'has-risk' : 'clean'}">
+        ${risks.total > 0 ? SVG_WARN : SVG_CHECK_CIRCLE}
+        <span>${risks.total > 0 ? `${risks.total} 处断链` : '链路完整'}</span>
+      </div>
+      <div class="rail-footer-actions">
+        <button class="btn btn-xs ${state.filters.onlyRisk ? 'btn-accent-soft' : ''}" onclick="toggleFilter('onlyRisk')">筛选</button>
+        <button class="btn btn-xs" onclick="openRiskModal()">清单</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderStageBar() {
+  const health = getDirectionHealth();
+  const focusedCount = state.projects.filter(p => p.isFocused).length;
+  const stalledCount = state.projects.filter(p => isProjectStalled(p)).length;
+
+  const chips = [];
+  if (state.filters.goalId) {
+    const g = state.directions.find(d => d.id === state.filters.goalId);
+    if (g) chips.push(`<span class="filter-chip">目标: ${esc(g.name.slice(0,10))}… <button onclick="state.filters.goalId=null;renderAll()">×</button></span>`);
+  }
+  if (state.filters.onlyFocused) chips.push(`<span class="filter-chip">仅主攻 <button onclick="toggleFilter('onlyFocused')">×</button></span>`);
+  if (state.filters.onlyStalled) chips.push(`<span class="filter-chip">仅停滞 <button onclick="toggleFilter('onlyStalled')">×</button></span>`);
+  if (state.filters.onlyRisk) chips.push(`<span class="filter-chip">仅断链 <button onclick="toggleFilter('onlyRisk')">×</button></span>`);
+
+  const centerHtml = state.activeLayerView ? `
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="badge badge-accent">层级专属视图 · L${state.activeLayerView}</span>
+      <button class="btn btn-sm" onclick="exitLayerView()">× 返回${state.viewMode==='tower'?'项目塔':state.viewMode==='pano'?'项目全景':'六层全景'}</button>
+    </div>
+  ` : `
+    <div class="seg-switch" role="tablist">
+      <button class="seg-btn ${state.viewMode==='tower'?'active':''}" onclick="switchViewMode('tower')">项目塔</button>
+      <button class="seg-btn ${state.viewMode==='pano'?'active':''}" onclick="switchViewMode('pano')">项目全景</button>
+      <button class="seg-btn ${state.viewMode==='curation'?'active':''}" onclick="switchViewMode('curation')">六层全景</button>
+    </div>
+  `;
+
+  let rightHtml = '';
+  if (!state.activeLayerView) {
+    if (state.viewMode === 'tower') {
+      rightHtml = `
+        <button class="btn btn-sm btn-ghost" onclick="toggleAllTowerCollapse()">折叠/展开</button>
+        <button class="btn btn-sm" onclick="openExportMenu()">导出</button>
+      `;
+    } else if (state.viewMode === 'pano') {
+      rightHtml = `
+        <button class="btn btn-sm" onclick="openDiagnoseModal(state.activePanoProjectId)">✦ AI 诊断</button>
+        <button class="btn btn-sm" onclick="exportProjectMarkdown(state.activePanoProjectId)">导出 MD</button>
+        <button class="btn btn-sm" onclick="exportProjectHtml(state.activePanoProjectId)">导出 HTML</button>
+      `;
+    } else if (state.viewMode === 'curation') {
+      rightHtml = `
+        <div class="seg-switch">
+          <button class="seg-btn ${state.curationLayout==='pyramid'?'active':''}" style="height:22px;padding:0 9px;font-size:11.5px;" onclick="state.curationLayout='pyramid';renderAll()">金字塔</button>
+          <button class="seg-btn ${state.curationLayout==='tree'?'active':''}" style="height:22px;padding:0 9px;font-size:11.5px;" onclick="state.curationLayout='tree';renderAll()">树状</button>
+        </div>
+        <button class="btn btn-sm" onclick="exportCurationMarkdown()">导出 MD</button>
+      `;
+    }
+  }
+
+  const expandBtnHtml = state.railCollapsed ? `
+    <button class="stage-expand-btn" onclick="state.railCollapsed=false;renderAll()" title="展开战略命令栏">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><path d="M8.8 6.2L10.6 8l-1.8 1.8"/></svg>
+      <span>战略栏</span>
+    </button>
+  ` : '';
+
+  document.getElementById('stageBar').innerHTML = `
+    <div class="stage-bar-left">
+      ${expandBtnHtml}
+      <div class="readings-strip">
+        <span class="reading-item" onclick="clearAllFilters()" title="非停滞战略目标 ÷ 总活跃目标">方向健康度 <strong>${health}%</strong></span>
+        <span class="reading-sep"></span>
+        <span class="reading-item is-accent ${state.filters.onlyFocused?'active-filter':''}" onclick="toggleFilter('onlyFocused')" title="点击仅看主攻项目（上限 3）">主攻 <strong>${focusedCount}/3</strong></span>
+        <span class="reading-sep"></span>
+        <span class="reading-item ${stalledCount>0?'is-warn':''} ${state.filters.onlyStalled?'active-filter':''}" onclick="toggleFilter('onlyStalled')" title="14天以上无活跃任务更新">停滞 <strong>${stalledCount}</strong></span>
+      </div>
+      ${chips.join('')}
+    </div>
+    <div class="stage-bar-center">${centerHtml}</div>
+    <div class="stage-bar-right">${rightHtml}</div>
+  `;
+}
+
+function renderCanvas() {
+  const el = document.getElementById('stageCanvas');
+  if (state.activeLayerView === 1 || state.activeLayerView === 2) {
+    el.innerHTML = renderLayer12Panel();
+  } else if (state.activeLayerView === 3) {
+    el.innerHTML = renderLayer3List();
+  } else if (state.activeLayerView === 5) {
+    el.innerHTML = renderLayer5List();
+  } else if (state.activeLayerView === 6) {
+    el.innerHTML = renderLayer6List();
+  } else if (state.viewMode === 'tower') {
+    el.innerHTML = renderTowerView();
+  } else if (state.viewMode === 'pano') {
+    el.innerHTML = renderPanoView();
+  } else {
+    el.innerHTML = renderCurationView();
+  }
+}
+
+/* ==========================================================================
+   VIEW 1: PROJECT TOWER RENDERER
+   ========================================================================== */
+function renderTowerView() {
+  const dirs = state.directions.filter(d => !state.filters.goalId || d.id === state.filters.goalId);
+  if (!dirs.length) return `<div class="empty-state">暂无匹配的战略目标。<br><button class="btn btn-primary" style="margin-top:12px;" onclick="openDirectionModal(null)">+ 新建战略目标</button></div>`;
+
+  return `<div class="tower-wrap">
+    ${dirs.map(d => {
+      const projs = getVisibleProjects(d.id);
+      if ((state.filters.onlyFocused || state.filters.onlyStalled || state.filters.onlyRisk) && !projs.length) return '';
+      return `<section class="goal-section" id="goal-${d.id}">
+        <div class="goal-header">
+          <div class="goal-header-left">
+            <span class="goal-layer-tag">L3 目标</span>
+            <div class="goal-title" ondblclick="inlineRenameGoal('${d.id}', this)" title="双击直接重命名">${esc(d.name)}</div>
+            <div class="goal-meta">
+              <span class="badge badge-neutral">${TERM_MAP[d.term]}</span>
+              <span class="badge ${d.status==='active'?'badge-ok':d.status==='paused'?'badge-warn':'badge-neutral'}">${STATUS_MAP[d.status]}</span>
+            </div>
+          </div>
+          <div class="goal-actions">
+            <button class="btn btn-xs" onclick="quickAddProject('${d.id}')">+ 项目</button>
+            <button class="btn btn-xs btn-ghost" onclick="openAiDrawer('project','${d.id}')">✦ AI建议项目</button>
+            <button class="btn btn-xs btn-ghost" onclick="openImportModal('goal','${d.id}')">导入模板</button>
+            <button class="btn btn-xs btn-ghost" onclick="state.filters.goalId=state.filters.goalId==='${d.id}'?null:'${d.id}';renderAll()">${state.filters.goalId===d.id?'看全部':'只看我'}</button>
+            <button class="btn btn-xs btn-ghost" onclick="openDirectionModal('${d.id}')">编辑</button>
+            <button class="btn btn-xs btn-ghost" style="color:var(--danger)" onclick="deleteDirection('${d.id}')">删除</button>
+          </div>
+        </div>
+        <div class="project-list">
+          ${projs.length ? projs.map(p => renderProjectTower(p)).join('') : `<div class="empty-state" style="padding:20px;">此战略目标下暂无攻坚项目 <button class="btn btn-xs" style="margin-left:8px;" onclick="quickAddProject('${d.id}')">+ 新建项目</button></div>`}
+        </div>
+      </section>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderProjectTower(p) {
+  const prog = getProjectProgress(p.id);
+  const next = getProjectNextStep(p);
+  const metrics = getProjectMetrics(p.id);
+  const orphans = getProjectOrphans(p.id);
+  const collapsed = !!state.collapsedProjects[p.id];
+  const stalled = isProjectStalled(p);
+  const fp = getProjectFingerprint(p.id);
+  const diagStatus = !p.diagnoseCache ? '未诊断' : (p.diagnoseCache.fingerprint !== fp ? '诊断过期' : '已诊断');
+
+  return `<article class="project-tower ${p.isFocused?'is-focused':''} ${stalled?'is-stalled':''}" id="proj-${p.id}"
+    draggable="true" ondragstart="onDragStart(event,'project','${p.id}','${p.directionId}')"
+    ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropProject(event,'${p.id}','${p.directionId}',this)">
+    <div class="project-head">
+      <div class="project-head-left">
+        <span class="drag-handle" title="拖拽调整同目标下项目顺序">⋮⋮</span>
+        <button class="project-collapse-btn ${collapsed?'collapsed':''}" onclick="state.collapsedProjects['${p.id}']=!state.collapsedProjects['${p.id}'];renderAll()" title="展开/收起">▾</button>
+        <div class="project-title-group">
+          <div class="project-title-row">
+            <span class="project-title" onclick="openProjectDrawer('${p.id}')">${p.pinned ? '📌 ' : ''}${esc(p.name)}</span>
+            ${p.isFocused ? `<span class="badge badge-accent">主攻</span>` : ''}
+            ${stalled ? `<span class="badge badge-warn">停滞 ${p.lastActivityDays}d</span>` : ''}
+          </div>
+          <div class="project-next-step">
+            <span class="next-step-label">下一步</span>
+            <span>${esc(next.text)}${next.derived ? ' <span style="opacity:.55">(自动推演)</span>' : ''}</span>
+          </div>
+        </div>
+      </div>
+      <div class="project-head-right">
+        ${renderProgressRing(prog.pct)}
+        <button class="btn btn-xs ${diagStatus==='诊断过期'?'badge-warn':''}" onclick="openDiagnoseModal('${p.id}')" title="查看/运行项目 AI 诊断">✦ ${diagStatus}</button>
+        <button class="btn btn-xs" onclick="quickAddMetric('${p.id}')">+ 指标</button>
+        <button class="btn btn-xs" onclick="jumpToPano('${p.id}')">全景</button>
+        <button class="icon-btn" style="width:26px;height:26px;" onclick="openProjectMenu(event,'${p.id}')" title="更多操作">⋯</button>
+      </div>
+    </div>
+    ${collapsed ? '' : `
+      <div class="project-body">
+        <div class="attribution-rail">
+          ${metrics.length ? metrics.map(m => renderMetricBlock(m, p)).join('') : `
+            <div style="padding:10px 0;font-size:12.5px;color:var(--text-3);">
+              尚未拆解成功指标（L5）。<button class="btn btn-xs" style="margin-left:6px;" onclick="quickAddMetric('${p.id}')">+ 添加指标</button>
+              <button class="btn btn-xs btn-ghost" onclick="openAiDrawer('metric','${p.id}')">✦ AI建议指标</button>
+            </div>
+          `}
+        </div>
+        ${orphans.length ? `
+          <div class="orphan-box">
+            <div class="orphan-head">
+              <span>⚠ 未归属任务 (${orphans.length}) · 仅挂项目未挂指标</span>
+              <span style="font-weight:400;color:var(--text-3);">可直接拖拽至上方指标归属</span>
+            </div>
+            <div class="metric-items">
+              ${orphans.map(t => renderTaskRow(t, true)).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `}
+  </article>`;
+}
+
+function renderMetricBlock(m, p) {
+  const tasks = getMetricTasks(m.id);
+  const topics = getMetricTopics(m.id);
+  const prog = getMetricProgress(m.id);
+  const isZero = tasks.length === 0;
+
+  return `<div class="metric-block" id="metric-${m.id}"
+    draggable="true" ondragstart="onDragStart(event,'metric','${m.id}','${p.id}')"
+    ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropOnMetric(event,'${m.id}','${p.id}',this)">
+    <div class="metric-head">
+      <div class="metric-head-left">
+        <span class="metric-dot ${isZero?'is-zero':''}"></span>
+        <span class="metric-title" ondblclick="inlineRenameMetric('${m.id}', this)" title="双击直接重命名">${esc(m.title)}</span>
+        <div class="metric-prog-inline">
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${prog.pct}%"></div></div>
+          <span class="mini-bar-label">${prog.done}/${prog.total}</span>
+        </div>
+      </div>
+      <div class="metric-actions">
+        <button class="btn btn-xs btn-ghost" onclick="openMetricDrawer('${m.id}')">详情 ›</button>
+        <button class="btn btn-xs btn-ghost" onclick="openAiDrawer('task','${m.id}')">✦ AI拆解</button>
+        <button class="btn btn-xs" onclick="openTaskAddDrawer('${p.id}','${m.id}')">+ 任务</button>
+        <button class="icon-btn" style="width:22px;height:22px;" onclick="openMetricMenu(event,'${m.id}')">⋯</button>
+      </div>
+    </div>
+    <div class="metric-items">
+      ${tasks.map(t => renderTaskRow(t, false)).join('')}
+      ${topics.map(tp => `
+        <div class="task-row" onclick="openTopicDrawer('${tp.id}')">
+          <span class="badge badge-teal">成果</span>
+          <span class="task-title">${esc(tp.title)}</span>
+          <span class="task-meta">${esc(tp.stage)} · 不计完成率</span>
+        </div>
+      `).join('')}
+      ${isZero ? `
+        <div class="zero-task-prompt">
+          <span>该指标暂无支撑任务（断链风险）</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-xs" onclick="openTaskAddDrawer('${p.id}','${m.id}')">+ 绑定任务</button>
+            <button class="btn btn-xs btn-ghost" onclick="openAiDrawer('task','${m.id}')">✦ AI拆解</button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  </div>`;
+}
+
+function renderTaskRow(t, isOrphan) {
+  const isDone = t.status === 'done';
+  return `<div class="task-row ${isDone?'is-done':''}" id="task-${t.id}"
+    draggable="true" ondragstart="onDragStart(event,'task','${t.id}','${t.projectId}')">
+    <button class="task-check ${isDone?'checked':''}" onclick="toggleTaskDone('${t.id}')" title="标记完成/未完成">${isDone?'✓':''}</button>
+    <span class="task-title" onclick="openTaskDrawer('${t.id}')">${esc(t.title)}</span>
+    <span class="task-meta">
+      <span class="badge badge-neutral" style="height:18px;font-size:10.5px;">${t.priority}</span>
+      ${t.dueDate ? `<span>${t.dueDate.slice(5)}</span>` : ''}
+      ${isOrphan ? `<button class="btn btn-xs" onclick="openBindMetricPicker(event,'${t.id}')">+ 挂指标</button>` : ''}
+    </span>
+    <button class="task-unbind-btn" onclick="unbindTask('${t.id}', ${isOrphan})" title="${isOrphan?'从项目解绑回任务池':'解绑指标（退回未归属，不删任务）'}">×</button>
+  </div>`;
+}
+
+/* ==========================================================================
+   VIEW 2: PROJECT PANORAMA RENDERER
+   ========================================================================== */
+function renderPanoView() {
+  let p = state.projects.find(x => x.id === state.activePanoProjectId) || state.projects[0];
+  if (!p) return `<div class="empty-state">暂无攻坚项目。</div>`;
+  state.activePanoProjectId = p.id;
+  const metrics = getProjectMetrics(p.id);
+  const orphans = getProjectOrphans(p.id);
+  const prog = getProjectProgress(p.id);
+  const risks = getProjectRisks(p.id);
+  const next = getProjectNextStep(p);
+
+  return `<div class="pano-wrap">
+    <div class="pano-header">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <select class="pano-proj-select" onchange="state.activePanoProjectId=this.value;renderAll()">
+          ${state.projects.map(x => `<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}
+        </select>
+        ${p.isFocused ? `<span class="badge badge-accent">主攻</span>` : ''}
+        <div class="project-next-step" style="margin:0;">
+          <span class="next-step-label">下一步</span>
+          <span>${esc(next.text)}</span>
+        </div>
+      </div>
+      <div class="pano-stats">
+        <span>指标 <strong>${metrics.length}</strong></span>
+        <span>任务 <strong>${prog.done}/${prog.total}</strong> (${prog.pct}%)</span>
+        <span>断链 <strong style="color:${risks.count?'var(--warn)':'var(--ok)'}">${risks.count}</strong></span>
+        <button class="btn btn-sm btn-primary" onclick="quickAddMetric('${p.id}')">+ 新建指标</button>
+      </div>
+    </div>
+
+    <div class="pano-lanes">
+      ${metrics.map(m => {
+        const tasks = getMetricTasks(m.id);
+        const topics = getMetricTopics(m.id);
+        const mp = getMetricProgress(m.id);
+        return `<div class="pano-lane" ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropOnMetric(event,'${m.id}','${p.id}',this)">
+          <div class="pano-lane-head">
+            <div class="pano-lane-title-row">
+              <span class="pano-lane-title" onclick="openMetricDrawer('${m.id}')">${esc(m.title)}</span>
+              <span class="badge ${tasks.length===0?'badge-warn':'badge-neutral'}">${mp.done}/${mp.total}</span>
+            </div>
+            <div class="mini-bar" style="width:100%;"><div class="mini-bar-fill" style="width:${mp.pct}%"></div></div>
+          </div>
+          <div class="pano-lane-body">
+            ${tasks.map(t => {
+              const done = t.status === 'done';
+              return `<div class="pano-task-card ${done?'is-done':''}" draggable="true" ondragstart="onDragStart(event,'task','${t.id}','${p.id}')">
+                <button class="task-check ${done?'checked':''}" style="margin-top:2px;" onclick="toggleTaskDone('${t.id}')">${done?'✓':''}</button>
+                <div style="flex:1;min-width:0;" onclick="openTaskDrawer('${t.id}')">
+                  <div class="pano-task-title">${esc(t.title)}</div>
+                  <div style="font-size:11px;color:var(--text-3);margin-top:3px;">${t.priority} · ${TASK_STATUS_MAP[t.status]}${t.dueDate?' · '+t.dueDate.slice(5):''}</div>
+                </div>
+              </div>`;
+            }).join('')}
+            ${topics.map(tp => `
+              <div class="pano-task-card" style="border-left:2px solid var(--teal);" onclick="openTopicDrawer('${tp.id}')">
+                <span class="badge badge-teal">成果</span>
+                <div style="flex:1;min-width:0;">
+                  <div class="pano-task-title">${esc(tp.title)}</div>
+                  <div style="font-size:11px;color:var(--text-3);margin-top:2px;">${esc(tp.stage)} · 不计完成率</div>
+                </div>
+              </div>
+            `).join('')}
+            ${!tasks.length ? `<div class="zero-task-prompt" style="margin-top:4px;"><span>零任务指标，拖拽任务至此或新建</span></div>` : ''}
+          </div>
+          <div class="pano-lane-foot">
+            <button class="btn btn-sm btn-ghost" style="width:100%;" onclick="openTaskAddDrawer('${p.id}','${m.id}')">+ 添加任务</button>
+          </div>
+        </div>`;
+      }).join('')}
+
+      <!-- Rightmost Orphan Containment Lane -->
+      <div class="pano-lane is-orphan" ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropOnOrphanLane(event,'${p.id}',this)">
+        <div class="pano-lane-head">
+          <div class="pano-lane-title-row">
+            <span class="pano-lane-title" style="color:var(--warn);">无归属任务收容道</span>
+            <span class="badge badge-warn">${orphans.length}</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-3);">拖入此处解绑指标；拖出至左侧泳道完成归属</div>
+        </div>
+        <div class="pano-lane-body">
+          ${orphans.length ? orphans.map(t => {
+            const done = t.status === 'done';
+            return `<div class="pano-task-card ${done?'is-done':''}" draggable="true" ondragstart="onDragStart(event,'task','${t.id}','${p.id}')">
+              <button class="task-check ${done?'checked':''}" style="margin-top:2px;" onclick="toggleTaskDone('${t.id}')">${done?'✓':''}</button>
+              <div style="flex:1;min-width:0;" onclick="openTaskDrawer('${t.id}')">
+                <div class="pano-task-title">${esc(t.title)}</div>
+                <div style="font-size:11px;color:var(--text-3);margin-top:3px;">${t.priority} · 未归属</div>
+              </div>
+            </div>`;
+          }).join('') : `<div style="padding:24px 8px;text-align:center;font-size:12px;color:var(--text-3);">当前项目无未归属任务 ✓</div>`}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ==========================================================================
+   VIEW 3: SIX-LAYER CURATION MIRROR (Pyramid & Tree)
+   ========================================================================== */
+function renderCurationView() {
+  const dirs = state.directions.filter(d => !state.filters.curationGoalId || d.id === state.filters.curationGoalId);
+
+  const toolbar = `<div class="curation-toolbar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="badge badge-neutral">只读策展镜像</span>
+      <select class="select" style="width:auto;height:28px;padding:0 8px;font-size:12.5px;" onchange="state.filters.curationGoalId=this.value;state.filters.curationProjectId='';renderAll()">
+        <option value="">全部战略目标</option>
+        ${state.directions.map(d => `<option value="${d.id}" ${state.filters.curationGoalId===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}
+      </select>
+      <select class="select" style="width:auto;height:28px;padding:0 8px;font-size:12.5px;" onchange="state.filters.curationProjectId=this.value;renderAll()">
+        <option value="">全部攻坚项目</option>
+        ${state.projects.filter(p => !state.filters.curationGoalId || p.directionId === state.filters.curationGoalId)
+          .map(p => `<option value="${p.id}" ${state.filters.curationProjectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="font-size:12px;color:var(--text-3);">支持同项目内拖拽任务重挂指标</span>
+      <button class="btn btn-xs" onclick="state.curationCollapsedGoals={};renderAll()">全部展开</button>
+      <button class="btn btn-xs" onclick="state.directions.forEach(d=>state.curationCollapsedGoals[d.id]=true);renderAll()">折叠至目标</button>
+    </div>
+  </div>`;
+
+  const rootBand = `<div class="curation-root-band">
+    <div class="curation-root-card" onclick="openCurationReadDrawer('vision')">
+      <div class="curation-root-label">L1 愿景 · VISION</div>
+      <div class="curation-root-text">${esc(state.vision)}</div>
+    </div>
+    <div class="curation-root-card" onclick="openCurationReadDrawer('mission')">
+      <div class="curation-root-label">L2 使命 · MISSION</div>
+      <div class="curation-root-text">${esc(state.mission)}</div>
+    </div>
+  </div>`;
+
+  let bodyHtml = '';
+  if (state.curationLayout === 'pyramid') {
+    bodyHtml = `<div class="pyramid-goals">
+      ${dirs.map(d => {
+        const projs = state.projects.filter(p => p.directionId === d.id && (!state.filters.curationProjectId || p.id === state.filters.curationProjectId));
+        const isCol = !!state.curationCollapsedGoals[d.id];
+        return `<div class="pyramid-goal-col">
+          <div class="pyramid-goal-head" onclick="openCurationReadDrawer('direction','${d.id}')">
+            <div style="min-width:0;">
+              <div style="font-size:11px;color:var(--text-3);font-weight:600;">L3 战略目标 · ${TERM_MAP[d.term]}</div>
+              <div style="font-size:13.5px;font-weight:700;margin-top:2px;">${esc(d.name)}</div>
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();state.curationCollapsedGoals['${d.id}']=!state.curationCollapsedGoals['${d.id}'];renderAll()">${isCol?'展开':'收起'}</button>
+          </div>
+          ${isCol ? `<div style="padding:10px 14px;font-size:12px;color:var(--text-3);">包含 ${projs.length} 个攻坚项目</div>` : projs.map(p => {
+            const metrics = getProjectMetrics(p.id);
+            const prog = getProjectProgress(p.id);
+            return `<div class="pyramid-proj-card">
+              <div class="pyramid-proj-head" onclick="openCurationReadDrawer('project','${p.id}')">
+                <span style="font-weight:700;font-size:13px;">${esc(p.name)}</span>
+                <span class="badge ${p.isFocused?'badge-accent':'badge-neutral'}">${prog.pct}%</span>
+              </div>
+              ${metrics.map(m => {
+                const tasks = getMetricTasks(m.id);
+                const topics = getMetricTopics(m.id);
+                return `<div class="pyramid-metric" ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropOnMetric(event,'${m.id}','${p.id}',this)">
+                  <div class="pyramid-metric-title" onclick="openCurationReadDrawer('metric','${m.id}')">
+                    <span>${esc(m.title)}</span>
+                    <span style="font-size:11px;color:var(--text-3);">${tasks.length} 项</span>
+                  </div>
+                  ${tasks.map(t => `
+                    <div class="pyramid-task" draggable="true" ondragstart="onDragStart(event,'task','${t.id}','${p.id}')" onclick="openTaskDrawer('${t.id}')">
+                      <span>${t.status==='done'?'✓':'○'}</span>
+                      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</span>
+                    </div>
+                  `).join('')}
+                  ${topics.map(tp => `
+                    <div class="pyramid-task" onclick="openTopicDrawer('${tp.id}')">
+                      <span class="badge badge-teal" style="height:16px;font-size:10px;">成果</span>
+                      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(tp.title)}</span>
+                    </div>
+                  `).join('')}
+                </div>`;
+              }).join('')}
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('')}
+    </div>`;
+  } else {
+    bodyHtml = `<div class="curation-tree">
+      ${dirs.map(d => {
+        const projs = state.projects.filter(p => p.directionId === d.id && (!state.filters.curationProjectId || p.id === state.filters.curationProjectId));
+        return `<div class="ctree-node">
+          <div class="ctree-row" onclick="openCurationReadDrawer('direction','${d.id}')">
+            <span class="badge badge-neutral">L3 目标</span>
+            <strong>${esc(d.name)}</strong>
+            <span style="font-size:12px;color:var(--text-3);">(${projs.length} 项目)</span>
+          </div>
+          <div class="ctree-children">
+            ${projs.map(p => {
+              const metrics = getProjectMetrics(p.id);
+              return `<div class="ctree-node">
+                <div class="ctree-row" onclick="openCurationReadDrawer('project','${p.id}')">
+                  <span class="badge ${p.isFocused?'badge-accent':'badge-neutral'}">L4 项目</span>
+                  <span style="font-weight:600;">${esc(p.name)}</span>
+                </div>
+                <div class="ctree-children">
+                  ${metrics.map(m => {
+                    const tasks = getMetricTasks(m.id);
+                    return `<div class="ctree-node">
+                      <div class="ctree-row" onclick="openCurationReadDrawer('metric','${m.id}')"
+                        ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropOnMetric(event,'${m.id}','${p.id}',this)">
+                        <span class="badge badge-neutral">L5 指标</span>
+                        <span>${esc(m.title)}</span>
+                      </div>
+                      <div class="ctree-children">
+                        ${tasks.map(t => `
+                          <div class="ctree-row" draggable="true" ondragstart="onDragStart(event,'task','${t.id}','${p.id}')" onclick="openTaskDrawer('${t.id}')">
+                            <span>${t.status==='done'?'✓':'○'}</span>
+                            <span style="font-size:13px;color:var(--text-2);">${esc(t.title)}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  return `<div class="curation-wrap">${toolbar}${rootBand}${bodyHtml}</div>`;
+}
+
+/* ==========================================================================
+   EXCLUSIVE LAYER VIEWS (L1/L2 Panel & L3/L5/L6 Layer Lists)
+   ========================================================================== */
+function renderLayer12Panel() {
+  return `<div class="layer-view-wrap">
+    <div class="layer-panel-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:700;">L1 愿景与 L2 使命 · 顶层锚点</div>
+          <div style="font-size:12.5px;color:var(--text-2);">修改后实时同步至左侧战略命令栏与六层全景镜像。</div>
+        </div>
+        <button class="btn btn-sm" onclick="exitLayerView()">完成并返回</button>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="field-label">L1 愿景（长期终局状态）</label>
+        <textarea class="layer-textarea" oninput="state.vision=this.value;renderRail();">${esc(state.vision)}</textarea>
+      </div>
+      <div>
+        <label class="field-label">L2 使命（每日执行的价值驱动）</label>
+        <textarea class="layer-textarea" oninput="state.mission=this.value;renderRail();">${esc(state.mission)}</textarea>
+      </div>
+      <div style="margin-top:18px;font-size:12px;font-weight:600;color:var(--text-2);">六层承接推演链路</div>
+      <div class="chain-flow">
+        <div class="chain-step"><span class="chain-step-num">L1</span><span class="chain-step-name">愿景</span><span class="chain-step-val">1</span></div>
+        <div class="chain-step"><span class="chain-step-num">L2</span><span class="chain-step-name">使命</span><span class="chain-step-val">1</span></div>
+        <div class="chain-step"><span class="chain-step-num">L3</span><span class="chain-step-name">战略目标</span><span class="chain-step-val">${state.directions.length}</span></div>
+        <div class="chain-step"><span class="chain-step-num">L4</span><span class="chain-step-name">攻坚项目</span><span class="chain-step-val">${state.projects.length}</span></div>
+        <div class="chain-step"><span class="chain-step-num">L5</span><span class="chain-step-name">成功指标</span><span class="chain-step-val">${state.metrics.length}</span></div>
+        <div class="chain-step"><span class="chain-step-num">L6</span><span class="chain-step-name">任务与成果</span><span class="chain-step-val">${state.tasks.length}+${state.topics.length}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderLayer3List() {
+  return `<div class="layer-view-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:16px;font-weight:700;">L3 战略目标清单 (${state.directions.length})</div>
+      <button class="btn btn-primary btn-sm" onclick="openDirectionModal(null)">+ 新建战略目标</button>
+    </div>
+    <div class="list-group-card">
+      ${state.directions.map(d => {
+        const ps = state.projects.filter(p => p.directionId === d.id);
+        return `<div class="list-row">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong>${esc(d.name)}</strong>
+              <span class="badge badge-neutral">${TERM_MAP[d.term]}</span>
+              <span class="badge ${d.status==='active'?'badge-ok':'badge-warn'}">${STATUS_MAP[d.status]}</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-3);margin-top:3px;">下辖 ${ps.length} 个攻坚项目</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-xs" onclick="state.filters.goalId='${d.id}';state.activeLayerView=null;state.viewMode='tower';renderAll()">在项目塔筛选</button>
+            <button class="btn btn-xs" onclick="openDirectionModal('${d.id}')">编辑</button>
+            <button class="btn btn-xs btn-danger" onclick="deleteDirection('${d.id}')">删除</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderLayer5List() {
+  return `<div class="layer-view-wrap">
+    <div style="font-size:16px;font-weight:700;">L5 成功指标清单 (${state.metrics.length})</div>
+    ${state.projects.map(p => {
+      const ms = getProjectMetrics(p.id);
+      if (!ms.length) return '';
+      return `<div class="list-group-card">
+        <div class="list-group-head">
+          <span>${esc(p.name)}</span>
+          <button class="btn btn-xs" onclick="jumpToPano('${p.id}')">▸ 全景定位</button>
+        </div>
+        ${ms.map(m => {
+          const mp = getMetricProgress(m.id);
+          return `<div class="list-row">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:600;">${esc(m.title)} ${mp.total===0?'<span class="badge badge-warn" style="margin-left:6px;">零任务</span>':''}</div>
+              <div style="font-size:12px;color:var(--text-3);margin-top:2px;">目标：${esc(m.target || '未填写')}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums;">${mp.done}/${mp.total} (${mp.pct}%)</span>
+              <button class="btn btn-xs" onclick="openMetricDrawer('${m.id}')">详情 ›</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderLayer6List() {
+  const ft = state.filters.layer6Type;
+  return `<div class="layer-view-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:16px;font-weight:700;">L6 任务与成果清单 (${state.tasks.length} 任务 · ${state.topics.length} 成果)</div>
+      <div class="seg-switch">
+        ${[['all','全部'],['task','仅任务'],['topic','仅成果'],['orphan','仅未归属']].map(([k,lbl]) =>
+          `<button class="seg-btn ${ft===k?'active':''}" style="height:24px;padding:0 10px;font-size:12px;" onclick="state.filters.layer6Type='${k}';renderAll()">${lbl}</button>`
+        ).join('')}
+      </div>
+    </div>
+    ${state.projects.map(p => {
+      const ts = state.tasks.filter(t => t.projectId === p.id && (ft==='all' || ft==='task' || (ft==='orphan' && !t.metricId)));
+      const tps = (ft==='all' || ft==='topic') ? state.topics.filter(tp => tp.projectId === p.id) : [];
+      if (!ts.length && !tps.length) return '';
+      return `<div class="list-group-card">
+        <div class="list-group-head">
+          <span>${esc(p.name)}</span>
+          <button class="btn btn-xs" onclick="jumpToPano('${p.id}')">▸ 全景定位</button>
+        </div>
+        ${ts.map(t => {
+          const m = state.metrics.find(x => x.id === t.metricId);
+          return `<div class="list-row">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              <button class="task-check ${t.status==='done'?'checked':''}" onclick="toggleTaskDone('${t.id}')">${t.status==='done'?'✓':''}</button>
+              <div style="min-width:0;cursor:pointer;" onclick="openTaskDrawer('${t.id}')">
+                <div style="${t.status==='done'?'text-decoration:line-through;color:var(--text-3);':''}">${esc(t.title)}</div>
+                <div style="font-size:11.5px;color:var(--text-3);">归属指标：${m ? esc(m.title) : '<span style="color:var(--warn)">未归属</span>'}</div>
+              </div>
+            </div>
+            <span class="badge badge-neutral">${t.priority}</span>
+          </div>`;
+        }).join('')}
+        ${tps.map(tp => `
+          <div class="list-row" onclick="openTopicDrawer('${tp.id}')" style="cursor:pointer;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="badge badge-teal">成果</span>
+              <span>${esc(tp.title)}</span>
+            </div>
+            <span class="badge badge-neutral">${esc(tp.stage)}</span>
+          </div>
+        `).join('')}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+/* ==========================================================================
+   NAVIGATION, THEME & FILTERS
+   ========================================================================== */
+function setTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.setTheme === theme));
+}
+
+function switchViewMode(mode) {
+  state.activeLayerView = null;
+  state.viewMode = mode;
+  renderAll();
+}
+
+function openLayerView(num) {
+  state.activeLayerView = num;
+  renderAll();
+}
+
+function exitLayerView() {
+  state.activeLayerView = null;
+  renderAll();
+}
+
+function handleLedgerClick(num) {
+  if (num === 4) {
+    state.activeLayerView = null;
+    renderAll();
+    showToast('当前视图已聚焦 L4 攻坚项目');
+  } else {
+    openLayerView(num);
+  }
+}
+
+function selectRailGoal(goalId) {
+  state.activeLayerView = null;
+  if (state.viewMode === 'curation') {
+    state.filters.curationGoalId = state.filters.curationGoalId === goalId ? '' : goalId;
+    renderAll();
+    return;
+  }
+  if (state.viewMode === 'pano') {
+    const firstP = state.projects.find(p => p.directionId === goalId);
+    if (firstP) state.activePanoProjectId = firstP.id;
+    renderAll();
+    return;
+  }
+  state.filters.goalId = state.filters.goalId === goalId ? null : goalId;
+  renderAll();
+  setTimeout(() => document.getElementById('goal-' + goalId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+}
+
+function selectRailProject(projId) {
+  state.activeLayerView = null;
+  if (state.viewMode === 'pano') {
+    state.activePanoProjectId = projId;
+    renderAll();
+  } else if (state.viewMode === 'curation') {
+    state.filters.curationProjectId = state.filters.curationProjectId === projId ? '' : projId;
+    renderAll();
+  } else {
+    state.collapsedProjects[projId] = false;
+    state.filters.goalId = null;
+    renderAll();
+    setTimeout(() => locateElement('proj-' + projId), 50);
+  }
+}
+
+function jumpToPano(projId) {
+  state.activeLayerView = null;
+  state.viewMode = 'pano';
+  state.activePanoProjectId = projId;
+  renderAll();
+}
+
+function toggleFilter(key) {
+  state.filters[key] = !state.filters[key];
+  renderAll();
+}
+
+function clearAllFilters() {
+  state.filters.goalId = null;
+  state.filters.onlyFocused = false;
+  state.filters.onlyStalled = false;
+  state.filters.onlyRisk = false;
+  renderAll();
+}
+
+function toggleAllTowerCollapse() {
+  const anyExpanded = state.projects.some(p => !state.collapsedProjects[p.id]);
+  state.projects.forEach(p => state.collapsedProjects[p.id] = anyExpanded);
+  renderAll();
+}
+
+function locateElement(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('pulse-locate');
+  void el.offsetWidth;
+  el.classList.add('pulse-locate');
+}
+
+/* ==========================================================================
+   DRAG & DROP (Projects within Goal, Metrics within Project, Tasks across Metrics)
+   ========================================================================== */
+let dragPayload = null;
+
+function onDragStart(e, type, id, scopeId) {
+  e.stopPropagation();
+  dragPayload = { type, id, scopeId };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', JSON.stringify(dragPayload));
+}
+
+function onDragOver(e, el) {
+  e.preventDefault();
+  e.stopPropagation();
+  el.classList.add('drag-over');
+}
+
+function onDragLeave(el) { el.classList.remove('drag-over'); }
+
+function onDropProject(e, targetProjId, targetGoalId, el) {
+  e.preventDefault(); e.stopPropagation(); el.classList.remove('drag-over');
+  if (!dragPayload || dragPayload.type !== 'project') return;
+  if (dragPayload.scopeId !== targetGoalId) {
+    showToast('仅支持在同战略目标内拖拽排序项目（跨目标请在项目详情中切换）');
+    return;
+  }
+  const fromIdx = state.projects.findIndex(p => p.id === dragPayload.id);
+  const toIdx = state.projects.findIndex(p => p.id === targetProjId);
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+  const [moved] = state.projects.splice(fromIdx, 1);
+  state.projects.splice(toIdx, 0, moved);
+  renderAll();
+  showToast('已调整项目排序');
+}
+
+function onDropOnMetric(e, targetMetricId, targetProjId, el) {
+  e.preventDefault(); e.stopPropagation(); el.classList.remove('drag-over');
+  if (!dragPayload) return;
+  if (dragPayload.type === 'task') {
+    if (dragPayload.scopeId !== targetProjId) {
+      showToast('拒绝跨项目拖拽任务，请保持在同项目内归属指标');
+      return;
+    }
+    const t = state.tasks.find(x => x.id === dragPayload.id);
+    if (t) {
+      t.metricId = targetMetricId;
+      renderAll();
+      showToast(`已将「${t.title}」归属至目标指标`);
+    }
+  } else if (dragPayload.type === 'metric') {
+    if (dragPayload.scopeId !== targetProjId) return;
+    const fromIdx = state.metrics.findIndex(m => m.id === dragPayload.id);
+    const toIdx = state.metrics.findIndex(m => m.id === targetMetricId);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+    const [moved] = state.metrics.splice(fromIdx, 1);
+    state.metrics.splice(toIdx, 0, moved);
+    renderAll();
+    showToast('已调整指标排序');
+  }
+}
+
+function onDropOnOrphanLane(e, projId, el) {
+  e.preventDefault(); e.stopPropagation(); el.classList.remove('drag-over');
+  if (!dragPayload || dragPayload.type !== 'task' || dragPayload.scopeId !== projId) return;
+  const t = state.tasks.find(x => x.id === dragPayload.id);
+  if (t) {
+    t.metricId = null;
+    renderAll();
+    showToast(`已将「${t.title}」移入无归属任务收容道`);
+  }
+}
+
+/* ==========================================================================
+   DIRECT MUTATIONS, INLINE RENAME & SOFT-DELETE UNDO
+   ========================================================================== */
+function toggleTaskDone(tid) {
+  const t = state.tasks.find(x => x.id === tid);
+  if (!t) return;
+  t.status = t.status === 'done' ? 'doing' : 'done';
+  const p = state.projects.find(x => x.id === t.projectId);
+  if (p) p.lastActivityDays = 0;
+  renderAll();
+}
+
+function unbindTask(tid, fromProject) {
+  const t = state.tasks.find(x => x.id === tid);
+  if (!t) return;
+  const snap = { ...t };
+  if (fromProject) {
+    state.tasks = state.tasks.filter(x => x.id !== tid);
+    showToast(`已将「${t.title}」从项目解绑回全局任务池`, () => { state.tasks.push(snap); renderAll(); });
+  } else {
+    t.metricId = null;
+    showToast(`已解除指标归属，任务已退回未归属收容箱`, () => { t.metricId = snap.metricId; renderAll(); });
+  }
+  renderAll();
+}
+
+function inlineRenameGoal(id, el) {
+  const d = state.directions.find(x => x.id === id);
+  if (!d) return;
+  const val = prompt('重命名战略目标：', d.name);
+  if (val && val.trim()) { d.name = val.trim(); renderAll(); showToast('已更新目标名称'); }
+}
+
+function inlineRenameMetric(id, el) {
+  const m = state.metrics.find(x => x.id === id);
+  if (!m) return;
+  const val = prompt('重命名成功指标：', m.title);
+  if (val && val.trim()) { m.title = val.trim(); renderAll(); showToast('已更新指标名称'); }
+}
+
+function quickAddProject(dirId) {
+  const name = prompt('输入新攻坚项目名称：');
+  if (!name || !name.trim()) return;
+  state.projects.push({
+    id: uid('p'), directionId: dirId, name: name.trim(),
+    isFocused: false, pinned: false, nextStep: '', lastActivityDays: 0,
+    diagnoseFingerprint: null, diagnoseCache: null
+  });
+  renderAll();
+  showToast(`已创建攻坚项目「${name.trim()}」`);
+}
+
+function quickAddMetric(projId) {
+  const title = prompt('输入新成功指标（L5）名称：');
+  if (!title || !title.trim()) return;
+  state.metrics.push({ id: uid('m'), projectId: projId, title: title.trim(), target: '', acceptance: '' });
+  renderAll();
+  showToast(`已添加成功指标「${title.trim()}」`);
+}
+
+function deleteDirection(id) {
+  const idx = state.directions.findIndex(d => d.id === id);
+  if (idx < 0) return;
+  const removed = state.directions.splice(idx, 1)[0];
+  if (state.filters.goalId === id) state.filters.goalId = null;
+  renderAll();
+  showToast(`已删除战略目标「${removed.name}」`, () => {
+    state.directions.splice(idx, 0, removed);
+    renderAll();
+  });
+}
+
+function toggleProjectFocus(pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  if (!p.isFocused && state.projects.filter(x => x.isFocused).length >= 3) {
+    showToast('主攻项目上限为 3 个，请先取消一个主攻项目');
+    return;
+  }
+  p.isFocused = !p.isFocused;
+  renderAll();
+  showToast(p.isFocused ? `已将「${p.name}」设为当前主攻` : `已取消「${p.name}」主攻状态`);
+}
+
+function deleteProject(pid) {
+  const idx = state.projects.findIndex(p => p.id === pid);
+  if (idx < 0) return;
+  const removed = state.projects.splice(idx, 1)[0];
+  renderAll();
+  showToast(`已删除攻坚项目「${removed.name}」`, () => {
+    state.projects.splice(idx, 0, removed);
+    renderAll();
+  });
+}
+
+function deleteMetric(mid) {
+  const idx = state.metrics.findIndex(m => m.id === mid);
+  if (idx < 0) return;
+  const removed = state.metrics.splice(idx, 1)[0];
+  const affected = state.tasks.filter(t => t.metricId === mid);
+  affected.forEach(t => t.metricId = null);
+  renderAll();
+  showToast(`已删除指标「${removed.title}」，其下任务已退回未归属`, () => {
+    state.metrics.splice(idx, 0, removed);
+    affected.forEach(t => t.metricId = mid);
+    renderAll();
+  });
+}
+
+/* ==========================================================================
+   CONTEXT MENUS (Project ⋯, Metric ⋯, Bind Metric Picker, Export Menu)
+   ========================================================================== */
+function showCtxMenu(e, items) {
+  e.stopPropagation();
+  const menu = document.getElementById('ctxMenu');
+  menu.innerHTML = items.map(it => it === 'sep' ? `<div class="ctx-sep"></div>` :
+    `<button class="ctx-item ${it.danger?'danger':''}" onclick="closeCtxMenu();(${it.fn})()"><span>${it.label}</span></button>`
+  ).join('');
+  menu.classList.add('open');
+  const x = Math.min(e.clientX, window.innerWidth - 196);
+  const y = Math.min(e.clientY, window.innerHeight - 280);
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+}
+function closeCtxMenu() { document.getElementById('ctxMenu').classList.remove('open'); }
+document.addEventListener('click', closeCtxMenu);
+
+function openProjectMenu(e, pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  showCtxMenu(e, [
+    { label: p.isFocused ? '取消主攻' : '设为主攻（最多 3 个）', fn: `() => toggleProjectFocus('${pid}')` },
+    { label: p.pinned ? '取消置顶' : '置顶项目', fn: `() => { const x=state.projects.find(i=>i.id==='${pid}'); x.pinned=!x.pinned; renderAll(); }` },
+    { label: '重命名项目', fn: `() => { const x=state.projects.find(i=>i.id==='${pid}'); const v=prompt('重命名项目：',x.name); if(v&&v.trim()){x.name=v.trim();renderAll();} }` },
+    'sep',
+    { label: '项目详情与设置', fn: `() => openProjectDrawer('${pid}')` },
+    { label: '✦ AI 建议指标', fn: `() => openAiDrawer('metric','${pid}')` },
+    { label: '导入项目模板', fn: `() => openImportModal('project','${pid}')` },
+    'sep',
+    { label: '删除项目', danger: true, fn: `() => deleteProject('${pid}')` }
+  ]);
+}
+
+function openMetricMenu(e, mid) {
+  showCtxMenu(e, [
+    { label: '指标详情与验收标准', fn: `() => openMetricDrawer('${mid}')` },
+    { label: '✦ AI 拆解任务', fn: `() => openAiDrawer('task','${mid}')` },
+    'sep',
+    { label: '删除指标（任务不删）', danger: true, fn: `() => deleteMetric('${mid}')` }
+  ]);
+}
+
+function openBindMetricPicker(e, tid) {
+  const t = state.tasks.find(x => x.id === tid);
+  if (!t) return;
+  const ms = getProjectMetrics(t.projectId);
+  if (!ms.length) { showToast('该项目尚无成功指标，请先新建指标'); return; }
+  showCtxMenu(e, ms.map(m => ({
+    label: `归属至：${m.title.slice(0, 18)}`,
+    fn: `() => { const x=state.tasks.find(i=>i.id==='${tid}'); x.metricId='${m.id}'; renderAll(); showToast('已完成指标挂接'); }`
+  })));
+}
+
+function openExportMenu() {
+  exportCurationMarkdown();
+}
+
+/* ==========================================================================
+   DRAWERS: ProjectDetail, MetricDetail, TaskDetail, TopicDetail, CurationRead, TaskAdd, AI
+   ========================================================================== */
+function openDrawer(html) {
+  const d = document.getElementById('mainDrawer');
+  d.innerHTML = html;
+  document.getElementById('drawerBackdrop').classList.add('open');
+  requestAnimationFrame(() => d.classList.add('open'));
+}
+function closeDrawer() {
+  const d = document.getElementById('mainDrawer');
+  d.classList.remove('open', 'is-task-drawer', 'is-topic-drawer');
+  document.getElementById('drawerBackdrop').classList.remove('open');
+  state.armDeleteId = null;
+}
+
+function openProjectDrawer(pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  const d = state.directions.find(x => x.id === p.directionId);
+  const prog = getProjectProgress(pid);
+  const metrics = getProjectMetrics(pid);
+  const orphans = getProjectOrphans(pid);
+
+  openDrawer(`
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-crumb">${esc(d?.name || '')} › L4 攻坚项目</div>
+        <div class="drawer-title">${esc(p.name)}</div>
+      </div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <label class="field-label">下一步行动（手写优先，空则自动推演首条活跃任务）</label>
+        <input class="input" value="${esc(p.nextStep)}" placeholder="输入当前最关键的一步…"
+          oninput="state.projects.find(x=>x.id==='${pid}').nextStep=this.value;renderAll()" />
+      </div>
+
+      <div class="stat-grid-4">
+        <div class="stat-tile"><div class="stat-tile-val">${prog.pct}%</div><div class="stat-tile-lbl">完成率</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${metrics.length}</div><div class="stat-tile-lbl">成功指标</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${prog.total}</div><div class="stat-tile-lbl">支撑任务</div></div>
+        <div class="stat-tile"><div class="stat-tile-val" style="color:${orphans.length?'var(--warn)':'var(--ok)'}">${orphans.length}</div><div class="stat-tile-lbl">未归属</div></div>
+      </div>
+
+      <details style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;background:var(--surface-2);">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">项目设置（切换战略目标 / 主攻 / 置顶）</summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label class="field-label">归属战略目标（L3）</label>
+            <select class="select" onchange="state.projects.find(x=>x.id==='${pid}').directionId=this.value;renderAll();openProjectDrawer('${pid}')">
+              ${state.directions.map(dir => `<option value="${dir.id}" ${dir.id===p.directionId?'selected':''}>${esc(dir.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm ${p.isFocused?'btn-accent-soft':''}" onclick="toggleProjectFocus('${pid}');openProjectDrawer('${pid}')">${p.isFocused?'✓ 当前主攻':'设为主攻'}</button>
+            <button class="btn btn-sm ${p.pinned?'btn-accent-soft':''}" onclick="const x=state.projects.find(i=>i.id==='${pid}');x.pinned=!x.pinned;renderAll();openProjectDrawer('${pid}')">${p.pinned?'📌 已置顶':'置顶项目'}</button>
+          </div>
+        </div>
+      </details>
+
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span class="field-label" style="margin:0;">成功指标与支撑任务树</span>
+          <button class="btn btn-xs" onclick="quickAddMetric('${pid}');openProjectDrawer('${pid}')">+ 指标</button>
+        </div>
+        ${metrics.map(m => {
+          const ts = getMetricTasks(m.id);
+          return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:13px;cursor:pointer;" onclick="openMetricDrawer('${m.id}')">${esc(m.title)}</strong>
+              <span class="badge badge-neutral">${getMetricProgress(m.id).done}/${ts.length}</span>
+            </div>
+            ${ts.map(t => `<div style="font-size:12.5px;color:var(--text-2);padding:3px 0;display:flex;align-items:center;gap:6px;">
+              <span>${t.status==='done'?'✓':'○'}</span><span>${esc(t.title)}</span>
+            </div>`).join('') || `<div style="font-size:12px;color:var(--warn);">暂无支撑任务</div>`}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" onclick="exportProjectMarkdown('${pid}')">导出 MD</button>
+        <button class="btn btn-sm" onclick="exportProjectHtml('${pid}')">导出 HTML</button>
+      </div>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer();jumpToPano('${pid}')">打开项目全景</button>
+    </div>
+  `);
+}
+
+function openMetricDrawer(mid) {
+  const m = state.metrics.find(x => x.id === mid);
+  if (!m) return;
+  const p = state.projects.find(x => x.id === m.projectId);
+  const d = state.directions.find(x => x.id === p?.directionId);
+  const tasks = getMetricTasks(mid);
+  const topics = getMetricTopics(mid);
+  const prog = getMetricProgress(mid);
+  const doing = tasks.filter(t => t.status === 'doing').length;
+
+  openDrawer(`
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-crumb">${esc(d?.name||'')} › ${esc(p?.name||'')} › L5 指标</div>
+        <div class="drawer-title">成功指标详情</div>
+      </div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <label class="field-label">指标名称</label>
+        <input class="input" value="${esc(m.title)}" oninput="state.metrics.find(x=>x.id==='${mid}').title=this.value;renderAll()" />
+      </div>
+      <div>
+        <label class="field-label">量化目标（Target）</label>
+        <textarea class="textarea" style="min-height:64px;" oninput="state.metrics.find(x=>x.id==='${mid}').target=this.value;">${esc(m.target)}</textarea>
+      </div>
+      <div>
+        <label class="field-label">验收标准（Acceptance）</label>
+        <textarea class="textarea" style="min-height:64px;" oninput="state.metrics.find(x=>x.id==='${mid}').acceptance=this.value;">${esc(m.acceptance)}</textarea>
+      </div>
+
+      <div class="stat-grid-4">
+        <div class="stat-tile"><div class="stat-tile-val">${prog.pct}%</div><div class="stat-tile-lbl">达成率</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${prog.done}/${prog.total}</div><div class="stat-tile-lbl">已完成</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${doing}</div><div class="stat-tile-lbl">进行中</div></div>
+        <div class="stat-tile"><div class="stat-tile-val" style="color:var(--teal)">${topics.length}</div><div class="stat-tile-lbl">成果选题</div></div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="field-label" style="margin:0;">支撑任务 (${tasks.length})</span>
+          <button class="btn btn-xs" onclick="openTaskAddDrawer('${m.projectId}','${mid}')">+ 添加任务</button>
+        </div>
+        ${tasks.map(t => renderTaskRow(t, false)).join('') || `<div class="zero-task-prompt"><span>暂无支撑任务</span></div>`}
+      </div>
+
+      ${topics.length ? `
+        <div>
+          <span class="field-label">关联成果选题（不计入完成率）</span>
+          ${topics.map(tp => `<div class="task-row" onclick="openTopicDrawer('${tp.id}')"><span class="badge badge-teal">成果</span><span class="task-title">${esc(tp.title)}</span><span class="task-meta">${esc(tp.stage)}</span></div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm btn-danger" onclick="closeDrawer();deleteMetric('${mid}')">删除指标</button>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer()">完成</button>
+    </div>
+  `);
+}
+
+function getSupportLinks(targetType, targetId) {
+  return state.supportLinks
+    .filter(l => l.targetType === targetType && l.targetId === targetId)
+    .map(l => ({ ...l, resource: state.resources.find(r => r.id === l.resourceId) }))
+    .filter(l => !!l.resource);
+}
+
+function openResourceLink(resId) {
+  const r = state.resources.find(x => x.id === resId);
+  if (!r) return;
+  r.heat = (r.heat || 0) + 1;
+  showToast(`已打开资源镜像「${r.title}」（复用热度 +1 → ${r.heat}）`);
+}
+
+function unlinkSupportResource(linkId, targetType, targetId) {
+  const idx = state.supportLinks.findIndex(l => l.id === linkId);
+  if (idx < 0) return;
+  const removed = state.supportLinks.splice(idx, 1)[0];
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+  showToast('已解除资源镜像关系（资源卡本身未删除）', () => {
+    state.supportLinks.splice(idx, 0, removed);
+    if (targetType === 'task') openTaskDrawer(targetId, true);
+    else openTopicDrawer(targetId, true);
+  });
+}
+
+function openResourcePickerModal(targetType, targetId) {
+  const linkedIds = new Set(getSupportLinks(targetType, targetId).map(l => l.resourceId));
+  openModal(`
+    <div class="modal-head">
+      <span class="modal-title">从资源卡池挂载镜像（R166 独立关系表）</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--text-2);">资源卡与任务/选题互不写入对方 ID；挂载仅创建独立 <code>supportLinks</code> 关系，解除不影响原卡片。</div>
+      ${state.resources.map(r => {
+        const checked = linkedIds.has(r.id);
+        return `<label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:var(--surface-2);">
+          <input type="checkbox" class="res-pick-cb" value="${r.id}" ${checked ? 'checked' : ''} style="margin-top:3px;" />
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:13px;">${esc(r.title)}</strong>
+              <span class="badge badge-neutral">${esc(r.kind)}</span>
+              <span style="font-size:11px;color:var(--text-3);">热度 ${r.heat}</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-2);margin-top:3px;">${esc(r.summary)}</div>
+          </div>
+        </label>`;
+      }).join('')}
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="saveResourcePicker('${targetType}','${targetId}')">确认挂载</button>
+    </div>
+  `);
+}
+
+function saveResourcePicker(targetType, targetId) {
+  const selected = new Set([...document.querySelectorAll('.res-pick-cb:checked')].map(el => el.value));
+  state.supportLinks = state.supportLinks.filter(l => !(l.targetType === targetType && l.targetId === targetId && !selected.has(l.resourceId)));
+  const existing = new Set(state.supportLinks.filter(l => l.targetType === targetType && l.targetId === targetId).map(l => l.resourceId));
+  selected.forEach(resId => {
+    if (!existing.has(resId)) {
+      state.supportLinks.push({ id: uid('sl'), targetType, targetId, resourceId: resId, source: 'manual', why: '' });
+    }
+  });
+  closeModal();
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+  showToast('已更新资源镜像挂载');
+}
+
+function openAiFindResourceModal(targetType, targetId) {
+  const linkedIds = new Set(getSupportLinks(targetType, targetId).map(l => l.resourceId));
+  const candidates = state.resources.filter(r => !linkedIds.has(r.id)).slice(0, 3);
+  openModal(`
+    <div class="modal-head">
+      <span class="modal-title">✦ AI 找资源 · 审核后采纳</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      ${candidates.length ? `
+        <div style="font-size:12.5px;color:var(--text-2);">已从全局资源卡池匹配以下高复用候选资源，勾选后将写入独立 <code>supportLinks</code> 并附带推荐理由：</div>
+        ${candidates.map(r => `
+          <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--accent-border);border-radius:8px;cursor:pointer;background:var(--accent-light);">
+            <input type="checkbox" class="ai-res-cb" value="${r.id}" checked style="margin-top:3px;" />
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:var(--accent-ink);">${esc(r.title)}</div>
+              <div style="font-size:12px;color:var(--text-2);margin-top:3px;">推荐理由：${esc(r.summary)}</div>
+            </div>
+          </label>
+        `).join('')}
+      ` : `<div class="empty-state" style="padding:24px;">资源卡池中所有相关资源均已挂载完成 ✓</div>`}
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="closeModal()">取消</button>
+      ${candidates.length ? `<button class="btn btn-sm btn-primary" onclick="adoptAiResources('${targetType}','${targetId}')">采纳勾选资源</button>` : ''}
+    </div>
+  `);
+}
+
+function adoptAiResources(targetType, targetId) {
+  const ids = [...document.querySelectorAll('.ai-res-cb:checked')].map(el => el.value);
+  if (!ids.length) { showToast('请至少勾选一项资源'); return; }
+  ids.forEach(resId => {
+    const r = state.resources.find(x => x.id === resId);
+    state.supportLinks.push({ id: uid('sl'), targetType, targetId, resourceId: resId, source: 'ai', why: r ? r.summary : 'AI 语义匹配推荐' });
+  });
+  const item = targetType === 'task' ? state.tasks.find(x => x.id === targetId) : state.topics.find(x => x.id === targetId);
+  if (item) { item.aiTouched = true; item.updatedAt = '2026-12-11 10:20'; }
+  closeModal();
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+  showToast(`已采纳 ${ids.length} 条 AI 推荐资源`);
+}
+
+function runAiCompleteItem(targetType, targetId) {
+  const item = targetType === 'task' ? state.tasks.find(x => x.id === targetId) : state.topics.find(x => x.id === targetId);
+  if (!item) return;
+  let filled = [];
+  if (!item.notes || !item.notes.trim()) {
+    item.notes = targetType === 'task'
+      ? '核心交付物：输出可执行方案并对齐干系人验收口径；优先复用关联资源卡中的成熟模板。'
+      : '建议结构：痛点背景 → 方法论框架 → 真实落地案例 → 可复用清单。';
+    filled.push('说明');
+  }
+  if (!item.tags || item.tags.length < 2) {
+    item.tags = [...new Set([...(item.tags || []), 'AI补全', targetType === 'task' ? '关键推进' : '高价值产出'])];
+    filled.push('标签');
+  }
+  item.aiTouched = true;
+  item.updatedAt = '2026-12-11 10:25';
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+  showToast(filled.length ? `✦ AI 已补全空缺字段：${filled.join('、')}（未覆盖已有内容）` : '✦ 当前字段已完整，未覆盖已有内容');
+}
+
+function toggleTodayFocus(targetType, targetId) {
+  const item = targetType === 'task' ? state.tasks.find(x => x.id === targetId) : state.topics.find(x => x.id === targetId);
+  if (!item) return;
+  const idx = state.todayFocusIds.indexOf(targetId);
+  if (idx >= 0) {
+    state.todayFocusIds.splice(idx, 1);
+    showToast('已移出「今日三件事」重点位');
+  } else {
+    state.todayFocusIds.push(targetId);
+    item.dueDate = state.todayDate;
+    if (!item.focusHistory.some(h => h.date === state.todayDate)) {
+      item.focusHistory.push({ date: state.todayDate, done: item.status === 'done' || item.stage === '已发布' });
+    }
+    showToast('已设为「今日三件事」重点并同步排期至今日');
+  }
+  renderAll();
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+}
+
+function toggleDetailFocus(scope, targetType, targetId) {
+  state.drawerDetailFocus = state.drawerDetailFocus === scope ? 'all' : scope;
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+}
+
+function openTaskStatusMenu(e, tid) {
+  showCtxMenu(e, Object.entries(TASK_STATUS_MAP).map(([k, label]) => ({
+    label: label,
+    fn: `() => { const x=state.tasks.find(i=>i.id==='${tid}'); if(x){x.status='${k}';x.updatedAt='2026-12-11 10:30';renderAll();openTaskDrawer('${tid}',true);} }`
+  })));
+}
+
+function handleArmDelete(targetType, targetId) {
+  const key = `${targetType}:${targetId}`;
+  if (state.armDeleteId !== key) {
+    state.armDeleteId = key;
+    if (targetType === 'task') openTaskDrawer(targetId, true);
+    else openTopicDrawer(targetId, true);
+    return;
+  }
+  state.armDeleteId = null;
+  if (targetType === 'task') {
+    const idx = state.tasks.findIndex(x => x.id === targetId);
+    if (idx < 0) return;
+    const removed = state.tasks.splice(idx, 1)[0];
+    closeDrawer();
+    renderAll();
+    showToast(`已将任务「${removed.title}」移入回收站`, () => { state.tasks.splice(idx, 0, removed); renderAll(); });
+  } else {
+    const idx = state.topics.findIndex(x => x.id === targetId);
+    if (idx < 0) return;
+    const removed = state.topics.splice(idx, 1)[0];
+    closeDrawer();
+    renderAll();
+    showToast(`已将选题「${removed.title}」移入回收站`, () => { state.topics.splice(idx, 0, removed); renderAll(); });
+  }
+}
+
+function addItemTag(targetType, targetId, inputEl) {
+  const val = inputEl.value.trim();
+  if (!val) return;
+  const item = targetType === 'task' ? state.tasks.find(x => x.id === targetId) : state.topics.find(x => x.id === targetId);
+  if (!item) return;
+  if (!item.tags.includes(val)) item.tags.push(val);
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+}
+
+function removeItemTag(targetType, targetId, tag) {
+  const item = targetType === 'task' ? state.tasks.find(x => x.id === targetId) : state.topics.find(x => x.id === targetId);
+  if (!item) return;
+  item.tags = item.tags.filter(x => x !== tag);
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+}
+
+function addMockAttachment(targetType, targetId) {
+  const item = targetType === 'task' ? state.tasks.find(x => x.id === targetId) : state.topics.find(x => x.id === targetId);
+  if (!item) return;
+  const sample = [
+    { name: '评审纪要_20261211.pdf', type: 'PDF', size: '540 KB' },
+    { name: '界面标注截图.png', type: '图片', size: '310 KB' },
+    { name: '交互演示页.html', type: 'HTML', size: '92 KB' }
+  ][item.attachments.length % 3];
+  item.attachments.push(sample);
+  if (targetType === 'task') openTaskDrawer(targetId, true);
+  else openTopicDrawer(targetId, true);
+  showToast(`已附加本地文件「${sample.name}」`);
+}
+
+function openTaskDrawer(tid, preserveFocus = false) {
+  const t = state.tasks.find(x => x.id === tid);
+  if (!t) return;
+  if (!preserveFocus) { state.drawerDetailFocus = 'all'; state.armDeleteId = null; }
+  const df = state.drawerDetailFocus;
+  const isDone = t.status === 'done';
+  const links = getSupportLinks('task', tid);
+  const metrics = t.projectId ? getProjectMetrics(t.projectId) : [];
+  const isTodayFocus = state.todayFocusIds.includes(tid);
+  const isArmed = state.armDeleteId === `task:${tid}`;
+  const ownerSummary = t.projectId ? (t.metricId ? '已归属' : '仅挂项目') : '未归属';
+
+  const dEl = document.getElementById('mainDrawer');
+  dEl.className = 'drawer is-task-drawer open';
+  openDrawer(`
+    <div class="ts-drawer-head">
+      <button class="check-lg ${isDone ? 'checked' : ''}" onclick="toggleTaskDone('${tid}');openTaskDrawer('${tid}',true)" title="${isDone ? '标记为未完成' : '标记为已完成'}">
+        ${isDone ? '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg>' : ''}
+      </button>
+      <div class="ts-head-main">
+        <textarea class="ts-title ${isDone ? 'is-done' : ''}" rows="2"
+          oninput="state.tasks.find(x=>x.id==='${tid}').title=this.value;renderAll()"
+          onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){closeDrawer();}">${esc(t.title)}</textarea>
+        <div class="ts-head-row2">
+          <button class="ds-status-chip2" onclick="openTaskStatusMenu(event,'${tid}')">
+            <span class="ds-status-dot ${t.status}"></span>
+            <span>${TASK_STATUS_MAP[t.status] || '待开始'}</span>
+            <span style="opacity:.5;font-size:10px;">▾</span>
+          </button>
+          ${t.attachments.length ? `<span class="badge badge-neutral">附件 ${t.attachments.length}</span>` : ''}
+          ${t.aiTouched ? `<span class="badge badge-accent">✦ AI 润色/匹配</span>` : ''}
+          ${isTodayFocus ? `<span class="badge badge-ok">今日重点</span>` : ''}
+        </div>
+      </div>
+      <button class="icon-btn" onclick="closeDrawer()" title="关闭 (Esc)">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- 3-Column Interactive Summary Strip -->
+      <div class="ts-drawer-summary">
+        <button class="ts-summary-btn ${df === 'focus' ? 'active' : ''}" onclick="toggleDetailFocus('focus','task','${tid}')">
+          <span class="ts-summary-lbl">进入三件事</span>
+          <span class="ts-summary-val">${t.focusHistory.length} 次</span>
+        </button>
+        <button class="ts-summary-btn ${df === 'resources' ? 'active' : ''}" onclick="toggleDetailFocus('resources','task','${tid}')">
+          <span class="ts-summary-lbl">有效资源</span>
+          <span class="ts-summary-val">${links.length} 项</span>
+        </button>
+        <button class="ts-summary-btn ${df === 'owner' ? 'active' : ''}" onclick="toggleDetailFocus('owner','task','${tid}')">
+          <span class="ts-summary-lbl">项目 / 指标</span>
+          <span class="ts-summary-val">${ownerSummary}</span>
+        </button>
+      </div>
+
+      ${df !== 'all' ? `
+        <div class="ts-detail-filter">
+          <span>当前只展开对应明细（${df === 'focus' ? '进入三件事与排期' : df === 'resources' ? '资源镜像' : '项目与指标归属'}）</span>
+          <button class="btn btn-xs" onclick="state.drawerDetailFocus='all';openTaskDrawer('${tid}',true)">显示全部</button>
+        </div>
+      ` : ''}
+
+      <!-- Hero Plan & Focus History Section -->
+      ${df === 'all' || df === 'focus' ? `
+      <section class="ts-section-card ts-plan-hero">
+        <div class="ts-section-head">
+          <span class="ts-section-title">进入今日三件事与排期</span>
+          <span class="ts-section-sub">创建于 ${esc(t.createdAt)}</span>
+        </div>
+        <div class="focus-history-pills">
+          ${t.focusHistory.length ? t.focusHistory.map(h => `
+            <span class="focus-pill ${h.done ? 'is-done' : (h.date === state.todayDate ? 'is-today' : '')}">
+              ${h.done ? '✓' : '○'} ${esc(h.date)}
+            </span>
+          `).join('') : `<span style="font-size:12px;color:var(--text-3);">尚未进入过「今日三件事」</span>`}
+        </div>
+        <div class="ts-plan-edit">
+          <span style="font-size:12px;color:var(--text-2);font-weight:600;">调整计划</span>
+          <input type="date" class="input" style="width:146px;height:28px;padding:0 8px;font-size:12px;" value="${esc(t.dueDate || '')}"
+            onchange="state.tasks.find(x=>x.id==='${tid}').dueDate=this.value;renderAll();openTaskDrawer('${tid}',true)" />
+          ${t.dueDate ? `<button class="btn btn-xs" onclick="state.tasks.find(x=>x.id==='${tid}').dueDate='';renderAll();openTaskDrawer('${tid}',true)">取消排期</button>` : ''}
+          <button class="btn btn-xs ${isTodayFocus ? 'btn-accent-soft' : 'btn-primary'}" onclick="toggleTodayFocus('task','${tid}')">
+            ${isTodayFocus ? '✓ 已在今日重点' : '设为今日重点'}
+          </button>
+        </div>
+        <div class="ts-plan-hint">没有“截止日期”字段；留空即未落图，拖入今日日历会同步进入今日三件事。</div>
+      </section>
+      ` : ''}
+
+      <!-- Ownership Section (Cascading Project / Metric + Panorama Deep-Link) -->
+      ${df === 'all' || df === 'owner' ? `
+      <section class="ts-section-card">
+        <div class="ts-section-head">
+          <span class="ts-section-title">战略归属（L4 项目 / L5 指标）</span>
+        </div>
+        <div class="ts-owner-grid">
+          <div>
+            <label class="field-label">项目</label>
+            <select class="select" style="height:30px;padding:0 8px;font-size:12.5px;" onchange="const x=state.tasks.find(i=>i.id==='${tid}');x.projectId=this.value||null;x.metricId=null;renderAll();openTaskDrawer('${tid}',true)">
+              <option value="">（未归属项目）</option>
+              ${state.projects.map(p => `<option value="${p.id}" ${t.projectId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="field-label">指标</label>
+            <select class="select" style="height:30px;padding:0 8px;font-size:12.5px;" ${!t.projectId ? 'disabled' : ''} onchange="const x=state.tasks.find(i=>i.id==='${tid}');x.metricId=this.value||null;renderAll();openTaskDrawer('${tid}',true)">
+              <option value="">（未归属指标）</option>
+              ${metrics.map(m => `<option value="${m.id}" ${t.metricId === m.id ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <button class="ts-pano-link" ${!t.projectId ? 'disabled' : ''} onclick="closeDrawer();jumpToPano('${t.projectId || ''}')">
+          查看项目全景（全部指标与任务）›
+        </button>
+      </section>
+      ` : ''}
+
+      <!-- Resource Mirror Section (Core V4.4+ Feature, R166) -->
+      ${df === 'all' || df === 'resources' ? `
+      <section class="ts-section-card">
+        <div class="ts-section-head">
+          <div>
+            <div class="ts-section-title">资源镜像</div>
+            <div class="ts-section-sub">为任务找到可复用的资源（独立关系表）</div>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-xs" onclick="openResourcePickerModal('task','${tid}')">+ 从资源卡池挂载</button>
+            <button class="btn btn-xs btn-accent-soft" onclick="openAiFindResourceModal('task','${tid}')">✦ AI 找资源</button>
+          </div>
+        </div>
+        ${links.length ? links.map(l => `
+          <div class="ts-resource-row">
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="ts-resource-title" onclick="openResourceLink('${l.resource.id}')">${esc(l.resource.title)}</span>
+                <span class="badge badge-neutral" style="height:17px;font-size:10px;">镜像</span>
+                ${l.source === 'ai' ? `<span class="badge badge-accent" style="height:17px;font-size:10px;">✦ AI</span>` : ''}
+              </div>
+              ${l.why ? `<div class="ts-resource-why">${esc(l.why)}</div>` : ''}
+            </div>
+            <button class="icon-btn" style="width:22px;height:22px;flex-shrink:0;" onclick="unlinkSupportResource('${l.id}','task','${tid}')" title="解除镜像关系（不删除资源卡）">×</button>
+          </div>
+        `).join('') : `<div style="font-size:12px;color:var(--text-3);padding:4px 0;">暂未挂载可复用资源，可从资源卡池挂载或让 AI 匹配。</div>`}
+      </section>
+      ` : ''}
+
+      ${df === 'all' ? `
+      <!-- Notes Section (Secondary context, placed after Resource Mirror) -->
+      <section>
+        <div class="ts-section-head" style="margin-bottom:6px;">
+          <span class="field-label" style="margin:0;">说明</span>
+          <button class="btn btn-xs btn-ghost" onclick="runAiCompleteItem('task','${tid}')">✦ AI 补全</button>
+        </div>
+        <textarea class="textarea" style="min-height:74px;" placeholder="补充上下文、验收细节或阻塞原因…"
+          oninput="state.tasks.find(x=>x.id==='${tid}').notes=this.value;">${esc(t.notes || '')}</textarea>
+      </section>
+
+      <!-- Link Row -->
+      <section>
+        <label class="field-label">关联链接 / 本地文档路径</label>
+        <div class="ts-link-row">
+          <input class="input" style="height:30px;font-size:12.5px;" value="${esc(t.url || '')}" placeholder="输入网页链接或本地文档路径…"
+            oninput="state.tasks.find(x=>x.id==='${tid}').url=this.value;" />
+          <button class="btn btn-xs" onclick="showToast(state.tasks.find(x=>x.id==='${tid}').url ? '已打开关联路径' : '请先填写链接')">打开</button>
+          <button class="btn btn-xs" onclick="navigator.clipboard?.writeText(state.tasks.find(x=>x.id==='${tid}').url||'');showToast('已复制链接')">复制</button>
+        </div>
+      </section>
+
+      <!-- TagPicker -->
+      <section>
+        <label class="field-label">标签</label>
+        <div class="tag-picker">
+          ${t.tags.map(tag => `<span class="tag-chip">#${esc(tag)} <button onclick="removeItemTag('task','${tid}','${esc(tag)}')">×</button></span>`).join('')}
+          <input class="tag-input-inline" placeholder="+ 回车添加标签" onkeydown="if(event.key==='Enter'){event.preventDefault();addItemTag('task','${tid}',this);}" />
+        </div>
+      </section>
+
+      <!-- Metadata Row -->
+      <div class="ds-meta">
+        <span>创建 ${esc(t.createdAt)} · 更新 ${esc(t.updatedAt)}</span>
+        <button style="color:var(--accent-ink);font-weight:600;" onclick="closeDrawer();openDirectionModal(null)">没有合适的项目/指标？去方向台创建 ›</button>
+      </div>
+
+      <!-- Collapsible Attachments -->
+      <details class="ds-details" ${t.attachments.length ? 'open' : ''}>
+        <summary>
+          <span>附件 (${t.attachments.length})</span>
+          <span style="font-weight:400;color:var(--text-3);">图片 / HTML / PDF</span>
+        </summary>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+          ${t.attachments.map((a, i) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);font-size:12px;">
+              <span><strong>[${esc(a.type)}]</strong> ${esc(a.name)} <span style="color:var(--text-3);">(${esc(a.size)})</span></span>
+              <button class="btn btn-xs btn-ghost" onclick="state.tasks.find(x=>x.id==='${tid}').attachments.splice(${i},1);openTaskDrawer('${tid}',true)">移除</button>
+            </div>
+          `).join('')}
+          <button class="btn btn-xs" style="width:fit-content;" onclick="addMockAttachment('task','${tid}')">+ 添加本地附件</button>
+        </div>
+      </details>
+      ` : ''}
+    </div>
+
+    <div class="drawer-foot">
+      <button class="arm-del-btn ${isArmed ? 'armed' : ''}" onclick="handleArmDelete('task','${tid}')">
+        ${isArmed ? '再次点击确认删除' : '删除任务'}
+      </button>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer()">完成并关闭 <span style="opacity:.75;font-size:11px;">Ctrl+↵</span></button>
+    </div>
+  `);
+}
+
+function openTopicDrawer(tpId, preserveFocus = false) {
+  const tp = state.topics.find(x => x.id === tpId);
+  if (!tp) return;
+  if (!preserveFocus) { state.drawerDetailFocus = 'all'; state.armDeleteId = null; }
+  const df = state.drawerDetailFocus;
+  const links = getSupportLinks('topic', tpId);
+  const metrics = tp.projectId ? getProjectMetrics(tp.projectId) : [];
+  const isTodayFocus = state.todayFocusIds.includes(tpId);
+  const isArmed = state.armDeleteId === `topic:${tpId}`;
+  const ownerSummary = tp.projectId ? (tp.metricId ? '已归属' : '仅挂项目') : '未归属';
+
+  const dEl = document.getElementById('mainDrawer');
+  dEl.className = 'drawer is-topic-drawer open';
+  openDrawer(`
+    <div class="ts-drawer-head">
+      <div class="ts-head-main">
+        <div class="ts-head-row2">
+          <span class="badge badge-teal">选题卡 · 成果出口</span>
+          <select class="select" style="width:auto;height:24px;padding:0 8px;font-size:11.5px;border-radius:99px;" onchange="state.topics.find(x=>x.id==='${tpId}').stage=this.value;renderAll();openTopicDrawer('${tpId}',true)">
+            ${TOPIC_STAGE_LIST.map(s => `<option value="${s}" ${tp.stage === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+          ${tp.aiTouched ? `<span class="badge badge-accent">✦ AI 匹配</span>` : ''}
+        </div>
+        <textarea class="ts-title" rows="2"
+          oninput="state.topics.find(x=>x.id==='${tpId}').title=this.value;renderAll()"
+          onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){closeDrawer();}">${esc(tp.title)}</textarea>
+      </div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="ts-drawer-summary">
+        <button class="ts-summary-btn ${df === 'focus' ? 'active' : ''}" onclick="toggleDetailFocus('focus','topic','${tpId}')">
+          <span class="ts-summary-lbl">进入三件事</span>
+          <span class="ts-summary-val">${tp.focusHistory.length} 次</span>
+        </button>
+        <button class="ts-summary-btn ${df === 'resources' ? 'active' : ''}" onclick="toggleDetailFocus('resources','topic','${tpId}')">
+          <span class="ts-summary-lbl">关联资源卡</span>
+          <span class="ts-summary-val">${links.length} 项</span>
+        </button>
+        <button class="ts-summary-btn ${df === 'owner' ? 'active' : ''}" onclick="toggleDetailFocus('owner','topic','${tpId}')">
+          <span class="ts-summary-lbl">项目 / 指标</span>
+          <span class="ts-summary-val">${ownerSummary}</span>
+        </button>
+      </div>
+
+      ${df !== 'all' ? `
+        <div class="ts-detail-filter">
+          <span>当前只展开对应明细</span>
+          <button class="btn btn-xs" onclick="state.drawerDetailFocus='all';openTopicDrawer('${tpId}',true)">显示全部</button>
+        </div>
+      ` : ''}
+
+      <!-- Outcome Hero Card -->
+      ${df === 'all' ? `
+      <section class="ts-section-card topic-outcome">
+        <div class="ts-section-head">
+          <span class="ts-section-title" style="color:var(--teal);">成果出口（不计入任务完成率）</span>
+          <span class="badge badge-teal">${esc(tp.stage)}</span>
+        </div>
+        <div class="ts-link-row">
+          <input class="input" style="height:30px;font-size:12.5px;" value="${esc(tp.outcomeUrl || '')}" placeholder="发布链接或本地文稿路径…"
+            oninput="state.topics.find(x=>x.id==='${tpId}').outcomeUrl=this.value;" />
+          <button class="btn btn-xs btn-primary" onclick="showToast(state.topics.find(x=>x.id==='${tpId}').outcomeUrl ? '已打开成果出口' : '请先填写成果地址')">打开成果</button>
+          <button class="btn btn-xs" onclick="navigator.clipboard?.writeText(state.topics.find(x=>x.id==='${tpId}').outcomeUrl||'');showToast('已复制成果地址')">复制</button>
+        </div>
+      </section>
+      ` : ''}
+
+      ${df === 'all' || df === 'focus' ? `
+      <section class="ts-section-card ts-plan-hero">
+        <div class="ts-section-head">
+          <span class="ts-section-title">进入今日三件事与排期</span>
+          <span class="ts-section-sub">创建于 ${esc(tp.createdAt)}</span>
+        </div>
+        <div class="focus-history-pills">
+          ${tp.focusHistory.length ? tp.focusHistory.map(h => `<span class="focus-pill ${h.done ? 'is-done' : 'is-today'}">${h.done ? '✓' : '○'} ${esc(h.date)}</span>`).join('') : `<span style="font-size:12px;color:var(--text-3);">尚未进入过「今日三件事」</span>`}
+        </div>
+        <div class="ts-plan-edit">
+          <input type="date" class="input" style="width:146px;height:28px;padding:0 8px;font-size:12px;" value="${esc(tp.dueDate || '')}"
+            onchange="state.topics.find(x=>x.id==='${tpId}').dueDate=this.value;renderAll()" />
+          <button class="btn btn-xs ${isTodayFocus ? 'btn-accent-soft' : 'btn-primary'}" onclick="toggleTodayFocus('topic','${tpId}')">
+            ${isTodayFocus ? '✓ 已在今日重点' : '设为今日重点'}
+          </button>
+        </div>
+      </section>
+      ` : ''}
+
+      ${df === 'all' || df === 'owner' ? `
+      <section class="ts-section-card">
+        <div class="ts-section-head"><span class="ts-section-title">归属项目与成功指标</span></div>
+        <div class="ts-owner-grid">
+          <div>
+            <label class="field-label">项目</label>
+            <select class="select" style="height:30px;padding:0 8px;font-size:12.5px;" onchange="const x=state.topics.find(i=>i.id==='${tpId}');x.projectId=this.value||null;x.metricId=null;renderAll();openTopicDrawer('${tpId}',true)">
+              <option value="">（未归属项目）</option>
+              ${state.projects.map(p => `<option value="${p.id}" ${tp.projectId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="field-label">成功指标</label>
+            <select class="select" style="height:30px;padding:0 8px;font-size:12.5px;" ${!tp.projectId ? 'disabled' : ''} onchange="const x=state.topics.find(i=>i.id==='${tpId}');x.metricId=this.value||null;renderAll();openTopicDrawer('${tpId}',true)">
+              <option value="">（未归属指标）</option>
+              ${metrics.map(m => `<option value="${m.id}" ${tp.metricId === m.id ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <button class="ts-pano-link" ${!tp.projectId ? 'disabled' : ''} onclick="closeDrawer();jumpToPano('${tp.projectId || ''}')">查看项目全景 ›</button>
+      </section>
+      ` : ''}
+
+      ${df === 'all' || df === 'resources' ? `
+      <section class="ts-section-card">
+        <div class="ts-section-head">
+          <span class="ts-section-title">关联资源卡</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-xs" onclick="openResourcePickerModal('topic','${tpId}')">+ 从资源卡池挂载</button>
+            <button class="btn btn-xs btn-accent-soft" onclick="openAiFindResourceModal('topic','${tpId}')">✦ AI 找资源</button>
+          </div>
+        </div>
+        ${links.length ? links.map(l => `
+          <div class="ts-resource-row">
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="ts-resource-title" onclick="openResourceLink('${l.resource.id}')">${esc(l.resource.title)}</span>
+                <span class="badge badge-neutral" style="height:17px;font-size:10px;">镜像</span>
+                ${l.source === 'ai' ? `<span class="badge badge-accent" style="height:17px;font-size:10px;">✦ AI</span>` : ''}
+              </div>
+              ${l.why ? `<div class="ts-resource-why">${esc(l.why)}</div>` : ''}
+            </div>
+            <button class="icon-btn" style="width:22px;height:22px;" onclick="unlinkSupportResource('${l.id}','topic','${tpId}')">×</button>
+          </div>
+        `).join('') : `<div style="font-size:12px;color:var(--text-3);">暂无关联资源卡</div>`}
+      </section>
+      ` : ''}
+
+      ${df === 'all' ? `
+      <section>
+        <div class="ts-section-head" style="margin-bottom:6px;">
+          <span class="field-label" style="margin:0;">说明</span>
+          <button class="btn btn-xs btn-ghost" onclick="runAiCompleteItem('topic','${tpId}')">✦ AI 补全</button>
+        </div>
+        <textarea class="textarea" style="min-height:74px;" oninput="state.topics.find(x=>x.id==='${tpId}').notes=this.value;">${esc(tp.notes || '')}</textarea>
+      </section>
+      <section>
+        <label class="field-label">标签</label>
+        <div class="tag-picker">
+          ${tp.tags.map(tag => `<span class="tag-chip">#${esc(tag)} <button onclick="removeItemTag('topic','${tpId}','${esc(tag)}')">×</button></span>`).join('')}
+          <input class="tag-input-inline" placeholder="+ 回车添加标签" onkeydown="if(event.key==='Enter'){event.preventDefault();addItemTag('topic','${tpId}',this);}" />
+        </div>
+      </section>
+      <div class="ds-meta"><span>创建 ${esc(tp.createdAt)} · 更新 ${esc(tp.updatedAt)}</span></div>
+      <details class="ds-details" ${tp.attachments.length ? 'open' : ''}>
+        <summary><span>附件 (${tp.attachments.length})</span><span style="font-weight:400;color:var(--text-3);">图片 / HTML / PDF</span></summary>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+          ${tp.attachments.map((a, i) => `<div style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);font-size:12px;"><span><strong>[${esc(a.type)}]</strong> ${esc(a.name)}</span><button class="btn btn-xs btn-ghost" onclick="state.topics.find(x=>x.id==='${tpId}').attachments.splice(${i},1);openTopicDrawer('${tpId}',true)">移除</button></div>`).join('')}
+          <button class="btn btn-xs" style="width:fit-content;" onclick="addMockAttachment('topic','${tpId}')">+ 添加本地附件</button>
+        </div>
+      </details>
+      ` : ''}
+    </div>
+
+    <div class="drawer-foot">
+      <button class="arm-del-btn ${isArmed ? 'armed' : ''}" onclick="handleArmDelete('topic','${tpId}')">
+        ${isArmed ? '再次点击确认删除' : '删除选题'}
+      </button>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer()">完成并关闭 <span style="opacity:.75;font-size:11px;">Ctrl+↵</span></button>
+    </div>
+  `);
+}
+
+function openCurationReadDrawer(kind, id) {
+  let title = '', subtitle = '', body = '', editAction = '';
+  if (kind === 'vision') {
+    subtitle = 'L1 愿景 · 只读检视'; title = '长期愿景'; body = state.vision;
+    editAction = `closeDrawer();openLayerView(1)`;
+  } else if (kind === 'mission') {
+    subtitle = 'L2 使命 · 只读检视'; title = '核心使命'; body = state.mission;
+    editAction = `closeDrawer();openLayerView(2)`;
+  } else if (kind === 'direction') {
+    const d = state.directions.find(x => x.id === id);
+    subtitle = `L3 战略目标 · ${TERM_MAP[d.term]}`; title = d.name;
+    body = `当前状态：${STATUS_MAP[d.status]}，下辖 ${state.projects.filter(p=>p.directionId===id).length} 个攻坚项目。`;
+    editAction = `closeDrawer();openDirectionModal('${id}')`;
+  } else if (kind === 'project') {
+    const p = state.projects.find(x => x.id === id);
+    subtitle = 'L4 攻坚项目 · 只读检视'; title = p.name;
+    body = `下一步：${getProjectNextStep(p).text}\n完成率：${getProjectProgress(id).pct}%`;
+    editAction = `closeDrawer();openProjectDrawer('${id}')`;
+  } else if (kind === 'metric') {
+    const m = state.metrics.find(x => x.id === id);
+    subtitle = 'L5 成功指标 · 只读检视'; title = m.title;
+    body = `量化目标：${m.target || '未填写'}\n验收标准：${m.acceptance || '未填写'}`;
+    editAction = `closeDrawer();openMetricDrawer('${id}')`;
+  }
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">${esc(subtitle)}</div><div class="drawer-title">${esc(title)}</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div style="white-space:pre-line;font-size:13.5px;line-height:1.7;color:var(--text-2);">${esc(body)}</div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm" onclick="closeDrawer()">关闭</button>
+      <button class="btn btn-sm btn-primary" onclick="${editAction}">前往编辑 ›</button>
+    </div>
+  `);
+}
+
+function openTaskAddDrawer(projId, metricId) {
+  const orphans = getProjectOrphans(projId);
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">双模式添加任务</div><div class="drawer-title">新建或绑定支撑任务</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div style="padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);">
+        <div class="field-label">模式一：新建支撑任务</div>
+        <input class="input" id="newTaskTitleInput" placeholder="输入清晰可执行的任务标题…" />
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <select class="select" id="newTaskPriInput" style="width:100px;"><option value="P0">P0</option><option value="P1" selected>P1</option><option value="P2">P2</option></select>
+          <input type="date" class="input" id="newTaskDateInput" value="2026-12-15" />
+          <button class="btn btn-primary" onclick="submitNewTask('${projId}','${metricId}')">添加</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">模式二：从本项目未归属任务池直接绑定 (${orphans.length})</div>
+        ${orphans.length ? orphans.map(t => `
+          <div class="list-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px;">
+            <span style="font-size:13px;">${esc(t.title)}</span>
+            <button class="btn btn-xs btn-accent-soft" onclick="state.tasks.find(x=>x.id==='${t.id}').metricId='${metricId}';renderAll();closeDrawer();showToast('已绑定已有任务')">绑定至此指标</button>
+          </div>
+        `).join('') : `<div style="font-size:12.5px;color:var(--text-3);">当前项目无未归属任务可绑定。</div>`}
+      </div>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('newTaskTitleInput')?.focus(), 80);
+}
+
+function submitNewTask(projId, metricId) {
+  const title = document.getElementById('newTaskTitleInput').value.trim();
+  if (!title) { showToast('请输入任务标题'); return; }
+  state.tasks.push({
+    id: uid('t'), projectId: projId, metricId,
+    title, status: 'todo',
+    priority: document.getElementById('newTaskPriInput').value,
+    dueDate: document.getElementById('newTaskDateInput').value,
+    notes: '', url: '', tags: ['新建任务'], focusHistory: [], attachments: [],
+    aiTouched: false, createdAt: '2026-12-11 10:35', updatedAt: '2026-12-11 10:35'
+  });
+  closeDrawer();
+  renderAll();
+  showToast(`已新增任务「${title}」`);
+}
+
+function openAiDrawer(level, targetId) {
+  const suggestions = level === 'project' ? [
+    'AI 驱动的客户反馈闭环与需求挖掘系统',
+    '核心产品线季度指标复盘与自动化报表引擎'
+  ] : level === 'metric' ? [
+    '建立核心场景端到端自动化验收用例集（覆盖率 ≥ 85%）',
+    '完成关键干系人双周同步机制与风险提前预警看板'
+  ] : [
+    '盘点当前瓶颈环节并列出 Top 3 阻塞清单',
+    '输出最小可行原型并邀请 2 位核心用户实测反馈',
+    '将验证通过的方法沉淀为标准 Checklist 写入知识库'
+  ];
+
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">✦ AI 链路推演引擎</div><div class="drawer-title">${level==='project'?'AI 建议攻坚项目':level==='metric'?'AI 建议成功指标':'AI 拆解可执行任务'}</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div style="font-size:12.5px;color:var(--text-2);">已结合当前愿景、使命与已有条目自动去重，勾选后一键采纳：</div>
+      ${suggestions.map((s, idx) => `
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;">
+          <input type="checkbox" class="ai-adopt-cb" value="${esc(s)}" checked style="margin-top:3px;" />
+          <span style="font-size:13px;">${esc(s)}</span>
+        </label>
+      `).join('')}
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm" onclick="closeDrawer()">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="adoptAiSuggestions('${level}','${targetId}')">采纳已勾选项</button>
+    </div>
+  `);
+}
+
+function adoptAiSuggestions(level, targetId) {
+  const vals = [...document.querySelectorAll('.ai-adopt-cb:checked')].map(el => el.value);
+  if (!vals.length) { showToast('请至少勾选一项'); return; }
+  if (level === 'project') {
+    vals.forEach(v => state.projects.push({ id: uid('p'), directionId: targetId, name: v, isFocused: false, pinned: false, nextStep: '', lastActivityDays: 0, diagnoseCache: null }));
+  } else if (level === 'metric') {
+    vals.forEach(v => state.metrics.push({ id: uid('m'), projectId: targetId, title: v, target: '', acceptance: '' }));
+  } else {
+    const m = state.metrics.find(x => x.id === targetId);
+    if (m) vals.forEach(v => state.tasks.push({ id: uid('t'), projectId: m.projectId, metricId: targetId, title: v, status: 'todo', priority: 'P1', dueDate: '2026-12-18', notes: '由 AI 拆解生成' }));
+  }
+  closeDrawer();
+  renderAll();
+  showToast(`已采纳 ${vals.length} 条 AI 建议`);
+}
+
+/* ==========================================================================
+   MODALS: DirectionForm, RiskModal, DiagnoseModal, ImportTemplate, CmdPalette
+   ========================================================================== */
+function openModal(html, large = false) {
+  const m = document.getElementById('mainModal');
+  m.className = 'modal' + (large ? ' modal-lg' : '');
+  m.innerHTML = html;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+
+function openDirectionModal(dirId) {
+  const d = dirId ? state.directions.find(x => x.id === dirId) : { name: '', term: 'mid', status: 'active' };
+  openModal(`
+    <div class="modal-head">
+      <span class="modal-title">${dirId ? '编辑战略目标（L3）' : '新建战略目标（L3）'}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="field-label">战略目标名称 *</label>
+        <input class="input" id="dirNameInput" value="${esc(d.name)}" placeholder="例如：打造 AI 驱动的个人知识与产品引擎" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-label">周期</label>
+          <select class="select" id="dirTermInput">
+            <option value="long" ${d.term==='long'?'selected':''}>远期</option>
+            <option value="mid" ${d.term==='mid'?'selected':''}>中期</option>
+            <option value="short" ${d.term==='short'?'selected':''}>近期</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">状态</label>
+          <select class="select" id="dirStatusInput">
+            <option value="active" ${d.status==='active'?'selected':''}>进行中</option>
+            <option value="paused" ${d.status==='paused'?'selected':''}>暂停</option>
+            <option value="archived" ${d.status==='archived'?'selected':''}>归档</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveDirectionModal('${dirId || ''}')">保存</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('dirNameInput')?.focus(), 60);
+}
+
+function saveDirectionModal(dirId) {
+  const name = document.getElementById('dirNameInput').value.trim();
+  if (!name) { showToast('请填写战略目标名称'); return; }
+  const term = document.getElementById('dirTermInput').value;
+  const status = document.getElementById('dirStatusInput').value;
+  if (dirId) {
+    const d = state.directions.find(x => x.id === dirId);
+    if (d) Object.assign(d, { name, term, status });
+  } else {
+    state.directions.push({ id: uid('d'), name, term, status });
+  }
+  closeModal();
+  renderAll();
+  showToast(dirId ? '已更新战略目标' : '已创建战略目标');
+}
+
+function openRiskModal() {
+  const risks = getAllRisks();
+  openModal(`
+    <div class="modal-head">
+      <span class="modal-title">断链清单（共 ${risks.total} 处）</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      ${risks.groups.length ? risks.groups.map(g => `
+        <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">${esc(g.direction.name)} › <span style="color:var(--accent-ink)">${esc(g.project.name)}</span></div>
+          <div class="risk-cols">
+            <div class="risk-col">
+              <div class="risk-col-title">零任务指标 (${g.zeroMetrics.length})</div>
+              ${g.zeroMetrics.map(m => `<div class="risk-item" onclick="locateRiskItem('metric-${m.id}','${g.project.id}')"><span>${esc(m.title)}</span><span>定位 ›</span></div>`).join('') || `<div style="font-size:12px;color:var(--text-3);">无</div>`}
+            </div>
+            <div class="risk-col">
+              <div class="risk-col-title">未归属任务 (${g.orphans.length})</div>
+              ${g.orphans.map(t => `<div class="risk-item" onclick="locateRiskItem('task-${t.id}','${g.project.id}')"><span>${esc(t.title)}</span><span>定位 ›</span></div>`).join('') || `<div style="font-size:12px;color:var(--text-3);">无</div>`}
+            </div>
+          </div>
+        </div>
+      `).join('') : `<div class="empty-state">所有战略目标、项目、指标与任务链路完整，暂无断链 ✓</div>`}
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="closeModal()">关闭</button>
+    </div>
+  `, true);
+}
+
+function locateRiskItem(elId, projId) {
+  closeModal();
+  state.activeLayerView = null;
+  state.viewMode = 'tower';
+  state.collapsedProjects[projId] = false;
+  clearAllFilters();
+  setTimeout(() => locateElement(elId), 80);
+}
+
+function openDiagnoseModal(pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  const risks = getProjectRisks(pid);
+  const prog = getProjectProgress(pid);
+  const fp = getProjectFingerprint(pid);
+  const isStale = p.diagnoseCache && p.diagnoseCache.fingerprint !== fp;
+
+  const rules = [
+    { label: '活跃度检查', ok: !isProjectStalled(p), detail: isProjectStalled(p) ? `已停滞 ${p.lastActivityDays} 天（超过 14 天红线）` : `最近 ${p.lastActivityDays} 天内有推进记录` },
+    { label: '零任务指标', ok: risks.zeroMetrics.length === 0, detail: risks.zeroMetrics.length ? `${risks.zeroMetrics.length} 个指标尚无支撑任务` : '所有指标均有支撑任务' },
+    { label: '未归属任务', ok: risks.orphans.length === 0, detail: risks.orphans.length ? `${risks.orphans.length} 条任务未挂接指标` : '全部任务已归属指标' },
+    { label: '下一步明确度', ok: !!(p.nextStep && p.nextStep.trim()), detail: p.nextStep ? '已显式设定下一步行动' : '未手写下一步（当前使用自动推演）' }
+  ];
+
+  const verdict = p.diagnoseCache?.verdict || `完成率 ${prog.pct}%，发现 ${risks.count} 处链路断点，建议点击「重新诊断」生成最新 AI 建议。`;
+  const advice = p.diagnoseCache?.advice || ['先补齐零任务指标的拆解任务，并将未归属任务完成挂接。'];
+
+  openModal(`
+    <div class="modal-head">
+      <span class="modal-title">✦ 项目诊断 · ${esc(p.name)}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      ${isStale ? `<div class="zero-task-prompt"><span>项目数据已变化，当前展示为历史诊断缓存</span><button class="btn btn-xs btn-primary" onclick="runFreshDiagnose('${pid}')">立即重新诊断</button></div>` : ''}
+      <div style="padding:12px 14px;border-radius:var(--radius-sm);background:var(--accent-light);border:1px solid var(--accent-border);font-size:13.5px;font-weight:600;color:var(--accent-ink);">
+        ${esc(verdict)}
+      </div>
+      <div>
+        <div class="field-label">规则引擎实时核查</div>
+        ${rules.map(r => `
+          <div class="list-row" style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px;">
+            <span style="font-weight:600;font-size:12.5px;">${r.ok?'✓':'⚠'} ${r.label}</span>
+            <span style="font-size:12px;color:${r.ok?'var(--ok)':'var(--warn)'}">${r.detail}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div>
+        <div class="field-label">优先级行动建议</div>
+        <ol style="margin:0;padding-left:18px;font-size:13px;color:var(--text-2);display:flex;flex-direction:column;gap:6px;">
+          ${advice.map(a => `<li>${esc(a)}</li>`).join('')}
+        </ol>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="exportProjectMarkdown('${pid}')">导出 Markdown</button>
+      <button class="btn btn-sm" onclick="exportProjectHtml('${pid}')">导出 HTML</button>
+      <button class="btn btn-sm btn-primary" onclick="runFreshDiagnose('${pid}')">重新诊断</button>
+    </div>
+  `, true);
+}
+
+function runFreshDiagnose(pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  const risks = getProjectRisks(pid);
+  const prog = getProjectProgress(pid);
+  p.diagnoseCache = {
+    fingerprint: getProjectFingerprint(pid),
+    verdict: `最新诊断：当前完成率 ${prog.pct}%，${risks.count===0?'六层归属链路 100% 完整，可聚焦推进下一步。':`检测到 ${risks.count} 处链路断点，建议优先收敛。`}`,
+    advice: [
+      risks.zeroMetrics.length ? `为 ${risks.zeroMetrics.map(m=>`「${m.title}」`).join('、')} 补充可执行任务。` : '所有指标均有任务支撑，可重点检查高优任务交付质量。',
+      risks.orphans.length ? `将 ${risks.orphans.length} 条未归属任务拖拽归属至对应指标。` : '无未归属任务，保持当前周度盘点节奏。'
+    ]
+  };
+  renderAll();
+  openDiagnoseModal(pid);
+  showToast('已完成最新规则与 AI 诊断');
+}
+
+function openImportModal(scope, targetId) {
+  const sample = scope === 'goal'
+    ? `# 新攻坚项目示例\n## 核心成功指标 A\n- 拆解任务 1\n- 拆解任务 2\n## 核心成功指标 B\n- 拆解任务 3`
+    : `# 新成功指标示例\n## 具体支撑任务 1\n## 具体支撑任务 2`;
+  openModal(`
+    <div class="modal-head">
+      <span class="modal-title">${scope==='goal'?'导入目标级 Markdown 模板':'导入项目级 Markdown 模板'}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12.5px;color:var(--text-2);">${scope==='goal'?'格式：# 项目 / ## 成功指标 / - 任务':'格式：# 成功指标 / ## 任务'}</div>
+      <textarea class="textarea" id="importTplInput" style="min-height:160px;font-family:var(--font-mono);font-size:12.5px;">${sample}</textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="executeImportTemplate('${scope}','${targetId}')">解析并导入</button>
+    </div>
+  `);
+}
+
+function executeImportTemplate(scope, targetId) {
+  const lines = document.getElementById('importTplInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+  let curP = scope === 'project' ? targetId : null;
+  let curM = null;
+  let count = 0;
+  lines.forEach(line => {
+    if (scope === 'goal') {
+      if (line.startsWith('# ')) {
+        curP = uid('p');
+        state.projects.push({ id: curP, directionId: targetId, name: line.slice(2).trim(), isFocused: false, pinned: false, nextStep: '', lastActivityDays: 0, diagnoseCache: null });
+        curM = null; count++;
+      } else if (line.startsWith('## ') && curP) {
+        curM = uid('m');
+        state.metrics.push({ id: curM, projectId: curP, title: line.slice(3).trim(), target: '', acceptance: '' });
+        count++;
+      } else if (line.startsWith('- ') && curP && curM) {
+        state.tasks.push({ id: uid('t'), projectId: curP, metricId: curM, title: line.slice(2).trim(), status: 'todo', priority: 'P1', dueDate: '', notes: '' });
+        count++;
+      }
+    } else {
+      if (line.startsWith('# ')) {
+        curM = uid('m');
+        state.metrics.push({ id: curM, projectId: targetId, title: line.slice(2).trim(), target: '', acceptance: '' });
+        count++;
+      } else if (line.startsWith('## ') && curM) {
+        state.tasks.push({ id: uid('t'), projectId: targetId, metricId: curM, title: line.slice(3).trim(), status: 'todo', priority: 'P1', dueDate: '', notes: '' });
+        count++;
+      }
+    }
+  });
+  closeModal();
+  renderAll();
+  showToast(`模板导入成功，共新增 ${count} 个节点`);
+}
+
+function openCmdPalette() {
+  openModal(`
+    <input class="cmd-input" id="cmdSearchInput" placeholder="搜索战略目标、攻坚项目、成功指标、任务或成果…" oninput="renderCmdResults(this.value)" />
+    <div class="cmd-results" id="cmdResults"></div>
+  `);
+  renderCmdResults('');
+  setTimeout(() => document.getElementById('cmdSearchInput')?.focus(), 50);
+}
+
+function renderCmdResults(q) {
+  const kw = q.trim().toLowerCase();
+  const hits = [];
+  state.directions.forEach(d => { if (!kw || d.name.toLowerCase().includes(kw)) hits.push({ tag:'L3 目标', title:d.name, act:`closeModal();selectRailGoal('${d.id}')` }); });
+  state.projects.forEach(p => { if (!kw || p.name.toLowerCase().includes(kw)) hits.push({ tag:'L4 项目', title:p.name, act:`closeModal();selectRailProject('${p.id}')` }); });
+  state.metrics.forEach(m => { if (!kw || m.title.toLowerCase().includes(kw)) hits.push({ tag:'L5 指标', title:m.title, act:`closeModal();openMetricDrawer('${m.id}')` }); });
+  state.tasks.forEach(t => { if (!kw || t.title.toLowerCase().includes(kw)) hits.push({ tag:'L6 任务', title:t.title, act:`closeModal();openTaskDrawer('${t.id}')` }); });
+  document.getElementById('cmdResults').innerHTML = hits.slice(0, 14).map(h => `
+    <div class="cmd-item" onclick="${h.act}">
+      <span>${esc(h.title)}</span>
+      <span class="badge badge-neutral">${h.tag}</span>
+    </div>
+  `).join('') || `<div style="padding:20px;text-align:center;color:var(--text-3);">未找到匹配条目</div>`;
+}
+
+/* ==========================================================================
+   REAL MARKDOWN & HTML EXPORT
+   ========================================================================== */
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`已导出 ${filename}`);
+}
+
+function exportProjectMarkdown(pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  const lines = [`# ${p.name}`, `> 下一步：${getProjectNextStep(p).text}`, ''];
+  getProjectMetrics(pid).forEach(m => {
+    lines.push(`## ${m.title}`);
+    getMetricTasks(m.id).forEach(t => lines.push(`- [${t.status==='done'?'x':' '}] ${t.title} (${t.priority})`));
+    lines.push('');
+  });
+  downloadFile(`${p.name}_全景.md`, lines.join('\n'), 'text/markdown;charset=utf-8');
+}
+
+function exportProjectHtml(pid) {
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>${esc(p.name)}</title><style>body{font-family:-apple-system,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;line-height:1.6;color:#111}h2{border-bottom:1px solid #ddd;padding-bottom:6px}</style></head><body><h1>${esc(p.name)}</h1><p><strong>下一步：</strong>${esc(getProjectNextStep(p).text)}</p>${getProjectMetrics(pid).map(m => `<h2>${esc(m.title)}</h2><ul>${getMetricTasks(m.id).map(t => `<li>${t.status==='done'?'✅':'⬜'} ${esc(t.title)}</li>`).join('')}</ul>`).join('')}</body></html>`;
+  downloadFile(`${p.name}_全景.html`, html, 'text/html;charset=utf-8');
+}
+
+function exportCurationMarkdown() {
+  const lines = [`# 知源六层全景`, `**愿景**：${state.vision}`, `**使命**：${state.mission}`, ''];
+  state.directions.forEach(d => {
+    lines.push(`## ${d.name} (${TERM_MAP[d.term]})`);
+    state.projects.filter(p => p.directionId === d.id).forEach(p => {
+      lines.push(`### ${p.name}`);
+      getProjectMetrics(p.id).forEach(m => {
+        lines.push(`- **${m.title}**`);
+        getMetricTasks(m.id).forEach(t => lines.push(`  - [${t.status==='done'?'x':' '}] ${t.title}`));
+      });
+    });
+    lines.push('');
+  });
+  downloadFile(`知源方向台_六层全景.md`, lines.join('\n'), 'text/markdown;charset=utf-8');
+}
+
+/* ==========================================================================
+   TOAST WITH UNDO & KEYBOARD SHORTCUTS
+   ========================================================================== */
+function showToast(msg, undoFn) {
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  if (undoFn) {
+    const btn = document.createElement('button');
+    btn.className = 'toast-undo';
+    btn.textContent = '撤销';
+    btn.onclick = () => { undoFn(); el.remove(); };
+    el.appendChild(btn);
+  }
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), undoFn ? 5200 : 2600);
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCmdPalette();
+  } else if (e.key === 'Escape') {
+    const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
+    if (modalOpen) { closeModal(); return; }
+    closeCtxMenu();
+    closeDrawer();
+  }
+});
+
+// Initial render
+renderAll();
+</script>
+</body>
+</html>

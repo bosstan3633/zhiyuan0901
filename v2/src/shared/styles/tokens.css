@@ -191,6 +191,7 @@
 :root,
 [data-theme='raycast'] {
   --bg: #080A0D;
+  --rail-bg: #0C1015;
   --surface: #11161C;
   --surface-2: #171D25;
   --surface-3: #1E2630;
@@ -249,6 +250,7 @@
 /* 极简白 · apple（冷白 + 知源蓝） */
 [data-theme='apple'] {
   --bg: #F3F7FA;
+  --rail-bg: #F7FAFC;
   --surface: #FFFFFF;
   --surface-2: #EDF4F8;
   --surface-3: #E4EDF3;
@@ -306,6 +308,7 @@
 /* 纸墨白 · notion（暖白 + 稳健蓝） */
 [data-theme='notion'] {
   --bg: #F7F6F1;
+  --rail-bg: #F4F2EA;
   --surface: #FFFEFA;
   --surface-2: #F1EFE7;
   --surface-3: #E9E6DC;
@@ -363,6 +366,7 @@
 /* 知源蓝（清透冷白 + 知源 Logo 蓝；沿用 OPPO 式材质与结构） */
 [data-theme='oppo'] {
   --bg: #F2F7FA;
+  --rail-bg: #F5F9FC;
   --surface: #FFFFFF;
   --surface-2: #EAF3F8;
   --surface-3: #DFECF3;
