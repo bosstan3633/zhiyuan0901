@@ -13,6 +13,9 @@ import type { AiInsightCard } from '@/shared/models'
 import { buildInsightPanorama, type PanoramaItem, type PanoramaRow } from '@/shared/utils/insightPanorama'
 
 const props = defineProps<{ card: AiInsightCard }>()
+const emit = defineEmits<{
+  (e: 'select-source', src: { title: string; url?: string }): void
+}>()
 
 const pano = computed(() => buildInsightPanorama(props.card))
 
@@ -132,15 +135,12 @@ function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'cus
               <ul class="izp-srcs">
                 <li v-for="(src, i) in pano.sources" :key="i" class="izp-src">
                   <span class="izp-src-st" :data-status="src.status">{{ src.statusLabel }}</span>
-                  <a
-                    v-if="src.url"
-                    class="izp-src-t"
-                    :href="src.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :title="src.title"
-                  >{{ src.title }}</a>
-                  <span v-else class="izp-src-t" :title="src.title">{{ src.title }}</span>
+                  <button
+                    type="button"
+                    class="izp-src-t izp-src-btn"
+                    :title="`${src.title} · 点击回溯源卡片或打开出处`"
+                    @click="emit('select-source', { title: src.title, url: src.url })"
+                  >{{ src.title }}</button>
                   <em v-if="src.note" class="izp-src-n">{{ src.note }}</em>
                 </li>
               </ul>
@@ -675,9 +675,20 @@ function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'cus
   font-size: var(--fs-micro);
   text-decoration: none;
 }
-a.izp-src-t { color: var(--accent-ink); }
-a.izp-src-t:hover { text-decoration: underline; }
-a.izp-src-t:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-xs); }
+a.izp-src-t,
+.izp-src-btn { color: var(--accent-ink); }
+.izp-src-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+a.izp-src-t:hover,
+.izp-src-btn:hover { text-decoration: underline; }
+a.izp-src-t:focus-visible,
+.izp-src-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-xs); }
 .izp-src-n { flex: none; color: var(--text-3); font-size: var(--fs-micro); font-style: normal; }
 .izp-src-more { margin: 2px 0 0; color: var(--text-3); font-size: var(--fs-micro); }
 

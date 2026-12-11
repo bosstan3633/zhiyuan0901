@@ -1170,9 +1170,9 @@
   padding: 12px 16px 16px;
 }
 
-/* V4.15.3：卡片池 5 个页签统一 16px 左基线，与 .hand-head 标题左缘严格对齐 */
+/* V4.15.4：双栏认知简报工作台贴合卡片池容器边框 */
 .ai-insight-workbench-home {
-  padding: 12px 16px 16px;
+  padding: 0;
 }
 
 /* V4.8.0（U5）：无框任务工具轨——去外层灰底大框，减少视觉嵌套 */
@@ -2366,11 +2366,59 @@
   justify-content: space-between;
 }
 .hand-tabs {
+  align-items: center;
   gap: var(--sp-1);
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+.hand-tab-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--border-strong);
+  flex: none;
+}
+.pool-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.pool-head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.pool-head-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.pool-head-btn.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pool-head-btn.is-primary:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+.pool-head-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 .hand-tab {
   position: relative;
@@ -2466,14 +2514,13 @@
 }
 
 /* ============================================================
-   V4.15.3 卡片池 - 资源卡：垂直三段模块化工作台
-   Module 1 资源总览指挥带 → Module 2 常用夹横向带 → Module 3 近期采集流网格
+   V4.15.4 卡片池 - 资源卡：直达式双栏资产工作台（贴合容器边框）
    ============================================================ */
 .resource-workbench-home {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 12px 16px 18px;
+  gap: 0;
+  padding: 0;
 }
 
 .res-stage-bar {

@@ -107,8 +107,9 @@ function hideHistoryFocus(date: string, slotId: string): void {
   store.persist()
 }
 
-/** V4.7.1：资源页「查看全部 / 全部」直接打开全部资源卡抽屉，不再把用户带进二级卡片池。 */
+/** V4.15.4：资源资产工作台与 AI 洞察简报工作台双向轻联动引用。 */
 const resourceFolderGridRef = ref<InstanceType<typeof HomeResourceFolderGrid> | null>(null)
+const aiInsightPanelRef = ref<InstanceType<typeof AiInsightPanel> | null>(null)
 const topicManagerRef = ref<InstanceType<typeof TopicManagerPanel> | null>(null)
 const taskWorkOptsOpen = ref(false)
 /** V4.15.2：卡片池顶部筛选栏默认折叠，把更多纵向空间留给日历视图 */
@@ -127,8 +128,16 @@ const visitedHandTabs = ref<Record<HandKind, boolean>>({
 watch(handTab, (tab) => {
   visitedHandTabs.value[tab] = true
 }, { immediate: true })
-function openAllResources(): void {
-  resourceFolderGridRef.value?.openAll()
+function openNewResource(): void {
+  resourceFolderGridRef.value?.openNew()
+}
+async function triggerWeeklyFromResource(): Promise<void> {
+  handTab.value = 'aiInsight'
+  await nextTick()
+  aiInsightPanelRef.value?.generateWeekly()
+}
+function triggerWeeklyInInsight(): void {
+  aiInsightPanelRef.value?.generateWeekly()
 }
 
 /* ===== R03 双栏建筑级调度台：左侧指令轨 + 右侧主舞台 ===== */
@@ -903,6 +912,7 @@ watch(
                   <button class="hand-tab" :class="{ on: handTab === 'curiosity' }" role="tab" :aria-selected="handTab === 'curiosity'" type="button" @click="handTab = 'curiosity'">
                     好奇心 <span v-if="handNewCounts.curiosity" class="hand-new-badge" :aria-label="`${handNewCounts.curiosity} 张今日新增好奇心卡`">{{ handNewCounts.curiosity > 99 ? '99+' : handNewCounts.curiosity }}</span>
                   </button>
+                  <span class="hand-tab-sep" aria-hidden="true" />
                   <button class="hand-tab" :class="{ on: handTab === 'resource' }" role="tab" :aria-selected="handTab === 'resource'" type="button" @click="handTab = 'resource'">
                     资源 <span v-if="handNewCounts.resource" class="hand-new-badge" :aria-label="`${handNewCounts.resource} 张今日新增资源卡`">{{ handNewCounts.resource > 99 ? '99+' : handNewCounts.resource }}</span>
                   </button>
@@ -930,6 +940,26 @@ watch(
                   <button type="button" :class="{ on: taskWorkView === 'list' }" :aria-pressed="taskWorkView === 'list'" @click="taskWorkView = 'list'">列表</button>
                   <button type="button" :class="{ on: taskWorkView === 'timeline' }" :aria-pressed="taskWorkView === 'timeline'" @click="taskWorkView = 'timeline'">时间线</button>
                 </div>
+              </div>
+              <div v-else-if="handTab === 'resource'" class="pool-head-actions">
+                <button type="button" class="pool-head-btn" @click="triggerWeeklyFromResource">
+                  <Icon name="sparkle" :size="12" />
+                  <span>提炼本周资源周报</span>
+                </button>
+                <button type="button" class="pool-head-btn is-primary" @click="openNewResource">
+                  <Icon name="plus" :size="12" />
+                  <span>新建资源</span>
+                </button>
+              </div>
+              <div v-else-if="handTab === 'aiInsight'" class="pool-head-actions">
+                <button type="button" class="pool-head-btn" @click="handTab = 'resource'">
+                  <Icon name="arrowleft" :size="12" />
+                  <span>回到资源池</span>
+                </button>
+                <button type="button" class="pool-head-btn is-primary" @click="triggerWeeklyInInsight">
+                  <Icon name="sparkle" :size="12" />
+                  <span>立即生成新洞察</span>
+                </button>
               </div>
             </div>
           </header>
@@ -1089,7 +1119,7 @@ watch(
           </div>
 
           <div v-if="visitedHandTabs.aiInsight" v-show="handTab === 'aiInsight'" class="ai-insight-workbench-home">
-            <AiInsightPanel />
+            <AiInsightPanel ref="aiInsightPanelRef" @open-battle="openReview" />
           </div>
 
           <div
@@ -1097,88 +1127,7 @@ watch(
             v-show="handTab === 'resource'"
             class="resource-workbench-home"
           >
-            <!-- Module 1：资源卡总览指挥带 -->
-            <header class="res-stage-bar">
-              <div class="res-stage-stats">
-                <span class="res-stat-pill is-strong">
-                  <Icon name="filetext" :size="13" />
-                  <span>在库资源</span>
-                  <b>{{ liveResources.length }}</b>
-                </span>
-                <span class="res-stat-pill">
-                  <Icon name="trendup" :size="13" />
-                  <span>本周复用</span>
-                  <b>{{ weeklyReuse }}</b>
-                </span>
-              </div>
-              <div class="res-stage-actions">
-                <button class="res-all-btn" type="button" @click="openAllResources">
-                  <Icon name="layers" :size="13" />
-                  <span>管理全部资源卡</span>
-                  <Icon name="arrowright" :size="12" />
-                </button>
-              </div>
-            </header>
-
-            <!-- Module 2：常用夹横向精装带 -->
-            <section class="res-module-card" aria-label="常用夹">
-              <HomeResourceFolderGrid ref="resourceFolderGridRef" />
-            </section>
-
-            <!-- Module 3：采集流多列卡片网格 -->
-            <section class="res-module-card" aria-labelledby="recentResTitle">
-              <header class="res-stream-head">
-                <div class="res-stream-title">
-                  <Icon name="clock" :size="14" />
-                  <b id="recentResTitle">近期采集流</b>
-                  <span class="hand-count">{{ resourceTimeCards.length }} 张</span>
-                </div>
-                <div class="resource-time-tabs" role="tablist" aria-label="按采集时间浏览资源卡">
-                  <button
-                    v-for="tab in resourceTimeTabs"
-                    :key="tab.id"
-                    type="button"
-                    role="tab"
-                    :aria-selected="resourceTimeTab === tab.id"
-                    :class="{ on: resourceTimeTab === tab.id }"
-                    @click="resourceTimeTab = tab.id"
-                  >
-                    {{ tab.label }} <em>{{ tab.count }}</em>
-                  </button>
-                </div>
-              </header>
-
-              <div v-if="resourceTimeCards.length" class="res-stream-grid">
-                <button
-                  v-for="r in resourceTimeCards"
-                  :key="r.id"
-                  class="res-stream-card"
-                  type="button"
-                  title="单击查看详情 · 双击打开链接"
-                  @click="openResourceTimeCard(r)"
-                  @dblclick.prevent="openResourceTimeLink(r)"
-                >
-                  <div class="rsc-top">
-                    <span class="rsc-kind-ico">
-                      <Icon :name="r.linkType === 'file' ? 'filetext' : r.link ? 'link' : 'package'" :size="13" />
-                    </span>
-                    <span class="rsc-title">{{ r.title }}</span>
-                  </div>
-                  <div class="rsc-foot">
-                    <span v-for="tag in (r.tags || []).slice(0, 2)" :key="tag" class="rsc-tag">{{ tag }}</span>
-                    <span v-if="!(r.tags || []).length" class="rsc-tag is-muted">{{ resourceKindLabel(r) }}</span>
-                    <span class="rsc-time">{{ fmtRecentTime(r.importedAt || r.createdAt || 0) }}</span>
-                  </div>
-                </button>
-              </div>
-              <div v-else class="res-stream-empty">
-                <span class="res-empty-text">{{ resourceTimeEmpty }}</span>
-                <div class="res-empty-acts">
-                  <button v-if="resourceTimeTab !== '7d'" type="button" class="res-empty-btn" @click="resourceTimeTab = '7d'">查看近七日</button>
-                  <button type="button" class="res-empty-btn is-accent" @click="openAllResources">浏览全部 {{ liveResources.length }} 张资源卡</button>
-                </div>
-              </div>
-            </section>
+            <HomeResourceFolderGrid ref="resourceFolderGridRef" :weekly-reuse="weeklyReuse" />
           </div>
         </section>
 
