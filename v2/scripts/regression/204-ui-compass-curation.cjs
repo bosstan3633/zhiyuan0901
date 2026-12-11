@@ -38,3 +38,12 @@ check('V411-B3-3 ★策展画布保留顶栏可见新建入口与节点键盘建
     && NODE_VUE.includes("emit('create-child', props.node.id)")
     && NODE_VUE.includes("emit('create-sibling', props.node.id)")
 })
+
+check('V411-B3-4 ★建子 / 同级节点具备等价可见鼠标入口（B3-05）', () => {
+  if (!NODE_VUE || !CUR_CSS) return false
+  const hasChildButton = /class="mind-add"[^>]*title="在当前分支下新建子节点[^"]*"[\s\S]*?@click\.stop="emit\('create-child', node\.id\)"/.test(NODE_VUE)
+  const hasSiblingButton = /class="mind-add"[^>]*title="在当前分支后新建同级节点[^"]*"[\s\S]*?@click\.stop="emit\('create-sibling', node\.id\)"/.test(NODE_VUE)
+  return hasChildButton && hasSiblingButton
+    && NODE_VUE.includes('class="mind-branch-actions"')
+    && CUR_CSS.includes('.mind-branch-actions')
+})

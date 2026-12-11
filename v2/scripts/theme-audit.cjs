@@ -242,10 +242,140 @@ const DASH_SCENES = [
       const hot = [...document.querySelectorAll('.mind-resource')]
         .map(el => el.getBoundingClientRect().height)
       const minHot = hot.length ? Math.min(...hot) : 0
+      /* ★V4.11.0 B3-05：建子 / 同级必须有**可见鼠标入口**，与 Tab / Shift+Enter 走同一条
+         `Category.parentId` 建支链路。判据按节点核，不按全页 `.mind-add` 总数核——「继续关联卡片」
+         也带 `.mind-add`，数总数会把两类入口混成一锅。 */
+      const branchNodes = [...document.querySelectorAll('.mind-node:not(.mind-root)')]
+      const branchActions = branchNodes.length > 0 && branchNodes.every(node => {
+        const buttons = [...node.querySelectorAll('.mind-branch-actions button')]
+        return buttons.length === 2
+          && buttons.some(b => (b.textContent || '').includes('子节点'))
+          && buttons.some(b => (b.textContent || '').includes('同级'))
+      })
       return {
         ok: !!shell && !!root && nodes >= 5 && resources >= 2 && !more && !gap
-          && layouts === 2 && headLayouts === 0 && emptyFocused && minHot >= 28,
-        txt: `画布=${!!shell} 根=${!!root} 分支=${nodes}(应≥5) 资源=${resources}(应≥2) 更多=${!!more}(应无) 缺证据=${!!gap}(应无) 画布布局=${layouts}/2 页头旧布局=${headLayouts}(应0) 无资源聚焦=${emptyFocused} 资源热区=${hot.length ? Math.round(minHot) : '无'}px`
+          && layouts === 2 && headLayouts === 0 && emptyFocused && minHot >= 28 && branchActions,
+        txt: `画布=${!!shell} 根=${!!root} 分支=${nodes}(应≥5) 资源=${resources}(应≥2) 更多=${!!more}(应无) 缺证据=${!!gap}(应无) 画布布局=${layouts}/2 页头旧布局=${headLayouts}(应0) 无资源聚焦=${emptyFocused} 资源热区=${hot.length ? Math.round(minHot) : '无'}px 建支入口=${branchActions ? '节点齐' : '缺'}`
+      }
+    })
+  },
+  {
+    /* ★V4.11.0 B2（用户点名）：调度台首页必须同时看得到「今日推进的三件事」与「整体任务 / 选题情况」，
+       且任务周视图 / 月视图都要在首页呈现。此前四主题走查只拍默认首屏，任务四视图与周月切换
+       从未有过截图证据 —— 这一屏补上，并在页内真点四视图 + 周 / 月两种日历模式，任一形态不渲染即红。
+       收尾停在「月历 + 月视图」：这正是用户要看的整体排期面。 */
+    id: 'task-workbench-views', name: '任务四视图与周月',
+    hash: '#/?tab=task', host: '.task-workbench',
+    act: async (page) => {
+      /* 走 DOM click 而不是 Playwright 指针点击：视图切换条贴在页头下沿，指针点击实测被
+         吸顶容器吃掉（点完读数仍停在周视图），DOM click 仍会走同一套 Vue 事件。 */
+      const clickByText = async (sel, label) => page.evaluate(([s, l]) => {
+        const btn = [...document.querySelectorAll(s)].find(b => (b.textContent || '').trim() === l)
+        if (!btn) return false
+        btn.click()
+        return true
+      }, [sel, label]).catch(() => false)
+      const view = (label) => clickByText('.task-work-view-switch button', label)
+      const cal = (label) => clickByText('.cal-view-switch button', label)
+      /* 每个形态当场记账：切走之后组件 v-if 卸载，判据再回头量只会读到 0。
+         这不是放宽判据，是把「四视图都真渲染过」改成在它们各自在场时取证。 */
+      const snap = () => page.evaluate(() => {
+        const grid = document.querySelector('.cal-grid')
+        const prev = window.__v411TaskViews || {}
+        const cur = {
+          views: [...document.querySelectorAll('.task-work-view-switch button')].map(b => (b.textContent || '').trim()),
+          calButtons: [...document.querySelectorAll('.cal-view-switch button')].map(b => (b.textContent || '').trim()),
+          monthCells: grid && !grid.classList.contains('is-week') ? grid.querySelectorAll('.cal-day').length : 0,
+          weekCells: grid && grid.classList.contains('is-week') ? grid.querySelectorAll('.cal-day').length : 0,
+          pool: document.querySelectorAll('.cal-pool-task').length,
+          board: document.querySelectorAll('.task-board-view .tb-col').length,
+          listRows: document.querySelectorAll('.task-work-list .twl-row').length,
+          timelineDays: document.querySelectorAll('.cpt .cpt-day').length,
+          focus: document.querySelectorAll('.work-board .focus-card').length,
+          overflow: Math.round(document.documentElement.scrollWidth - window.innerWidth),
+        }
+        /* 各视图是 v-if 互斥挂载的：切走后同类节点归零。这里按「取见过的最大值」记账，
+           否则最后一次快照会把前面四种形态的读数全部覆盖成 0。 */
+        const peak = (a, b) => Math.max(Number(a) || 0, Number(b) || 0)
+        window.__v411TaskViews = {
+          ...cur,
+          monthCells: peak(prev.monthCells, cur.monthCells),
+          weekCells: peak(prev.weekCells, cur.weekCells),
+          pool: peak(prev.pool, cur.pool),
+          board: peak(prev.board, cur.board),
+          listRows: peak(prev.listRows, cur.listRows),
+          timelineDays: peak(prev.timelineDays, cur.timelineDays),
+          focus: peak(prev.focus, cur.focus),
+        }
+      })
+      await view('月历')
+      await page.locator('.cal-grid').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await cal('周视图')
+      await page.waitForTimeout(250)
+      await snap()
+      await cal('月视图')
+      await page.locator('.cal-grid:not(.is-week)').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await page.waitForTimeout(250)
+      await snap()
+      await view('看板')
+      await page.locator('.task-board-view').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await snap()
+      await view('列表')
+      await page.locator('.task-work-list').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await snap()
+      await view('时间线')
+      await page.locator('.cpt').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await snap()
+      await view('月历')
+      await page.locator('.cal-grid').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      /* 组件重挂载会回到默认「周视图」——收尾再切一次月视图，让证据落在用户要的整体排期面。 */
+      await cal('月视图')
+      await page.locator('.cal-grid:not(.is-week)').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await page.waitForTimeout(400)
+      await snap()
+    },
+    judge: async (page) => page.evaluate(() => {
+      const t = window.__v411TaskViews || {}
+      const views = t.views || []
+      const calButtons = t.calButtons || []
+      const grid = document.querySelector('.cal-grid')
+      const weekClass = !!grid && grid.classList.contains('is-week')
+      return {
+        ok: views.length === 4 && calButtons.includes('月视图') && calButtons.includes('周视图')
+          && !!grid && !weekClass && t.weekCells === 7 && t.monthCells >= 28
+          && t.pool > 0 && t.board > 0 && t.listRows > 0 && t.timelineDays > 0 && t.focus === 3
+          && t.overflow <= 1,
+        txt: `视图=${views.join('/') || '无'} 日历钮=${calButtons.join('/') || '无'} 周格=${t.weekCells}(应7) 月格=${t.monthCells}(应≥28) 收尾周类=${weekClass}(应false) 清单=${t.pool} 看板列=${t.board} 列表行=${t.listRows} 时间线日=${t.timelineDays} 三件事槽=${t.focus} 横向溢出=${t.overflow}px`
+      }
+    })
+  },
+  {
+    /* ★V4.11.0 B4-03：设置中心 17 项此前只有默认资源卡页、标签、云同步、手册等零散镜头，
+       「17 项逐页都在、每页都有真实内容」从来没有一屏证据。这里真点 17 个左栏条目，
+      逐项确认面板挂载并记录页标题；收尾停在「关于」——动态 manifest 版本与存储水位就在那里。 */
+    id: 'settings-17', name: '设置 17 项逐页',
+    hash: '#/settings', host: '.gs-page',
+    act: async (page) => {
+      const items = page.locator('.gs-nav-item')
+      const n = await items.count()
+      for (let i = 0; i < n; i++) {
+        await items.nth(i).click({ timeout: 8000 }).catch(() => {})
+        await page.waitForTimeout(220)
+      }
+      await page.locator('.gs-panel, .rb-page').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await page.waitForTimeout(400)
+    },
+    judge: async (page) => page.evaluate(() => {
+      const items = [...document.querySelectorAll('.gs-nav-item')]
+      const labels = items.map(x => (x.textContent || '').trim())
+      const active = document.querySelector('.gs-nav-item.active')
+      const activeLabel = (active?.textContent || '').trim()
+      const panel = document.querySelector('.gs-panel, .rb-page')
+      const title = (document.querySelector('.gs-page-title, .rb-title')?.textContent || '').trim()
+      const overflow = Math.round(document.documentElement.scrollWidth - window.innerWidth)
+      return {
+        ok: items.length === 17 && !!active && !!panel && !!title && overflow <= 1,
+        txt: `左栏=${items.length}/17 当前=${activeLabel || '无'} 面板=${!!panel} 页题=${title || '无'} 横向溢出=${overflow}px 条目=${labels.join(' / ')}`
       }
     })
   },

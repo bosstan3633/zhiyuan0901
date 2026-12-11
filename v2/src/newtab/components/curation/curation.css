@@ -202,6 +202,7 @@
 .mind-node .mind-head-action,
 .mind-node .mind-order,
 .mind-node .mind-drag:not(.root-lock),
+.mind-node .mind-branch-actions,
 .mind-node .mind-node-foot .mind-add {
   opacity: .35;
   transition: opacity var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
@@ -209,14 +210,17 @@
 .mind-node:hover .mind-head-action,
 .mind-node:hover .mind-order,
 .mind-node:hover .mind-drag:not(.root-lock),
+.mind-node:hover .mind-branch-actions,
 .mind-node:hover .mind-node-foot .mind-add,
 .mind-node.selected .mind-head-action,
 .mind-node.selected .mind-order,
 .mind-node.selected .mind-drag:not(.root-lock),
+.mind-node.selected .mind-branch-actions,
 .mind-node.selected .mind-node-foot .mind-add,
 .mind-node:focus-within .mind-head-action,
 .mind-node:focus-within .mind-order,
 .mind-node:focus-within .mind-drag:not(.root-lock),
+.mind-node:focus-within .mind-branch-actions,
 .mind-node:focus-within .mind-node-foot .mind-add {
   opacity: 1;
 }
@@ -436,6 +440,12 @@
   font-size: var(--fs-caption);
   white-space: nowrap;
   transition: opacity var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.mind-branch-actions {
+  display: flex;
+  gap: var(--sp-1);
+  margin-top: 6px;
+  transition: opacity var(--dur-fast);
 }
 .mind-add:hover { background: var(--surface-2); color: var(--accent); }
 .mind-add.danger { color: var(--danger); }

@@ -545,11 +545,13 @@ check('R33-2b ★随迁备案：REQ-023 的置顶/星标字段与卡面能力仍
 });
 check('R33-3 BUG-A 好奇置顶分组错位修复（置顶卡前置 + 组内 sortOrder/时间序）', () => read('/newtab/components/compass/CuriosityPanel.vue').includes('markRank(b) - markRank(a)') && read('/newtab/components/compass/CuriosityPanel.vue').includes("from '@/shared/utils/marksort'"));
 check('R33-4 BUG-B Ctrl+Enter 口径统一（采集浮层标题/链接去除裸 Enter 保存）', () => !read('/newtab/components/GlobalPopups.vue').includes('@keydown.enter.prevent="saveCapture"') && read('/newtab/components/GlobalPopups.vue').includes('<Icon name="save" :size="13"/> 保存（Ctrl+Enter）'));
-check('R33-5（V3.9.9 随迁）新建子分类死链退役：建支只由节点 Tab / Enter 触发，父级 id 直接写入 Category.parentId，旧侧栏弹窗与节点建支按钮零回流', () => {
+check('R33-5（V3.9.9 随迁 · V4.11.0 重指带备案）新建子分类死链退役：节点 Tab / Enter 与可见鼠标入口写同一条 Category.parentId 链路，旧侧栏弹窗零回流', () => {
   const m = read('/newtab/components/curation/CurationMindMap.vue');
   const n = read('/newtab/components/curation/CurationMindNode.vue');
   const h = read('/newtab/composables/useCurationMindMap.ts');
-  return !n.includes("emit('create-child', node.id)")
+  // V4.11.0 B3-05 用户拍板：键盘之外补等价可见鼠标入口；守的是"只有一条建支链路"，不是"按钮必须不存在"。
+  return n.includes("emit('create-child', node.id)")
+    && n.includes("emit('create-sibling', node.id)")
     && m.includes("emit('create-child', 'root')")
     && m.includes('<kbd>Tab</kbd>')
     && h.includes('parentId: parent?.id')

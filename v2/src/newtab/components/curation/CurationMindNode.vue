@@ -415,6 +415,16 @@ onBeforeUnmount(() => {
           <Icon name="trash" :size="13"/> 删除
         </button>
       </div>
+      <div class="mind-branch-actions">
+        <button class="mind-add" type="button" title="在当前分支下新建子节点（同 Tab）"
+          @click.stop="emit('create-child', node.id)">
+          <Icon name="plus" :size="12"/> 子节点
+        </button>
+        <button class="mind-add" type="button" title="在当前分支后新建同级节点（同 Shift+Enter）"
+          @click.stop="emit('create-sibling', node.id)">
+          <Icon name="plus" :size="12"/> 同级
+        </button>
+      </div>
       <CurationAssetStrip v-if="(node.assets?.length || 0) > 0 || selectedId === node.id"
         :assets="node.assets || []" :node-id="node.id" :selected="selectedId === node.id"
         compact

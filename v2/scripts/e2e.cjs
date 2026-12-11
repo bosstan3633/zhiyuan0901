@@ -5340,6 +5340,219 @@ await paOpen()
       && v490TemplateReachable,
     `层间距=${JSON.stringify(v490IndexLayout?.gaps)} 分布=${v490IndexLayout?.justify} 首行标题=${v490IndexLayout?.hasTitle}(左${v490IndexLayout?.titleLeft}) 卡底余量=${v490IndexLayout?.bottomSlack} 页签数=${v490TabCount} 洞察面板=${v490PanelShown} 资源页未串台=${v490ResourceGone} 空态=${v490EmptyHint.includes('还没有 AI 洞察卡')} 模板页=${v490TemplateReachable}`)
 
+  /* ══════════ E2E-89（V4.11.0）五池页签与任务四视图 ══════════
+     ★为什么必须逐项点击：V4.11.0 收口了调度台视图选项，但页签与视图是两套独立状态
+     （handTab 管卡类型、taskWorkView 管任务呈现），只读模板或只点一个页签无法证明
+     「五个页签 × 四个视图」都真的挂载了对应宿主，也无法证明月/周切换没有把日历拍死。 */
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(base + '#/', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.hand-tabs', { visible: true, timeout: 12000 })
+  const v411TabCount = await page.locator('.hand-tabs .hand-tab').count()
+  const v411TabHosts = [
+    ['任务', '.task-workbench'],
+    ['选题', '.topic-workbench-home'],
+    ['好奇心', '.curiosity-workbench-home'],
+    ['资源', '.resource-split-grid'],
+    ['AI 洞察', '.ai-insight-panel'],
+  ]
+  const v411TabResults = []
+  for (const [label, host] of v411TabHosts) {
+    await page.locator('.hand-tabs .hand-tab').filter({ hasText: label }).first().click()
+    const shown = await waitForLocator(page, host, { visible: true, timeout: 6000 })
+    v411TabResults.push({ label, host, shown: !!shown })
+  }
+  const v411AllTabs = v411TabCount === 5 && v411TabResults.every(row => row.shown)
+
+  await page.locator('.hand-tabs .hand-tab').filter({ hasText: '任务' }).first().click()
+  await waitForLocator(page, '.task-workbench', { visible: true, timeout: 6000 })
+  const v411ViewHosts = [
+    ['月历', '.task-calendar'],
+    ['看板', '.task-board-view'],
+    ['列表', '.task-work-list'],
+    ['时间线', '.cpt[aria-label="任务时间线"]'],
+  ]
+  const v411ViewResults = []
+  for (const [label, host] of v411ViewHosts) {
+    const button = page.locator('.task-work-view-switch button').filter({ hasText: label }).first()
+    await button.click()
+    const pressed = await pollUntil(async () => button.evaluate(el => el.getAttribute('aria-pressed') === 'true'),
+      { timeout: 4000, label: `任务视图 ${label} 按下` })
+    const shown = await waitForLocator(page, host, { visible: true, timeout: 6000 })
+    v411ViewResults.push({ label, host, pressed: !!pressed, shown: !!shown })
+  }
+  const v411AllViews = v411ViewResults.every(row => row.pressed && row.shown)
+
+  await page.locator('.task-work-view-switch button').filter({ hasText: '月历' }).first().click()
+  await waitForLocator(page, '.task-calendar', { visible: true, timeout: 6000 })
+  const v411MonthBtn = page.locator('.cal-view-switch button').filter({ hasText: '月视图' }).first()
+  const v411WeekBtn = page.locator('.cal-view-switch button').filter({ hasText: '周视图' }).first()
+  await v411WeekBtn.click()
+  const v411WeekOn = await pollUntil(async () => page.locator('.cal-grid').first()
+    .evaluate(el => el.classList.contains('is-week')), { timeout: 4000, label: '周视图网格' })
+  const v411WeekPressed = await v411WeekBtn.evaluate(el => el.getAttribute('aria-pressed') === 'true').catch(() => false)
+  await v411MonthBtn.click()
+  const v411MonthBack = await pollUntil(async () => page.locator('.cal-grid').first()
+    .evaluate(el => !el.classList.contains('is-week')), { timeout: 4000, label: '月视图网格' })
+  const v411MonthPressed = await v411MonthBtn.evaluate(el => el.getAttribute('aria-pressed') === 'true').catch(() => false)
+  report('E2E-89 ★V4.11.0 调度台五个池页签各自挂载对应工作面；任务四视图（月历/看板/列表/时间线）逐项可切且按下态同步；月/周视图真实切换网格',
+    v411AllTabs && v411AllViews && v411WeekOn && v411WeekPressed && v411MonthBack && v411MonthPressed,
+    `页签数=${v411TabCount} 页签宿主=${JSON.stringify(v411TabResults.map(r => `${r.label}:${r.shown}`))} 四视图=${JSON.stringify(v411ViewResults.map(r => `${r.label}:${r.pressed}/${r.shown}`))} 周=${v411WeekOn}/${v411WeekPressed} 月=${v411MonthBack}/${v411MonthPressed}`)
+
+  /* ══════════ E2E-90（V4.11.0）设置中心 17 项逐项可达 ══════════
+     ★为什么逐项点：本轮 B4 收口了设置页骨架，但「17 项」是功能保真的硬账本。
+     只断言导航条目数量会漏掉「点进去空白」——这里每点一项都要求 active 同步 + 右侧有真实宿主。 */
+  await page.goto(base + '#/settings', { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.gs-page', { visible: true, timeout: 10000 })
+  const v411GsGroups = await page.locator('.gs-nav-group').count()
+  const v411GsItems = await page.locator('.gs-nav-item').count()
+  const v411GsLabels = await page.locator('.gs-nav-item').allInnerTexts()
+  const v411GsResults = []
+  for (const label of v411GsLabels) {
+    const item = page.locator('.gs-nav-item').filter({ hasText: label }).first()
+    await item.click()
+    const active = await pollUntil(async () => item.evaluate(el => el.classList.contains('active')),
+      { timeout: 4000, label: `设置项 ${label} active` })
+    const panel = await pollUntil(async () => {
+      const gs = await page.locator('.gs-panel').first().isVisible().catch(() => false)
+      if (gs) return true
+      return page.locator('.rb-page').first().isVisible().catch(() => false)
+    }, { timeout: 6000, label: `设置项 ${label} 面板` })
+    v411GsResults.push({ label, active: !!active, panel: !!panel })
+  }
+  const v411GsAllOk = v411GsGroups === 5 && v411GsItems === 17 && v411GsResults.every(row => row.active && row.panel)
+  report('E2E-90 ★V4.11.0 设置中心 5 组 / 17 项逐项可达：点击后导航 active 同步且右侧面板真实渲染（回收站走 .rb-page）',
+    v411GsAllOk,
+    `组=${v411GsGroups} 项=${v411GsItems} 失败项=${JSON.stringify(v411GsResults.filter(r => !r.active || !r.panel))}`)
+
+  /* ══════════ E2E-91（V4.11.0）任务详情项目 / 指标归位 ══════════
+     ★为什么要看 metric.taskIds 而不只看卡片字段：任务换指标时，旧指标的 taskIds 必须移除、
+     新指标的 taskIds 必须恰好写入一次；只改 task.metricId 会留下双向不一致的脏数据。 */
+  await page.evaluate(async () => {
+    const cur = await chrome.storage.local.get('zy_data_v2')
+    const data = cur['zy_data_v2']
+    if (!data) return
+    const now = Date.now()
+    data.compass = data.compass || { vision: { content: '', updatedAt: now }, mission: { content: '', updatedAt: now }, directions: [] }
+    data.compass.directions = (data.compass.directions || []).filter(d => d.id !== 'e2e-v411-dir')
+    data.compass.directions.push({
+      id: 'e2e-v411-dir', name: 'E2E V4.11 方向', status: 'active', term: 'short',
+      projects: [
+        {
+          id: 'e2e-v411-proj-a', name: 'E2E V4.11 项目甲', isFocused: false, progress: 0, status: 'active',
+          metrics: [{ id: 'e2e-v411-mA', title: 'E2E V4.11 指标甲', target: '1', acceptance: '', taskIds: ['e2e-v411-task'] }],
+        },
+        {
+          id: 'e2e-v411-proj-b', name: 'E2E V4.11 项目乙', isFocused: false, progress: 0, status: 'active',
+          metrics: [{ id: 'e2e-v411-mB', title: 'E2E V4.11 指标乙', target: '1', acceptance: '', taskIds: [] }],
+        },
+      ],
+    })
+    data.tasks = (data.tasks || []).filter(t => t.id !== 'e2e-v411-task')
+    data.tasks.push({
+      id: 'e2e-v411-task', kind: 'task', title: 'E2E V4.11 归位任务',
+      projectId: 'e2e-v411-proj-a', metricId: 'e2e-v411-mA',
+      status: 'todo', priority: 'medium', mountedResourceIds: [], mountedCuriosityIds: [],
+      customFields: {}, tags: [], pinned: false, createdAt: now, updatedAt: now,
+    })
+    await chrome.storage.local.set({ zy_data_v2: data })
+  })
+  await page.goto(base + '#/?tab=task', { waitUntil: 'domcontentloaded' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.task-workbench', { visible: true, timeout: 12000 })
+  await page.locator('.task-work-view-switch button').filter({ hasText: '月历' }).first().click()
+  const v411TaskRow = page.locator('.cal-pool-task').filter({ hasText: 'E2E V4.11 归位任务' }).first()
+  await waitForLocator(page, '.cal-pool-task', { visible: true, timeout: 8000 })
+  await v411TaskRow.locator('.cal-task-copy').click()
+  await waitForLocator(page, '.drawer:not(.drawer-mode-modal)', { visible: true, timeout: 8000 })
+  const v411Drawer = page.locator('.drawer:not(.drawer-mode-modal)').first()
+  const v411PropSelects = v411Drawer.locator('.ds-prop-select')
+  await v411PropSelects.nth(0).selectOption('e2e-v411-proj-b')
+  const v411MetricCleared = await pollUntil(async () => (await v411PropSelects.nth(1).inputValue()) === '',
+    { timeout: 4000, label: '换项目后指标清空' })
+  await v411PropSelects.nth(1).selectOption('e2e-v411-mB')
+  const v411TaskStored = await waitForStorage(page, 'zy_data_v2', (raw) => {
+    const data = raw.zy_data_v2 || {}
+    const task = (data.tasks || []).find(t => t.id === 'e2e-v411-task')
+    const dir = (data.compass?.directions || []).find(d => d.id === 'e2e-v411-dir')
+    const projA = (dir?.projects || []).find(p => p.id === 'e2e-v411-proj-a')
+    const projB = (dir?.projects || []).find(p => p.id === 'e2e-v411-proj-b')
+    const metricA = (projA?.metrics || []).find(m => m.id === 'e2e-v411-mA')
+    const metricB = (projB?.metrics || []).find(m => m.id === 'e2e-v411-mB')
+    return !!task && task.projectId === 'e2e-v411-proj-b' && task.metricId === 'e2e-v411-mB'
+      && !!metricA && !(metricA.taskIds || []).includes('e2e-v411-task')
+      && !!metricB && (metricB.taskIds || []).filter(id => id === 'e2e-v411-task').length === 1
+  }, { timeout: 8000 })
+  report('E2E-91 ★V4.11.0 任务详情切换项目后指标清空；改挂指标乙后旧指标 taskIds 移除、新指标恰好写入一次',
+    v411MetricCleared && !!v411TaskStored,
+    `换项目清空指标=${v411MetricCleared} 归位落库=${!!v411TaskStored}`)
+  await page.keyboard.press('Escape')
+  await pollUntil(async () => (await page.locator('.drawer').count()) === 0, { timeout: 4000, label: '任务抽屉 Esc 关闭' })
+
+  /* ══════════ E2E-92（V4.11.0）策展节点鼠标建子 / 同级 ══════════
+     ★为什么必须点可见按钮：B3-05 之前建支只靠 Tab / Shift+Enter 键盘链路，鼠标用户
+     在节点上找不到入口。这里直接点节点上的「子节点」「同级」，并以 categories 增量落库为证。 */
+  await page.goto(base + '#/workspace/' + seedWsId, { waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '[data-mind-node]', { visible: true, timeout: 12000 })
+  const v411CatCount = () => page.evaluate(async (wsId) => {
+    const raw = await chrome.storage.local.get('zy_data_v2')
+    return ((raw.zy_data_v2 || {}).categories || []).filter(c => c.workspaceId === wsId && !c.deletedAt).length
+  }, seedWsId)
+  const v411CatBefore = await v411CatCount()
+  // ★作用域：按钮在 article 之后的 .mind-branch 容器里，不在 [data-mind-node] 内部；
+  //   根节点用 .thesis-title-button 而非 .mind-title，故用 .mind-title 过滤出可建支的业务节点。
+  const v411BranchNode = page.locator('.mind-branch').filter({ has: page.locator('[data-mind-node] .mind-title') }).first()
+  await v411BranchNode.hover()
+  const v411ChildBtn = v411BranchNode.locator('.mind-branch-actions button').filter({ hasText: '子节点' }).first()
+  const v411ChildVisible = await v411ChildBtn.isVisible().catch(() => false)
+  await v411ChildBtn.click({ force: true })
+  const v411ChildAdded = await pollUntil(async () => (await v411CatCount()) === v411CatBefore + 1,
+    { timeout: 6000, label: '子节点落库' })
+  await page.keyboard.press('Escape')
+  await v411BranchNode.hover()
+  const v411SiblingBtn = v411BranchNode.locator('.mind-branch-actions button').filter({ hasText: '同级' }).first()
+  const v411SiblingVisible = await v411SiblingBtn.isVisible().catch(() => false)
+  await v411SiblingBtn.click({ force: true })
+  const v411SiblingAdded = await pollUntil(async () => (await v411CatCount()) === v411CatBefore + 2,
+    { timeout: 6000, label: '同级节点落库' })
+  report('E2E-92 ★V4.11.0 策展节点可见鼠标入口：悬停出现「子节点 / 同级」，点击后各新增一个分类并落库',
+    v411ChildVisible && !!v411ChildAdded && v411SiblingVisible && !!v411SiblingAdded,
+    `子按钮=${v411ChildVisible} 子节点=${!!v411ChildAdded} 同级按钮=${v411SiblingVisible} 同级=${!!v411SiblingAdded} 分类 ${v411CatBefore}→${await v411CatCount()}`)
+
+  /* ══════════ E2E-93（V4.11.0）确认框默认焦点与 Esc 单层 ══════════
+     ★为什么必须实测：确认框此前「默认零聚焦 + Enter 无条件确认」，一次回车就能不可逆清空；
+     且 Esc 监听从 document 提到 window 捕获后，若判据写错会替下层吞掉 Esc。这里同时验
+     默认焦点在取消、Esc 只关本层、设置页仍在原位。 */
+  await page.evaluate(async () => {
+    const cur = await chrome.storage.local.get('zy_data_v2')
+    const data = cur['zy_data_v2']
+    if (!data) return
+    const now = Date.now()
+    data.resources = (data.resources || []).filter(r => r.id !== 'e2e-v411-recycle')
+    data.resources.push({
+      id: 'e2e-v411-recycle', kind: 'resource', title: 'E2E V4.11 待清空卡', link: 'https://example.com/e2e/v411',
+      workspaceId: 'zy-curation', categoryId: '', tags: [], pinned: false, starred: false, callCount: 0,
+      createdAt: now, updatedAt: now, deletedAt: now, notes: '', customFields: {}, assets: [],
+    })
+    await chrome.storage.local.set({ zy_data_v2: data })
+  })
+  await page.goto(base + '#/settings?page=reset', { waitUntil: 'domcontentloaded' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForLocator(page, '.gs-panel', { visible: true, timeout: 10000 })
+  const v411EmptyRow = page.locator('.gs-danger-action').filter({ hasText: '清空回收站' }).first()
+  await v411EmptyRow.locator('button').first().click()
+  const v411ConfirmShown = await waitForLocator(page, '.cdf-mask', { visible: true, timeout: 6000 })
+  const v411FocusCancel = await pollUntil(async () => page.evaluate(() =>
+    document.activeElement?.classList.contains('cdf-btn') && document.activeElement?.classList.contains('cancel')),
+  { timeout: 4000, label: '确认框默认焦点取消' })
+  await page.keyboard.press('Escape')
+  const v411ConfirmGone = await pollUntil(async () => (await page.locator('.cdf-mask').count()) === 0,
+    { timeout: 4000, label: 'Esc 关闭确认框' })
+  const v411SettingsAlive = await page.locator('.gs-panel').first().isVisible().catch(() => false)
+  const v411StillOnSettings = page.url().includes('#/settings')
+  report('E2E-93 ★V4.11.0 破坏性确认框默认焦点在「取消」；Esc 只关确认层，设置页与回收站数据仍在原位',
+    !!v411ConfirmShown && !!v411FocusCancel && !!v411ConfirmGone && v411SettingsAlive && v411StillOnSettings,
+    `弹层=${!!v411ConfirmShown} 焦点取消=${!!v411FocusCancel} Esc 关闭=${!!v411ConfirmGone} 设置页存活=${v411SettingsAlive} 路由不变=${v411StillOnSettings}`)
+
   // 可选：把本轮 E2E 生成的真实种子库导出为视觉普查夹具。
   // 只用于门禁排障和全量 theme-audit，不参与产品运行；需显式设置环境变量才会写文件。
   if (process.env.ZY_E2E_EXPORT_DATA) {

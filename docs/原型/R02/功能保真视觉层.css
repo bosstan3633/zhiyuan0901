@@ -1,0 +1,95 @@
+:root {
+  --fs-micro: 11px !important;
+  --fs-tiny: 11px !important;
+  --fs-caption: 12px !important;
+  --fs-sub: 13px !important;
+  --fs-body: 14px !important;
+  --fs-title: 16px !important;
+  --fs-headline: 18px !important;
+  --fs-display: 22px !important;
+  --page-gutter: 32px !important;
+  --radius-panel: 16px !important;
+  --radius-card: 10px !important;
+  --radius-control: 8px !important;
+}
+html { min-width: 1024px; }
+body { background: var(--bg); }
+.topbar { height: 52px !important; background: var(--surface) !important; }
+.topbar-inner { padding-left: var(--page-gutter) !important; padding-right: var(--page-gutter) !important; }
+.tab { min-height: 34px; padding: var(--sp-2) var(--sp-3) !important; }
+.brand-chip { gap: var(--sp-2) !important; }
+.brand-chip .brand-logo { width: 20px !important; height: 20px !important; }
+.page { padding-top: var(--sp-4) !important; }
+.desk-head { margin-bottom: var(--sp-3) !important; align-items: center !important; }
+.desk-focus-project { min-height: 32px !important; }
+.desk-layout, .desk-main { gap: var(--sp-4) !important; }
+.work-board, .hand-board { box-shadow: none !important; border-color: var(--border) !important; }
+.work-board { border-color: var(--border-strong) !important; }
+.board-head { min-height: 56px !important; padding: var(--sp-2) var(--sp-4) !important; }
+.board-title h2 { font-size: var(--fs-headline) !important; }
+.board-count { font-size: var(--fs-caption) !important; }
+.focus-list { gap: var(--sp-3) !important; padding: var(--sp-3) var(--sp-4) !important; }
+.focus-row.focus-card { padding: var(--sp-3) !important; border-radius: var(--radius-card) !important; min-height: 144px !important; }
+.focus-card .row-main { min-height: 56px !important; }
+.focus-card .row-title { font-size: var(--fs-body) !important; line-height: 1.55 !important; }
+.focus-card .row-meta, .focus-card .focus-card-foot { font-size: var(--fs-caption) !important; }
+.focus-card .focus-card-foot { gap: var(--sp-1) !important; margin-top: var(--sp-2) !important; }
+.focus-card .row-meta { gap: var(--sp-1) !important; margin-top: var(--sp-1) !important; }
+.focus-card .focus-reason-line { font-size: var(--fs-caption) !important; color: var(--text-2) !important; }
+.board-foot { min-height: 28px !important; padding: var(--sp-1) var(--sp-4) !important; }
+.hand-head { min-height: 52px !important; padding: var(--sp-2) var(--sp-4) !important; }
+.hand-heading h2 { font-size: var(--fs-title) !important; }
+.hand-tab { min-height: 32px !important; padding: var(--sp-1) var(--sp-3) !important; }
+.task-work-toolbar, .topic-toolbar, .cw-toolbar { padding: var(--sp-2) var(--sp-3) !important; }
+.task-work-search input, .task-work-toolbar select { min-height: 32px !important; }
+.task-work-view-switch button, .topic-view-switch button, .cw-view-switch button { min-height: 30px !important; }
+.cal-wrap { border-radius: var(--radius-card) !important; }
+.cal-pool-head, .cal-board-head { padding: var(--sp-3) !important; }
+.cal-pool-task { margin-bottom: var(--sp-2) !important; padding: var(--sp-2) !important; }
+.cal-pool-title, .cal-chip-title { font-size: var(--fs-caption) !important; line-height: 1.5 !important; }
+.cal-chip-meta { font-size: var(--fs-micro) !important; line-height: 1.45 !important; }
+.cal-task-chip { border-radius: var(--radius-xs) !important; padding: var(--sp-2) !important; }
+.cal-view-switch button { min-height: 28px !important; padding: var(--sp-1) var(--sp-2) !important; }
+.cal-month-title b { font-size: var(--fs-body) !important; }
+.task-work-list { padding: var(--sp-3) !important; }
+.twl-row { min-height: 48px !important; }
+.topic-pool-item, .cw-list-item, .pcp-row { border-color: var(--border) !important; }
+.topic-board-card, .cw-board-card { padding: var(--sp-3) !important; }
+.compass-layout { padding-top: var(--sp-4) !important; }
+.compass-spine-card { box-shadow: none !important; border-color: var(--border) !important; border-radius: var(--radius-panel) !important; }
+.hero-stats, .hero-tools { gap: var(--sp-3) !important; }
+.view-seg { padding: var(--sp-1) !important; }
+.vs-b { min-height: 30px !important; padding: var(--sp-1) var(--sp-3) !important; }
+.tree-level-card, .project-card, .tower-project { box-shadow: none !important; }
+.ws-id-head { min-height: 40px !important; padding-top: var(--sp-1) !important; padding-bottom: var(--sp-1) !important; }
+.wsh-name { font-size: var(--fs-title) !important; }
+.wsh-desc { font-size: var(--fs-caption) !important; color: var(--text-2) !important; }
+.ws-curation-console { border-radius: var(--radius-panel) !important; background: var(--surface-2) !important; padding: var(--sp-2) !important; }
+.thesis-banner { box-shadow: none !important; }
+.thesis-banner .thesis-title { font-size: var(--fs-headline) !important; }
+.cur-global-panel { border-color: var(--border) !important; }
+.mindmap-shell, .mind-node, .curation-canvas { border-radius: var(--radius-card) !important; }
+.mind-node { box-shadow: none !important; }
+.pi-page { padding-top: var(--sp-4) !important; }
+.pi-hero { margin-bottom: var(--sp-4) !important; }
+.pi-hero-t { font-size: var(--fs-body) !important; }
+.pi-card, .pi-work-card, .pi-top-grid > * { box-shadow: none !important; border-color: var(--border) !important; }
+.pi-range-toolbar { min-height: 48px !important; }
+.pi-kind-pill, .pi-view-tab { min-height: 30px !important; }
+.gs-page { padding-top: var(--sp-4) !important; }
+.gs-nav { width: 224px !important; }
+.gs-nav-item { min-height: 36px !important; padding: var(--sp-2) var(--sp-3) !important; }
+.gs-page-header { padding-bottom: var(--sp-4) !important; }
+.gs-page-title { font-size: var(--fs-headline) !important; }
+.gs-page-desc { margin-top: var(--sp-1) !important; font-size: var(--fs-caption) !important; }
+.gs-card { border-radius: var(--radius-panel) !important; box-shadow: none !important; }
+.gs-card-header { padding: var(--sp-3) var(--sp-4) !important; }
+.gs-card-body { padding: var(--sp-4) !important; }
+.drawer-header, .dr-header { padding: var(--sp-4) var(--sp-5) !important; }
+.ds-h1 { font-size: var(--fs-headline) !important; line-height: 1.5 !important; }
+.drawer-body, .dr-body { line-height: 1.65; }
+.drawer-footer, .dr-footer { padding: var(--sp-3) var(--sp-5) !important; }
+.drawer-footer button, .dr-footer button { min-height: 36px !important; }
+.gp-search-input, .gp-field-input { font-size: var(--fs-body) !important; }
+button:focus-visible, [role='button']:focus-visible, input:focus-visible, select:focus-visible { outline: var(--focus-ring) !important; outline-offset: 2px !important; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
