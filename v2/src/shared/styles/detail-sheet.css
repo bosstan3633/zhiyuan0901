@@ -192,7 +192,24 @@
 }
 .ds-ai-strip {
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+}
+.ds-ai-strip.ds-ai-strip-single {
+  display: block;
+}
+.ds-ai-strip.ds-ai-strip-single .ds-ai-cell {
+  width: 100%;
+}
+.ds-ai-when-pill {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--work-border);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .ds-ai-cell {
   background: var(--surface);

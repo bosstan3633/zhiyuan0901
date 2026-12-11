@@ -220,15 +220,18 @@ const kicker = computed(() => {
         </template>
         <button class="ds-ib" title="加入常用夹（独立资源镜像，不移动源卡）" @click="folderOpen = true"><Icon name="folder" :size="13"/></button>
       </template>
-      <!-- 使用记录：从「关联与凭证」一行灰字提为独立重点块。只看本机计数，不引入任何 AI 依赖。 -->
+      <!-- 使用记录：紧凑 Bento 单行指标带，一眼可读且留足主体编辑空间 -->
       <template #before-note>
         <section class="ds-pnl rd-usage" aria-label="使用记录">
-          <div class="ds-pnl-h"><b>使用记录</b><i>这张卡被调出的次数与最近一次</i></div>
           <div class="rd-usage-body">
-            <div class="rd-usage-num"><b>{{ resource?.callCount || 0 }}</b><span>次打开</span></div>
+            <div class="rd-usage-num">
+              <span class="rd-usage-label">使用记录</span>
+              <b>{{ resource?.callCount || 0 }}</b>
+              <span>次打开</span>
+            </div>
             <div class="rd-usage-when">
               <span class="k">最近打开</span>
-              <span class="v" :class="{ none: !resource?.lastCalledAt }">{{ resource?.lastCalledAt ? fmtTs(resource.lastCalledAt) : '还没有打开记录' }}</span>
+              <span class="v" :class="{ none: !resource?.lastCalledAt }">{{ resource?.lastCalledAt ? fmtTs(resource.lastCalledAt) : '暂无记录' }}</span>
             </div>
           </div>
         </section>
@@ -253,21 +256,23 @@ const kicker = computed(() => {
 
 <style scoped>
 /* 抽屉头里的主标题由 DetailTitle（detail-sheet.css 的 .ds-h1）承担，宿主不再补样式 */
-/* 使用记录：建筑级指标卡，数字为焦点、时间靠右对齐 */
+/* 使用记录：紧凑建筑级单行指标带 */
 .rd-usage {
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--work-border));
+  padding: 10px 14px !important;
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--work-border));
   background:
-    radial-gradient(360px 120px at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    radial-gradient(300px 90px at 0% 50%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
     var(--surface);
   box-shadow: inset 3px 0 0 var(--accent), var(--shadow-sm);
 }
-.rd-usage-body { display: flex; align-items: flex-end; gap: var(--sp-4); padding: 12px 2px 10px; flex-wrap: wrap; }
-.rd-usage-num { display: flex; align-items: baseline; gap: 6px; }
-.rd-usage-num b { font-size: var(--fs-display); font-weight: 700; line-height: 1; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
-.rd-usage-num span { font-size: var(--fs-caption); color: var(--text-3); font-weight: 500; }
-.rd-usage-when { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
-.rd-usage-when .k { font-size: var(--fs-caption); color: var(--text-3); letter-spacing: var(--tracking-sm); }
-.rd-usage-when .v { font-size: var(--fs-sub); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.rd-usage-body { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.rd-usage-num { display: flex; align-items: baseline; gap: 7px; }
+.rd-usage-label { font-size: var(--fs-caption); font-weight: 700; color: var(--text-3); letter-spacing: .04em; }
+.rd-usage-num b { font-size: 20px; font-weight: 700; line-height: 1; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.rd-usage-num span:last-child { font-size: var(--fs-caption); color: var(--text-3); font-weight: 500; }
+.rd-usage-when { margin-left: auto; display: flex; align-items: baseline; gap: 8px; text-align: right; }
+.rd-usage-when .k { font-size: var(--fs-micro); color: var(--text-3); }
+.rd-usage-when .v { font-size: var(--fs-caption); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .rd-usage-when .v.none { font-weight: 400; color: var(--text-4); }
 .red-save {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;

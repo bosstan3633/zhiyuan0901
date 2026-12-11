@@ -218,10 +218,10 @@ function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'cus
   line-height: 1.6;
 }
 
-/* ① Hero 主线结论卡 */
+/* ① Hero 主线结论卡（全卡严格对齐 16px 左缘基线） */
 .izp-thesis {
   position: relative;
-  padding: 16px 18px 14px 22px;
+  padding: 16px 16px 14px 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
   border-radius: var(--radius-lg);
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 55%, var(--surface)) 0%, var(--surface) 100%);
@@ -233,7 +233,7 @@ function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'cus
   left: 0;
   top: 12px;
   bottom: 12px;
-  width: 4px;
+  width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--accent);
 }
@@ -295,12 +295,12 @@ function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'cus
   font-variant-numeric: tabular-nums;
 }
 
-/* 顶部步骤导览条 */
+/* 顶部步骤导览条（与 Hero/模块严格对齐 16px 左缘基线） */
 .izp-flow {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 12px;
+  padding: 8px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-2);
@@ -364,7 +364,7 @@ function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'cus
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 11px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -423,7 +423,7 @@ function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'cus
   font-weight: 600;
 }
 .izp-mod-b {
-  padding: 14px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;

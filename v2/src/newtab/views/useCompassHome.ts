@@ -135,14 +135,49 @@ const focusFull = computed(() => todayFocusList.value.length >= FOCUS_LIMIT)
  *   若按过滤后的下标渲染，「重新选取」会写错槽、覆盖掉其他有效项。
  */
 const focusCells = computed<FocusCell[]>(() => {
-  const raw = normalizedFocusSlots(d.value.dailyFocus?.[dateStr(todayDate.value)])
-  return raw.map((slot, idx) => {
+  const key = dateStr(todayDate.value)
+  const isPast = key < todayKey.value
+  const raw = normalizedFocusSlots(d.value.dailyFocus?.[key])
+  const usedTaskIds = new Set<string>()
+  const cells: FocusCell[] = raw.map((slot, idx) => {
     if (!slot || slot.cleared) return { idx }
+    // V4.15.2：今日/未来三件事卡槽不再呈现选题卡；仅历史日期保留快照展示
+    if (!isPast && slot.sourceType === 'topic') return { idx }
     const task = todayTaskForSlot(slot)
-    if (task) return { idx, slot, task }
-    const topic = todayTopicForSlot(slot)
+    if (task) {
+      usedTaskIds.add(task.id)
+      return { idx, slot, task }
+    }
+    const topic = isPast ? todayTopicForSlot(slot) : null
     return topic ? { idx, slot, topic } : { idx, slot }
   })
+  // V4.15.2：当日/未来某天有排期任务（dueDate === key）时，自动补入三件事空槽
+  if (!isPast) {
+    const scheduled = (d.value.tasks || [])
+      .filter(t => !t.deletedAt && !t.lifecycleArchived && t.dueDate === key && !usedTaskIds.has(t.id))
+      .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (a.createdAt || 0) - (b.createdAt || 0))
+    let ptr = 0
+    for (let i = 0; i < cells.length && ptr < scheduled.length; i++) {
+      if (cells[i].slot || cells[i].task || cells[i].topic) continue
+      const task = scheduled[ptr++]
+      const done = isTaskDone(d.value, task)
+      cells[i] = {
+        idx: i,
+        slot: {
+          id: `due-${task.id}`,
+          slotIndex: i as 0 | 1 | 2,
+          sourceType: 'task',
+          sourceId: task.id,
+          text: task.title,
+          done,
+          doneAt: done ? task.completedAt : undefined,
+          updatedAt: task.updatedAt || task.createdAt || Date.now(),
+        },
+        task,
+      }
+    }
+  }
+  return cells
 })
 /** R117（04-61 C3）：失效槽不算占位——点它的「重新选取」即便 3 件已满也放行（原位替换）。
  *  满额且点的是正常格/空位时才沿用原拦截口径。 */
@@ -354,13 +389,13 @@ function todayTopicForSlot(slot: FocusSlot): TopicCard | null {
   }
   return null
 }
-/** V4.3.1：历史日期优先读槽位快照；今天优先读任务卡当前状态，任务卡是唯一真源。 */
+const focusIsHistorical = computed(() => dateStr(todayDate.value) < todayKey.value)
+const focusIsFuture = computed(() => dateStr(todayDate.value) > todayKey.value)
+/** V4.3.1 → V4.15.2：历史日期优先读槽位快照；今天与未来日期直接读任务卡当前状态。 */
 function focusSlotStatus(slot: FocusSlot): TaskCard['status'] {
-  if (dateStr(todayDate.value) === todayKey.value) {
+  if (!focusIsHistorical.value) {
     const task = todayTaskForSlot(slot)
     if (task) return taskStatusOf(d.value, task)?.bucket || 'todo'
-    const topic = todayTopicForSlot(slot)
-    if (topic) return isTopicDone(d.value, topic) ? 'done' : 'doing'
   }
   return slot.statusSnapshot || (slot.done ? 'done' : 'todo')
 }
@@ -368,16 +403,12 @@ function focusSlotDone(slot: FocusSlot): boolean {
   return focusSlotStatus(slot) === 'done'
 }
 function focusSlotStatusLabel(slot: FocusSlot): string {
-  if (slot.sourceType === 'task' && dateStr(todayDate.value) === todayKey.value) {
+  if (slot.sourceType === 'task' && !focusIsHistorical.value) {
     const task = todayTaskForSlot(slot)
     if (task) {
       const status = taskStatusOf(d.value, task)
       if (status) return status.name
     }
-  }
-  const topic = todayTopicForSlot(slot)
-  if (topic && dateStr(todayDate.value) === todayKey.value) {
-    return topicStatusOf(d.value, topic.statusId)?.name || '构思中'
   }
   if (slot.sourceType === 'topic') return slot.topicStatusSnapshotName || (focusSlotDone(slot) ? '已完成' : '进行中')
   return taskStatusLabel(focusSlotStatus(slot))
@@ -388,7 +419,6 @@ function focusSlotStatusIcon(slot: FocusSlot): string {
 function focusSlotStatusClass(slot: FocusSlot): string {
   return taskStatusClass(focusSlotStatus(slot))
 }
-const focusIsHistorical = computed(() => dateStr(todayDate.value) !== todayKey.value)
 // V3.9.1：整行即详情入口；选中态与下方全貌模块一并退役。
 
 // 任务选取弹窗（满 3 拦截：按钮与空位两条路径同拦，R49-B4）
@@ -512,39 +542,24 @@ const pickerCandidates = computed<FocusPickerCandidate[]>(() => {
   const q = pickerSearch.value.trim().toLowerCase()
   const pj = pickerProject.value
   const st = pickerStatus.value
-  const topicStatus = pickerTopicStatus.value
-  const tasks: FocusPickerCandidate[] = pickerCardType.value === 'topic' ? [] : d.value.tasks
-    .filter(t => !t.deletedAt)
+  // V4.15.2：今日三件事仅选取任务卡，不再呈现选题卡
+  return d.value.tasks
+    .filter(t => !t.deletedAt && !t.lifecycleArchived)
     .filter(t => !q || [t.title, projectName(t.projectId), metricName(t.metricId)]
       .some(text => text.toLowerCase().includes(q)))
     .filter(t => !pj || (pj === '__none__' ? !t.projectId : t.projectId === pj))
     .filter(t => st === 'all' || taskStatusOf(d.value, t)?.bucket === st)
     .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
-    .slice(0, 30)
+    .slice(0, 40)
     .map(card => ({ kind: 'task' as const, card }))
-  const topics: FocusPickerCandidate[] = pickerCardType.value === 'task' ? [] : (d.value.topics || [])
-    .filter(topic => !topic.deletedAt)
-    .filter(topic => !q || [topic.title, topic.description || '', projectName(topic.projectId), metricName(topic.metricId)]
-      .some(text => text.toLowerCase().includes(q)))
-    .filter(topic => !pj || (pj === '__none__' ? !topic.projectId : topic.projectId === pj))
-    .filter(topic => topicStatus === 'all' || topic.statusId === topicStatus)
-    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0))
-    .slice(0, 30)
-    .map(card => ({ kind: 'topic' as const, card }))
-  return [...tasks, ...topics]
 })
 /** R113-N6：项目下拉选项（只列"有未删任务"的项目，带任务数；另给未关联计数） */
 const pickerProjectOptions = computed(() => {
   const counts = new Map<string, number>()
   let none = 0
   for (const t of d.value.tasks) {
-    if (t.deletedAt) continue
+    if (t.deletedAt || t.lifecycleArchived) continue
     if (t.projectId) counts.set(t.projectId, (counts.get(t.projectId) || 0) + 1)
-    else none++
-  }
-  for (const topic of d.value.topics || []) {
-    if (topic.deletedAt) continue
-    if (topic.projectId) counts.set(topic.projectId, (counts.get(topic.projectId) || 0) + 1)
     else none++
   }
   const opts = allProjects().filter(p => counts.has(p.id)).map(p => ({ id: p.id, name: p.name, n: counts.get(p.id) || 0 }))
@@ -579,8 +594,11 @@ function removeTodaySlot(idx: number) {
   const key = dateStr(todayDate.value)
   const cells = normalizedFocusSlots(d.value.dailyFocus?.[key])
   const previous = cells[idx]
+  const rendered = focusCells.value[idx]
   if (previous && !previous.cleared && previous.sourceType === 'task') {
     detachFocusTaskFromDate(d.value, key, previous.sourceId)
+  } else if (rendered?.task) {
+    detachFocusTaskFromDate(d.value, key, rendered.task.id)
   }
   if (previous && !previous.cleared && previous.sourceType === 'topic') {
     detachFocusTopicFromDate(d.value, key, previous.sourceId)
@@ -1144,7 +1162,7 @@ function goDeck(kind: HandKind): void {
     refreshWce, unarchivedTaskCount, taskArchiveIssue, openResourceLink, previewOpen,
     previewUrl, previewName, closePreview, drawerRef, formatDate,
     formatFullDate, dateStr, midnightOf, todayStart, midnightTimer,
-    scheduleMidnightRollover, todayDate, shiftDate, setFocusDate, focusDateValue, focusIsHistorical,
+    scheduleMidnightRollover, todayDate, shiftDate, setFocusDate, focusDateValue, focusIsHistorical, focusIsFuture,
     focusSlotStatus, focusSlotDone, focusSlotStatusLabel, focusSlotStatusIcon, focusSlotStatusClass, todayFocusList, FOCUS_LIMIT,
     focusFull, focusCells, focusCellAt, todayKey, localWhy,
     aiWhy, whyOpen, whyBadge, focusAiBusy, focusMoreOpen,

@@ -202,20 +202,11 @@ function localTodayKey(): string {
 
 function updateDueDate(value: string): void {
   if (!topic.value) return
-  if (value === localTodayKey()) {
-    const result = addManualTopicFocus(d.value, value, topic.value.id)
-    if (result.status === 'full') {
-      showToast('今日三件事已满；请先在调度台移出一项')
-      return
-    }
-    store.persist()
-    showToast('已排到今日，并同步进入今日三件事')
-    return
-  }
   removeTopicFromToday()
   scheduleCardDate(d.value, topic.value, value, { source: 'detail' })
   store.persist()
   if (!value) showToast('已取消排期，选题回到未落图列表')
+  else showToast(`已安排选题到 ${value}`)
 }
 
 function removeTopicFromToday(): void {
@@ -228,27 +219,6 @@ function removeTopicFromToday(): void {
   detachFocusTopicFromDate(d.value, key, topic.value.id)
   cells[index] = clearedFocusSlot(index, cells[index])
   d.value.dailyFocus[key] = cells.map((slot, slotIndex) => slot || clearedFocusSlot(slotIndex))
-}
-
-async function addToToday(): Promise<void> {
-  if (!topic.value) return
-  const key = localTodayKey()
-  const result = addManualTopicFocus(d.value, key, topic.value.id)
-  if (result.status === 'exists') {
-    store.persist()
-    showToast('这张选题已经在今天的三件事里')
-    return
-  }
-  if (result.status === 'full') {
-    showToast('今日三件事已满；请先在调度台移出一项')
-    return
-  }
-  if (result.status === 'invalid') {
-    showToast('已完成的选题不能加入今日三件事')
-    return
-  }
-  store.persist()
-  showToast('已设为今日重点，并同步落图到今天')
 }
 
 function mountResources(resources: ResourceCard[]): void {
@@ -412,9 +382,6 @@ function fmt(ts?: number): string {
           </label>
           <button v-if="topic.dueDate" class="topic-plan-clear" type="button" @click="updateDueDate('')">
             <Icon name="x" :size="12" /> 取消排期
-          </button>
-          <button class="topic-focus-link" type="button" @click="addToToday">
-            <Icon name="target" :size="12" /> 设为今日重点
           </button>
         </div>
       </section>

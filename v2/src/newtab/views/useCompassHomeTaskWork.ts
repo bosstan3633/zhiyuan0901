@@ -213,30 +213,57 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
     if (!task || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return
     const previous = task.dueDate
     const today = todayKey.value
-    const priorFocusSlot = activeFocusSlots(d.value.dailyFocus?.[today])
+    const priorDay = previous && previous >= today ? previous : today
+    const priorFocusSlot = activeFocusSlots(d.value.dailyFocus?.[priorDay])
       .find(slot => slot.sourceType === 'task' && slot.sourceId === taskId)
 
     let focusResult: 'added' | 'exists' | 'full' | 'invalid' = 'invalid'
     let focusWrite: ReturnType<typeof enterFocusTaskStatus> | undefined
+    let addedTargetDay = ''
     if (date === today) {
       const result = addManualFocus(d.value, today, task.id)
-      if (result.status === 'added' || result.status === 'replaced') focusResult = 'added'
-      else if (result.status === 'exists') focusResult = 'exists'
+      if (result.status === 'added' || result.status === 'replaced') {
+        focusResult = 'added'
+        addedTargetDay = today
+      } else if (result.status === 'exists') focusResult = 'exists'
       else if (result.status === 'invalid') return
       else if (result.status === 'full') {
         showToast('今日三件事已满（3/3）；今日日历与三件事严格同源，未安排第 4 项')
         return
       }
       focusWrite = result.statusWrite
+    } else if (date > today) {
+      const targetCells = normalizedFocusSlots(d.value.dailyFocus?.[date])
+      const alreadyIn = targetCells.some(slot => !!slot && !slot.cleared && slot.sourceType === 'task' && slot.sourceId === task.id)
+      if (alreadyIn) {
+        focusResult = 'exists'
+      } else {
+        const emptyIdx = targetCells.findIndex(slot => !slot || slot.cleared)
+        if (emptyIdx >= 0) {
+          targetCells[emptyIdx] = {
+            id: `focus-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            slotIndex: emptyIdx as 0 | 1 | 2,
+            sourceType: 'task',
+            sourceId: task.id,
+            text: task.title,
+            done: isTaskDone(d.value, task),
+            updatedAt: Date.now(),
+          }
+          d.value.dailyFocus[date] = targetCells.map((cell, idx) => cell || clearedFocusSlot(idx))
+          focusResult = 'added'
+          addedTargetDay = date
+        }
+      }
     }
 
     const dateChanged = previous !== date
     if (date !== today && dateChanged) {
       scheduleCardDate(d.value, task, date, { source: 'calendar' })
     }
-    let removedFocus: FocusSlot | null = null
-    if (date !== today && priorFocusSlot) {
-      removedFocus = clearTaskFromFocusDay(today, taskId, false)
+    let removedFocus: { day: string; slot: FocusSlot } | null = null
+    if (date !== priorDay && priorFocusSlot) {
+      const removed = clearTaskFromFocusDay(priorDay, taskId, false)
+      if (removed) removedFocus = { day: priorDay, slot: removed }
     }
 
     if (!dateChanged && focusResult !== 'added') {
@@ -247,27 +274,23 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
 
     store.persist()
     const focusSuffix = focusResult === 'added'
-      ? '，并加入今日三件事'
+      ? (date === today ? '，并加入今日三件事' : '，并同步至该日三件事')
       : focusResult === 'exists'
-        ? '，已在今日三件事中'
-        : date !== today
+        ? (date === today ? '，已在今日三件事中' : '，已在该日三件事中')
+        : removedFocus && removedFocus.day === today
           ? '，已移出今日三件事'
           : ''
     const message = `已安排到 ${date.slice(5, 7)} 月 ${date.slice(8, 10)} 日${focusSuffix}`
-    if (!dateChanged && focusResult !== 'added') {
-      showToast(message)
-      return
-    }
     showToast(message, {
       label: '撤销',
       cb: () => {
         const current = d.value.tasks.find(row => row.id === taskId)
         if (!current) return
         if (dateChanged) scheduleCardDate(d.value, current, previous, { source: 'calendar', record: false })
-        if (focusResult === 'added') {
-          clearTaskFromFocusDay(today, taskId, false)
+        if (focusResult === 'added' && addedTargetDay) {
+          clearTaskFromFocusDay(addedTargetDay, taskId, false)
         }
-        if (removedFocus) restoreTaskToFocusDay(today, removedFocus)
+        if (removedFocus) restoreTaskToFocusDay(removedFocus.day, removedFocus.slot)
         if (focusWrite?.changed) restoreFocusTaskStatus(d.value, current, focusWrite)
         store.persist()
         showToast('已撤销排期修改')
@@ -284,7 +307,7 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
       return
     }
     const today = todayKey.value
-    const removedFocus = previous === today ? clearTaskFromFocusDay(today, taskId, false) : null
+    const removedFocus = previous >= today ? clearTaskFromFocusDay(previous, taskId, false) : null
     scheduleCardDate(d.value, task, undefined, { source: 'calendar' })
     store.persist()
     showToast('已取消排期，任务回到卡片池', {
@@ -293,7 +316,7 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
         const current = d.value.tasks.find(row => row.id === taskId)
         if (!current) return
         scheduleCardDate(d.value, current, previous, { source: 'calendar', record: false })
-        if (removedFocus) restoreTaskToFocusDay(today, removedFocus)
+        if (removedFocus) restoreTaskToFocusDay(previous, removedFocus)
         store.persist()
         showToast('已恢复计划执行日期')
       },
@@ -325,35 +348,18 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
     const topic = (d.value.topics || []).find(row => !row.deletedAt && row.id === topicId)
     if (!topic || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return
     const today = todayKey.value
-    const priorFocusSlot = activeFocusSlots(d.value.dailyFocus?.[today])
-      .find(slot => slot.sourceType === 'topic' && slot.sourceId === topicId)
-
-    if (date === today) {
-      if (isTopicDone(d.value, topic) && !priorFocusSlot) {
-        showToast('已完成选题不能新排入今日；今日日历与三件事严格保持同一集合')
-        return
-      }
-      const result = addManualTopicFocus(d.value, today, topic.id)
-      if (result.status === 'full') {
-        showToast('今日三件事已满（3/3）；今日日历与三件事严格同源，未安排第 4 项')
-        return
-      }
-      store.persist()
-      showToast(result.status === 'exists' ? '选题已在今日三件事与今日日历中' : '已安排到今日，并加入今日三件事')
-      return
-    }
-
-    if (priorFocusSlot) clearTopicFromFocusDay(today, topicId)
+    clearTopicFromFocusDay(today, topicId, false)
     scheduleCardDate(d.value, topic, date, { source: 'calendar' })
     store.persist()
-    showToast(`已安排到 ${date.slice(5, 7)} 月 ${date.slice(8, 10)} 日，并移出今日三件事`)
+    showToast(`已安排选题到 ${date.slice(5, 7)} 月 ${date.slice(8, 10)} 日`)
   }
 
   function clearTopicWorkDue(topicId: string): void {
     const topic = (d.value.topics || []).find(row => !row.deletedAt && row.id === topicId)
     if (!topic) return
+    const previous = topic.dueDate
     const today = todayKey.value
-    const removedFocus = clearTopicFromFocusDay(today, topicId, false)
+    clearTopicFromFocusDay(today, topicId, false)
     scheduleCardDate(d.value, topic, undefined, { source: 'calendar' })
     store.persist()
     showToast('已取消排期，选题回到卡片池', {
@@ -361,13 +367,7 @@ export function useCompassHomeTaskWork(deps: CompassTaskWorkDeps) {
       cb: () => {
         const current = (d.value.topics || []).find(row => row.id === topicId)
         if (!current) return
-        if (removedFocus) {
-          const cells = normalizedFocusSlots(d.value.dailyFocus?.[today])
-          const index = removedFocus.slotIndex ?? cells.findIndex(cell => !cell || cell.cleared)
-          if (index >= 0 && index < FOCUS_LIMIT) cells[index] = removedFocus
-          d.value.dailyFocus[today] = cells.map((cell, cellIndex) => cell || clearedFocusSlot(cellIndex))
-          scheduleCardDate(d.value, current, today, { source: 'calendar', record: false })
-        }
+        scheduleCardDate(d.value, current, previous, { source: 'calendar', record: false })
         store.persist()
         showToast('已恢复选题排期')
       },

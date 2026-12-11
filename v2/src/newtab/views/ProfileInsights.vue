@@ -127,6 +127,16 @@ function initialProfileLens(): ProfileLens {
   return 'overview'
 }
 const activeLens = ref<ProfileLens>(initialProfileLens())
+/** V4.15.2：四视角首次懒挂载 + v-show 保活，切换瞬间零重建 */
+const visitedLenses = ref<Record<ProfileLens, boolean>>({
+  overview: false,
+  analysis: false,
+  timeline: false,
+  lifecycle: false,
+})
+watch(activeLens, (lens) => {
+  visitedLenses.value[lens] = true
+}, { immediate: true })
 
 function activateLens(lens: ProfileLens, moveFocus = false): void {
   activeLens.value = lens
@@ -1054,7 +1064,8 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
 
           <!-- ===== 视角 1：总览与年度脉搏 ===== -->
           <section
-            v-if="activeLens === 'overview'"
+            v-if="visitedLenses.overview"
+            v-show="activeLens === 'overview'"
             id="pi-lens-panel-overview"
             class="profile-lens-panel"
             role="tabpanel"
@@ -1089,7 +1100,8 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
 
           <!-- ===== 视角 2：卡片分析工作台 ===== -->
           <section
-            v-else-if="activeLens === 'analysis'"
+            v-if="visitedLenses.analysis"
+            v-show="activeLens === 'analysis'"
             id="pi-lens-panel-analysis"
             class="profile-lens-panel"
             role="tabpanel"
@@ -1138,7 +1150,8 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
 
           <!-- ===== 视角 3：近 30 天时间轴 ===== -->
           <section
-            v-else-if="activeLens === 'timeline'"
+            v-if="visitedLenses.timeline"
+            v-show="activeLens === 'timeline'"
             id="pi-lens-panel-timeline"
             class="profile-lens-panel"
             role="tabpanel"
@@ -1157,7 +1170,8 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
 
           <!-- ===== 视角 4：资源生命周期与高价值唤醒 ===== -->
           <section
-            v-else
+            v-if="visitedLenses.lifecycle"
+            v-show="activeLens === 'lifecycle'"
             id="pi-lens-panel-lifecycle"
             class="profile-lens-panel"
             role="tabpanel"

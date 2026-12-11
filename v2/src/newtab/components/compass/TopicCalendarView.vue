@@ -10,8 +10,10 @@ const props = withDefaults(defineProps<{
   showDone?: boolean
   projectNames: Map<string, string>
   metricNames: Map<string, string>
+  compactHeader?: boolean
 }>(), {
   showDone: true,
+  compactHeader: false,
 })
 
 const emit = defineEmits<{
@@ -239,7 +241,7 @@ function openDay(key: string): void {
 
 <template>
   <section class="topic-calendar" aria-label="选题卡日历">
-    <header class="cal-board-head">
+    <header class="cal-board-head" :class="{ compact: compactHeader }">
       <div class="cal-month-title">
         <div class="cal-title-row">
           <button v-if="calendarMode === 'month'" class="cal-month-picker-trigger" type="button" :aria-expanded="monthPickerOpen" @click.stop="monthPickerOpen = !monthPickerOpen">
@@ -252,10 +254,12 @@ function openDay(key: string): void {
             <button type="button" :class="{ on: calendarMode === 'week' }" @click="setCalendarMode('week')">周视图</button>
           </div>
         </div>
-        <span>拖动选题安排计划日期；只呈现选题卡自己的落图，不混入任务与今日三件事</span>
-        <div class="cal-tone-legend" aria-label="选题颜色说明">
-          <span v-for="item in sortedStatuses" :key="item.id" :style="{ '--slot-color': item.color }">{{ item.name }}</span>
-        </div>
+        <template v-if="!compactHeader">
+          <span>拖动选题安排计划日期；只呈现选题卡自己的落图，不混入任务与今日三件事</span>
+          <div class="cal-tone-legend" aria-label="选题颜色说明">
+            <span v-for="item in sortedStatuses" :key="item.id" :style="{ '--slot-color': item.color }">{{ item.name }}</span>
+          </div>
+        </template>
         <div v-if="monthPickerOpen" class="cal-month-picker" role="dialog" aria-label="选择月份">
           <header>
             <button type="button" aria-label="上一年" @click.stop="monthPickerYear -= 1"><Icon name="arrowleft" :size="13" /></button>
@@ -357,7 +361,6 @@ function openDay(key: string): void {
               <small>{{ projectLabel(entry.topic) }}<template v-if="metricLabel(entry.topic)"> › {{ metricLabel(entry.topic) }}</template></small>
             </button>
             <span class="topic-cal-modal-status">{{ statusOf(entry.topic)?.name }}</span>
-            <button v-if="selectedDay === todayKey" class="topic-cal-focus" type="button" title="设为今日重点" @click="emit('focus-topic', entry.topic)"><Icon name="target" :size="12" /></button>
             <button class="cal-modal-close" type="button" title="取消排期" @click="emit('clear-due', entry.topic.id)"><Icon name="x" :size="12" /></button>
           </article>
         </template>

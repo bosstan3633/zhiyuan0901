@@ -41,8 +41,7 @@ const store = useAppStore()
 /* V4.9.3：两块文本域各记各的高度。资源卡详情的「我的注解」「使用场景」用户反馈占据空间过大
    ⇒ 起步压低（128 / 96）、下限放开到 56px、上限放到 640px，既能收成一行也能拉成半屏。
    工作台与好奇心仍走签名默认（180 / 100 / 420），行为一字未动。 */
-const { taH: noteH, startTaResize: startNoteResize } = useTaHeight(props.heightKey, store.ui, 128, 56, 640)
-const { taH: usageH, startTaResize: startUsageResize } = useTaHeight(`${props.heightKey}-usage`, store.ui, 96, 56, 640)
+const { taH: usageH, startTaResize: startUsageResize } = useTaHeight(`${props.heightKey}-usage`, store.ui, 136, 72, 640)
 
 const SOURCE_OPTIONS: Array<{ value: SourceType; label: string }> = [
   { value: 'official', label: '官方' },
@@ -177,24 +176,12 @@ function fmtTs(ts?: number): string {
       <div class="ds-kv"><span class="k">标签</span><span class="v"><TagPicker v-model="model.tags" /></span></div>
     </section>
 
-    <section class="ds-pnl hero">
-      <div class="ds-pnl-h"><b>我的注解</b><i>为什么收藏它 · 点进去即编辑</i><span class="r">{{ (model.description || '').length }} 字</span></div>
-      <div class="ref-ta-wrap">
-        <textarea class="ds-hero-note" v-model="model.description" :style="{ height: noteH + 'px' }" placeholder="对这个资源的注解、思考、摘录..."
-          @keydown.ctrl.enter.prevent="emit('save')" @keydown.meta.enter.prevent="emit('save')"></textarea>
-        <div class="ref-ta-resize" @mousedown="startNoteResize" title="拖拽调节高度（记忆保存）"></div>
-      </div>
-    </section>
-
-    <!-- V4.9.0：使用场景。独立一块而不是塞进「我的注解」——两者语义不同：
-         注解是「我为什么收藏它」（主观），使用场景是「这张卡什么时候用、怎么用、能产出什么」（可执行）。
-         混在一个 textarea 里，AI 补全的内容会跟用户自己的注解缠在一起，用户改不动也分不清。
-         内容由「AI 优化」补全，用户可随时手改；空着不挡任何事（字段可选，读取处一律兜底）。 -->
-    <section class="ds-pnl">
+    <!-- V4.15.2：移除「我的注解」界面字段（保留底层 model.description 数据兼容），将「使用场景」升格为核心 Hero 卡片 -->
+    <section class="ds-pnl hero ref-usage-hero">
       <div class="ds-pnl-h"><b>使用场景</b><i>什么时候用 · 怎么用 · 能产出什么</i><span class="r">{{ (model.usageScenario || '').length }} 字</span></div>
       <div class="ref-ta-wrap">
-        <textarea class="ds-in ref-usage" v-model="model.usageScenario" :style="{ height: usageH + 'px' }"
-          placeholder="触发时机 → 如何调用 → 预期产物；可补「对应：目标 › 项目 › 指标」。留空可点「AI 优化」自动补全。"
+        <textarea class="ds-hero-note ref-usage-hero-ta" v-model="model.usageScenario" :style="{ height: usageH + 'px' }"
+          placeholder="触发时机 → 如何调用 → 预期产物；可补「对应：目标 › 项目 › 指标」。留空可点上方「AI 优化」自动补全。"
           aria-label="使用场景"
           @keydown.ctrl.enter.prevent="emit('save')" @keydown.meta.enter.prevent="emit('save')"></textarea>
         <div class="ref-ta-resize" @mousedown="startUsageResize" title="拖拽调节高度（记忆保存）"></div>
@@ -260,12 +247,10 @@ function fmtTs(ts?: number): string {
 /* ★V4.9.3：字符串值改成可编辑——原先只有 AI 能写，用户在设置里定义了字段却永远填不了值。 */
 .ref-custom-in { width: 100%; min-height: 44px; padding: 5px var(--sp-2); font-family: inherit; font-size: var(--fs-caption); line-height: 1.55; resize: vertical; }
 .ref-custom-note { margin: 0 0 7px; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
+.ref-usage-hero { min-height: 210px !important; }
 .ref-ta-wrap { position: relative; display: flex; flex: 1; min-height: 0; }
-/* V4.9.0：使用场景输入框。宽度占满；与 .ds-in 同族但要多行排版。
-   ★V4.9.3：改走与「我的注解」同一套手柄 + 高度记忆——原生 resize-y 拖完就丢，
-   每次开抽屉都回到同一个高度，等于没有记忆。 */
-.ref-usage { width: 100%; min-height: 56px; padding: var(--sp-2) 10px; line-height: 1.7; resize: none; }
-.ref-usage-note { margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
+.ref-usage-hero-ta { width: 100%; min-height: 72px; padding: 10px 4px; margin: 2px 0 4px; font-size: 14px; line-height: 1.8; resize: none; }
+.ref-usage-note { margin: 4px 0 4px; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.55; }
 .ref-ta-resize {
   position: absolute; right: 4px; bottom: 2px; width: 14px; height: 14px; cursor: ns-resize;
   opacity: .5; background: linear-gradient(135deg, transparent 50%, var(--text-3) 50%);

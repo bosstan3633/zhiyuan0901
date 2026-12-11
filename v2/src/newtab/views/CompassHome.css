@@ -1299,6 +1299,49 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+.task-work-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+}
+
+.task-filter-toggle:hover,
+.task-filter-toggle.on {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+
+.task-filter-toggle em {
+  display: inline-grid;
+  min-width: 16px;
+  height: 16px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-style: normal;
+}
+
 .task-work-view-switch {
   display: inline-flex;
   flex: none;

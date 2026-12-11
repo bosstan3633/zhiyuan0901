@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
   defaultListCollapsed?: boolean
   /** V4.15.1：调度台左侧已有常驻任务清单时，彻底退役月历内嵌任务清单与分割条。 */
   hidePool?: boolean
+  /** V4.15.2：默认折叠日历副标题说明与图例，将更多纵向空间留给日历网格。 */
+  compactHeader?: boolean
 }>(), {
   topics: () => [],
   topicStatuses: () => [],
@@ -43,6 +45,7 @@ const props = withDefaults(defineProps<{
   groupMode: 'none',
   defaultListCollapsed: false,
   hidePool: false,
+  compactHeader: false,
 })
 
 const emit = defineEmits<{
@@ -812,8 +815,8 @@ onUnmounted(() => {
       @keydown.right.prevent="nudgeSplit(20)"
     ><span aria-hidden="true" /></button>
 
-    <section class="cal-board" aria-label="任务月历">
-      <header class="cal-board-head">
+    <section class="cal-board" :class="{ 'is-compact-head': compactHeader }" aria-label="任务月历">
+      <header class="cal-board-head" :class="{ compact: compactHeader }">
         <div class="cal-month-title">
           <div class="cal-title-row">
             <button v-if="calendarMode === 'month'" class="cal-month-picker-trigger" type="button" :aria-expanded="monthPickerOpen" @click.stop="toggleMonthPicker">
@@ -826,12 +829,14 @@ onUnmounted(() => {
               <button type="button" :class="{ on: calendarMode === 'week' }" :aria-pressed="calendarMode === 'week'" @click="setCalendarMode('week')">周视图</button>
             </div>
           </div>
-          <span>拖动任务安排计划执行日期；点任务查看详情</span>
-          <div class="cal-tone-legend" aria-label="任务颜色说明">
-            <span class="tone-done">已完成</span>
-            <span class="tone-today">今日</span>
-            <span class="tone-future">待执行</span>
-          </div>
+          <template v-if="!compactHeader">
+            <span>拖动任务安排计划执行日期；点任务查看详情</span>
+            <div class="cal-tone-legend" aria-label="任务颜色说明">
+              <span class="tone-done">已完成</span>
+              <span class="tone-today">今日</span>
+              <span class="tone-future">待执行</span>
+            </div>
+          </template>
           <div v-if="monthPickerOpen" class="cal-month-picker" role="dialog" aria-label="选择月份">
             <header>
               <button type="button" aria-label="上一年" @click="shiftPickerYear(-1)"><Icon name="arrowleft" :size="13" /></button>

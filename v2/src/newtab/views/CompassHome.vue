@@ -62,7 +62,7 @@ const {
   previewUrl, previewName, closePreview, drawerRef, formatDate,
   formatFullDate, dateStr, midnightOf, todayStart, midnightTimer,
   scheduleMidnightRollover, todayDate, shiftDate, setFocusDate, focusDateValue, todayFocusList, FOCUS_LIMIT,
-  focusIsHistorical, focusSlotStatusLabel, focusSlotStatusIcon, focusSlotStatusClass, focusSlotDone,
+  focusIsHistorical, focusIsFuture, focusSlotStatusLabel, focusSlotStatusIcon, focusSlotStatusClass, focusSlotDone,
   focusFull, focusCells, focusCellAt, todayKey, localWhy,
   aiWhy, whyOpen, whyBadge, focusAiBusy, focusMoreOpen,
   whyOf, whyIsAi, focusHasRec, focusWeekTotals, ensureAutoFocus,
@@ -111,6 +111,22 @@ function hideHistoryFocus(date: string, slotId: string): void {
 const resourceFolderGridRef = ref<InstanceType<typeof HomeResourceFolderGrid> | null>(null)
 const topicManagerRef = ref<InstanceType<typeof TopicManagerPanel> | null>(null)
 const taskWorkOptsOpen = ref(false)
+/** V4.15.2：卡片池顶部筛选栏默认折叠，把更多纵向空间留给日历视图 */
+const taskFilterOpen = ref(false)
+const hasActiveTaskFilters = computed(() =>
+  !!taskWorkSearch.value.trim() || !!taskWorkProject.value || taskWorkStatus.value !== 'all' || taskWorkQuick.value !== 'all'
+)
+/** V4.15.2：卡片池 5 Tab 首次懒挂载 + v-show 保活，切换瞬间零销毁重建 */
+const visitedHandTabs = ref<Record<HandKind, boolean>>({
+  task: false,
+  topic: false,
+  curiosity: false,
+  resource: false,
+  aiInsight: false,
+})
+watch(handTab, (tab) => {
+  visitedHandTabs.value[tab] = true
+}, { immediate: true })
 function openAllResources(): void {
   resourceFolderGridRef.value?.openAll()
 }
@@ -271,28 +287,13 @@ function onFocusSlotDrop(event: DragEvent, idx: number): void {
   const payload = event.dataTransfer?.getData('text/plain') || ''
   if (!payload) return
   const [kind, id] = payload.includes(':') ? payload.split(':', 2) : ['task', payload]
-  pickerSlot.value = idx
   if (kind === 'topic') {
-    const topic = liveTopics.value.find(t => t.id === id)
-    if (topic) selectTopicGuarded(topic)
+    showToast('今日三件事只放任务卡；选题请拖到下方日历排期')
     return
   }
+  pickerSlot.value = idx
   const task = liveTasks.value.find(t => t.id === id)
   if (task) selectTaskGuarded(task)
-}
-
-function addRailTopicToFocus(topic: TopicCard): void {
-  if (focusIsHistorical.value) {
-    showToast('历史日期只读；请先回到今天再调整三件事')
-    return
-  }
-  const empty = focusCells.value.find(c => !c.slot)
-  if (!empty) {
-    showToast('今日三件事已满（3/3）——可先移出一件，或直接拖到目标格替换')
-    return
-  }
-  pickerSlot.value = empty.idx
-  selectTopicGuarded(topic)
 }
 
 const unlinkedTaskCount = computed(() =>
@@ -596,7 +597,7 @@ watch(
           <label class="r03-rail-done-toggle">
             <input v-model="railShowDone" type="checkbox">
             <span>显示已完成</span>
-            <span class="r03-rail-drag-hint">拖到日历或三件事排期</span>
+            <span class="r03-rail-drag-hint">{{ railIsTopicMode ? '拖到日历排期' : '拖到日历或三件事排期' }}</span>
           </label>
 
           <div v-if="!railIsTopicMode" class="r03-inbox-list">
@@ -672,7 +673,6 @@ watch(
                 </span>
               </div>
               <div class="r03-item-actions">
-                <button type="button" title="加入今日三件事" @click.stop="addRailTopicToFocus(topic)">三件事</button>
                 <button type="button" title="排入今日计划" @click.stop="setTopicWorkDue(topic.id, todayKey)">排今日</button>
               </div>
             </article>
@@ -712,7 +712,7 @@ watch(
               </button>
               <span class="board-ico"><Icon name="compass" :size="18" /></span>
               <div>
-                <h2 id="focusTitle">今天，先做这三件</h2>
+                <h2 id="focusTitle">{{ focusIsFuture ? `${formatDate(todayDate)} 计划三件事` : '今天，先做这三件' }}</h2>
                 <span class="board-count">{{ focusDoneCount }} / 3 完成 · 计划位 {{ todayFocusList.length }}/3 · 手动选择不会被 AI 覆盖</span>
               </div>
             </div>
@@ -726,9 +726,9 @@ watch(
               </div>
               <span class="tool-sep" />
               <button class="icon-btn" type="button" title="前一天" aria-label="前一天" @click="shiftDate(-1)"><Icon name="arrowleft" :size="14" /></button>
-              <input v-model="focusDateValue" class="focus-date-input" type="date" :max="todayKey" aria-label="查看指定日期的三件事" title="查看指定日期的三件事">
+              <input v-model="focusDateValue" class="focus-date-input" type="date" aria-label="查看指定日期的三件事" title="查看指定日期的三件事">
               <button class="icon-btn" type="button" title="后一天" aria-label="后一天" @click="shiftDate(1)"><Icon name="arrowright" :size="14" /></button>
-              <button v-if="focusIsHistorical" class="quiet-btn" type="button" title="回到今天" @click="setFocusDate(todayKey)">今天</button>
+              <button v-if="focusIsHistorical || focusIsFuture" class="quiet-btn" type="button" title="回到今天" @click="setFocusDate(todayKey)">今天</button>
               <span class="tool-sep" />
               <button v-if="focusIsHistorical" class="quiet-btn copy-to-today" type="button" title="把当前日期的三件事、状态和复选框快照复制到今天" @click="copyFocusToToday"><Icon name="copy" :size="13" /> 复制到今日</button>
               <button v-else class="quiet-btn" type="button" title="把昨天的三件事复制到今天" @click="copyYesterday"><Icon name="copy" :size="13" /> 复制昨日</button>
@@ -869,7 +869,7 @@ watch(
                 <span class="empty-plus"><Icon name="plus" :size="14" /></span>
                 <div class="row-main">
                   <div class="row-title empty-title">选择第 {{ c.idx + 1 }} 件重点</div>
-                  <div class="row-meta"><span>从任务卡 / 选题卡中选择，或让 AI 推荐 · 亦支持左侧拖入</span></div>
+                  <div class="row-meta"><span>从任务卡中选择，或让 AI 推荐 · 亦支持左侧任务清单拖入</span></div>
                 </div>
               </article>
             </template>
@@ -912,17 +912,30 @@ watch(
                   </button>
                 </div>
               </div>
-              <div v-if="handTab === 'task'" class="task-work-view-switch" role="group" aria-label="任务视图">
-                <button type="button" :class="{ on: taskWorkView === 'calendar' }" :aria-pressed="taskWorkView === 'calendar'" @click="taskWorkView = 'calendar'">月历</button>
-                <button type="button" :class="{ on: taskWorkView === 'board' }" :aria-pressed="taskWorkView === 'board'" @click="taskWorkView = 'board'">看板</button>
-                <button type="button" :class="{ on: taskWorkView === 'list' }" :aria-pressed="taskWorkView === 'list'" @click="taskWorkView = 'list'">列表</button>
-                <button type="button" :class="{ on: taskWorkView === 'timeline' }" :aria-pressed="taskWorkView === 'timeline'" @click="taskWorkView = 'timeline'">时间线</button>
+              <div v-if="handTab === 'task'" class="task-work-head-right">
+                <button
+                  type="button"
+                  class="task-filter-toggle"
+                  :class="{ on: taskFilterOpen || hasActiveTaskFilters }"
+                  :aria-expanded="taskFilterOpen"
+                  :title="taskFilterOpen ? '收起筛选控制栏' : '展开筛选与视图选项'"
+                  @click="taskFilterOpen = !taskFilterOpen"
+                >
+                  <Icon name="search" :size="12" />
+                  <span>{{ taskFilterOpen ? '收起筛选' : '筛选' }}</span>
+                </button>
+                <div class="task-work-view-switch" role="group" aria-label="任务视图">
+                  <button type="button" :class="{ on: taskWorkView === 'calendar' }" :aria-pressed="taskWorkView === 'calendar'" @click="taskWorkView = 'calendar'">月历</button>
+                  <button type="button" :class="{ on: taskWorkView === 'board' }" :aria-pressed="taskWorkView === 'board'" @click="taskWorkView = 'board'">看板</button>
+                  <button type="button" :class="{ on: taskWorkView === 'list' }" :aria-pressed="taskWorkView === 'list'" @click="taskWorkView = 'list'">列表</button>
+                  <button type="button" :class="{ on: taskWorkView === 'timeline' }" :aria-pressed="taskWorkView === 'timeline'" @click="taskWorkView = 'timeline'">时间线</button>
+                </div>
               </div>
             </div>
           </header>
 
-          <div v-if="handTab === 'task'" class="task-workbench">
-            <div class="task-work-toolbar">
+          <div v-if="visitedHandTabs.task" v-show="handTab === 'task'" class="task-workbench">
+            <div v-show="taskFilterOpen" class="task-work-toolbar">
               <div class="twt-row twt-primary">
                 <label class="task-work-search">
                   <Icon name="search" :size="13" />
@@ -1012,6 +1025,7 @@ watch(
               :sort-mode="taskWorkSort"
               :group-mode="taskWorkGroup"
               :hide-pool="true"
+              :compact-header="!taskFilterOpen"
               @open-task="openTaskWork"
               @open-topic="scheduleTopicPreview"
               @open-topic-link="openTopicPreviewDirect"
@@ -1066,20 +1080,21 @@ watch(
             />
           </div>
 
-          <div v-else-if="handTab === 'topic'" class="topic-workbench-home">
-            <TopicManagerPanel ref="topicManagerRef" :default-list-collapsed="true" />
+          <div v-if="visitedHandTabs.topic" v-show="handTab === 'topic'" class="topic-workbench-home">
+            <TopicManagerPanel ref="topicManagerRef" :hide-pool="true" :compact-header="true" />
           </div>
 
-          <div v-else-if="handTab === 'curiosity'" class="curiosity-workbench-home">
+          <div v-if="visitedHandTabs.curiosity" v-show="handTab === 'curiosity'" class="curiosity-workbench-home">
             <CuriosityWorkbench />
           </div>
 
-          <div v-else-if="handTab === 'aiInsight'" class="ai-insight-workbench-home">
+          <div v-if="visitedHandTabs.aiInsight" v-show="handTab === 'aiInsight'" class="ai-insight-workbench-home">
             <AiInsightPanel />
           </div>
 
           <div
-            v-else
+            v-if="visitedHandTabs.resource"
+            v-show="handTab === 'resource'"
             ref="resourceSplitGridRef"
             class="hand-grid hand-grid-aux resource-tab-grid resource-split-grid"
             :style="resourceSplitStyle"
@@ -1195,29 +1210,20 @@ watch(
         <div class="pm-body">
           <label class="search-box pm-search-flat">
             <Icon name="search" :size="14" />
-            <input v-model="pickerSearch" type="search" placeholder="搜索任务 / 选题标题、项目或指标…" autocomplete="off" autofocus>
+            <input v-model="pickerSearch" type="search" placeholder="搜索任务标题、项目或指标…" autocomplete="off" autofocus>
             <button v-if="pickerSearch" class="pm-search-clear" type="button" aria-label="清空搜索" @click.prevent="pickerSearch = ''"><Icon name="x" :size="12" /></button>
           </label>
           <div class="pm-filters">
-            <div class="pm-type-tabs" role="group" aria-label="卡片类型">
-              <button type="button" :class="{ on: pickerCardType === 'all' }" @click="pickerCardType = 'all'">全部</button>
-              <button type="button" :class="{ on: pickerCardType === 'task' }" @click="pickerCardType = 'task'">任务卡</button>
-              <button type="button" :class="{ on: pickerCardType === 'topic' }" @click="pickerCardType = 'topic'">选题卡</button>
-            </div>
             <select v-model="pickerProject" class="pm-select" title="按项目筛选任务">
               <option value="">全部项目</option>
               <option value="__none__">未关联项目（{{ pickerProjectOptions.none }}）</option>
               <option v-for="o in pickerProjectOptions.opts" :key="o.id" :value="o.id">{{ o.name }}（{{ o.n }}）</option>
             </select>
-            <select v-if="pickerCardType !== 'topic'" v-model="pickerStatus" class="pm-select pm-status" title="按任务状态筛选">
+            <select v-model="pickerStatus" class="pm-select pm-status" title="按任务状态筛选">
               <option value="all">全部状态</option>
               <option value="todo">待开始</option>
               <option value="doing">进行中</option>
               <option value="done">已完成</option>
-            </select>
-            <select v-if="pickerCardType !== 'task'" v-model="pickerTopicStatus" class="pm-select pm-status" title="按选题状态筛选">
-              <option value="all">全部选题状态</option>
-              <option v-for="status in pickerTopicStatusOptions" :key="status.id" :value="status.id">{{ status.name }}</option>
             </select>
             <button class="pm-filter-clear" type="button" @click="clearFocusSelection">重置</button>
           </div>

@@ -10,8 +10,6 @@ import { useCompass } from '../../stores/compass'
 import { uid } from '@/shared/utils'
 import { showToast } from '@/shared/components/toast'
 import { emitOpenDrawer } from '@/shared/utils/bus'
-import { clearedFocusSlot, detachFocusTopicFromDate, normalizedFocusSlots } from '@/shared/utils/focusSlots'
-import { addManualTopicFocus } from '@/shared/utils/focusSuggest'
 import { attachTopicToMetric, softDeleteTopicToTrash } from '@/shared/utils/topicLinks'
 import { isTopicDone, setTopicStatus, sortedTopicStatuses, toggleTopicDone, topicStatusOf } from '@/shared/utils/topicStatus'
 import { openTopicOutcome } from '@/shared/utils/topicOutcome'
@@ -20,7 +18,7 @@ import type { TopicCard } from '@/shared/models'
 import TopicCalendarView from './TopicCalendarView.vue'
 import CardPoolTimeline from './CardPoolTimeline.vue'
 
-const props = withDefaults(defineProps<{ secondaryMode?: boolean }>(), { secondaryMode: false })
+const props = withDefaults(defineProps<{ secondaryMode?: boolean; defaultListCollapsed?: boolean; hidePool?: boolean; compactHeader?: boolean }>(), { secondaryMode: false, defaultListCollapsed: false, hidePool: false, compactHeader: false })
 const emit = defineEmits<{ (e: 'created', topic: TopicCard): void }>()
 
 const store = useAppStore()
@@ -35,7 +33,8 @@ const showDone = ref(true)
 const viewMode = ref<'calendar' | 'board' | 'timeline'>('calendar')
 const sortMode = ref<'recent' | 'unplanned' | 'due'>('recent')
 const groupMode = ref<'none' | 'project'>('none')
-const listCollapsed = ref(false)
+const listCollapsed = ref(!!props.defaultListCollapsed)
+const filterOpen = ref(!props.compactHeader)
 const TOPIC_LIST_WIDTH_KEY = 'zy.topicManager.listWidth'
 const DEFAULT_TOPIC_LIST_WIDTH = 300
 const MIN_TOPIC_LIST_WIDTH = 230
@@ -310,50 +309,17 @@ function onBoardDrop(statusId: string): void {
 function setDueDate(topicId: string, date: string): void {
   const topic = d.value.topics.find(row => !row.deletedAt && row.id === topicId)
   if (!topic) return
-  if (date === localTodayKey()) {
-    const result = addManualTopicFocus(d.value, date, topic.id)
-    if (result.status === 'full') {
-      showToast('今日三件事已满；请先把其中一项移出')
-      return
-    }
-    store.persist()
-    showToast('已排到今日，并同步进入今日三件事')
-    return
-  }
-  removeTopicFromToday(topic.id)
   scheduleCardDate(d.value, topic, date, { source: 'calendar' })
   store.persist()
+  showToast(date === localTodayKey() ? '选题已排入今日计划' : `选题已排入 ${date}`)
 }
 
 function clearDueDate(topicId: string): void {
   const topic = d.value.topics.find(row => !row.deletedAt && row.id === topicId)
   if (!topic) return
-  removeTopicFromToday(topic.id)
   scheduleCardDate(d.value, topic, undefined, { source: 'calendar' })
   store.persist()
   showToast('已取消排期，选题回到未落图列表')
-}
-
-function removeTopicFromToday(topicId: string): void {
-  const key = localTodayKey()
-  const cells = normalizedFocusSlots(d.value.dailyFocus?.[key])
-  const index = cells.findIndex(slot => !!slot && !slot.cleared && slot.sourceType === 'topic' && slot.sourceId === topicId)
-  if (index < 0) return
-  detachFocusTopicFromDate(d.value, key, topicId)
-  cells[index] = clearedFocusSlot(index, cells[index])
-  d.value.dailyFocus[key] = cells.map((slot, i) => slot || clearedFocusSlot(i))
-}
-
-function addTopicToToday(topic: TopicCard): void {
-  const key = localTodayKey()
-  const result = addManualTopicFocus(d.value, key, topic.id)
-  if (result.status === 'full') {
-    showToast('今日三件事已满；请先移出一项')
-    return
-  }
-  store.persist()
-  if (result.status === 'exists') showToast('这张选题已经在今天的三件事里')
-  else showToast('已设为今日重点')
 }
 
 function deleteTopic(topic: TopicCard): void {
@@ -396,11 +362,11 @@ defineExpose({ resetForFresh, openDetail })
 <template>
   <div
     class="topic-manager"
-    :class="{ 'list-hidden': listCollapsed, 'is-calendar': viewMode === 'calendar' }"
+    :class="{ 'list-hidden': listCollapsed, 'pool-hidden': hidePool, 'is-calendar': viewMode === 'calendar' }"
     :style="{ '--topic-list-width': `${listWidth}px` }"
   >
-    <header class="topic-toolbar">
-      <div class="topic-toolbar-main">
+    <header class="topic-toolbar" :class="{ compact: !filterOpen }">
+      <div v-show="filterOpen" class="topic-toolbar-main">
         <label class="topic-search">
           <Icon name="search" :size="14" />
           <input v-model="search" type="search" placeholder="搜索选题、项目或指标…" aria-label="搜索选题卡">
@@ -430,6 +396,17 @@ defineExpose({ resetForFresh, openDetail })
         <button class="topic-clear" type="button" @click="resetFilters">清空筛选</button>
       </div>
       <div class="topic-toolbar-actions">
+        <button
+          v-if="compactHeader"
+          type="button"
+          class="topic-filter-toggle"
+          :class="{ on: filterOpen || !!search || !!projectFilter || statusFilter !== 'all' }"
+          :aria-expanded="filterOpen"
+          @click="filterOpen = !filterOpen"
+        >
+          <Icon name="search" :size="12" />
+          <span>{{ filterOpen ? '收起筛选' : '筛选' }}</span>
+        </button>
         <div class="topic-view-switch" role="group" aria-label="选题视图">
           <button type="button" :class="{ on: viewMode === 'calendar' }" @click="viewMode = 'calendar'">日历</button>
           <button type="button" :class="{ on: viewMode === 'board' }" @click="viewMode = 'board'">看板</button>
@@ -440,7 +417,7 @@ defineExpose({ resetForFresh, openDetail })
     </header>
 
     <div class="topic-workbench">
-      <aside class="topic-pool" :class="{ collapsed: listCollapsed }">
+      <aside v-if="!hidePool" class="topic-pool" :class="{ collapsed: listCollapsed }">
         <button
           v-if="listCollapsed"
           class="topic-rail-toggle"
@@ -500,7 +477,6 @@ defineExpose({ resetForFresh, openDetail })
               </span>
               <span class="topic-pool-status">{{ statusOf(topic)?.name || '构思中' }}</span>
               <div class="topic-pool-actions">
-                <button v-if="topic.dueDate !== localTodayKey()" type="button" title="设为今日重点" @click.stop="addTopicToToday(topic)"><Icon name="target" :size="12" /></button>
                 <button type="button" title="删除选题" @click.stop="deleteTopic(topic)"><Icon name="trash" :size="12" /></button>
               </div>
             </article>
@@ -511,7 +487,7 @@ defineExpose({ resetForFresh, openDetail })
       </aside>
 
       <button
-        v-if="!listCollapsed"
+        v-if="!hidePool && !listCollapsed"
         class="topic-split-handle"
         type="button"
         role="separator"
@@ -535,10 +511,10 @@ defineExpose({ resetForFresh, openDetail })
           :show-done="showDone"
           :project-names="projectNames"
           :metric-names="metricNames"
+          :compact-header="!filterOpen"
           @open-topic="scheduleTopicOpen"
           @open-topic-link="openTopicDirect"
           @toggle-status="toggleStatus"
-          @focus-topic="addTopicToToday"
           @set-due="setDueDate"
           @clear-due="clearDueDate"
         />
@@ -580,7 +556,6 @@ defineExpose({ resetForFresh, openDetail })
                 </div>
                 <footer>
                   <span :class="{ scheduled: !!topic.dueDate }"><Icon name="calendar" :size="11" />{{ friendlyDate(topic.dueDate) }}</span>
-                  <button type="button" title="设为今日重点" @click.stop="addTopicToToday(topic)"><Icon name="target" :size="12" /></button>
                 </footer>
               </article>
               <div v-if="!column.topics.length" class="topic-board-empty">拖入选题改变状态</div>
@@ -631,8 +606,11 @@ defineExpose({ resetForFresh, openDetail })
 <style scoped>
 .topic-manager { --topic-calendar-height: clamp(820px, 84vh, 840px); position: relative; display: flex; min-width: 0; flex-direction: column; gap: 9px; }
 .topic-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 92%, var(--accent-light)); }
+.topic-toolbar.compact { justify-content: flex-end; padding: 4px 6px; border-color: transparent; background: transparent; }
 .topic-toolbar-main, .topic-toolbar-actions { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
 .topic-toolbar-main { flex: 1; }
+.topic-filter-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-2); font-family: inherit; font-size: var(--fs-micro); font-weight: 600; cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast); }
+.topic-filter-toggle:hover, .topic-filter-toggle.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
 .topic-search { display: flex; flex: 0 1 240px; min-width: 180px; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .topic-search input { flex: 1; min-width: 0; min-height: 30px; border: 0; outline: 0; background: transparent; color: var(--text); font-family: inherit; font-size: var(--fs-micro); }
 .topic-search button { padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
@@ -646,6 +624,7 @@ defineExpose({ resetForFresh, openDetail })
 .topic-workbench { display: grid; grid-template-columns: minmax(230px, var(--topic-list-width, 300px)) 12px minmax(0, 1fr); align-items: stretch; gap: 12px; min-height: 620px; transition: grid-template-columns var(--dur); }
 .is-calendar .topic-workbench { width: 100%; height: var(--topic-calendar-height); min-height: var(--topic-calendar-height); }
 .list-hidden .topic-workbench { grid-template-columns: 46px minmax(0, 1fr); }
+.pool-hidden .topic-workbench { grid-template-columns: minmax(0, 1fr); }
 .topic-pool { display: flex; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
 .topic-pool.collapsed { align-items: center; background: color-mix(in srgb, var(--surface-2) 76%, var(--surface)); }
 .topic-rail-toggle { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; gap: 9px; padding: 12px 3px; border: 0; background: transparent; color: var(--text-2); font: inherit; cursor: pointer; }

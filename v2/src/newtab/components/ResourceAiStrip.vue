@@ -66,14 +66,14 @@ function fmt(ts?: number): string {
 </script>
 
 <template>
-  <div class="ds-ai-strip">
+  <div class="ds-ai-strip ds-ai-strip-single">
     <button class="ds-ai-cell" :disabled="!card || busy"
-      title="AI 读取完整卡面；http(s) 链接会同时读取正文，然后重新评估标题、描述、标签、来源等全部内容字段。不是只补空缺；采纳前可逐项取消。链接、附件、ID、时间与同步字段不会被 AI 改写。"
+      title="AI 读取完整卡面；http(s) 链接会同时读取正文，然后重新评估标题、使用场景、标签、来源等全部内容字段。采纳前可逐项取消。"
       @click.stop="run">
       <span class="ico"><AiEntryButton variant="icon" :spin="busy" /></span>
       <span class="tx"><b>{{ card?.aiTouchedAt ? '↻ 重新优化' : 'AI 优化' }}</b><small>复核全字段与链接正文 · 重写后对照采纳</small></span>
+      <span v-if="card?.aiTouchedAt" class="ds-ai-when-pill">最近 · {{ fmt(card.aiTouchedAt) }}</span>
     </button>
-    <span v-if="card?.aiTouchedAt" class="ds-ai-when">最近 · {{ fmt(card.aiTouchedAt) }}</span>
   </div>
   <AiDrawer v-if="job" :job="job" @close="job = null" />
 </template>

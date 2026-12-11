@@ -73,9 +73,18 @@
 .ta-resize { position: absolute; right: 3px; bottom: 3px; z-index: 2; width: 16px; height: 12px; border-right: 3px solid var(--text-3); border-bottom: 3px solid var(--text-3); border-bottom-right-radius: 3px; cursor: ns-resize; opacity: .45; }
 .ta-resize:hover { opacity: .9; }
 
-.cz-h1q { overflow: hidden; color: var(--text); font-size: 16px; font-weight: 700; line-height: var(--lh-title); text-overflow: ellipsis; white-space: nowrap; }
-.ds-noai-note { margin: 0 0 6px; padding: 9px 11px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-3); font-size: var(--fs-caption); line-height: 1.6; }
-/* V4.9.2 + V4.15.1：好奇心 AI 补全入口 */
+.cz-title-stack { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cz-kicker-pill {
+  align-self: flex-start;
+  display: inline-flex; align-items: center;
+  padding: 1px 7px; border-radius: var(--radius-full);
+  background: var(--accent-light); color: var(--accent-ink);
+  font-size: var(--fs-micro); font-weight: 700; letter-spacing: .04em;
+  white-space: nowrap;
+}
+.cz-h1q { overflow: hidden; color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.cz-hero-card { min-height: 220px !important; }
+.cz-hero-ta { font-size: 15px; line-height: 1.85; padding: 10px 4px; margin: 2px 0 4px; }
 .cz-ai-inline { display: inline-flex; align-items: center; align-self: center; flex: none; margin-left: auto; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border)); border-radius: var(--radius-full); background: var(--accent-light); color: var(--accent-ink); font-size: var(--fs-caption); font-weight: 600; cursor: pointer; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .cz-ai-inline:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
 .cz-ai-inline:disabled { opacity: var(--opacity-disabled); cursor: default; }
@@ -87,8 +96,8 @@
 .expand-enter-from,
 .expand-leave-to { max-height: 0; opacity: 0; }
 
-/* ===== V4.9.3 + V4.15.1：好奇心卡支持资源 ===== */
-.csl-list, .csl-pick { margin: 6px 0 10px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+/* ===== V4.9.3 + V4.15.2：好奇心卡支持资源 ===== */
+.csl-list, .csl-pick { margin: 8px 0 10px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .csl-list > li, .csl-pick > li {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px;
   border: 1px solid var(--work-border); border-radius: var(--radius-sm); background: var(--surface-2);
@@ -98,6 +107,7 @@
   border-color: color-mix(in srgb, var(--accent) 40%, var(--work-border));
   background: color-mix(in srgb, var(--accent-light) 28%, var(--surface));
 }
+.csl-ico { flex: none; color: var(--accent-ink); opacity: .8; }
 .csl-title {
   flex: 1; min-width: 0; border: 0; padding: 0; background: transparent; color: var(--text);
   font: inherit; font-size: var(--fs-sub); font-weight: 500; text-align: left; cursor: pointer;
@@ -109,6 +119,21 @@
 .csl-del { border: 0; padding: 3px 6px; background: transparent; font: inherit; cursor: pointer; border-radius: var(--radius-xs); }
 .csl-del:hover { color: var(--danger); background: var(--tag-danger-bg); }
 .csl-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.csl-empty { margin: 6px 0 10px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--text-3); font-size: var(--fs-caption); line-height: 1.6; text-align: center; }
+.csl-empty-box {
+  margin: 8px 0 2px; padding: 14px 12px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-md);
+  background: var(--surface-2);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+}
+.csl-empty { margin: 0; color: var(--text-3); font-size: var(--fs-caption); line-height: 1.55; }
+.cz-support-add {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--accent-ink);
+  font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.cz-support-add:hover { border-color: var(--accent); background: var(--accent-light); }
+.cz-cred-details { border: none !important; padding: 6px 0 2px !important; background: transparent !important; }
 .csl-search { margin-bottom: 10px; }
 .csl-search .ds-in { width: 100%; }

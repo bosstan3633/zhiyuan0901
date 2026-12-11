@@ -653,10 +653,12 @@ function srcShort(url: string): string {
          ③ 三块分组面板：来源与标签 / 问题原文（焦点，整块撑高）/ 流转与凭证。
          ④ ★转化即离场：转任务或归档资源后本条软删出池（回收站可撤），池头部新增「已转化」计数——
             卡一走池里就数不到它，"探索有没有产出"必须换个地方记账。 -->
-    <Drawer :open="!!detailItem" width="520px" @close="closeDetail">
+    <Drawer :open="!!detailItem" width="540px" @close="closeDetail">
       <template #title>
-        <div class="ds-kicker">好奇心卡</div>
-        <div class="cz-h1q">{{ detailItem ? detailItem.question.split('\n')[0].slice(0, 28) + (detailItem.question.split('\n')[0].length > 28 ? '…' : '') : '' }}</div>
+        <div class="cz-title-stack">
+          <span class="cz-kicker-pill">好奇心卡</span>
+          <div class="cz-h1q" :title="detailItem?.question || ''">{{ detailItem ? detailItem.question.split('\n')[0].slice(0, 32) + (detailItem.question.split('\n')[0].length > 32 ? '…' : '') : '' }}</div>
+        </div>
       </template>
       <template #title-extra>
         <div v-if="detailItem" class="ds-status-wrap" data-a11y-container @click.stop>
@@ -669,16 +671,31 @@ function srcShort(url: string): string {
         <MaturityBadge v-if="detailItem" lg :m="curioMaturity(detailItem)" />
       </template>
       <template v-if="detailItem">
-        <section class="ds-pnl">
+        <!-- ① 焦点置顶：问题原文 Hero 卡 -->
+        <section class="ds-pnl hero cz-hero-card">
           <div class="ds-pnl-h">
-            <b>来源与标签</b><i>编辑后自动保存</i>
-            <span class="r" v-if="detailItem.callCount">打开 {{ detailItem.callCount }} 次</span>
+            <b>问题原文</b>
+            <i>点进去即编辑 · Ctrl+<Icon name="arrowleft" :size="12"/> 保存</i>
+            <span class="r">{{ editDraft.length }} 字<template v-if="detailItem.callCount"> · 打开 {{ detailItem.callCount }} 次</template></span>
+          </div>
+          <div class="ta-wrap ds-quote-wrap">
+            <textarea v-model="editDraft" rows="5" class="ds-hero-note cz-hero-ta" :style="{ height: detailH + 'px' }"
+              placeholder="写下你真正想追问的问题…"
+              @keydown.ctrl.enter.prevent="saveDetail" @keydown.meta.enter.prevent="saveDetail" />
+            <div class="ta-resize" @mousedown="startDetailResize" title="拖拽调节高度（记忆保存）"></div>
+          </div>
+        </section>
+
+        <!-- ② 来源与标签卡 -->
+        <section class="ds-pnl cz-meta-card">
+          <div class="ds-pnl-h">
+            <b>来源与标签</b>
+            <i>AI 仅补客观来源与标签，不预判结论</i>
             <button type="button" class="cz-ai-inline" :disabled="aiBusy" title="AI 只补空的来源标题与体系内标签；不研判、不改问题原文与状态"
               @click.stop="runAiEnrich">
               <AiEntryButton variant="inline" label="AI 补全" :spin="aiBusy" />
             </button>
           </div>
-          <p class="ds-noai-note">好奇心卡不做 AI 预判：它记录的是你自己的问题，AI 替你下判断会污染这条线索。AI 只帮你补来源标题与标签这类客观缺项。</p>
           <div class="ds-kv"><span class="k">来源</span><span class="v">
             <input v-model="detailItem.sourceUrl" placeholder="来源链接（网页 / 本地路径 / obsidian://，失焦即保存）…" class="ds-in"
               @change="update(detailItem.id, { sourceUrl: detailItem.sourceUrl })" />
@@ -690,32 +707,31 @@ function srcShort(url: string): string {
           </span></div>
         </section>
 
-        <!-- 焦点：问题原文整块撑高（R165-A 正名：现状标签「摘录」实绑 question；REQ-015 Ctrl+Enter 保存；REQ-024 高度拖拽记忆） -->
-        <section class="ds-pnl hero">
-          <div class="ds-pnl-h"><b>问题原文</b><i>点进去即编辑 · Ctrl+<Icon name="arrowleft" :size="13"/> 保存并关闭</i><span class="r">{{ editDraft.length }} 字</span></div>
-          <div class="ta-wrap ds-quote-wrap">
-            <textarea v-model="editDraft" rows="4" class="ds-hero-note" :style="{ height: detailH + 'px' }"
-              @keydown.ctrl.enter.prevent="saveDetail" @keydown.meta.enter.prevent="saveDetail" />
-            <div class="ta-resize" @mousedown="startDetailResize" title="拖拽调节高度（记忆保存）"></div>
+        <!-- ③ 求证支持资源卡 -->
+        <section class="ds-pnl cz-support-card">
+          <div class="ds-pnl-h">
+            <b>支持资源</b>
+            <i>用已有资源求证这条线索</i>
+            <span class="r">{{ curioSupportRows.length }} 张</span>
           </div>
-        </section>
-
-        <!-- V4.9.3：支持资源（curioSupportLinks 此前有完整增删索引却零 UI —— 好奇心卡挂不了资源） -->
-        <section class="ds-pnl">
-          <div class="ds-pnl-h"><b>支持资源</b><i>这张好奇可以用哪些资源去求证</i><span class="r">{{ curioSupportRows.length }} 张</span></div>
           <ul v-if="curioSupportRows.length" class="csl-list">
             <li v-for="row in curioSupportRows" :key="row.link.id">
+              <Icon name="link" :size="13" class="csl-ico" />
               <button type="button" class="csl-title" :title="row.resource.title" @click="openSupportResource(row.resource)">{{ row.resource.title }}</button>
               <button type="button" class="csl-del" title="解除关联（不动资源卡本体）" @click="removeCurioSupport(row.link.id)">移除</button>
             </li>
           </ul>
-          <p v-else class="csl-empty">还没挂资源。挂上后，这张好奇就有了可求证的出处。</p>
-          <button type="button" class="mini-btn" @click="supportPickerOpen = true"><Icon name="plus" :size="13"/> 挂载资源卡</button>
+          <div v-else class="csl-empty-box">
+            <p class="csl-empty">还没挂资源。挂上后，这张好奇就有了可求证的出处。</p>
+            <button type="button" class="cz-support-add" @click="supportPickerOpen = true"><Icon name="plus" :size="13"/> 挂载资源卡</button>
+          </div>
+          <button v-if="curioSupportRows.length" type="button" class="cz-support-add" @click="supportPickerOpen = true"><Icon name="plus" :size="13"/> 继续挂载资源卡</button>
         </section>
 
-        <section class="ds-pnl">
-          <div class="ds-pnl-h"><b>流转与凭证</b><i>都有后果，不静默</i></div>
-          <details class="ds-details">
+        <!-- ④ 流转与凭证折叠卡 -->
+        <section class="ds-pnl cz-cred-card">
+          <div class="ds-pnl-h"><b>流转与凭证</b><i>附件与捕获时间</i></div>
+          <details class="ds-details cz-cred-details">
             <summary>附件 · 时间 <span v-if="detailItem.assets?.length" class="cnt">({{ detailItem.assets.length }})</span><span class="right">捕获 {{ new Date(detailItem.createdAt || Date.now()).toLocaleDateString('zh-CN') }}</span></summary>
             <AssetManager v-model="detailItem.assets" :owner-id="detailItem.id" @update:model-value="onCurioAssetsChange" @html-added="onCurioHtmlAdded" />
             <div class="ds-meta ds-meta-top">
