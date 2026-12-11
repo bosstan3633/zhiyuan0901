@@ -1,33 +1,26 @@
 <script setup lang="ts">
 /**
- * V4.9.0 · AI 洞察卡「全景图 + 逻辑引导线」。
+ * V4.15.1 · AI 洞察卡「全宽模块化叙事全景」重构。
  *
- * ★为什么是组件而不是宿主里的一段模板：两个宿主（画像洞察弹层 / 卡池面板）都要同一张图，
- * 各写一套必然漂。切分口径单源在 `insightPanorama.ts`，这里只负责**按结构渲染**。
- *
- * ★三条硬纪律（改前先读）：
- * ① 不用 `v-html` —— XSS 面 + 样式必须非 scoped + census 票不可靠；全走结构化数据 + 纯模板。
- * ② 不静态 import `src/shared/ai/**` —— 入口 chunk 禁 AI 字面量（entry-literals 门禁）。
- * ③ 样式只用 `var(--*)` 语义令牌，零硬编码色值；覆盖度分段宽度经 CSS 变量传入（不写静态 style=）。
- *
- * ★关键教训（已踩坑）：不要把「左轨 nav + 右模块堆」做成两个独立容器 —— 步骤 4 会指向空白。
- * 这里是 `.izp-row` 逐行 grid：步骤与模块**同一水平带**，二者同生共死。
+ * 改进要点：
+ * 1. 取消左侧 132px 窄竖轨，释放 100% 抽屉宽度给正文与 KPI 读数带；
+ * 2. 顶部 Hero 结论卡 + 紧凑步骤导览条（主线 → ① 现状 → ② 症结 → ③ 行动 → ④ 证据）；
+ * 3. 解除 `-webkit-line-clamp: 4` 硬截断，确保全部洞察文字完整可读；
+ * 4. 全量走 `var(--*)` 语义令牌，零硬编码色值，严格满足 4 主题对比度与 W12-G 门禁。
  */
 import { computed, ref, watch } from 'vue'
 import type { AiInsightCard } from '@/shared/models'
-import { buildInsightPanorama, type PanoramaItem } from '@/shared/utils/insightPanorama'
+import { buildInsightPanorama, type PanoramaItem, type PanoramaRow } from '@/shared/utils/insightPanorama'
 
 const props = defineProps<{ card: AiInsightCard }>()
 
 const pano = computed(() => buildInsightPanorama(props.card))
 
-/* 折叠态按行记（每行独立展开），换卡时整体复位。 */
 const openRows = ref<Record<number, boolean>>({})
 watch(() => props.card?.id, () => { openRows.value = {} })
 function isOpen(ordinal: number): boolean { return !!openRows.value[ordinal] }
 function toggleRow(ordinal: number): void { openRows.value = { ...openRows.value, [ordinal]: !openRows.value[ordinal] } }
 
-/* 读数带与列表条目分开渲染：读数不受折叠影响（它是一屏读完的读数，不是可滚的列表）。 */
 function metricsOf(row: { items: PanoramaItem[] }): PanoramaItem[] {
   return row.items.filter(it => it.type === 'metric')
 }
@@ -38,303 +31,684 @@ function shownOf(row: { items: PanoramaItem[]; visible: number; listCount: numbe
   const list = listOf(row)
   return isOpen(ordinal) ? list : list.slice(0, row.visible)
 }
+function rowTone(row: PanoramaRow): 'now' | 'gap' | 'action' | 'evidence' | 'custom' {
+  if (row.shape === 'base') return 'evidence'
+  if (row.stepName === '症结') return 'gap'
+  if (row.stepName === '行动') return 'action'
+  if (row.stepName === '现状') return 'now'
+  return 'custom'
+}
 </script>
 
 <template>
   <div class="izp-root">
-    <!-- ① 主线带：一句话结论 = 全景图的「脊」 -->
-    <div class="izp-thesis">
-      <div class="izp-thesis-kicker"><span class="izp-dot"></span>{{ pano.thesis.kicker }}</div>
+    <!-- ① Hero 主线结论卡 -->
+    <section class="izp-thesis" aria-label="核心结论">
+      <div class="izp-thesis-top">
+        <span class="izp-thesis-kicker"><span class="izp-dot" aria-hidden="true"></span>{{ pano.thesis.kicker }}</span>
+        <span v-if="pano.coverage.expected > 0" class="izp-thesis-badge">取证 {{ pano.coverage.read }}/{{ pano.coverage.expected }}</span>
+      </div>
       <p class="izp-thesis-text">{{ pano.thesis.text }}</p>
       <div v-if="pano.meta.length" class="izp-thesis-meta">
-        <span v-for="(line, i) in pano.meta" :key="i">{{ line }}</span>
+        <span v-for="(line, i) in pano.meta" :key="i" class="izp-meta-chip">{{ line }}</span>
+      </div>
+    </section>
+
+    <!-- 紧凑阅读导览条 -->
+    <div v-if="pano.flow.length > 1" class="izp-flow" aria-label="洞察阅读顺序">
+      <span class="izp-flow-label">结构导览</span>
+      <div class="izp-flow-steps">
+        <template v-for="(label, i) in pano.flow" :key="i">
+          <span v-if="i" class="izp-ar" aria-hidden="true">›</span>
+          <span class="izp-flow-pill" :class="{ on: i === 0 }">{{ label }}</span>
+        </template>
       </div>
     </div>
 
-    <!-- 全空（脏卡）：仍显示标题与时间，不渲染空轨（空轨会画出一条无主的竖线） -->
-    <p v-if="pano.empty || !pano.rows.length" class="izp-empty">这份洞察没有正文</p>
+    <!-- 空卡兜底 -->
+    <p v-if="pano.empty || !pano.rows.length" class="izp-empty">这份洞察暂无结构化正文。</p>
 
-    <!-- ② 逻辑引导线（叙事轨）：每行 = 步骤 | 模块，二者同一水平带 -->
-    <div v-else class="izp-rail">
-      <div v-for="row in pano.rows" :key="row.ordinal" class="izp-row">
-        <div class="izp-step" :class="{ 'izp-on': row.ordinal === 1 }">
-          <span class="izp-step-n">{{ row.ordinal }}</span>
-          <span class="izp-step-t"><b>{{ row.stepName }}</b><span>{{ row.stepSub }}</span></span>
-        </div>
-
-        <!-- 证据底座：coverage 分段轨 + 出处三色小卡 -->
-        <section v-if="row.shape === 'base'" class="izp-base">
-          <header class="izp-base-h">
-            <b>{{ row.title }}</b>
-            <span>{{ row.tag }}</span>
+    <!-- ② 全宽模块化叙事栈 -->
+    <div v-else class="izp-stack">
+      <template v-for="row in pano.rows" :key="row.ordinal">
+        <!-- 证据底座模块 -->
+        <section v-if="row.shape === 'base'" class="izp-mod izp-mod-evidence">
+          <header class="izp-mod-h">
+            <span class="izp-mod-ic">{{ row.ordinal }}</span>
+            <div class="izp-mod-head-copy">
+              <b class="izp-mod-t">{{ row.title }}</b>
+              <span class="izp-mod-sub">{{ row.stepSub }}</span>
+            </div>
+            <span class="izp-mod-tag">{{ row.tag }}</span>
           </header>
-          <div class="izp-base-b">
-            <div class="izp-cov">
-              <div v-if="pano.coverage.hasBar" class="izp-cov-bar" role="img" :aria-label="pano.coverage.ariaLabel"
-                :style="{ '--cov-ok': pano.coverage.okPct, '--cov-partial': pano.coverage.partialPct, '--cov-failed': pano.coverage.failedPct }">
+
+          <div class="izp-mod-b izp-evidence-body">
+            <!-- 覆盖率进度带 -->
+            <div class="izp-cov-card">
+              <div class="izp-cov-top">
+                <span class="izp-cov-label">取证覆盖</span>
+                <div class="izp-cov-stats">
+                  <span class="izp-cov-stat"><i class="izp-dot izp-ok" />应处理 <b>{{ pano.coverage.expected }}</b></span>
+                  <span class="izp-cov-stat"><i class="izp-dot izp-ok" />已核实 <b>{{ pano.coverage.read }}</b></span>
+                  <span class="izp-cov-stat"><i class="izp-dot izp-partial" />仅标题 <b>{{ pano.coverage.partial }}</b></span>
+                  <span class="izp-cov-stat"><i class="izp-dot izp-failed" />失败 <b>{{ pano.coverage.failed }}</b></span>
+                </div>
+              </div>
+              <div
+                v-if="pano.coverage.hasBar"
+                class="izp-cov-bar"
+                role="img"
+                :aria-label="pano.coverage.ariaLabel"
+                :style="{ '--cov-ok': pano.coverage.okPct, '--cov-partial': pano.coverage.partialPct, '--cov-failed': pano.coverage.failedPct }"
+              >
                 <span class="izp-cov-seg izp-ok"></span>
                 <span class="izp-cov-seg izp-partial"></span>
                 <span class="izp-cov-seg izp-failed"></span>
               </div>
-              <p v-else class="izp-cov-none">本次未取证</p>
-              <div class="izp-cov-legend">
-                <div class="izp-cov-item"><i class="izp-dot izp-ok"></i>应处理 <b>{{ pano.coverage.expected }}</b></div>
-                <div class="izp-cov-item"><i class="izp-dot izp-ok"></i>已核实 <b>{{ pano.coverage.read }}</b></div>
-                <div class="izp-cov-item"><i class="izp-dot izp-partial"></i>仅标题 <b>{{ pano.coverage.partial }}</b></div>
-                <div class="izp-cov-item"><i class="izp-dot izp-failed"></i>失败 <b>{{ pano.coverage.failed }}</b></div>
-              </div>
+              <p v-else class="izp-cov-none">本次洞察未关联外部取证卡片</p>
             </div>
-            <div class="izp-srcs-wrap">
-              <ul v-if="pano.sources.length" class="izp-srcs">
+
+            <!-- 事实依据要点 -->
+            <ul v-if="shownOf(row, row.ordinal).length" class="izp-points">
+              <li v-for="(item, i) in shownOf(row, row.ordinal)" :key="i" class="izp-point">
+                <span class="izp-point-n">{{ item.ordinal }}</span>
+                <div class="izp-point-x">
+                  <b>{{ item.title }}</b>
+                  <p v-if="item.body">{{ item.body }}</p>
+                </div>
+              </li>
+            </ul>
+            <button
+              v-if="row.listCount > row.visible"
+              type="button"
+              class="izp-fold"
+              :aria-expanded="isOpen(row.ordinal)"
+              @click="toggleRow(row.ordinal)"
+            >{{ isOpen(row.ordinal) ? '收起部分条目' : `展开全部 ${row.listCount} 条事实依据` }}</button>
+
+            <!-- 出处清单 -->
+            <div v-if="pano.sources.length" class="izp-srcs-block">
+              <div class="izp-srcs-head">引用出处（{{ pano.sources.length }}<template v-if="pano.sourcesHidden"> / {{ pano.sources.length + pano.sourcesHidden }}</template>）</div>
+              <ul class="izp-srcs">
                 <li v-for="(src, i) in pano.sources" :key="i" class="izp-src">
                   <span class="izp-src-st" :data-status="src.status">{{ src.statusLabel }}</span>
-                  <a v-if="src.url" class="izp-src-t" :href="src.url" target="_blank" rel="noopener noreferrer"
-                    :title="src.title">{{ src.title }}</a>
+                  <a
+                    v-if="src.url"
+                    class="izp-src-t"
+                    :href="src.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :title="src.title"
+                  >{{ src.title }}</a>
                   <span v-else class="izp-src-t" :title="src.title">{{ src.title }}</span>
                   <em v-if="src.note" class="izp-src-n">{{ src.note }}</em>
                 </li>
               </ul>
-              <p v-if="pano.sourcesHidden" class="izp-src-more">另有 {{ pano.sourcesHidden }} 条</p>
+              <p v-if="pano.sourcesHidden" class="izp-src-more">另有 {{ pano.sourcesHidden }} 条出处已收纳</p>
             </div>
           </div>
-            <ul v-if="shownOf(row, row.ordinal).length" class="izp-points izp-base-points">
-              <li v-for="(item, i) in shownOf(row, row.ordinal)" :key="i" class="izp-point" :title="item.full">
-              <span class="izp-point-n">{{ item.ordinal }}</span>
-              <span class="izp-point-x">
-                <b>{{ item.title }}</b>
-                <p v-if="item.body">{{ item.body }}</p>
-              </span>
-            </li>
-          </ul>
-          <button v-if="row.listCount > row.visible" type="button" class="izp-fold" :aria-expanded="isOpen(row.ordinal)"
-            @click="toggleRow(row.ordinal)">{{ isOpen(row.ordinal) ? '收起' : `展开全部 ${row.listCount} 条` }}</button>
         </section>
 
-        <!-- 普通模块：读数带 + 要点 / 行动卡 -->
-        <article v-else class="izp-mod">
+        <!-- 普通语义模块：现状 / 症结 / 行动 / 自定义 -->
+        <article v-else class="izp-mod" :class="`izp-mod-${rowTone(row)}`">
           <header class="izp-mod-h">
             <span class="izp-mod-ic">{{ row.ordinal }}</span>
-            <span class="izp-mod-t">{{ row.title }}</span>
+            <div class="izp-mod-head-copy">
+              <b class="izp-mod-t">{{ row.title }}</b>
+              <span class="izp-mod-sub">{{ row.stepSub }}</span>
+            </div>
             <span class="izp-mod-tag">{{ row.tag }}</span>
           </header>
+
           <div class="izp-mod-b">
+            <!-- 紧凑 KPI 读数带 -->
             <div v-if="metricsOf(row).length" class="izp-metrics">
               <div v-for="(item, i) in metricsOf(row)" :key="i" class="izp-metric" :title="item.full">
                 <div class="izp-metric-v">{{ item.value }}</div>
                 <div class="izp-metric-l">{{ item.label }}</div>
               </div>
             </div>
+
+            <!-- 行动卡列表 -->
             <ul v-if="row.items.some(it => it.type === 'action')" class="izp-actions">
-              <li v-for="(item, i) in shownOf(row, row.ordinal)" :key="i" class="izp-action" :title="item.full">
+              <li v-for="(item, i) in shownOf(row, row.ordinal)" :key="i" class="izp-action">
                 <span class="izp-action-n">{{ item.ordinal }}</span>
-                <span class="izp-action-x">
+                <div class="izp-action-x">
                   <b>{{ item.title }}</b>
                   <p v-if="item.body">{{ item.body }}</p>
-                </span>
+                </div>
               </li>
             </ul>
+
+            <!-- 要点列表（完整展示，不截断） -->
             <ul v-else-if="shownOf(row, row.ordinal).length" class="izp-points">
-              <li v-for="(item, i) in shownOf(row, row.ordinal)" :key="i" class="izp-point" :title="item.full">
+              <li v-for="(item, i) in shownOf(row, row.ordinal)" :key="i" class="izp-point">
                 <span class="izp-point-n">{{ item.ordinal }}</span>
-                <span class="izp-point-x">
+                <div class="izp-point-x">
                   <b>{{ item.title }}</b>
                   <p v-if="item.body">{{ item.body }}</p>
-                </span>
+                </div>
               </li>
             </ul>
-            <button v-if="row.listCount > row.visible" type="button" class="izp-fold" :aria-expanded="isOpen(row.ordinal)"
-              @click="toggleRow(row.ordinal)">{{ isOpen(row.ordinal) ? '收起' : `展开全部 ${row.listCount} 条` }}</button>
+
+            <button
+              v-if="row.listCount > row.visible"
+              type="button"
+              class="izp-fold"
+              :aria-expanded="isOpen(row.ordinal)"
+              @click="toggleRow(row.ordinal)"
+            >{{ isOpen(row.ordinal) ? '收起' : `展开全部 ${row.listCount} 条` }}</button>
           </div>
         </article>
-      </div>
-    </div>
-
-    <!-- ⑤ 阅读顺序提示条 -->
-    <div v-if="pano.flow.length > 1" class="izp-flow">
-      <b>阅读顺序</b>
-      <template v-for="(label, i) in pano.flow" :key="i">
-        <span v-if="i" class="izp-ar">→</span>
-        <span>{{ label }}</span>
       </template>
     </div>
 
-    <p v-if="pano.sectionHidden" class="izp-tail">模板有 {{ pano.sectionHidden }} 段未展示</p>
+    <p v-if="pano.sectionHidden" class="izp-tail">模板另有 {{ pano.sectionHidden }} 段未展示</p>
   </div>
 </template>
 
 <style scoped>
-/* ===== 结构语言：全部走 tokens.css 语义令牌；背景跟用户当前主题，结构统一走 OPPO 材质 ===== */
-.izp-root { display: flex; flex-direction: column; min-width: 0; color: var(--text); font-size: var(--fs-body); line-height: var(--lh-body); }
+.izp-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
 
-/* ① 主线带 */
+/* ① Hero 主线结论卡 */
 .izp-thesis {
-  position: relative; padding: var(--sp-4) var(--sp-5) var(--sp-4) calc(var(--sp-5) + 14px);
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  position: relative;
+  padding: 16px 18px 14px 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--accent-light) 46%, var(--surface));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 55%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: var(--shadow-sm);
 }
 .izp-thesis::before {
-  content: ''; position: absolute; left: 14px; top: 14px; bottom: 14px; width: 3px;
-  border-radius: 2px; background: linear-gradient(var(--lv-mint), var(--lv-green));
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.izp-thesis-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .izp-thesis-kicker {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
-  color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 700; letter-spacing: var(--tracking-kicker);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
-.izp-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.izp-thesis-text { margin: 0; color: var(--text); font-size: var(--fs-headline); font-weight: 600; line-height: var(--lh-title); }
+.izp-thesis-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.izp-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.izp-thesis-text {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
 .izp-thesis-meta {
-  display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: var(--sp-3);
-  color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.izp-meta-chip {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ② 叙事轨：竖轨画在轨道列中轴上（left = 24px 圆点宽的一半 - 1px 线宽的一半） */
-.izp-rail { position: relative; display: flex; flex-direction: column; gap: var(--sp-4); margin-top: var(--sp-5); }
-.izp-rail::before {
-  content: ''; position: absolute; left: 11px; top: 16px; bottom: 16px; width: 2px;
-  border-radius: 1px; background: linear-gradient(var(--lv-mint), var(--lv-rail));
+/* 顶部步骤导览条 */
+.izp-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  flex-wrap: wrap;
 }
-.izp-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 var(--sp-4); align-items: start; }
-.izp-step { position: relative; display: flex; align-items: flex-start; gap: 10px; padding-top: 2px; min-width: 0; }
-.izp-step-n {
-  position: relative; z-index: 1; flex: none; width: 24px; height: 24px; border-radius: 50%;
-  display: grid; place-items: center;
-  border: 1px solid var(--lv-mint); background: var(--surface);
-  color: var(--lv-green-deep); font-size: var(--fs-caption); font-weight: 700;
+.izp-flow-label {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  flex: none;
 }
-.izp-step.izp-on .izp-step-n { border-color: var(--lv-green); background: var(--lv-green-soft); }
-.izp-step-t { min-width: 0; padding-top: 4px; }
-.izp-step-t b { display: block; color: var(--text); font-size: var(--fs-sub); font-weight: 700; }
-.izp-step-t span { display: block; margin-top: 1px; color: var(--text-3); font-size: var(--fs-micro); }
+.izp-flow-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.izp-flow-pill {
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+.izp-flow-pill.on {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.izp-ar {
+  color: var(--text-4);
+  font-size: var(--fs-micro);
+}
 
-/* ③ 模块壳 */
-.izp-mod { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+/* ② 全宽模块化叙事栈 */
+.izp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.izp-mod {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.izp-mod-gap {
+  border-color: color-mix(in srgb, var(--warning) 32%, var(--border));
+}
+.izp-mod-action {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+.izp-mod-evidence {
+  background: var(--surface-2);
+}
+
 .izp-mod-h {
-  display: flex; align-items: center; gap: var(--sp-2); padding: 9px 14px;
-  border-bottom: 1px solid var(--border); background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.izp-mod-gap .izp-mod-h {
+  background: color-mix(in srgb, var(--warning-bg-soft) 65%, var(--surface-2));
+}
+.izp-mod-action .izp-mod-h {
+  background: color-mix(in srgb, var(--accent-light) 40%, var(--surface-2));
 }
 .izp-mod-ic {
-  flex: none; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
-  background: var(--accent-light); color: var(--accent-ink); font-size: var(--fs-micro); font-weight: 700;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.izp-mod-t { flex: 1; min-width: 0; color: var(--text); font-size: var(--fs-sub); font-weight: 700; }
+.izp-mod-gap .izp-mod-ic {
+  background: var(--warning-bg-soft);
+  color: var(--warning);
+}
+.izp-mod-action .izp-mod-ic {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.izp-mod-head-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.izp-mod-t {
+  color: var(--text);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.izp-mod-sub {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+}
 .izp-mod-tag {
-  flex: none; padding: 0 7px; border: 1px solid var(--border); border-radius: var(--radius-full);
-  background: var(--surface); color: var(--text-3); font-size: var(--fs-micro); font-weight: 600;
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-weight: 600;
 }
-.izp-mod-b { padding: 12px 14px; }
+.izp-mod-b {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
-/* 读数带 */
-.izp-metrics { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+/* 紧凑 KPI 读数网格 */
+.izp-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
 .izp-metric {
-  flex: 1 1 132px; min-width: 132px; padding: 9px 11px;
-  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2);
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.izp-metric-v { color: var(--accent-ink); font-size: var(--fs-display); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
-.izp-metric-l { margin-top: 3px; color: var(--text-3); font-size: var(--fs-micro); }
+.izp-metric-v {
+  color: var(--accent-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.izp-metric-l {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  line-height: 1.3;
+}
 
-/* 要点列表 */
-.izp-points { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.izp-point { display: flex; gap: 10px; min-width: 0; }
+/* 要点列表（完整无截断） */
+.izp-points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.izp-point {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.izp-mod-evidence .izp-point {
+  background: var(--surface);
+}
 .izp-point-n {
-  flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: var(--radius-xs);
-  display: grid; place-items: center; background: var(--surface-2);
-  color: var(--text-3); font-size: var(--fs-micro); font-weight: 700;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.izp-point-x { flex: 1; min-width: 0; }
+.izp-point-x {
+  flex: 1;
+  min-width: 0;
+}
 .izp-point-x b {
-  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
-  color: var(--text); font-size: var(--fs-body); font-weight: 600; line-height: 1.5;
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-.izp-point-x p { margin-top: 2px; color: var(--text-2); font-size: var(--fs-caption); line-height: 1.65; }
+.izp-point-x p {
+  margin: 3px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
 
 /* 行动卡 */
-.izp-actions { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.izp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .izp-action {
-  display: flex; gap: 10px; padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--accent-light) 30%, var(--surface));
+  background: color-mix(in srgb, var(--accent-light) 32%, var(--surface));
 }
 .izp-action-n {
-  flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--accent); color: var(--on-accent); font-size: var(--fs-micro); font-weight: 700;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.izp-action-x { flex: 1; min-width: 0; }
-.izp-action-x b { display: block; color: var(--text); font-size: var(--fs-body); font-weight: 600; }
-.izp-action-x p { margin-top: 2px; color: var(--text-2); font-size: var(--fs-caption); line-height: 1.6; }
+.izp-action-x {
+  flex: 1;
+  min-width: 0;
+}
+.izp-action-x b {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.izp-action-x p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
 
-/* ④ 证据底座 */
-.izp-base { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-2); }
-.izp-base-h { display: flex; align-items: center; gap: var(--sp-2); padding: 9px 14px; border-bottom: 1px solid var(--border); }
-.izp-base-h b { flex: 1; color: var(--text); font-size: var(--fs-sub); font-weight: 700; }
-.izp-base-h span { color: var(--text-3); font-size: var(--fs-micro); }
-.izp-base-b { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; padding: 12px 14px; }
-.izp-base-points { padding: 0 14px 12px; }
+/* 证据底座 */
+.izp-cov-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.izp-cov-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.izp-cov-label {
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+}
+.izp-cov-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.izp-cov-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+}
+.izp-cov-stat b {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.izp-cov-stat .izp-dot.izp-ok { background: var(--success); }
+.izp-cov-stat .izp-dot.izp-partial { background: var(--warning); }
+.izp-cov-stat .izp-dot.izp-failed { background: var(--danger); }
 
-/* 覆盖度分段轨：宽度经 CSS 变量传入（不写静态 style=，P0-S7 棘轮） */
-.izp-cov-bar { display: flex; height: 8px; overflow: hidden; border-radius: 4px; background: var(--surface-3); }
+.izp-cov-bar {
+  display: flex;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
 .izp-cov-seg { height: 100%; }
 .izp-cov-seg.izp-ok { width: var(--cov-ok, 0%); background: var(--success); }
 .izp-cov-seg.izp-partial { width: var(--cov-partial, 0%); background: var(--warning); }
 .izp-cov-seg.izp-failed { width: var(--cov-failed, 0%); background: var(--danger); }
 .izp-cov-none { margin: 0; color: var(--text-3); font-size: var(--fs-micro); }
-.izp-cov-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 10px; }
-.izp-cov-item { display: flex; align-items: baseline; gap: 6px; color: var(--text-2); font-size: var(--fs-micro); }
-.izp-cov-item b { color: var(--text); font-size: var(--fs-sub); font-weight: 700; }
-.izp-cov-item .izp-dot { width: 7px; height: 7px; }
-.izp-cov-item .izp-dot.izp-ok { background: var(--success); }
-.izp-cov-item .izp-dot.izp-partial { background: var(--warning); }
-.izp-cov-item .izp-dot.izp-failed { background: var(--danger); }
 
-/* 出处：顺序固定 ok → partial → failed */
-.izp-srcs-wrap { min-width: 0; }
-.izp-srcs { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.izp-src { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.izp-srcs-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.izp-srcs-head {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+}
+.izp-srcs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.izp-src {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
 .izp-src-st {
-  flex: none; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-xs);
-  background: var(--surface); color: var(--text-3); font-size: var(--fs-tiny); font-weight: 600;
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-tiny);
+  font-weight: 600;
 }
 .izp-src-st[data-status="ok"] { border-color: var(--success-border); background: var(--success-bg-soft); color: var(--success); }
 .izp-src-st[data-status="partial"] { border-color: var(--warning-border); background: var(--warning-bg-soft); color: var(--warning); }
 .izp-src-st[data-status="failed"] { border-color: var(--danger-border); background: var(--danger-bg-soft); color: var(--danger); }
 .izp-src-t {
-  /* ★热区 ≥28px（m6-responsive-audit 的 MIN_HOT）；用 line-height 撑高而不是 inline-flex ——
-     inline-flex 会把文本变成匿名 flex 项，text-overflow: ellipsis 直接失效。 */
-  flex: 1; min-width: 0; min-height: 28px; line-height: 28px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--text-2); font-size: var(--fs-micro); text-decoration: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  line-height: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  text-decoration: none;
 }
 a.izp-src-t { color: var(--accent-ink); }
 a.izp-src-t:hover { text-decoration: underline; }
 a.izp-src-t:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-xs); }
-.izp-src-n { flex: none; color: var(--text-4); font-size: var(--fs-micro); font-style: normal; }
-.izp-src-more { margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-micro); }
+.izp-src-n { flex: none; color: var(--text-3); font-size: var(--fs-micro); font-style: normal; }
+.izp-src-more { margin: 2px 0 0; color: var(--text-3); font-size: var(--fs-micro); }
 
-/* 折叠钮：不用 --text-4（交互控件最淡档在 notion 主题 ≈2:1，W12-G 门禁判红） */
 .izp-fold {
-  display: inline-flex; align-items: center; margin-top: 8px; padding: 2px 10px; min-height: 28px;
-  border: 1px solid var(--border); border-radius: var(--radius-xs);
-  background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-micro); cursor: pointer;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 11px;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
 }
 .izp-fold:hover { border-color: var(--border-strong); color: var(--text); }
 .izp-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* ⑤ 阅读顺序条 */
-.izp-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--sp-4); color: var(--text-3); font-size: var(--fs-micro); }
-.izp-flow b { color: var(--text-2); font-weight: 600; }
-.izp-ar { color: var(--lv-green); }
-.izp-empty, .izp-tail { margin: var(--sp-4) 0 0; color: var(--text-3); font-size: var(--fs-caption); }
-
-/* 窄屏：竖轨撤掉，步骤降为模块头上一行，阅读顺序改由编号强制 */
-@media (max-width: 1100px) {
-  .izp-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-  .izp-rail::before { display: none; }
-  .izp-base-b { grid-template-columns: minmax(0, 1fr); }
+.izp-empty,
+.izp-tail {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-caption);
 }
-@media (max-width: 760px) {
-  .izp-thesis { padding: var(--sp-4) var(--sp-4) var(--sp-4) calc(var(--sp-4) + 14px); }
-  .izp-metric { flex: 1 1 calc(50% - 4px); min-width: 0; }
-  .izp-cov-legend { grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 560px) {
+  .izp-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

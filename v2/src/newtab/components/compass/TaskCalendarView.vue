@@ -29,6 +29,9 @@ const props = withDefaults(defineProps<{
   metricNames: Map<string, string>
   sortMode?: 'recent' | 'unplanned' | 'due'
   groupMode?: 'none' | 'project'
+  defaultListCollapsed?: boolean
+  /** V4.15.1：调度台左侧已有常驻任务清单时，彻底退役月历内嵌任务清单与分割条。 */
+  hidePool?: boolean
 }>(), {
   topics: () => [],
   topicStatuses: () => [],
@@ -38,6 +41,8 @@ const props = withDefaults(defineProps<{
   showDone: true,
   sortMode: 'recent',
   groupMode: 'none',
+  defaultListCollapsed: false,
+  hidePool: false,
 })
 
 const emit = defineEmits<{
@@ -76,7 +81,7 @@ const selectedDay = ref('')
 const selectedDayMode = ref<'detail' | 'schedule'>('detail')
 const scheduleSearch = ref('')
 const mobileMode = ref<'list' | 'calendar'>('list')
-const listCollapsed = ref(false)
+const listCollapsed = ref(!!props.defaultListCollapsed)
 const CAL_LIST_WIDTH_KEY = 'zy.taskCalendar.listWidth'
 const DEFAULT_LIST_WIDTH = 280
 const MIN_LIST_WIDTH = 210
@@ -642,15 +647,15 @@ onUnmounted(() => {
 <template>
   <div
     class="task-calendar"
-    :class="['mobile-' + mobileMode, { 'list-hidden': listCollapsed, 'is-week': calendarMode === 'week' }]"
+    :class="['mobile-' + (hidePool ? 'calendar' : mobileMode), { 'list-hidden': !hidePool && listCollapsed, 'pool-retired': hidePool, 'is-week': calendarMode === 'week' }]"
     :style="{ '--cal-list-width': `${listWidth}px` }"
   >
-    <div class="cal-mobile-switch" role="tablist" aria-label="窄屏任务视图">
+    <div v-if="!hidePool" class="cal-mobile-switch" role="tablist" aria-label="窄屏任务视图">
       <button type="button" role="tab" :aria-selected="mobileMode === 'list'" :class="{ on: mobileMode === 'list' }" @click="mobileMode = 'list'">任务列表</button>
       <button type="button" role="tab" :aria-selected="mobileMode === 'calendar'" :class="{ on: mobileMode === 'calendar' }" @click="mobileMode = 'calendar'">月历</button>
     </div>
 
-    <section class="cal-pool" :class="{ collapsed: listCollapsed }" aria-label="任务池">
+    <section v-if="!hidePool" class="cal-pool" :class="{ collapsed: listCollapsed }" aria-label="任务池">
       <button
         v-if="listCollapsed"
         class="cal-rail-toggle"
@@ -791,7 +796,7 @@ onUnmounted(() => {
     </section>
 
     <button
-      v-if="!listCollapsed"
+      v-if="!hidePool && !listCollapsed"
       class="cal-split-handle"
       type="button"
       role="separator"

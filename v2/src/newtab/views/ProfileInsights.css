@@ -6,6 +6,9 @@
   width: 100%;
   background: var(--bg);
 }
+.profile-layout.rail-resizing :deep(.profile-rail) {
+  transition: none;
+}
 
 .profile-stage {
   flex: 1;
@@ -13,6 +16,8 @@
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 48px);
+  container-type: inline-size;
+  container-name: profile-stage;
 }
 
 /* ===== 50px 轻量舞台栏（Sticky 贴顶于 48px 全局顶栏下方） ===== */
@@ -353,6 +358,17 @@
 }
 .pi-lc-body {
   padding: 16px 18px 20px;
+}
+
+@container profile-stage (max-width: 980px) {
+  .stage-readings { display: none; }
+  .profile-canvas { padding: 16px 16px 48px; }
+}
+@container profile-stage (max-width: 720px) {
+  .stage-bar { padding: 8px 14px; }
+  .stage-seg { width: 100%; justify-content: space-between; }
+  .seg-btn { flex: 1; justify-content: center; padding: 0 6px; }
+  .stage-right { width: 100%; justify-content: flex-end; }
 }
 
 @media (max-width: 1180px) {

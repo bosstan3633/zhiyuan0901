@@ -191,32 +191,54 @@ onUnmounted(() => {
   outline: none;
 }
 .drawer-header {
-  padding: var(--work-panel-pad) var(--sp-5);
+  padding: 16px var(--sp-5) 14px;
   border-bottom: 1px solid var(--work-border);
-  display: flex; align-items: center; gap: var(--work-inline-gap);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 60%, var(--work-surface-panel)), var(--work-surface-panel));
+  display: flex; align-items: flex-start; gap: var(--work-inline-gap);
   flex-shrink: 0;
 }
 .drawer-title {
   font-size: var(--fs-work-title); font-weight: 600; flex: 1; min-width: 0;
   color: var(--text); display: flex; align-items: center; gap: var(--work-inline-gap);
 }
-.drawer-title-icon { color: var(--text-3); flex-shrink: 0; }
+.drawer-title-icon { color: var(--accent-ink); flex-shrink: 0; }
 .drawer-title-extra { flex-shrink: 0; display: flex; align-items: center; gap: var(--work-inline-gap); }
 .drawer-close {
   width: 30px; min-width: 30px; height: 30px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--work-control-radius); cursor: pointer; color: var(--text-3);
-  font-size: 18px; border: none; background: transparent;
-  transition: background var(--dur-fast), color var(--dur-fast); font-family: inherit;
+  font-size: 18px; border: 1px solid transparent; background: transparent;
+  transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); font-family: inherit;
 }
-.drawer-close:hover { background: var(--work-surface-interactive); color: var(--text); }
+.drawer-close:hover { background: var(--work-surface-interactive); border-color: var(--work-border); color: var(--text); }
 .drawer-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .drawer-close:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
-.drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--work-panel-pad) var(--sp-5); }
-.drawer-footer { padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--work-border); display: flex; flex-wrap: wrap; gap: var(--work-inline-gap); flex-shrink: 0; }
-/* R170-②：左缘拖宽把手 + 拖拽期状态（禁文本选区/过渡，跟手） */
-.drawer-resize { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 5; touch-action: none; }
-.drawer-resize:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.drawer-body {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 18px var(--sp-5) 24px;
+  background: color-mix(in srgb, var(--bg) 35%, var(--work-surface-panel));
+}
+.drawer-footer {
+  padding: 12px var(--sp-5);
+  border-top: 1px solid var(--work-border);
+  background: color-mix(in srgb, var(--surface-2) 68%, var(--work-surface-panel));
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--work-inline-gap);
+  flex-shrink: 0;
+}
+/* R170-②：左缘拖宽把手 + 视觉短条反馈 */
+.drawer-resize {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 7px;
+  cursor: col-resize; z-index: 5; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--dur-fast);
+}
+.drawer-resize::after {
+  content: ''; width: 3px; height: 36px; border-radius: 99px;
+  background: transparent; transition: background var(--dur-fast), height var(--dur-fast);
+}
+.drawer-resize:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.drawer-resize:hover::after,
+.drawer.dragging .drawer-resize::after { background: var(--accent); height: 52px; }
 .drawer.dragging { transition: none; user-select: none; }
 .drawer.dragging .drawer-body { pointer-events: none; }
 /* V3.9.22：同一详情内容切中央弹窗——位置与尺寸由 panelStyle 提供，这里只负责面板外观。

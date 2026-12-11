@@ -30,7 +30,7 @@ import DeckBatchBar from './DeckBatchBar.vue'
 import DeckControls from './DeckControls.vue'
 import { saveUIPrefs } from '@/shared/storage/repository'
 import { useTaHeight } from '@/shared/utils/taHeight'
-import { onOpenDrawer } from '@/shared/utils/bus'
+import { onOpenDrawer, consumePendingDrawer } from '@/shared/utils/bus'
 import { recordCardOpen } from '@/shared/storage/stats'
 import ArmDeleteButton from '@/shared/components/ArmDeleteButton.vue'
 import AiEntryButton from '@/shared/components/AiEntryButton.vue'
@@ -55,7 +55,7 @@ const d = computed(() => store.data!)
 const route = useRoute()
 const router = useRouter()
 
-type DetailsHost = 'home' | 'settings' | 'deck'
+type DetailsHost = 'home' | 'settings' | 'deck' | 'global'
 
 const props = withDefaults(defineProps<{
   /** 独立二级页：隐藏新建入口（本面板本来无新建），空态主行动改为清空筛选。 */
@@ -63,7 +63,7 @@ const props = withDefaults(defineProps<{
   /** 设置页等旁路宿主只借用详情抽屉，不渲染整块好奇心卡列表。 */
   detailsOnly?: boolean
   /** 详情抽屉宿主：KeepAlive 下多个宿主同时在线，只有当前路由对应的那一个消费 onOpenDrawer。 */
-  detailsHost?: 'home' | 'settings' | 'deck'
+  detailsHost?: DetailsHost
 }>(), { secondaryMode: false, detailsOnly: false })
 const emit = defineEmits<{ closed: [] }>()
 
@@ -77,13 +77,13 @@ onActivated(() => { hostActive.value = true })
 onDeactivated(() => { hostActive.value = false })
 function detailsHostRouteMatches(): boolean {
   const host = resolvedDetailsHost.value
+  if (host === 'global') return route.name !== 'settings' && !route.path.startsWith('/deck')
   if (host === 'settings') return route.name === 'settings'
   if (host === 'deck') return route.path.startsWith('/deck')
-  // 首页路由名以 router.ts 为准：调度台首页是 name 'home'；'/compass' 是方向台、name 才是 'compass'，
-  // 若按字面 compass 放行，会把 KeepAlive 缓存中的首页宿主误当成方向台宿主。
   return route.name === 'home'
 }
 function canConsumeCurioDrawer(): boolean {
+  if (resolvedDetailsHost.value === 'global') return detailsHostRouteMatches()
   return hostActive.value && detailsHostRouteMatches()
 }
 
@@ -129,12 +129,13 @@ watch(() => route.query.hl, (hl) => {
 
 // 第卅六轮 REQ-039：搜索浮层单击 → 好奇心卡高亮
 onMounted(() => {
+  if (props.detailsOnly && resolvedDetailsHost.value === 'global' && canConsumeCurioDrawer()) {
+    const pending = consumePendingDrawer('curio')
+    if (pending) openDetail(pending.id)
+  }
   const off = onOpenDrawer((p) => {
     if (p.kind === 'curio') {
-      // V4.7.1 F1：curio 分支入口即守卫——非当前路由宿主直接让路：不打开抽屉、不清 query、不记 open。
       if (!canConsumeCurioDrawer()) return
-      // 设置页 / 调度台首页的 details-only 宿主只承载详情抽屉，
-      // 点列表里的具体条目不跳二级卡池，直接在当前上下文打开。
       if (props.detailsOnly) {
         openDetail(p.id)
         return

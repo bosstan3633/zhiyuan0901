@@ -544,36 +544,38 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
 .ts-drawer-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin-bottom: 10px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--border);
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .ts-drawer-summary button {
   min-width: 0;
-  min-height: 54px;
+  min-height: 60px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  gap: 1px;
-  padding: 7px 9px;
-  border: 0;
-  background: var(--surface-2);
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--work-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast);
 }
 
 .ts-drawer-summary button:hover {
-  background: color-mix(in srgb, var(--accent-light) 32%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--work-border));
+  background: color-mix(in srgb, var(--accent-light) 34%, var(--surface));
+  transform: translateY(-1px);
 }
 
 .ts-drawer-summary button.on {
+  border-color: var(--accent);
   background: var(--accent-light);
   box-shadow: inset 0 -2px 0 var(--accent);
 }
@@ -588,7 +590,8 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
   max-width: 100%;
   overflow: hidden;
   color: var(--text);
-  font-size: var(--fs-sub);
+  font-size: var(--fs-title);
+  font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
@@ -606,50 +609,55 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: -2px 0 10px;
-  color: var(--text-4);
-  font-size: var(--fs-micro);
+  margin: -4px 0 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-size: var(--fs-caption);
 }
 
 .ts-detail-filter button {
-  padding: 2px 0;
+  padding: 2px 6px;
   border: 0;
   background: transparent;
   color: var(--accent-ink);
   font: inherit;
-  font-size: var(--fs-micro);
-  font-weight: 600;
+  font-size: var(--fs-caption);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .ts-detail-filter button:hover { text-decoration: underline; }
 
 .ts-focus-section {
-  padding: 13px 14px;
-  border: 1px solid var(--border);
+  padding: 14px 15px;
+  border: 1px solid var(--work-border);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-2) 68%, var(--surface));
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .ts-plan-hero {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  gap: 11px;
+  padding: 14px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--work-border));
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(420px 130px at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 72%),
-    var(--surface-2);
+    radial-gradient(420px 130px at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 72%),
+    var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .ts-plan-edit {
   display: flex;
   align-items: flex-end;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding-top: 9px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--work-border) 78%, transparent);
 }
 
 .ts-plan-field {
@@ -666,22 +674,25 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  font-weight: 600;
 }
 
 .ts-plan-field input {
   min-width: 0;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--work-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
   color: var(--text);
   font-family: inherit;
   font-size: var(--fs-caption);
+  transition: border-color var(--dur-fast), background var(--dur-fast);
 }
 
 .ts-plan-field input:focus {
   border-color: var(--accent);
+  background: var(--surface);
   outline: none;
 }
 
@@ -697,15 +708,16 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 32px;
-  padding: 4px 8px;
+  min-height: 34px;
+  padding: 5px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-3);
   font-family: inherit;
   font-size: var(--fs-caption);
   cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 
 .ts-plan-clear:hover {
@@ -716,86 +728,96 @@ onUnmounted(() => { document.removeEventListener('keydown', onSidebarDocKey, tru
 
 .ts-focus-link {
   margin-left: auto;
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: var(--accent-light);
   color: var(--accent-ink);
   font-weight: 600;
 }
 
 .ts-focus-link:hover {
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
-  background: var(--accent-light);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
 }
 
 /* 任务抽屉：外框、标题槽、正文滚动与页脚由 Drawer.vue 统一承担。 */
 .ts-title-wrap { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .ts-title-row { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-.ts-head-row2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* 任务详情首屏顺序：标题 / 读数 / 归属 / 工具 / 内容。AI 工具组与导出各占一端。 */
-.ts-owner { gap: 6px; padding: 0; border: 0; background: transparent; margin-bottom: 10px; }
+.ts-head-row2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-left: 34px; }
+/* 归属字段：双列卡片化 */
+.ts-owner { gap: 10px; padding: 0; border: 0; background: transparent; margin-bottom: 10px; }
 .ts-owner .ds-prop-field {
-  min-width: 0; height: 32px; display: flex; align-items: center; gap: 5px;
-  padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+  min-width: 0; height: 38px; display: flex; align-items: center; gap: 6px;
+  padding: 0 10px; border: 1px solid var(--work-border); border-radius: var(--radius-md);
+  background: var(--surface); box-shadow: var(--shadow-sm);
+  transition: border-color var(--dur-fast);
 }
-.ts-owner .ds-prop-label { flex: none; margin: 0; display: inline-flex; align-items: center; gap: 4px; }
-.ts-owner .ds-prop-select { flex: 1; min-width: 0; margin: 0; padding: 0 5px; border: 0; background: transparent; }
+.ts-owner .ds-prop-field:focus-within { border-color: var(--accent); }
+.ts-owner .ds-prop-label { flex: none; margin: 0; display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); }
+.ts-owner .ds-prop-select { flex: 1; min-width: 0; margin: 0; padding: 0 4px; border: 0; background: transparent; font-weight: 500; }
 .ts-owner .ds-prop-select:focus { box-shadow: none; }
-/* R166 F4：资源支持区（点行打开、× 解绑只删记录） */
-.ts-sup { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); overflow: hidden; }
-.ts-sup-row { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border-bottom: 1px solid var(--border); font-size: var(--fs-sub); }
+/* R166 F4：资源支持区 */
+.ts-sup { border: 1px solid var(--work-border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.ts-sup-row { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid color-mix(in srgb, var(--work-border) 72%, transparent); font-size: var(--fs-sub); transition: background var(--dur-fast); }
 .ts-sup-row:last-child { border-bottom: 0; }
-.ts-sup-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); cursor: pointer; }
-.ts-sup-nm:hover { color: var(--accent); text-decoration: underline; }
-.ts-sup-why { font-size: var(--fs-tiny); color: var(--text-4); max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ts-sup-tag { font-size: var(--fs-micro); color: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius-full); padding: 0 5px; }
-.ts-sup-x { color: var(--text-3); cursor: pointer; padding: 0 2px; }
-.ts-sup-x:hover { color: var(--danger); }
-.ts-sup-empty { font-size: var(--fs-caption); color: var(--text-3); padding: 8px 2px; }
-.check-lg { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--border-strong); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; font-size: var(--fs-body); color: var(--on-accent); background: var(--surface); }
+.ts-sup-row:hover { background: var(--surface-2); }
+.ts-sup-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 500; cursor: pointer; }
+.ts-sup-nm:hover { color: var(--accent-ink); text-decoration: underline; }
+.ts-sup-why { font-size: var(--fs-tiny); color: var(--text-3); max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-sup-tag { font-size: var(--fs-micro); color: var(--accent-ink); background: var(--accent-light); border-radius: var(--radius-full); padding: 1px 7px; font-weight: 600; }
+.ts-sup-x { color: var(--text-3); cursor: pointer; padding: 2px 4px; border-radius: var(--radius-xs); }
+.ts-sup-x:hover { color: var(--danger); background: var(--tag-danger-bg); }
+.ts-sup-empty { font-size: var(--fs-caption); color: var(--text-3); padding: 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--surface); text-align: center; }
+.check-lg { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--border-strong); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 3px; font-size: var(--fs-body); color: var(--on-accent); background: var(--surface); transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast); }
+.check-lg:hover { border-color: var(--accent); }
 .check-lg.done { background: var(--success); border-color: var(--success); }
-.ts-title { flex: 1; font-size: 16px; font-weight: 600; color: var(--text); border: none; outline: none; background: transparent; font-family: inherit; line-height: 1.5; resize: none; min-height: 44px; }
+.ts-title { flex: 1; font-size: 17px; font-weight: 700; color: var(--text); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 2px 6px; margin-left: -6px; outline: none; background: transparent; font-family: inherit; line-height: 1.5; resize: none; min-height: 44px; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.ts-title:hover { border-color: var(--work-border); }
+.ts-title:focus { border-color: var(--accent); background: var(--surface); }
 .ts-body { min-width: 0; }
-.ts-section { margin-bottom: 16px; }
-.ts-goto { margin-top: 7px; font-size: var(--fs-caption); color: var(--accent); cursor: pointer; }
+.ts-section { margin-bottom: 14px; }
+.ts-goto { margin: -2px 0 14px; font-size: var(--fs-caption); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
 .ts-goto:hover { text-decoration: underline; }
-/* V3.9.31（F1）：全景直达按钮 —— 复用 .ts-goto 链接观感，补 button 形态重置与禁用态 */
 .ds-goto-pano { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; font-family: inherit; font-size: var(--fs-caption); }
 .ds-goto-pano:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; text-decoration: none; }
 .ta-wrap { position: relative; }
-.ts-note-section { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
-.ts-note-head { align-items: center; justify-content: space-between; }
-.ts-note-compact { min-height: 64px; max-height: 96px; resize: vertical; line-height: 1.6; background: transparent; padding: 4px 0 0; }
+.ts-note-section { padding: 12px 14px; border: 1px solid var(--work-border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.ts-note-head { align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.ts-note-compact { min-height: 70px; max-height: 130px; resize: vertical; line-height: 1.65; background: var(--surface-2); padding: 8px 10px; border-radius: var(--radius-sm); }
 .ts-ai-inline, .ts-ai-primary { padding: 0; border: 0; background: transparent; font-family: inherit; }
 .ts-ai-inline { margin-left: auto; }
 .ts-ai-primary {
-  display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px;
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
   border-radius: var(--radius-full); background: var(--accent-light); color: var(--accent-ink);
+  font-weight: 600;
 }
 .ts-ai-primary:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent-light) 72%, var(--surface)); }
 .ts-ai-primary:disabled, .ts-ai-inline:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .ts-resource-section {
-  padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  padding: 14px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--work-border));
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--accent-light) 36%, var(--surface));
+  background: color-mix(in srgb, var(--accent-light) 26%, var(--surface));
+  box-shadow: var(--shadow-sm);
 }
 .ts-resource-head { align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .ts-resource-title { display: inline-flex; align-items: center; gap: 6px; color: var(--text); letter-spacing: 0; text-transform: none; }
 .ts-resource-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .ts-pick-resource {
   display: inline-flex; min-height: 32px; align-items: center; gap: 5px;
-  padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-full);
-  background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-caption); cursor: pointer;
+  padding: 0 11px; border: 1px solid var(--work-border); border-radius: var(--radius-full);
+  background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
 }
 .ts-pick-resource:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
 /* R165-A：链接整行 + 动作贴边 */
 .ts-link-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
-.ts-link-input { flex: 1; min-width: 0; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; font-size: var(--fs-body); color: var(--text); font-family: inherit; outline: none; }
+.ts-link-input { flex: 1; min-width: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--work-border); border-radius: var(--radius-sm); font-size: var(--fs-sub); color: var(--text); font-family: inherit; outline: none; transition: border-color var(--dur-fast); }
 .ts-link-input:focus { border-color: var(--accent); }
-.ts-link-btn { width: 32px; height: 32px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-2); cursor: pointer; font-size: var(--fs-body); transition: all var(--dur); }
+.ts-link-btn { width: 34px; height: 34px; flex-shrink: 0; border: 1px solid var(--work-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-2); cursor: pointer; font-size: var(--fs-body); transition: all var(--dur-fast); }
 .ts-link-btn:hover { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-light); }
 .ts-foot { display: flex; gap: 10px; align-items: center; width: 100%; }
-.ts-foot .mini-btn { justify-content: center; padding: 9px 16px; flex: 1; }
-.ts-foot .mini-btn.primary { flex: 2; }
+.ts-foot .mini-btn { justify-content: center; padding: 9px 16px; border-radius: var(--radius-sm); font-weight: 600; flex: 1; }
+.ts-foot .mini-btn.primary { flex: 2; box-shadow: var(--shadow-sm); }
 .ts-kbd { font-size: var(--fs-tiny); background: color-mix(in srgb, var(--on-accent) 22%, transparent); border-radius: 4px; padding: 1px 5px; font-weight: 400; margin-left: 2px; }
 
 /* ===== R48 详情重设计 · V4.7.1 自定义任务状态 ===== */

@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  (e: 'drill', key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high' | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'): void
+  (e: 'drill', key: 'all' | 'active-12m' | 'log' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high' | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'): void
   (e: 'tag'): void
   (e: 'month-added', scope: 'month' | 'import'): void
   (e: 'index-help', index: ZhiyuanIndexResult): void
@@ -115,7 +115,7 @@ const assetPair = computed(() => [
     label: '近 12 个月活跃资产',
     note: '有真实创建 / 修改 / 调用 / 完成活动',
     tone: 'accent',
-    drill: '',
+    drill: 'active-12m' as const,
   },
   {
     key: 'cooling',
@@ -155,7 +155,7 @@ const actionPair = computed(() => {
 })
 
 function emitMetric(key: string): void {
-  if (key === 'effective-support' || key === 'focus' || key === 'yr-high') {
+  if (key === 'active-12m' || key === 'log' || key === 'effective-support' || key === 'focus' || key === 'yr-high') {
     emit('drill', key)
   }
 }
@@ -403,18 +403,11 @@ function emitMetric(key: string): void {
         </div>
       </div>
       <div class="pulse-pair">
-        <template v-for="m in assetPair" :key="m.key">
-          <button v-if="m.drill" type="button" class="pulse-kpi clickable" :class="`tone-${m.tone}`" :title="`${m.note} · 点击看明细`" @click="emitMetric(m.drill)">
-            <strong>{{ m.value }}<small>{{ m.suffix }}</small></strong>
-            <span>{{ m.label }}</span>
-            <em>{{ m.note }}</em>
-          </button>
-          <div v-else class="pulse-kpi" :class="`tone-${m.tone}`" :title="m.note">
-            <strong>{{ m.value }}<small>{{ m.suffix }}</small></strong>
-            <span>{{ m.label }}</span>
-            <em>{{ m.note }}</em>
-          </div>
-        </template>
+        <button v-for="m in assetPair" :key="m.key" type="button" class="pulse-kpi clickable" :class="`tone-${m.tone}`" :title="`${m.note} · 点击看明细`" @click="emitMetric(m.drill)">
+          <strong>{{ m.value }}<small>{{ m.suffix }}</small></strong>
+          <span>{{ m.label }}</span>
+          <em>{{ m.note }}</em>
+        </button>
       </div>
     </div>
 
@@ -423,7 +416,10 @@ function emitMetric(key: string): void {
     <div class="pulse-group">
       <div class="pulse-group-head">
         <span class="pulse-group-title">行动对齐 · 证据与主攻</span>
-        <span class="pulse-mini-note">有效动作 <b>{{ ya.acts }}</b> · 峰值 <b>{{ ya.peak ? `${ya.peak[1]}分` : '—' }}</b> · P90 <b>{{ ya.p90 }}</b> · 调出完整起始日 <b>{{ stats.fullSince || '—' }}</b></span>
+        <span class="pulse-mini-note">
+          <button type="button" class="pulse-inline-btn" title="查看全库行为事件流水" @click="emit('drill', 'log')">有效动作 <b>{{ ya.acts }}</b></button>
+          · 峰值 <b>{{ ya.peak ? `${ya.peak[1]}分` : '—' }}</b> · P90 <b>{{ ya.p90 }}</b> · 调出完整起始日 <b>{{ stats.fullSince || '—' }}</b>
+        </span>
       </div>
       <div class="pulse-pair">
         <button v-for="m in actionPair" :key="m.key" type="button" class="pulse-kpi clickable" :class="`tone-${m.tone}`" :title="`${m.note} · 点击看明细`" @click="emitMetric(m.drill)">
@@ -477,7 +473,9 @@ function emitMetric(key: string): void {
   font-size: var(--fs-micro);
   cursor: pointer;
 }
-.pulse-mini-facts button:hover { background: var(--surface-2); color: var(--accent-ink); }
+.pulse-mini-facts button:hover,
+.pulse-inline-btn:hover { background: var(--surface-2); color: var(--accent-ink); }
+.pulse-inline-btn { padding: 1px 5px; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--text-3); font: inherit; font-size: var(--fs-micro); cursor: pointer; }
 .pulse-mini-facts b,
 .pulse-mini-note b { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .pulse-mini-note { color: var(--text-3); font-size: var(--fs-micro); }

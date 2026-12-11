@@ -28,6 +28,7 @@ import { useAppStore } from '../../stores/app'
 import type { AiJob } from '@/shared/ai/job'
 import type { AiInsightCard } from '@/shared/models'
 import { INSIGHT_TAG } from '@/shared/ai/insightArchive'
+import { resolveInsightSummary } from '@/shared/utils/insightPanorama'
 
 const store = useAppStore()
 const search = ref('')
@@ -118,7 +119,7 @@ function dayLabel(day: string): string {
  * ★只是**渲染层**处理，不写回数据；抽屉里仍是全文。
  */
 function briefOf(card: AiInsightCard): string {
-  const text = String(card.summary || '').replace(/\s+/g, ' ').trim()
+  const text = resolveInsightSummary(card)
   return text || '（本次未给出结论）'
 }
 
@@ -307,7 +308,7 @@ function removeCard(card: AiInsightCard): void {
 
     <!-- 右侧抽屉：与资源 / 任务卡同一种读法 -->
     <Drawer :open="!!detailCard" :title="detailCard?.title || 'AI 洞察'" icon="sparkle"
-      width="640" @close="detailId = ''">
+      width="680px" @close="detailId = ''">
       <template v-if="detailCard">
         <InsightPanorama :card="detailCard" />
         <footer class="aip-foot">

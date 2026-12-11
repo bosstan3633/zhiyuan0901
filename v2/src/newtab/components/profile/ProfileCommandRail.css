@@ -1,6 +1,6 @@
 /* ══ R05 画像洞察全界面重构：304px 可折叠左侧画像命令栏（1:1 对齐 R04 方向台命令栏规范） ══ */
 .profile-rail {
-  width: 304px;
+  width: var(--pi-rail-w, 304px);
   flex-shrink: 0;
   background: var(--rail-bg, var(--surface));
   border-right: 1px solid var(--border);

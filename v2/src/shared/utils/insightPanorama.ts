@@ -409,11 +409,44 @@ function wholeBodyRow(lines: string[], step: StepMeta, bodyChars: number): Panor
 
 /* ───────── 三种段的行构造 ───────── */
 
+/** 补全被历史版本截断（以 ... / … 结尾）或缺失的 summary，优先从 scope-conclusion 正文还原完整文本。 */
+export function resolveInsightSummary(card: AiInsightCard | null | undefined): string {
+  const raw = String(card?.summary || '').trim()
+  const truncated = /(\.{3}|…)\s*$/.test(raw)
+  if (raw && !truncated) return raw
+  const sections = Array.isArray(card?.sections) ? card.sections : []
+  const scopeSec = sections.find(s => String(s?.key || '') === 'scope-conclusion')
+  const candidateLines = [
+    ...(scopeSec ? splitLines(String(scopeSec.body || '')) : []),
+    ...sections.flatMap(s => splitLines(String(s?.body || ''))),
+  ].map(l => stripPrefix(l).text).filter(Boolean)
+
+  if (truncated) {
+    const prefix = raw.replace(/(\.{3}|…)\s*$/, '').trim()
+    const probe = prefix.slice(0, Math.min(prefix.length, 36))
+    const matched = candidateLines.find(line =>
+      line.length > prefix.length && (line.startsWith(prefix) || (probe.length >= 10 && line.includes(probe))))
+    if (matched) return matched
+  } else if (!raw) {
+    const first = candidateLines.find(line => !/^观察范围[：:]/.test(line) && !BARE_LABEL_RE.test(line))
+    if (first) return first
+  }
+  return raw
+}
+
 /** scope-conclusion → ① 现状（读数带 + 现状要点）+ ② 症结（缺口要点）。 */
-function rowsOfScope(lines: string[], bodyChars: number): PanoramaRow[] {
+function rowsOfScope(lines: string[], bodyChars: number, summary = ''): PanoramaRow[] {
   const all = itemsOfLines(lines)
   const metrics = all.filter(item => item.type === 'metric')
-  const points = all.filter(item => item.type !== 'metric')
+  const rawPoints = all.filter(item => item.type !== 'metric')
+  const normSummary = summary.replace(/\s+/g, '')
+  const dedupedPoints = normSummary.length >= 24
+    ? rawPoints.filter(p => {
+        const normP = p.full.replace(/\s+/g, '')
+        return !(normP.length >= 16 && normSummary.includes(normP))
+      })
+    : rawPoints
+  const points = (metrics.length || dedupedPoints.length) ? dedupedPoints : rawPoints
   if (metrics.length + points.length < 2) return [wholeBodyRow(lines, STEP.now, bodyChars)]
   const gap = points.filter(p => GAP_RE.test(p.full))
   const now = points.filter(p => !GAP_RE.test(p.full))
@@ -513,7 +546,7 @@ export function buildInsightPanorama(card: AiInsightCard): InsightPanorama {
   const rawSources = Array.isArray(card?.sources) ? card.sources : []
   const coverage = resolveCoverage(card?.coverage, rawSources)
   const { list: sources, hidden: sourcesHidden } = resolveSources(rawSources)
-  const summary = String(card?.summary || '').trim()
+  const summary = resolveInsightSummary(card)
   const scopeLabel = String(card?.scopeLabel || '').trim()
   const title = String(card?.title || '').trim()
 
@@ -536,7 +569,7 @@ export function buildInsightPanorama(card: AiInsightCard): InsightPanorama {
       evidenceItems.push(...itemsOfLines(lines))
       continue
     }
-    if (key === 'scope-conclusion') { rows.push(...rowsOfScope(lines, bodyChars)); continue }
+    if (key === 'scope-conclusion') { rows.push(...rowsOfScope(lines, bodyChars, summary)); continue }
     if (key === 'next-steps') { rows.push(...rowsOfActions(lines, bodyChars)); continue }
     rows.push(...rowsOfCustom(lines, sectionTitle || key, bodyChars))
   }

@@ -4,8 +4,14 @@ import Icon from '@/shared/components/Icon.vue'
 import { focusDayUsage, focusWeekRows, focusWindowSummary } from '@/shared/analytics/focusUsage'
 import type { CardAnalysisModel } from '@/newtab/views/useCardAnalysis'
 
+export type FocusDrillKey = 'today' | 'rate' | 'days' | 'cards' | 'planned' | 'done' | `day:${string}`
+
 const props = defineProps<{
   analysis: CardAnalysisModel
+}>()
+
+const emit = defineEmits<{
+  (e: 'drill', key: FocusDrillKey): void
 }>()
 
 const focus30 = computed(() => focusWindowSummary(props.analysis.focus, Date.now(), 30))
@@ -26,11 +32,19 @@ const todayKey = new Date().toLocaleDateString('sv-SE')
           <p>只读任务与选题的真实 active slots；同卡同日一次，隐藏展示仍计入历史。</p>
         </div>
       </div>
-      <span class="pi-focus-pill">今日完成 {{ todayFocus.done }} / {{ todayFocus.planned }}</span>
+      <button type="button" class="pi-focus-pill clickable" title="点击查看今日三件事明细" @click="emit('drill', 'today')">
+        今日完成 {{ todayFocus.done }} / {{ todayFocus.planned }}
+      </button>
     </div>
 
     <div class="pi-focus-grid">
-      <div class="pi-focus-ring-box" :style="{ '--focus-rate': completionRate + '%' }">
+      <button
+        type="button"
+        class="pi-focus-ring-box clickable"
+        :style="{ '--focus-rate': completionRate + '%' }"
+        title="点击查看近 30 天三件事完成明细"
+        @click="emit('drill', 'rate')"
+      >
         <div class="pi-focus-ring">
           <div class="pi-focus-ring-in"><strong>{{ completionRate }}</strong><small>%</small></div>
         </div>
@@ -38,31 +52,41 @@ const todayKey = new Date().toLocaleDateString('sv-SE')
           <b>近 30 天完成率</b>
           <span>{{ focus30.done }} 完成 / {{ focus30.planned }} 安排</span>
         </div>
-      </div>
+      </button>
 
       <div class="pi-focus-facts">
-        <div class="pi-focus-fact"><strong>{{ focus30.activeDays }}</strong><span>安排日</span><small>近 30 天</small></div>
-        <div class="pi-focus-fact"><strong>{{ focus30.cards }}</strong><span>进入卡片</span><small>去重后</small></div>
-        <div class="pi-focus-fact"><strong>{{ focus30.planned }}</strong><span>落位槽次</span><small>真实历史</small></div>
-        <div class="pi-focus-fact"><strong>{{ focus30.done }}</strong><span>完成槽次</span><small>已勾选</small></div>
+        <button type="button" class="pi-focus-fact clickable" title="点击查看近 30 天安排日清单" @click="emit('drill', 'days')">
+          <strong>{{ focus30.activeDays }}</strong><span>安排日</span><small>近 30 天</small>
+        </button>
+        <button type="button" class="pi-focus-fact clickable" title="点击查看近 30 天进入三件事的卡片" @click="emit('drill', 'cards')">
+          <strong>{{ focus30.cards }}</strong><span>进入卡片</span><small>去重后</small>
+        </button>
+        <button type="button" class="pi-focus-fact clickable" title="点击查看近 30 天全部落位槽次记录" @click="emit('drill', 'planned')">
+          <strong>{{ focus30.planned }}</strong><span>落位槽次</span><small>真实历史</small>
+        </button>
+        <button type="button" class="pi-focus-fact clickable" title="点击查看近 30 天已完成槽次记录" @click="emit('drill', 'done')">
+          <strong>{{ focus30.done }}</strong><span>完成槽次</span><small>已勾选</small>
+        </button>
       </div>
 
       <div class="pi-focus-trend" aria-label="近七天三件事完成节奏">
         <div class="pi-focus-trend-head">
           <b>近 7 日完成节奏</b>
-          <span>柱高 = 完成率</span>
+          <span>点击单日柱下钻明细</span>
         </div>
         <div class="pi-focus-bars">
-          <div
+          <button
             v-for="day in week"
             :key="day.date"
-            class="pi-focus-col"
+            type="button"
+            class="pi-focus-col clickable"
             :class="{ today: day.date === todayKey }"
-            :title="`${day.date} · 完成 ${day.done}/${day.planned}`"
+            :title="`${day.date} · 完成 ${day.done}/${day.planned} · 点击查看当日明细`"
+            @click="emit('drill', `day:${day.date}`)"
           >
             <span class="pi-focus-bar"><i :style="{ height: (day.planned ? Math.max(8, day.pct) : 4) + '%' }" /></span>
             <small>{{ day.label }}</small>
-          </div>
+          </button>
         </div>
       </div>
     </div>
@@ -114,13 +138,29 @@ const todayKey = new Date().toLocaleDateString('sv-SE')
   color: var(--text-3);
 }
 .pi-focus-pill {
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
   background: var(--accent-light);
   color: var(--accent-ink);
+  font: inherit;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+}
+.pi-focus-pill:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.pi-focus-pill:focus-visible,
+.pi-focus-ring-box:focus-visible,
+.pi-focus-fact:focus-visible,
+.pi-focus-col:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .pi-focus-grid {
@@ -134,6 +174,19 @@ const todayKey = new Date().toLocaleDateString('sv-SE')
   display: flex;
   align-items: center;
   gap: 13px;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
+}
+.pi-focus-ring-box:hover {
+  background: var(--surface-2);
+  border-color: var(--border);
 }
 .pi-focus-ring {
   width: 70px;
@@ -174,11 +227,21 @@ const todayKey = new Date().toLocaleDateString('sv-SE')
 .pi-focus-fact {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--surface-2);
+  font: inherit;
+  text-align: left;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
+.pi-focus-fact:hover {
+  background: var(--accent-light);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+.pi-focus-fact:hover strong { color: var(--accent-ink); }
 .pi-focus-fact strong {
   font-size: 20px;
   font-weight: 800;
@@ -216,7 +279,15 @@ const todayKey = new Date().toLocaleDateString('sv-SE')
   gap: 4px;
   height: 100%;
   justify-content: flex-end;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast);
 }
+.pi-focus-col:hover { background: var(--surface-2); }
 .pi-focus-bar {
   width: 100%;
   height: 52px;
@@ -237,6 +308,13 @@ const todayKey = new Date().toLocaleDateString('sv-SE')
 .pi-focus-col small { font-size: 11px; color: var(--text-3); }
 .pi-focus-col.today small { color: var(--accent-ink); font-weight: 700; }
 
+@container profile-stage (max-width: 960px) {
+  .pi-focus-grid { grid-template-columns: 1fr; gap: 14px; }
+  .pi-focus-trend { padding-left: 0; border-left: none; border-top: 1px solid var(--border); padding-top: 12px; }
+}
+@container profile-stage (max-width: 560px) {
+  .pi-focus-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1080px) {
   .pi-focus-grid { grid-template-columns: 1fr; gap: 14px; }
   .pi-focus-trend { padding-left: 0; border-left: none; border-top: 1px solid var(--border); padding-top: 12px; }

@@ -34,7 +34,6 @@ import AiEntryButton from '@/shared/components/AiEntryButton.vue'
 import AssetBadge from '@/shared/components/AssetBadge.vue'
 import NewBadge from '@/shared/components/NewBadge.vue'
 import TaskDetailDrawer from '../components/compass/TaskDetailDrawer.vue'
-import CuriosityPanel from '../components/compass/CuriosityPanel.vue'
 import TaskCalendarView from '../components/compass/TaskCalendarView.vue'
 import TaskBoardView from '../components/compass/TaskBoardView.vue'
 import CardPoolTimeline from '../components/compass/CardPoolTimeline.vue'
@@ -1012,7 +1011,7 @@ watch(
               :metric-names="taskWorkMetricNames"
               :sort-mode="taskWorkSort"
               :group-mode="taskWorkGroup"
-              :default-list-collapsed="true"
+              :hide-pool="true"
               @open-task="openTaskWork"
               @open-topic="scheduleTopicPreview"
               @open-topic-link="openTopicPreviewDirect"
@@ -1365,7 +1364,6 @@ watch(
     </Transition>
 
     <TaskDetailDrawer ref="drawerRef" />
-    <CuriosityPanel details-only details-host="home" @closed="() => {}" />
     <AiDrawer v-if="focusJob" :job="focusJob" @close="focusJob = null" />
   </div>
 </template>

@@ -504,8 +504,8 @@
             </Drawer>
           </div>
 
-          <!-- ===== 3. AI 引擎与专家团 ===== -->
-          <div v-if="activePage === 'ai'" class="gs-panel">
+          <!-- ===== 3. AI 引擎与专家团（V4.15.1 模块化重构） ===== -->
+          <div v-if="activePage === 'ai'" class="gs-panel ai-studio">
             <div v-if="aiTray.length" class="ai-tray">
               <div class="ai-tray-head">
                 <b>AI 任务 {{ aiTray.length }}</b>
@@ -521,18 +521,25 @@
             </div>
 
             <div class="r07-grid-2">
-              <div class="gs-card">
-                <div class="gs-card-header"><span class="gs-card-title"><Icon name="plug" :size="12" /> 接入配置</span><span class="gs-card-desc">OpenAI 兼容协议均可；密钥仅存本机</span></div>
+              <div class="gs-card ai-mod-card">
+                <div class="gs-card-header">
+                  <span class="gs-card-title"><Icon name="plug" :size="13" /> 接入配置</span>
+                  <span class="ai-status-pill" :class="aiReady ? 'ok' : 'warn'">
+                    <i class="r07-dot" :class="aiReady ? 'ok' : 'warn'"></i>
+                    {{ aiReady ? '已就绪' : '待配置' }}
+                  </span>
+                </div>
                 <div class="gs-card-body ai-form">
+                  <p class="ai-card-lead">支持任意 OpenAI 兼容协议接口，API Key 仅保存在本机浏览器存储中。</p>
                   <label class="ai-field"><span>API 地址（baseUrl）</span><input class="gs-input" :value="aiConfig.baseUrl" placeholder="如 https://api.deepseek.com/v1" @change="patchAiConfig({ baseUrl: ($event.target as HTMLInputElement).value })" /></label>
                   <label class="ai-field"><span>API Key</span><input class="gs-input" type="password" :value="aiConfig.apiKey" placeholder="sk-…（仅存本机 chrome.storage）" @change="patchAiConfig({ apiKey: ($event.target as HTMLInputElement).value })" /></label>
                   <label class="ai-field"><span>模型</span>
                     <input class="gs-input" list="ai-model-list" :value="aiConfig.model" placeholder="如 deepseek-chat" @change="patchAiConfig({ model: ($event.target as HTMLInputElement).value })" />
                     <datalist id="ai-model-list"><option v-for="m in aiModels" :key="m" :value="m" /></datalist>
                   </label>
-                  <div class="ai-form-row">
+                  <div class="ai-form-row ai-form-foot">
                     <button type="button" class="gs-btn" :disabled="aiBusy !== '' || !aiConfig.baseUrl || !aiConfig.apiKey" @click="aiFetchModels"><Icon v-if="aiBusy !== 'models'" name="download" :size="13" /> {{ aiBusy === 'models' ? '拉取中…' : '拉取模型列表' }}</button>
-                    <button type="button" class="gs-btn" :disabled="aiBusy !== '' || !aiReady" @click="aiTestConn"><Icon v-if="aiBusy !== 'test'" name="zap" :size="13" /> {{ aiBusy === 'test' ? '测试中…' : '测试连接' }}</button>
+                    <button type="button" class="gs-btn gs-btn-primary" :disabled="aiBusy !== '' || !aiReady" @click="aiTestConn"><Icon v-if="aiBusy !== 'test'" name="zap" :size="13" /> {{ aiBusy === 'test' ? '测试中…' : '测试连接' }}</button>
                     <template v-if="aiMsg">
                       <span class="ai-msg" :class="aiMsgKind">
                         <Icon :name="aiMsgKind === 'success' ? 'check' : 'warn'" :size="12" />
@@ -544,69 +551,221 @@
                 </div>
               </div>
 
-              <div class="gs-card">
-                <div class="gs-card-header"><span class="gs-card-title"><Icon name="contact" :size="12" /> 关于我（全局画像）</span><span class="gs-card-desc">自动注入所有 AI 场景</span></div>
+              <div class="gs-card ai-mod-card">
+                <div class="gs-card-header">
+                  <span class="gs-card-title"><Icon name="contact" :size="13" /> 关于我（全局画像）</span>
+                  <span class="ai-status-pill subtle">自动注入所有 AI 场景</span>
+                </div>
                 <div class="gs-card-body ai-form">
-                  <textarea class="ai-textarea" rows="5" :value="aiConfig.aboutMe" placeholder="例：在读研究生，主线是毕业论文 + 个人知识体系；建议直接、给可执行动作，不要客套话与空泛鼓励" @change="patchAiConfig({ aboutMe: ($event.target as HTMLTextAreaElement).value })" />
-                  <div class="ai-form-row">
-                    <select class="gs-input ai-depth" :value="aiConfig.depth" @change="patchAiConfig({ depth: ($event.target as HTMLSelectElement).value as AiDepth })">
-                      <option value="eco">经济档（最小投料）</option>
-                      <option value="std">标准档</option>
-                      <option value="deep">深度档（最大上下文）</option>
-                    </select>
-                    <select class="gs-input ai-depth" title="拆解/生成/优化场景的默认执笔专家" :value="aiConfig.defaultPersona || 'default'" @change="patchAiConfig({ defaultPersona: ($event.target as HTMLSelectElement).value })">
-                      <option value="default">默认执笔：场景内置角色</option>
-                      <option v-for="p in aiPersonas.filter(x => personaOverrides()[x.id]?.enabled !== false)" :key="p.id" :value="p.id">{{ p.icon }} {{ p.name }} 执笔</option>
-                    </select>
+                  <p class="ai-card-lead">描述你的核心身份、长期主线与偏好表达风格，让每次诊断与建议直击要害。</p>
+                  <textarea class="ai-textarea ai-about-box" rows="5" :value="aiConfig.aboutMe" placeholder="例：在读研究生，主线是毕业论文 + 个人知识体系；建议直接、给可执行动作，不要客套话与空泛鼓励" @change="patchAiConfig({ aboutMe: ($event.target as HTMLTextAreaElement).value })" />
+                  <div class="ai-pref-grid">
+                    <label class="ai-field">
+                      <span>投料深度</span>
+                      <select class="gs-input" :value="aiConfig.depth" @change="patchAiConfig({ depth: ($event.target as HTMLSelectElement).value as AiDepth })">
+                        <option value="eco">经济档（最小投料）</option>
+                        <option value="std">标准档（均衡推荐）</option>
+                        <option value="deep">深度档（最大上下文）</option>
+                      </select>
+                    </label>
+                    <label class="ai-field">
+                      <span>默认执笔专家</span>
+                      <select class="gs-input" title="拆解/生成/优化场景的默认执笔专家" :value="aiConfig.defaultPersona || 'default'" @change="patchAiConfig({ defaultPersona: ($event.target as HTMLSelectElement).value })">
+                        <option value="default">场景内置角色</option>
+                        <option v-for="p in aiPersonas.filter(x => personaOverrides()[x.id]?.enabled !== false)" :key="p.id" :value="p.id">{{ p.icon }} {{ p.name }} 执笔</option>
+                      </select>
+                    </label>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div class="gs-card">
-              <div class="gs-card-header"><span class="gs-card-title"><Icon name="brain" :size="12" /> 深度诊断专家团</span><span class="gs-card-desc">整库结构摘要投喂所选专家，勾选采纳即生成跟进任务卡</span></div>
-              <div class="gs-card-body">
-                <div class="ai-guide">三步上手：① 上方接入配置完成（<Icon name="zap" :size="13" /> 测试连接通过）› ② 勾选本轮出诊专家（<Icon name="settings" :size="13" /> 可调启停 / 行文风格 / 自建资料）› ③ 一键诊断。</div>
-                <div v-for="p in aiPersonas" :key="p.id" class="ai-pwrap">
-                  <div class="ai-persona-row">
-                    <label class="ai-persona"><input type="checkbox" :checked="aiPersonaSel.includes(p.id)" @change="aiTogglePersona(p.id)" /> {{ p.icon }} {{ p.name }}</label>
-                    <span class="ai-persona-brief">{{ p.brief }}</span>
-                    <button type="button" class="ai-btn-mini" :class="{ on: aiEditP === p.id }" title="调整该专家：出诊启停 / 行文风格" @click="aiEditP = aiEditP === p.id ? '' : p.id"><Icon name="settings" :size="13" /></button>
-                    <button v-if="p.id.startsWith('custom-')" type="button" class="ai-btn-mini danger" title="删除该自建专家" @click="aiRemovePersona(p.id)"><Icon name="x" :size="13" /></button>
-                  </div>
-                  <div v-if="aiEditP === p.id" class="ai-pedit">
-                    <label class="ai-persona"><input type="checkbox" :checked="aiPersonaCfg(p.id)?.enabled !== false" @change="aiPatchPersona(p.id, { enabled: ($event.target as HTMLInputElement).checked })" /> 参与会诊与执笔</label>
-                    <input class="gs-input" placeholder="风格覆盖（可选，如：直说问题、只给三个动作、少用形容词）" :value="aiPersonaCfg(p.id)?.style || ''" maxlength="120" @change="aiPatchPersona(p.id, { style: ($event.target as HTMLInputElement).value })" />
-                    <template v-if="!p.id.startsWith('custom-')">
-                      <textarea class="ai-textarea" rows="2" title="人设覆盖（留空=内置默认）" :value="p.brief" maxlength="120" @change="aiPatchPersona(p.id, { brief: ($event.target as HTMLTextAreaElement).value })" />
-                      <textarea class="ai-textarea" rows="2" title="关注面覆盖（留空=内置默认）" :value="p.focus" maxlength="200" @change="aiPatchPersona(p.id, { focus: ($event.target as HTMLTextAreaElement).value })" />
-                      <div><button type="button" class="ai-btn-mini ai-btn-mini--text" title="清空覆盖，恢复内置默认人设与关注面" @click="aiPatchPersona(p.id, { brief: '', focus: '' })"><Icon name="rotateccw" :size="13" /> 恢复内置默认</button></div>
-                    </template>
-                    <template v-if="p.id.startsWith('custom-')">
-                      <div class="ai-pedit-row">
-                        <input class="gs-input" :value="p.name" maxlength="12" placeholder="专家名" @change="aiCustomPatch(p.id, 'name', ($event.target as HTMLInputElement).value)" />
-                        <input class="gs-input" :value="p.brief" maxlength="40" placeholder="人设一句话" @change="aiCustomPatch(p.id, 'brief', ($event.target as HTMLInputElement).value)" />
+            <!-- 深度诊断专家团：模块化卡片网格 -->
+            <div class="gs-card ai-mod-card">
+              <div class="gs-card-header">
+                <div class="ai-head-stack">
+                  <span class="gs-card-title"><Icon name="brain" :size="13" /> 深度诊断专家团</span>
+                  <span class="gs-card-desc">整库结构摘要投喂所选专家，勾选采纳即生成跟进任务卡</span>
+                </div>
+                <div class="ai-head-right">
+                  <span class="ai-status-pill subtle">已选 <b>{{ aiPersonaSel.length }}</b> / {{ aiPersonas.length }} 位出诊</span>
+                  <button type="button" class="gs-btn gs-btn-primary sm" :disabled="!aiReady || !aiPersonaSel.length" @click="aiDiagnose">
+                    <Icon name="brain" :size="12" /> 一键诊断
+                  </button>
+                </div>
+              </div>
+              <div class="gs-card-body ai-experts-body">
+                <div class="ai-guide-bar">
+                  <span class="ai-step-chip"><i>1</i> 完成接入并测试通过</span>
+                  <span class="ai-step-arrow" aria-hidden="true">›</span>
+                  <span class="ai-step-chip"><i>2</i> 勾选本轮出诊专家并按需调参</span>
+                  <span class="ai-step-arrow" aria-hidden="true">›</span>
+                  <span class="ai-step-chip"><i>3</i> 点击一键诊断生成可执行跟进卡</span>
+                </div>
+
+                <div class="ai-expert-grid">
+                  <article
+                    v-for="p in aiPersonas"
+                    :key="p.id"
+                    class="ai-expert-card"
+                    :class="{
+                      selected: aiPersonaSel.includes(p.id),
+                      disabled: aiPersonaCfg(p.id)?.enabled === false,
+                      editing: aiEditP === p.id,
+                    }"
+                  >
+                    <header class="ai-exp-head">
+                      <span class="ai-exp-avatar" aria-hidden="true">{{ p.icon || '✦' }}</span>
+                      <div class="ai-exp-id">
+                        <div class="ai-exp-title-row">
+                          <h3 class="ai-exp-name">{{ p.name }}</h3>
+                          <span class="ai-exp-badge" :class="p.id.startsWith('custom-') ? 'custom' : 'builtin'">
+                            {{ p.id.startsWith('custom-') ? '自建' : '内置' }}
+                          </span>
+                          <span v-if="aiPersonaCfg(p.id)?.enabled === false" class="ai-exp-badge off">已停用</span>
+                        </div>
                       </div>
-                      <input class="gs-input" :value="p.focus" maxlength="120" placeholder="关注面（它体检/执笔时盯什么）" @change="aiCustomPatch(p.id, 'focus', ($event.target as HTMLInputElement).value)" />
-                    </template>
-                  </div>
+                      <div class="ai-exp-actions">
+                        <label class="ai-exp-pick" :class="{ on: aiPersonaSel.includes(p.id) }" :title="aiPersonaSel.includes(p.id) ? '本轮出诊中，点击取消' : '勾选加入本轮出诊'">
+                          <input type="checkbox" :checked="aiPersonaSel.includes(p.id)" @change="aiTogglePersona(p.id)" />
+                          <span>{{ aiPersonaSel.includes(p.id) ? '出诊中' : '出诊' }}</span>
+                        </label>
+                        <button
+                          type="button"
+                          class="ai-exp-ico-btn"
+                          :class="{ on: aiEditP === p.id }"
+                          title="调整该专家：出诊启停 / 行文风格 / 人设与关注面"
+                          @click="aiEditP = aiEditP === p.id ? '' : p.id"
+                        ><Icon name="settings" :size="13" /></button>
+                        <button
+                          v-if="p.id.startsWith('custom-')"
+                          type="button"
+                          class="ai-exp-ico-btn danger"
+                          title="删除该自建专家"
+                          @click="aiRemovePersona(p.id)"
+                        ><Icon name="x" :size="13" /></button>
+                      </div>
+                    </header>
+
+                    <p class="ai-exp-brief">{{ p.brief || '未填写人设简介' }}</p>
+
+                    <div class="ai-exp-focus">
+                      <span class="ai-exp-focus-k">关注面</span>
+                      <span class="ai-exp-focus-v">{{ p.focus || '默认关注全局结构与执行闭环' }}</span>
+                    </div>
+
+                    <div v-if="aiPersonaCfg(p.id)?.style" class="ai-exp-style-pill">
+                      <Icon name="sparkle" :size="11" /> 风格：{{ aiPersonaCfg(p.id)?.style }}
+                    </div>
+
+                    <div v-if="aiEditP === p.id" class="ai-exp-editor">
+                      <div class="ai-exp-editor-head">
+                        <label class="ai-persona">
+                          <input type="checkbox" :checked="aiPersonaCfg(p.id)?.enabled !== false" @change="aiPatchPersona(p.id, { enabled: ($event.target as HTMLInputElement).checked })" />
+                          <span>参与会诊与执笔</span>
+                        </label>
+                        <button
+                          v-if="!p.id.startsWith('custom-')"
+                          type="button"
+                          class="ai-exp-reset"
+                          title="清空覆盖，恢复内置默认人设与关注面"
+                          @click="aiPatchPersona(p.id, { brief: '', focus: '' })"
+                        ><Icon name="rotateccw" :size="12" /> 恢复内置默认</button>
+                      </div>
+                      <label class="ai-field">
+                        <span>行文风格覆盖（可选）</span>
+                        <input class="gs-input" placeholder="如：直说问题、只给三个动作、少用形容词" :value="aiPersonaCfg(p.id)?.style || ''" maxlength="120" @change="aiPatchPersona(p.id, { style: ($event.target as HTMLInputElement).value })" />
+                      </label>
+                      <template v-if="!p.id.startsWith('custom-')">
+                        <label class="ai-field">
+                          <span>人设覆盖（留空=内置默认）</span>
+                          <textarea class="ai-textarea" rows="2" :value="p.brief" maxlength="120" @change="aiPatchPersona(p.id, { brief: ($event.target as HTMLTextAreaElement).value })" />
+                        </label>
+                        <label class="ai-field">
+                          <span>关注面覆盖（留空=内置默认）</span>
+                          <textarea class="ai-textarea" rows="2" :value="p.focus" maxlength="200" @change="aiPatchPersona(p.id, { focus: ($event.target as HTMLTextAreaElement).value })" />
+                        </label>
+                      </template>
+                      <template v-else>
+                        <div class="ai-pedit-row">
+                          <label class="ai-field"><span>专家名</span><input class="gs-input" :value="p.name" maxlength="12" placeholder="专家名" @change="aiCustomPatch(p.id, 'name', ($event.target as HTMLInputElement).value)" /></label>
+                          <label class="ai-field"><span>人设一句话</span><input class="gs-input" :value="p.brief" maxlength="40" placeholder="人设一句话" @change="aiCustomPatch(p.id, 'brief', ($event.target as HTMLInputElement).value)" /></label>
+                        </div>
+                        <label class="ai-field"><span>关注面</span><input class="gs-input" :value="p.focus" maxlength="120" placeholder="它体检/执笔时盯什么" @change="aiCustomPatch(p.id, 'focus', ($event.target as HTMLInputElement).value)" /></label>
+                      </template>
+                    </div>
+                  </article>
                 </div>
-                <div class="ai-pnew">
-                  <input class="gs-input" v-model="aiNewP.name" placeholder="专家名（如：财务顾问）" maxlength="12" />
-                  <input class="gs-input" v-model="aiNewP.brief" placeholder="人设一句话（可选）" maxlength="40" />
-                  <input class="gs-input" v-model="aiNewP.focus" placeholder="关注面（它体检时盯什么）" maxlength="120" />
-                  <button type="button" class="gs-btn" @click="aiAddPersona">＋ 自建专家</button>
+
+                <!-- 独立模块化：自建专属专家 -->
+                <div class="ai-expert-create">
+                  <div class="ai-create-head">
+                    <b><Icon name="plus" :size="13" /> 自建专属专家</b>
+                    <span>按你的专业领域定制专属体检与执笔角色</span>
+                  </div>
+                  <div class="ai-create-grid">
+                    <label class="ai-field">
+                      <span>专家名称</span>
+                      <input class="gs-input" v-model="aiNewP.name" placeholder="如：财务顾问 / 产品评审" maxlength="12" />
+                    </label>
+                    <label class="ai-field">
+                      <span>人设定位（可选）</span>
+                      <input class="gs-input" v-model="aiNewP.brief" placeholder="一句话描述它的经验与性格" maxlength="40" />
+                    </label>
+                    <label class="ai-field">
+                      <span>体检关注面</span>
+                      <input class="gs-input" v-model="aiNewP.focus" placeholder="它每次诊断时重点盯什么" maxlength="120" />
+                    </label>
+                    <button type="button" class="gs-btn gs-btn-primary ai-create-submit" @click="aiAddPersona">＋ 添加专家</button>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div class="gs-card">
-              <div class="gs-card-header"><span class="gs-card-title"><Icon name="compass" :size="12" /> 库内治理与成文</span><span class="gs-card-desc">主动型：回收站捞回 / 本周回顾 / 成果文稿</span></div>
-              <div class="gs-card-body ai-form-row">
-                <button type="button" class="gs-btn" :disabled="!aiReady" @click="aiTrashRescue"><Icon name="trash" :size="13" /> 回收站捞回</button>
-                <button type="button" class="gs-btn" :disabled="!aiReady" @click="aiWeeklyReview"><Icon name="calendar" :size="13" /> 本周回顾</button>
-                <label class="ai-field inline"><input class="gs-input ai-genre" type="text" v-model="aiGenre" placeholder="体裁（可留空）：公众号短文 / 分享稿 / 结项说明…" @keydown.enter.prevent="aiDeliver" /></label>
-                <button type="button" class="gs-btn" :disabled="!aiReady" @click="aiDeliver"><Icon name="filetext" :size="13" /> 成果文稿</button>
+            <!-- 库内治理与成文：3 列模块化动作卡 -->
+            <div class="gs-card ai-mod-card">
+              <div class="gs-card-header">
+                <span class="gs-card-title"><Icon name="compass" :size="13" /> 库内治理与成文</span>
+                <span class="gs-card-desc">主动型场景 · 一键触发后在独立评审抽屉查看结果</span>
+              </div>
+              <div class="gs-card-body">
+                <div class="ai-gov-grid">
+                  <div class="ai-gov-card">
+                    <div class="ai-gov-top">
+                      <span class="ai-gov-ico"><Icon name="trash" :size="15" /></span>
+                      <div>
+                        <b>回收站捞回</b>
+                        <p>扫描回收站中的历史卡片，识别值得复活的高价值素材与任务。</p>
+                      </div>
+                    </div>
+                    <button type="button" class="gs-btn ai-gov-btn" :disabled="!aiReady" @click="aiTrashRescue">启动回收站捞回</button>
+                  </div>
+
+                  <div class="ai-gov-card">
+                    <div class="ai-gov-top">
+                      <span class="ai-gov-ico"><Icon name="calendar" :size="15" /></span>
+                      <div>
+                        <b>本周回顾</b>
+                        <p>汇总近 7 天真实推进、任务闭环与资源沉淀，生成结构化周评。</p>
+                      </div>
+                    </div>
+                    <button type="button" class="gs-btn ai-gov-btn" :disabled="!aiReady" @click="aiWeeklyReview">生成本周回顾</button>
+                  </div>
+
+                  <div class="ai-gov-card">
+                    <div class="ai-gov-top">
+                      <span class="ai-gov-ico"><Icon name="filetext" :size="15" /></span>
+                      <div>
+                        <b>成果文稿</b>
+                        <p>按指定体裁把库内实践整理为对外可发布的分享稿或结项说明。</p>
+                      </div>
+                    </div>
+                    <div class="ai-gov-deliver">
+                      <input class="gs-input" type="text" v-model="aiGenre" placeholder="体裁（可留空）：公众号短文 / 分享稿…" @keydown.enter.prevent="aiDeliver" />
+                      <button type="button" class="gs-btn gs-btn-primary" :disabled="!aiReady" @click="aiDeliver">生成</button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 

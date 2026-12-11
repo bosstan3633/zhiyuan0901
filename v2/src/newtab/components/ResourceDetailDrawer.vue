@@ -253,24 +253,32 @@ const kicker = computed(() => {
 
 <style scoped>
 /* 抽屉头里的主标题由 DetailTitle（detail-sheet.css 的 .ds-h1）承担，宿主不再补样式 */
-/* 使用记录：数字是主角，时间靠右同一行；四主题只吃语义令牌 */
-.rd-usage { box-shadow: inset 3px 0 0 var(--accent); }
-.rd-usage-body { display: flex; align-items: flex-end; gap: var(--sp-4); padding: 10px 2px 12px; flex-wrap: wrap; }
+/* 使用记录：建筑级指标卡，数字为焦点、时间靠右对齐 */
+.rd-usage {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--work-border));
+  background:
+    radial-gradient(360px 120px at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    var(--surface);
+  box-shadow: inset 3px 0 0 var(--accent), var(--shadow-sm);
+}
+.rd-usage-body { display: flex; align-items: flex-end; gap: var(--sp-4); padding: 12px 2px 10px; flex-wrap: wrap; }
 .rd-usage-num { display: flex; align-items: baseline; gap: 6px; }
 .rd-usage-num b { font-size: var(--fs-display); font-weight: 700; line-height: 1; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
-.rd-usage-num span { font-size: var(--fs-caption); color: var(--text-3); }
-.rd-usage-when { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.rd-usage-when .k { font-size: var(--fs-caption); color: var(--text-4); letter-spacing: var(--tracking-sm); }
+.rd-usage-num span { font-size: var(--fs-caption); color: var(--text-3); font-weight: 500; }
+.rd-usage-when { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+.rd-usage-when .k { font-size: var(--fs-caption); color: var(--text-3); letter-spacing: var(--tracking-sm); }
 .rd-usage-when .v { font-size: var(--fs-sub); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .rd-usage-when .v.none { font-weight: 400; color: var(--text-4); }
 .red-save {
-  flex: 1; padding: 10px 0; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
-  font-size: var(--fs-body); font-weight: 600; cursor: pointer; transition: all var(--dur); white-space: nowrap;
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 38px; padding: 8px 16px; border-radius: var(--radius-sm);
+  border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  font-size: var(--fs-body); font-weight: 600; cursor: pointer;
+  box-shadow: var(--shadow-sm); transition: background var(--dur-fast), border-color var(--dur-fast); white-space: nowrap;
 }
 .red-save:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .red-save:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.red-kbd { font-size: var(--fs-tiny); opacity: .7; margin-left: 6px; font-weight: 400; }
-/* ★W17-C07：抽屉头部图钉（置顶态与池内图钉同一语言） */
+.red-kbd { font-size: var(--fs-tiny); opacity: .78; margin-left: 4px; font-weight: 400; }
 .ds-pin-btn.on { color: var(--accent-ink); background: var(--accent-light); border-color: var(--accent); }
 .ds-pin-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

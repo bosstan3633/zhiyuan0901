@@ -38,7 +38,12 @@
   grid-template-columns: 46px minmax(0, 1fr);
 }
 
-.task-calendar.list-hidden .cal-split-handle { display: none; }
+.task-calendar.pool-retired {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.task-calendar.list-hidden .cal-split-handle,
+.task-calendar.pool-retired .cal-split-handle { display: none; }
 
 .cal-split-handle {
   position: relative;
@@ -1591,4 +1596,31 @@ body.cal-splitting { cursor: col-resize; user-select: none; }
   font-size: var(--fs-micro);
   font-style: normal;
   font-weight: 600;
+}
+
+/* R03：日历胶囊统一 3px 语义左侧条与平铺呼吸感，× 按钮悬停显现 */
+.cal-task-chip {
+  border-left-width: 3px;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.cal-topic-chip {
+  border-left-width: 3px;
+}
+.cal-task-chip:hover {
+  border-color: var(--border-strong);
+  border-left-color: var(--task-status, var(--accent));
+}
+.cal-topic-chip:hover {
+  border-left-color: var(--topic-status, var(--accent));
+}
+.cal-task-chip.is-history-mirror > button,
+.topic-cal-chip.is-history-mirror > button {
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.cal-task-chip.is-history-mirror:hover > button,
+.cal-task-chip.is-history-mirror:focus-within > button,
+.topic-cal-chip.is-history-mirror:hover > button,
+.topic-cal-chip.is-history-mirror:focus-within > button {
+  opacity: 1;
 }

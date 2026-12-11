@@ -156,3 +156,75 @@
 }
 .ds-status-menu .mi:hover { background: var(--surface-3); color: var(--text); }
 .ds-status-menu .mi.on { color: var(--accent-ink); font-weight: 600; background: var(--accent-light); }
+
+/* R03 + V4.15.1：四大卡片详情页统一建筑级视觉层次、卡片留白与交互质感 */
+.ds-pnl {
+  background: var(--surface);
+  border: 1px solid var(--work-border);
+  border-radius: var(--radius-lg);
+  padding: 2px 14px 10px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.ds-pnl.hero {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--work-border));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 55%, transparent), var(--shadow-sm);
+}
+.ds-pnl-h {
+  padding: 10px 0 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--work-border) 80%, transparent);
+}
+.ds-pnl-h > b {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  color: var(--text-2);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.ds-kv {
+  min-height: 38px;
+  border-bottom-color: color-mix(in srgb, var(--work-border) 68%, transparent);
+}
+.ds-kv > .k {
+  min-width: 46px;
+  color: var(--text-3);
+  font-weight: 500;
+}
+.ds-ai-strip {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ds-ai-cell {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--work-border));
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+.ds-ai-cell:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-light) 35%, var(--surface));
+}
+.ds-details {
+  border: 1px solid var(--work-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 10px 14px;
+}
+.ds-details > summary {
+  padding: 2px 0;
+}
+.ds-details[open] > summary {
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--work-border) 72%, transparent);
+}
+.ds-status-chip2 {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--work-border);
+}
+.ds-status-chip2:hover {
+  border-color: var(--accent);
+}

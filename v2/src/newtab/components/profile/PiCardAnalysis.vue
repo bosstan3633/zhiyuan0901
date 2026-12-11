@@ -833,7 +833,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
                   </button>
                 </header>
                 <div class="pi-quality-blocks">
-                  <div>
+                  <div class="pi-quality-col">
                     <span class="pi-quality-title">状态分布</span>
                     <div class="pi-bar-list compact">
                       <button v-for="item in analysis.task.statusDistribution" :key="item.key" type="button" class="pi-bar-row"
@@ -1364,21 +1364,45 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-filter-drawer-toggle { display: none; }
 .pi-ca-master-detail {
   display: grid;
-  grid-template-columns: minmax(340px, 34fr) minmax(0, 66fr);
+  grid-template-columns: minmax(320px, 35fr) minmax(0, 65fr);
   align-items: stretch;
-  gap: 12px;
+  gap: 14px;
   height: var(--pi-workbench-h, clamp(560px, 58vh, 720px));
 }
 .pi-ca-master-left,
-.pi-ca-master-right { min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 10px; }
-.pi-ca-master-left { overflow-y: auto; scrollbar-width: thin; gap: 0; }
-.pi-ca-left-inner { display: flex; flex-direction: column; gap: 10px; }
+.pi-ca-master-right { min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 12px; }
+.pi-ca-master-left { overflow-y: auto; scrollbar-width: thin; gap: 0; padding-right: 2px; }
+.pi-ca-left-inner { display: flex; flex-direction: column; gap: 12px; }
 .pi-ca-master-right { overflow: hidden; }
-.pi-ca-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-.pi-ca-sub, .pi-evidence-panel { min-width: 0; padding: 13px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
-.pi-ca-sub.soft { background: color-mix(in srgb, var(--surface-2) 62%, var(--surface)); }
-.pi-ca-quality .pi-quality-blocks { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-.pi-ca-quality .pi-frequency { padding-top: 0; border-top: 0; }
+.pi-ca-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.pi-ca-sub, .pi-evidence-panel { min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.pi-ca-sub.soft { background: color-mix(in srgb, var(--surface-2) 56%, var(--surface)); }
+.pi-ca-quality .pi-quality-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pi-ca-quality .pi-quality-col,
+.pi-ca-quality .pi-frequency {
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pi-ca-quality .pi-mini-grid { gap: 10px; align-items: stretch; }
+.pi-ca-quality .pi-mini-block {
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pi-ca-quality .pi-frequency { justify-content: space-between; }
+.pi-ca-quality .pi-frequency-max { align-self: flex-start; margin-top: auto; }
 .pi-ca-quality .quality-ref-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; }
 .pi-ca-quality .quality-bar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 18px; }
 .pi-ca-quality .pi-quality-evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 9px; }
@@ -1530,18 +1554,18 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-detail-clear:hover:not(:disabled) { background: var(--accent-light); }
 .pi-detail-clear:disabled { color: var(--text-4); cursor: default; }
 .pi-filter-more {
-  padding: 10px 11px;
+  padding: 13px 15px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
-.pi-filter-more > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
-.pi-filter-more > header b { color: var(--text-2); font-size: var(--fs-caption); }
-.pi-filter-more > header span { color: var(--text-2); font-size: var(--fs-micro); }
-.pi-filter-more .pi-filter-bar { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
-.pi-result-count { flex: none; color: var(--text-4); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
-.pi-filter-bar { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 7px; scrollbar-width: thin; }
-.pi-filter-chip { flex: none; min-height: 28px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface-2); color: var(--text-3); font: inherit; font-size: var(--fs-micro); cursor: pointer; }
+.pi-filter-more > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.pi-filter-more > header b { color: var(--text); font-size: var(--fs-caption); font-weight: 700; }
+.pi-filter-more > header span { color: var(--text-3); font-size: var(--fs-micro); }
+.pi-filter-more .pi-filter-bar { flex-wrap: wrap; overflow: visible; padding-bottom: 0; gap: 6px; }
+.pi-result-count { flex: none; color: var(--text-3); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
+.pi-filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 7px; scrollbar-width: thin; }
+.pi-filter-chip { flex: none; min-height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface-2); color: var(--text-2); font: inherit; font-size: var(--fs-micro); cursor: pointer; transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast); }
 .pi-filter-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 .pi-filter-chip.on { border-color: color-mix(in srgb, var(--accent) 46%, var(--border)); background: var(--accent-light); color: var(--accent-ink); font-weight: 700; }
 .pi-filter-chip b { margin-left: 3px; font-variant-numeric: tabular-nums; }
@@ -1550,19 +1574,19 @@ const funnelSteps = computed<FunnelStep[]>(() => {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 3px;
+  padding-right: 4px;
   scrollbar-width: thin;
 }
-.pi-detail-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pi-detail-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pi-detail-row {
   width: 100%;
-  min-height: 56px;
+  min-height: 58px;
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
-  border: 1px solid transparent;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: inherit;
@@ -1658,6 +1682,17 @@ const funnelSteps = computed<FunnelStep[]>(() => {
 .pi-focus-day.today .pi-focus-bar i { background: var(--accent-ink); }
 .pi-focus-day small { color: var(--text-3); font-size: var(--fs-micro); }
 .pi-focus-day.today small { color: var(--accent-ink); font-weight: 700; }
+@container profile-stage (max-width: 960px) {
+  .pi-ca-overview .pi-ca-funnel-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pi-ca-quality .pi-quality-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pi-ca-master-detail { grid-template-columns: 1fr; height: auto; }
+  .pi-evidence-panel { min-height: 460px; }
+}
+@container profile-stage (max-width: 640px) {
+  .pi-ca-overview .pi-ca-funnel-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pi-ca-quality .pi-quality-blocks { grid-template-columns: 1fr; }
+  .pi-mini-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 1099px) {
   .pi-filter-drawer-toggle {
     width: 100%;

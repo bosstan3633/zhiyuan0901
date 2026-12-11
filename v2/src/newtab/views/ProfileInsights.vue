@@ -19,8 +19,10 @@
  */
 defineOptions({ name: 'ProfileInsightsView' })
 import Icon from '@/shared/components/Icon.vue'
-import Modal from '@/shared/components/Modal.vue'
+import Drawer from '@/shared/components/Drawer.vue'
+import RailResizer from '@/shared/components/RailResizer.vue'
 import { useRailToggleShortcut } from '@/newtab/composables/useRailToggleShortcut'
+import { useResizableRail } from '@/newtab/composables/useResizableRail'
 import '@/newtab/components/dashboard/dashboard.css'
 import '@/newtab/components/profile/pi-timeline.css'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -33,7 +35,7 @@ import ProfileCommandRail, { type ProfileLens } from '@/newtab/components/profil
 import PiAnnualHeatmap from '@/newtab/components/profile/PiAnnualHeatmap.vue'
 import PiCardAnalysis from '@/newtab/components/profile/PiCardAnalysis.vue'
 import PiLibraryPulse from '@/newtab/components/profile/PiLibraryPulse.vue'
-import PiDailyFocusPanel from '@/newtab/components/profile/PiDailyFocusPanel.vue'
+import PiDailyFocusPanel, { type FocusDrillKey } from '@/newtab/components/profile/PiDailyFocusPanel.vue'
 import PiYearMetricDrawer from '@/newtab/components/profile/PiYearMetricDrawer.vue'
 import PiTimeline, { type PiTimelineEntry, type TimelineFilter } from '@/newtab/components/profile/PiTimeline.vue'
 import LifecyclePanel from '@/newtab/components/LifecyclePanel.vue'
@@ -90,7 +92,7 @@ const CARD_KIND_LABEL: Record<CardAnalysisKind, string> = {
   topic: '选题卡',
 }
 
-/* ===== 命令栏折叠态（会话级本机记忆，对齐 R04 方向台） ===== */
+/* ===== 命令栏折叠态与自由拖拽调宽（对齐 R04 方向台 / 调度台） ===== */
 const RAIL_STORAGE_KEY = 'zy.profile.railCollapsed'
 function loadRailCollapsed(): boolean {
   try { return localStorage.getItem(RAIL_STORAGE_KEY) === '1' } catch { return false }
@@ -101,6 +103,13 @@ function toggleRailCollapsed(): void {
   try { localStorage.setItem(RAIL_STORAGE_KEY, railCollapsed.value ? '1' : '0') } catch { /* ignore */ }
 }
 useRailToggleShortcut(toggleRailCollapsed)
+const profileRailResize = useResizableRail({
+  storageKey: 'zy.railWidth.profile',
+  defaultWidth: 304,
+  minWidth: 236,
+  maxWidth: 520,
+  cssVarName: '--pi-rail-w',
+})
 
 /* ===== 四视角状态与深链路由兼容 ===== */
 const PROFILE_LENSES: ProfileLens[] = ['overview', 'analysis', 'timeline', 'lifecycle']
@@ -323,13 +332,171 @@ const insightDetailId = ref('')
 const insightDetail = computed(() =>
   (gd.value.aiInsights || []).find(row => row.id === insightDetailId.value && !row.deletedAt) || null)
 
-function onLibraryPulseDrill(key: 'all' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high'
+/* ===== 扩展指标下钻抽屉（近 12 个月活跃资产 + 今日三件事全指标） ===== */
+type ExtraDrillKey = '' | 'active-12m' | `focus:${FocusDrillKey}`
+const extraDrillKey = ref<ExtraDrillKey>('')
+const extraDrillSearch = ref('')
+const extraDrillPage = ref(1)
+const EXTRA_DRILL_PAGE_SIZE = 20 as const
+
+const extraDrillMeta = computed<{ title: string; note: string; rows: PiStatRow[]; reconcile: PiReconCell[] }>(() => {
+  const key = extraDrillKey.value
+  if (!key) return { title: '', note: '', rows: [], reconcile: [] }
+  const live = cardAnalysis.value.inventory.live
+  if (key === 'active-12m') {
+    const cutoff = Date.now() - 365 * 86_400_000
+    const all: AnyLiveCard[] = [...live.resources, ...live.tasks, ...live.curiosities, ...live.topics]
+    const rows: PiStatRow[] = all
+      .map(card => {
+        const ts = Math.max(
+          Number(card.createdAt) || 0,
+          Number(card.updatedAt) || 0,
+          Number((card as { lastCalledAt?: number }).lastCalledAt) || 0,
+          Number((card as { completedAt?: number }).completedAt) || 0,
+        )
+        return { card, ts }
+      })
+      .filter(item => item.ts >= cutoff)
+      .sort((a, b) => b.ts - a.ts)
+      .map(({ card, ts }) => ({
+        kind: card.kind,
+        id: card.id,
+        title: libraryCardTitle(card),
+        ts,
+        owner: card.kind === 'curiosity' ? '好奇心' : card.kind === 'resource' ? '资源' : card.kind === 'task' ? '任务' : '选题',
+      }))
+    return {
+      title: `近 12 个月活跃资产（${rows.length}）`,
+      note: '按近 365 天内有真实创建 / 修改 / 调用 / 完成活动的存活卡片排序，点击任意卡片打开详情。',
+      rows,
+      reconcile: [
+        { k: '活跃资产', n: String(rows.length), u: '张' },
+        { k: '在库总量', n: String(cardAnalysis.value.inventory.total), u: '张' },
+      ],
+    }
+  }
+
+  const fKey = key.slice(6) as FocusDrillKey
+  const focusIndex = cardAnalysis.value.focus
+  const taskMap = new Map(live.tasks.map(t => [t.id, t]))
+  const topicMap = new Map(live.topics.map(t => [t.id, t]))
+  const cardTitle = (kind: 'task' | 'topic', id: string) =>
+    kind === 'task' ? (taskMap.get(id)?.title || '（无标题任务）') : (topicMap.get(id)?.title || '（无标题选题）')
+  const dayToTs = (d: string) => {
+    const [y, m, dd] = d.split('-').map(Number)
+    return new Date(y || 2026, (m || 1) - 1, dd || 1).getTime()
+  }
+  const now = Date.now()
+  const start30 = new Date(now - 29 * 86_400_000).toLocaleDateString('sv-SE')
+  const endToday = todayStr.value
+
+  if (fKey === 'today' || fKey.startsWith('day:')) {
+    const targetDay = fKey === 'today' ? endToday : fKey.slice(4)
+    const dayRow = focusIndex.byDay.get(targetDay)
+    const rows: PiStatRow[] = []
+    if (dayRow) {
+      for (const usage of focusIndex.byCard.values()) {
+        const occ = usage.occurrences.find(o => o.date === targetDay)
+        if (!occ) continue
+        rows.push({
+          kind: usage.kind,
+          id: usage.cardId,
+          title: cardTitle(usage.kind, usage.cardId),
+          ts: occ.doneAt || dayToTs(targetDay),
+          owner: `${usage.kind === 'task' ? '任务' : '选题'} · ${occ.done ? '已完成' : '待完成'}`,
+        })
+      }
+    }
+    const doneCount = dayRow?.done || 0
+    const plannedCount = dayRow?.planned || 0
+    return {
+      title: `${targetDay === endToday ? '今日' : targetDay}三件事明细（${doneCount}/${plannedCount}）`,
+      note: '只读当日真实 active slots（任务与选题）；点击卡片可立即打开详情抽屉。',
+      rows,
+      reconcile: [
+        { k: '当日安排', n: String(plannedCount), u: '项' },
+        { k: '已完成', n: String(doneCount), u: '项' },
+      ],
+    }
+  }
+
+  const rows: PiStatRow[] = []
+  let totalSlots = 0
+  let doneSlots = 0
+  for (const usage of focusIndex.byCard.values()) {
+    const occs = usage.occurrences.filter(o => o.date >= start30 && o.date <= endToday)
+    if (!occs.length) continue
+    const dCount = occs.filter(o => o.done).length
+    totalSlots += occs.length
+    doneSlots += dCount
+    if (fKey === 'done' && dCount === 0) continue
+    const lastDate = occs[0]?.date || usage.lastDate
+    rows.push({
+      kind: usage.kind,
+      id: usage.cardId,
+      title: cardTitle(usage.kind, usage.cardId),
+      ts: dayToTs(lastDate),
+      owner: `${usage.kind === 'task' ? '任务' : '选题'} · 进入 ${occs.length} 次 · 完成 ${dCount} 次`,
+    })
+  }
+  rows.sort((a, b) => (b.ts || 0) - (a.ts || 0))
+  const titleMap: Record<string, string> = {
+    rate: `近 30 天三件事完成明细（${doneSlots}/${totalSlots}）`,
+    days: `近 30 天安排日关联卡片（${rows.length}）`,
+    cards: `近 30 天进入三件事卡片（${rows.length}）`,
+    planned: `近 30 天落位槽次关联卡片（${totalSlots} 槽次）`,
+    done: `近 30 天已完成槽次卡片（${doneSlots} 槽次）`,
+  }
+  return {
+    title: titleMap[fKey] || `三件事明细（${rows.length}）`,
+    note: `统计窗口 ${start30} 至 ${endToday}，按最近一次落位日期倒序；点击任意卡片打开详情。`,
+    rows,
+    reconcile: [
+      { k: '去重卡片', n: String(rows.length), u: '张' },
+      { k: '完成 / 落位', n: `${doneSlots} / ${totalSlots}`, u: '槽次' },
+    ],
+  }
+})
+
+const extraDrillFiltered = computed(() => {
+  const q = extraDrillSearch.value.trim().toLowerCase()
+  if (!q) return extraDrillMeta.value.rows
+  return extraDrillMeta.value.rows.filter(r =>
+    r.title.toLowerCase().includes(q) || (r.owner || '').toLowerCase().includes(q))
+})
+const extraDrillPageCount = computed(() =>
+  Math.max(1, Math.ceil(extraDrillFiltered.value.length / EXTRA_DRILL_PAGE_SIZE)))
+const extraDrillShown = computed(() => {
+  const start = (extraDrillPage.value - 1) * EXTRA_DRILL_PAGE_SIZE
+  return extraDrillFiltered.value.slice(start, start + EXTRA_DRILL_PAGE_SIZE)
+})
+
+function openExtraDrill(key: ExtraDrillKey): void {
+  extraDrillKey.value = key
+  extraDrillSearch.value = ''
+  extraDrillPage.value = 1
+}
+function pageExtraDrill(delta: number): void {
+  extraDrillPage.value = Math.max(1, Math.min(extraDrillPageCount.value, extraDrillPage.value + delta))
+}
+function openExtraDrillCard(row: PiStatRow): void {
+  extraDrillKey.value = ''
+  openAnalysisCard({ kind: row.kind, id: row.id })
+}
+
+function onLibraryPulseDrill(key: 'all' | 'active-12m' | 'log' | 'effective-support' | 'focus' | 'yr-active' | 'yr-streak' | 'yr-high'
   | 'kind-resource' | 'kind-task' | 'kind-curiosity' | 'kind-topic'): void {
   if (key === 'all') { openStatDrawer('all'); return }
+  if (key === 'active-12m') { openExtraDrill('active-12m'); return }
+  if (key === 'log') { openLog('log'); return }
   if (key === 'effective-support') { openStatDrawer('effective-support'); return }
   if (key === 'focus') { openLogFocus(); return }
   if (key.startsWith('kind-')) { openStatDrawer(key as StatDrawerType); return }
   if (key === 'yr-active' || key === 'yr-streak' || key === 'yr-high') onYearDrill(key)
+}
+
+function onFocusDrill(key: FocusDrillKey): void {
+  openExtraDrill(`focus:${key}`)
 }
 
 /* ===== AI 洞察与本周资源周报（严格 dynamic import，入口零 AI 字面量） ===== */
@@ -663,7 +830,7 @@ async function generateProfileInsight(): Promise<void> {
         },
       ],
       jsonMode: true,
-      maxTokens: 1400,
+      maxTokens: 2400,
       temperature: 0.35,
       signal: profileInsightAbort.signal,
     })
@@ -744,8 +911,8 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
 </script>
 
 <template>
-  <div class="profile-layout">
-    <!-- ===== 左侧 304px 可折叠画像命令栏 ===== -->
+  <div class="profile-layout" :style="profileRailResize.railStyle.value" :class="{ 'rail-resizing': profileRailResize.dragging.value }">
+    <!-- ===== 左侧可折叠、可自由拖拽画像命令栏 ===== -->
     <ProfileCommandRail
       :collapsed="railCollapsed"
       :active-lens="activeLens"
@@ -770,6 +937,18 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
       @open-log="openLog('log')"
       @export-error="exportErrorLog"
       @refresh="onHeroRefresh"
+    />
+
+    <RailResizer
+      v-if="!railCollapsed"
+      :value="profileRailResize.railWidth.value"
+      :min="profileRailResize.minWidth"
+      :max="profileRailResize.maxWidth"
+      :dragging="profileRailResize.dragging.value"
+      label="拖拽调整画像命令栏宽度，双击恢复默认 304px"
+      @start="profileRailResize.startDrag"
+      @reset="profileRailResize.resetWidth"
+      @keydown="profileRailResize.onKeydown"
     />
 
     <!-- ===== 右侧主舞台 ===== -->
@@ -905,7 +1084,7 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
               @index-help="openZhiyuanIndexHelp"
             />
 
-            <PiDailyFocusPanel :analysis="cardAnalysis" />
+            <PiDailyFocusPanel :analysis="cardAnalysis" @drill="onFocusDrill" />
           </section>
 
           <!-- ===== 视角 2：卡片分析工作台 ===== -->
@@ -1101,16 +1280,35 @@ watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
       @open-card="openYearMetricCard"
     />
 
+    <PiMetricDetailDrawer
+      :open="!!extraDrillKey"
+      :title="extraDrillMeta.title"
+      :rows="extraDrillShown"
+      :filtered-count="extraDrillFiltered.length"
+      :total-count="extraDrillMeta.rows.length"
+      :search="extraDrillSearch"
+      :page="extraDrillPage"
+      :page-count="extraDrillPageCount"
+      :page-size="EXTRA_DRILL_PAGE_SIZE"
+      :reconcile="extraDrillMeta.reconcile"
+      :reconcile-note="extraDrillMeta.note"
+      @close="extraDrillKey = ''"
+      @update:search="extraDrillSearch = $event; extraDrillPage = 1"
+      @page="pageExtraDrill"
+      @open-card="openExtraDrillCard"
+    />
+
     <TodayBattleHost ref="battleHost" />
 
-    <Modal
+    <Drawer
       :open="!!insightDetail"
       :title="insightDetail?.title || 'AI 洞察'"
-      width="min(760px, 92vw)"
+      icon="sparkle"
+      width="680px"
       @close="insightDetailId = ''"
     >
       <InsightPanorama v-if="insightDetail" :card="insightDetail" />
-    </Modal>
+    </Drawer>
   </div>
 </template>
 

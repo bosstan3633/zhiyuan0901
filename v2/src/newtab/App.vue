@@ -29,6 +29,7 @@ import { emitOpenDrawer, onOpenDrawer, setPendingDrawer, onOpenPanel } from '@/s
 // R160（P1）：详情抽屉（10KB 源）同走按需挂载——首个打开事件到达时挂载，事件经 bus 暂存回放
 const ResourceDetailDrawer = defineAsyncComponent(() => import('./components/ResourceDetailDrawer.vue'))
 const TopicDetailDrawer = defineAsyncComponent(() => import('./components/compass/TopicDetailDrawer.vue'))
+const CuriosityDetailHost = defineAsyncComponent(() => import('./components/compass/CuriosityPanel.vue'))
 
 const router = useRouter()
 const route = useRoute()
@@ -60,15 +61,20 @@ watch(globalPopups, (v) => { if (v && pendingPanel) { const p = pendingPanel; pe
 onOpenPanel((p) => gpOpen(p.name, p.prefill))
 const detailDrawerMounted = ref(false)
 const topicDrawerMounted = ref(false)
+const curioDrawerMounted = ref(false)
 // R160（P1）：抽屉未挂载时首个 bus 事件先挂载 + 暂存（抽屉挂载后自取自开）
 onOpenDrawer((p) => {
-  // 只有懒挂载的全局抽屉需要排队回放；任务/好奇心/项目/策展台由各自常驻宿主消费。
   if (p.kind === 'topic') {
     topicDrawerMounted.value = true
     setPendingDrawer(p)
   } else if (p.kind === 'res') {
     detailDrawerMounted.value = true
     setPendingDrawer(p)
+  } else if (p.kind === 'curio' && route.name !== 'settings' && !route.path.startsWith('/deck')) {
+    if (!curioDrawerMounted.value) {
+      curioDrawerMounted.value = true
+      setPendingDrawer(p)
+    }
   }
 })
 
@@ -799,6 +805,7 @@ const backupReminderDot = computed(() => {
     <GlobalPopups v-if="gpMounted" ref="globalPopups" />
     <ResourceDetailDrawer v-if="detailDrawerMounted" />
     <TopicDetailDrawer v-if="topicDrawerMounted" />
+    <CuriosityDetailHost v-if="curioDrawerMounted" details-only details-host="global" />
     <Toast />
     <ConfirmDialog />
   </div>
