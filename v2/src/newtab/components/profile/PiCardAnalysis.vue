@@ -29,6 +29,8 @@ const props = defineProps<{
   lcCards: LifecycleCard[]
   focusFilter?: 'active' | 'cooling' | 'archived'
   hideHeader?: boolean
+  hideFocus?: boolean
+  hideLifecycle?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -1229,7 +1231,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
       </section>
     </section>
 
-    <section class="pi-mod pi-focus-analysis" aria-label="今日三件事数据分析">
+    <section v-if="!hideFocus" class="pi-mod pi-focus-analysis" aria-label="今日三件事数据分析">
       <div class="pi-mod-h">
         <span class="pi-mod-ico"><Icon name="compass" :size="13" /></span>
         <div class="pi-mod-t"><h2>三件事，是否持续推进<span class="en">DAILY FOCUS</span></h2><p>只看任务 / 选题的真实 active slots；同卡同日一次，隐藏展示仍计入历史。</p></div>
@@ -1260,7 +1262,7 @@ const funnelSteps = computed<FunnelStep[]>(() => {
       </div>
     </section>
 
-    <section class="pi-mod" id="lc-sec">
+    <section v-if="!hideLifecycle" class="pi-mod" id="lc-sec">
       <div class="pi-mod-h">
         <div class="pi-mod-t"><h2>资源生命周期与高价值沉睡证据唤醒</h2><p>活跃 / 冷却 / 归档，把仍有价值的证据重新带回工作面。</p></div>
         <button class="pi-btn sm line pi-lc-settings" @click="emit('lc-settings')"><Icon name="settings" :size="13" /> 阈值设置</button>

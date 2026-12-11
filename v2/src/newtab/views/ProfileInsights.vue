@@ -1,76 +1,49 @@
 <script setup lang="ts">
-
 /**
- * V4.7.2：画像洞察页 —— 概览 + 时间轴 / 热力图双视图。
+ * V4.13.0：画像洞察 R05 全界面重构 —— 双栏命令台 + 四视角观测舞台（对齐 R04 方向台）。
  *
- * 本版把已确认的高保真原型落为生产：
- *   §0 PiHero 页头（标题 / 使命与主攻 / 全库读数 / 刷新、导出、全部记录）
- *   §1 PiOverview 首屏双栏（左：本周方向；右：今天三件事）
- *   §2 观察范围双视图：卡片分析（默认）/ 时间轴。
- *     ① PiTimeline 按自然日倒序平铺写入与修改过的卡片，点卡看详情并可定位回卡片池；
- *     ② PiYear     保留既有年度热力图与资源生命周期。
+ *   左栏：ProfileCommandRail（304px 粘性可折叠，会话级记忆 zy.profile.railCollapsed）
+ *     - Zone 1 知源指数北极星卡 + 档位弹层 + 五维进度条
+ *     - Zone 2 全库单源账本 2×2 Bento + 本月/导入胶囊 + 标签熵
+ *     - Zone 3 四大观测视角（总览 / 卡片分析 / 时间轴 / 生命周期）
+ *     - Zone 4 系统哨兵底栏（高价值冷却告警 + 全部记录 + 错误日志 + 刷新）
  *
- * 单段切换取代四段纵向堆叠：★W17-C09 起默认「今天」；页签与左轨
- * 共用 activeRange，只切换当前时间尺度，不滚动到隐藏的段落。点热力格直接打开该日战报。
+ *   右栏：50px 粘性舞台栏 + 1180px 主画布
+ *     - 舞台栏：折叠态展开按钮 + 实时中性读数条 + 四视角分段切换器 + AI 洞察 / 资源周报 / 导出
+ *     - 视角 1 总览（overview）：年度热力图 + 2+2 资产活水↔行动对齐健康带 + 今日三件事节律
+ *     - 视角 2 卡片分析（analysis）：四卡型胶囊切换 + 生命推进链 + 双列联动分析工作台
+ *     - 视角 3 时间轴（timeline）：近 30 天写入、状态修改与 AI 洞察归档卡片流
+ *     - 视角 4 生命周期（lifecycle）：资源活跃 / 高价值冷却唤醒 / 归档管理 + 阈值设置
  *
- * 决策落实：
- *   D1 六维砍掉 → PiRhythm 用复盘段真实 kpisOf 六枚
- *   D3 下钻维持既有形态（胶囊→抽屉 / 中央大弹层只留战报与复盘）
- *   D4 ReviewPanel → 中央弹窗（Teleport）——★W13-D5 退役（2026-10-16 用户拍板）：复盘能力全量
- *     常驻页面四段，宿主零挂载；组件文件保留待复用；PiYear「目标对账」按钮随迁下线）
- *   T8 DashboardOverview 退役（本页不再引用；文件删除另行处理）
- *
- * 数据桥口径不变：readEventLog 优先，空日志回退卡片时间派生；只读 store.data 快照，
- * 写操作只经 store.persist()（lifecycle 三写 + 报告落卡）。
+ * 100% 保留既有抽屉、弹窗、AI 洞察归档、本周资源周报、今日战报宿主与零静态 AI 入口红线。
  */
-/* ★W13-D5：ReviewPanel 弹窗挂载退役（2026-10-16）——组件文件保留待复用，宿主零 import。
-   ★W13-T7：周期四尺度诊断入口随后整体退役，宿主不再构造 concise/conciseCtx，导出只保留事实读数。 */
-
 import Icon from '@/shared/components/Icon.vue'
 import Modal from '@/shared/components/Modal.vue'
 import '@/newtab/components/dashboard/dashboard.css'
 import '@/newtab/components/profile/pi-timeline.css'
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useAppStore } from '@/newtab/stores/app'
-import type { AppData, TaskCard, ResourceCard } from '@/shared/models'
-import type { CardEvent } from '@/shared/utils/eventLog'
-import { readEventLog } from '@/shared/utils/eventLog'
-import { readErrorLog, subscribeErrorLog } from '@/shared/utils/runtimeError'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { showToast } from '@/shared/components/toast'
-import { saveUIPrefs } from '@/shared/storage/repository'
-import { downloadText, stampDay } from '@/shared/utils/download'
-import { uid } from '@/shared/utils'
-import {
-  snoozeCard, reactivateCard, setCoolingDays,
-  coolingDefaultDaysOf, setCoolingDefaultDays, lifecycleState, coolingMsOf
-} from '@/shared/utils/lifecycle'
-import type { LifecycleCard } from '@/newtab/components/LifecyclePanel.vue'
 import type { AiJob } from '@/shared/ai/job'
-import {
-  computeTagEntropy, todayKey,
-  computeTaskSupportRate, computeMainFocusShare, windowOf, tasksOfDirection,
-  objectivesOf
-} from '@/shared/utils/reviewReport'
-import type { DirLike, TaskLike } from '@/shared/utils/reviewReport'
-import PiHero from '@/newtab/components/profile/PiHero.vue'
-import { useCuriosity } from '@/newtab/stores/curiosity'
+import { computeTagEntropy, todayKey, yearAgg } from '@/shared/utils/reviewReport'
+import { emptyDay, explainDayScore } from '@/shared/utils/dailyStats'
+import ProfileCommandRail, { type ProfileLens } from '@/newtab/components/profile/ProfileCommandRail.vue'
 import PiAnnualHeatmap from '@/newtab/components/profile/PiAnnualHeatmap.vue'
 import PiCardAnalysis from '@/newtab/components/profile/PiCardAnalysis.vue'
 import PiLibraryPulse from '@/newtab/components/profile/PiLibraryPulse.vue'
+import PiDailyFocusPanel from '@/newtab/components/profile/PiDailyFocusPanel.vue'
 import PiYearMetricDrawer from '@/newtab/components/profile/PiYearMetricDrawer.vue'
-import { useCompass } from '@/newtab/stores/compass'
 import PiTimeline, { type PiTimelineEntry, type TimelineFilter } from '@/newtab/components/profile/PiTimeline.vue'
+import LifecyclePanel from '@/newtab/components/LifecyclePanel.vue'
+import ExportMenu from '@/newtab/components/dashboard/ExportMenu.vue'
 import { openTopicOutcome } from '@/shared/utils/topicOutcome'
 import { openExternalLink, toOpenableRawLink } from '@/shared/utils/link'
 import { AiDrawer } from '@/newtab/components/lazyAiDrawer'
-import DashboardLogDrawer, { type LogPreset } from '@/newtab/components/dashboard/DashboardLogDrawer.vue'
+import DashboardLogDrawer from '@/newtab/components/dashboard/DashboardLogDrawer.vue'
 import TaskDetailDrawer from '@/newtab/components/compass/TaskDetailDrawer.vue'
 import { recordCardOpen } from '@/shared/storage/stats'
-import { useDashboardStats } from '@/newtab/components/dashboard/useDashboardStats'
 import TodayBattleHost from '@/newtab/components/dashboard/TodayBattleHost.vue'
 import InsightPanorama from '@/newtab/components/insight/InsightPanorama.vue'
-import { useResourceOpen } from '@/newtab/composables/useResourceOpen'
 import { emitOpenDrawer } from '@/shared/utils/bus'
 import PiTagDistributionDrawer from '@/newtab/components/profile/PiTagDistributionDrawer.vue'
 import PiMetricDetailDrawer, { type PiStatRow, type PiReconCell } from '@/newtab/components/profile/PiMetricDetailDrawer.vue'
@@ -78,41 +51,31 @@ import PiZhiyuanIndexDrawer from '@/newtab/components/profile/PiZhiyuanIndexDraw
 import PiLifecycleSettingsModal from '@/newtab/components/profile/PiLifecycleSettingsModal.vue'
 import { monthStartAt, type AnyLiveCard } from '@/shared/analytics/cardInventory'
 import type { ZhiyuanIndexResult } from '@/shared/analytics/zhiyuanIndex'
-import { useProfileInsights, type GFlat, type StatDrawerType, type StatRow, type TagOptimizeJob } from './useProfileInsights'
+import { useProfileInsights, type StatDrawerType } from './useProfileInsights'
 import { useCardAnalysis } from './useCardAnalysis'
 import type { CardAnalysisKind } from './useCardAnalysis'
+
 const {
   router, store, gd, taskDetailRef, battleHost,
-  openResourceLink, focusedProjects, projectProgress, projectTasksOf, isProjectStalled,
-  isProjectDone, pageSub, eventLog, logEmpty, gStartOfToday,
-  refreshEventLog, gFlat, derivedEvents, timelineEvents, gResLive,
-  gTaskLive, gCurioLive, linkCardCount, dash, dashYear,
-  dashSelDay, dashStats, dashDirections, dashTasks, heroTotal,
-  tagLists, heroEntropy, topTags, heroKindCounts, heroTopTags,
-  gTopicLive, topicPublished, topicSupported, topicMonthAdded,
-  heroSupportRate, heroFocusShare, heroMission, heroFocusProjects, supportedTaskIds,
-  focusProjectIds, todayAdd, todayCalled, todayFocus, projNameById,
-  matchResourcesOf, todayRows, todayFilled, todayAmmo,
-  overviewWeekRange,
+  openResourceLink, gStartOfToday, timelineEvents, gResLive,
+  gTaskLive, gCurioLive, linkCardCount, dashYear,
+  dashSelDay, dashStats, heroKindCounts, gTopicLive,
+  heroMission, heroFocusProjects,
   logOpen, logPreset, openLog, openLogFocus, statDrawer,
-  tagInsightOpen, tagAiJob, goalDirId, topicTag, totalCards,
-  statList, todayCreatedEventIds, todayCalledIds, todayInCards, todayCalledCards,
-  ammoSplit, ammoCards, coolingCards, STAT_PAGE, statPage,
+  tagInsightOpen, tagAiJob,
+  statList, STAT_PAGE, statPage,
   statSearch, openStatDrawer, statFiltered, statPageCount, statShown,
   statGo, openStatCard, openTagDistribution, runTagOptimizeAi, statDrawerTitle,
-  statReconcile, statReconcileNote, gStartOfWeek, gStartOfMonth, todayImportCount,
-  weekImportCount, lcCards, lcFind, onLcArchive, onLcSnooze,
+  statReconcile, statReconcileNote, todayImportCount,
+  lcCards, onLcArchive, onLcSnooze,
   onLcReactivate, onLcSetDays, onLcLocate, lcSetOpen, lcDefaultDraft,
-  saveLcDefault, lcFocus, yCoolHigh, yDirFit, wakeCooling,
+  saveLcDefault, lcFocus,
   onYearDrill, yearMetricDrawer, yearMetricMode, yearMetricTitle, yearMetricNote,
   yearMetricDays, yearMetricCardRows, openYearMetricDay, openYearMetricCard,
-  openTodayBattle, openDayBattle, onHeroDrill, onHeroRefresh,
+  openDayBattle, onHeroRefresh,
   heroRefreshing, heroLastRefreshedAt, heroRefreshError,
-  gotoCompass, onHeroExport, onTodayDrill, onRhythmDrill, mEntTrend,
-  mTopics, mUntagged, mFunnel, mProjected,
-  onMonthDrill, onMonthTopic, onGoalDrill,
-  errorLogCount, refreshErrorCount, offErrLog, exportErrorLog, fmtDayKey,
-  fmtDay,
+  onHeroExport,
+  errorLogCount, exportErrorLog,
 } = useProfileInsights()
 
 const route = useRoute()
@@ -125,34 +88,77 @@ const CARD_KIND_LABEL: Record<CardAnalysisKind, string> = {
   topic: '选题卡',
 }
 
-type ProfileView = 'timeline' | 'analysis'
-function initialProfileView(): ProfileView {
+/* ===== 命令栏折叠态（会话级本机记忆，对齐 R04 方向台） ===== */
+const RAIL_STORAGE_KEY = 'zy.profile.railCollapsed'
+function loadRailCollapsed(): boolean {
+  try { return localStorage.getItem(RAIL_STORAGE_KEY) === '1' } catch { return false }
+}
+const railCollapsed = ref<boolean>(loadRailCollapsed())
+function toggleRailCollapsed(): void {
+  railCollapsed.value = !railCollapsed.value
+  try { localStorage.setItem(RAIL_STORAGE_KEY, railCollapsed.value ? '1' : '0') } catch { /* ignore */ }
+}
+
+/* ===== 四视角状态与深链路由兼容 ===== */
+const PROFILE_LENSES: ProfileLens[] = ['overview', 'analysis', 'timeline', 'lifecycle']
+const LENS_META: Array<{ key: ProfileLens; label: string }> = [
+  { key: 'overview', label: '总览' },
+  { key: 'analysis', label: '卡片分析' },
+  { key: 'timeline', label: '时间轴' },
+  { key: 'lifecycle', label: '生命周期' },
+]
+
+function initialProfileLens(): ProfileLens {
   if (route.query.view === 'timeline') return 'timeline'
-  return 'analysis'
+  if (route.query.view === 'analysis' || route.query.view === 'heatmap') return 'analysis'
+  if (route.query.view === 'lifecycle' || route.hash === '#lc-sec' || route.hash === '#lifecycle') return 'lifecycle'
+  return 'overview'
 }
-const profileView = ref<ProfileView>(initialProfileView())
-const PROFILE_VIEWS: ProfileView[] = ['timeline', 'analysis']
-function activateProfileView(view: ProfileView, moveFocus = false): void {
-  profileView.value = view
+const activeLens = ref<ProfileLens>(initialProfileLens())
+
+function activateLens(lens: ProfileLens, moveFocus = false): void {
+  activeLens.value = lens
   if (!moveFocus) return
-  requestAnimationFrame(() => document.getElementById(`pi-view-tab-${view}`)?.focus())
+  requestAnimationFrame(() => document.getElementById(`pi-lens-tab-${lens}`)?.focus())
 }
-function onProfileViewKeydown(event: KeyboardEvent, current: ProfileView): void {
-  const index = PROFILE_VIEWS.indexOf(current)
+
+function onLensKeydown(event: KeyboardEvent, current: ProfileLens): void {
+  const index = PROFILE_LENSES.indexOf(current)
   if (event.key === 'ArrowRight') {
     event.preventDefault()
-    activateProfileView(PROFILE_VIEWS[(index + 1) % PROFILE_VIEWS.length], true)
+    activateLens(PROFILE_LENSES[(index + 1) % PROFILE_LENSES.length], true)
   } else if (event.key === 'ArrowLeft') {
     event.preventDefault()
-    activateProfileView(PROFILE_VIEWS[(index - 1 + PROFILE_VIEWS.length) % PROFILE_VIEWS.length], true)
+    activateLens(PROFILE_LENSES[(index - 1 + PROFILE_LENSES.length) % PROFILE_LENSES.length], true)
   } else if (event.key === 'Home') {
     event.preventDefault()
-    activateProfileView(PROFILE_VIEWS[0], true)
+    activateLens(PROFILE_LENSES[0], true)
   } else if (event.key === 'End') {
     event.preventDefault()
-    activateProfileView(PROFILE_VIEWS[PROFILE_VIEWS.length - 1], true)
+    activateLens(PROFILE_LENSES[PROFILE_LENSES.length - 1], true)
   }
 }
+
+function onRailSelectKind(kind: CardAnalysisKind): void {
+  activeCardKind.value = kind
+  activeLens.value = 'analysis'
+}
+
+/* ===== 舞台栏实时中性读数 ===== */
+const todayStr = computed(() => todayKey())
+const todayScoreVal = computed(() => {
+  const rec = dashStats.value.days[todayStr.value] || emptyDay()
+  const score = explainDayScore(rec, timelineEvents.value, todayStr.value).total
+  return Number.isInteger(score) ? String(score) : score.toFixed(1)
+})
+const yearActiveDays = computed(() => yearAgg(dashStats.value, dashYear.value).act)
+const highValueCoolingCount = computed(() => cardAnalysis.value.inventory.highValueCooling)
+
+const timelineWindowStart = Date.now() - 30 * 24 * 60 * 60 * 1000
+const timelineRecentCount = computed(() =>
+  timelineEvents.value.filter(ev => ev.ts >= timelineWindowStart && ev.kind !== 'system' && ['create', 'status'].includes(ev.action)).length)
+
+/* ===== 时间轴与卡片明细下钻 ===== */
 function openTimelineEntry(entry: PiTimelineEntry): void {
   if (entry.kind === 'task') {
     const task = gd.value.tasks.find(row => row.id === entry.id && !row.deletedAt)
@@ -162,9 +168,6 @@ function openTimelineEntry(entry: PiTimelineEntry): void {
       return
     }
   }
-  /* V4.9.0：洞察卡没有四类池卡那种详情宿主（`emitOpenDrawer` 的 kind 枚举里没有它），
-     落进下面兜底会被误报「该卡片已不在库中」。点条目要能读到全文 —— 走洞察详情弹层。
-     注意：V4.7.6 退役的摘要抽屉不得回挂（159 / 163 两枚负锚在盯），所以这里另起只读弹层。 */
   if (entry.kind === 'aiInsight') {
     const card = (gd.value.aiInsights || []).find(row => row.id === entry.id && !row.deletedAt)
     if (card) {
@@ -181,8 +184,6 @@ function openTimelineEntry(entry: PiTimelineEntry): void {
 }
 
 function openTimelineEntryLink(entry: PiTimelineEntry): void {
-  /* V4.9.0：洞察卡本体没有链接（出处链接在 sources 里），双击不该报「没有可打开的链接」——
-     引导用户单击看全文，那里才列出可核实的出处。 */
   if (entry.kind === 'aiInsight') {
     showToast('洞察卡的出处链接在详情里，单击卡片查看全文')
     return
@@ -222,6 +223,7 @@ function openAnalysisCard(payload: { kind: CardAnalysisKind; id: string }): void
   emitOpenDrawer({ kind: drawerKind, id: payload.id })
 }
 
+/* ===== 本月新增 / 今日导入抽屉 ===== */
 type LibraryAddedScope = 'month' | 'import'
 const libraryAddedOpen = ref(false)
 const libraryAddedScope = ref<LibraryAddedScope>('month')
@@ -314,15 +316,6 @@ function openZhiyuanIndexHelp(index: ZhiyuanIndexResult): void {
   zhiyuanIndexHelpOpen.value = true
 }
 
-/**
- * V4.9.0：时间轴点洞察卡 → 全文弹层。
- *
- * 为什么不能回挂已退役的摘要抽屉：V4.7.6 拍板「时间轴单击一律进完整详情，摘要抽屉退役」，
- * 两枚回归负锚（159 / 163）明确禁止本页再出现那个组件标签。
- * 洞察卡没有四类池卡的详情宿主，所以给它一个只读全文弹层，不动既有抽屉链路。
- * ★V4.9.0：弹层正文已换成 `InsightPanorama`（全景图 + 逻辑引导线），时间与覆盖度读数
- * 由该组件从卡片自读 —— 本文件不再各排一套（原 `fmtInsightAt` 随迁退役）。
- */
 const insightDetailId = ref('')
 const insightDetail = computed(() =>
   (gd.value.aiInsights || []).find(row => row.id === insightDetailId.value && !row.deletedAt) || null)
@@ -336,22 +329,13 @@ function onLibraryPulseDrill(key: 'all' | 'effective-support' | 'focus' | 'yr-ac
   if (key === 'yr-active' || key === 'yr-streak' || key === 'yr-high') onYearDrill(key)
 }
 
-/* V4.4.0：周期控制与模块级 AI 洞察放在同一个控制条里。
-   洞察只读当前范围事实，手动触发。
-   ★V4.9.0：不再「临时展示、不写回 AppData」—— 生成成功后归档成独立的 AI 洞察卡
-   （`AppData.aiInsights`），用户可在卡片池与时间轴复读。 */
+/* ===== AI 洞察与本周资源周报（严格 dynamic import，入口零 AI 字面量） ===== */
 const profileInsight = ref('')
 const profileInsightState = ref<'idle' | 'run' | 'done' | 'off'>('idle')
 const profileInsightError = ref('')
-/** V4.9.0：归档回执（成功 / 失败都要回显 —— 落盘结果必须可确认）。 */
 const profileInsightSaved = ref('')
 let profileInsightAbort: AbortController | null = null
 
-/* V4.9.3 · 资源周报入口。
-   调度台「AI 洞察」页签右上角 V4.9.2 就补了真实触发点，但用户在画像洞察页找不到它 ——
-   画像是「看资源」的地方，而周报的分析对象正是本周新采集的资源卡。
-   两处走同一个 buildResourceWeeklyJob，归档键 `week:<周一>` 一致 ⇒ 同一周重跑更新同一张卡，
-   不会因为入口多了一个就多出第二张。工厂与 AI 栈全部 dynamic import（启动链零 AI）。 */
 const weeklyJob = shallowRef<AiJob | null>(null)
 const weeklyBusy = ref(false)
 async function generateResourceWeekly(): Promise<void> {
@@ -373,14 +357,6 @@ async function generateResourceWeekly(): Promise<void> {
   }
 }
 
-/**
- * V4.9.2：时间轴的分域（用户在时间轴上选了哪类卡）。
- *
- * 为什么必须接出来：用户点「资源」再看 AI 洞察，要的是「这段时间的资源卡发生了什么」，
- * 而不是把任务卡和好奇心卡一起倒进模型。分域同时决定三件事：
- * 投料事实（`profileInsightFacts`）、取证清单（`profileInsightSources`）、归档键
- * （`timeline:${kind}:${day}`）—— 归档键带卡型，同一天换一个 tab 再生成不会互相覆盖。
- */
 const timelineKind = ref<TimelineFilter>('all')
 const TIMELINE_KIND_LABEL: Partial<Record<TimelineFilter, string>> = {
   resource: '资源卡',
@@ -395,76 +371,14 @@ const timelineKindLabel = computed(() => timelineKind.value === 'all'
   : TIMELINE_KIND_LABEL[timelineKind.value] || '')
 
 const profileRangeLabel = computed(() => {
-  if (profileView.value !== 'timeline') return `${CARD_KIND_LABEL[activeCardKind.value]}分析`
-  return timelineKindLabel.value ? `时间轴 · ${timelineKindLabel.value}` : '时间轴'
-})
-const timelineWindowStart = Date.now() - 30 * 24 * 60 * 60 * 1000
-
-/**
- * V4.9.0：归档用的出处快照 + 覆盖明细。
- *
- * 为什么不在归档时现算：`archiveInsight` 的 `sources` 约定是**取证快照**（标题 + 安全链接 +
- * status），不持有任何池卡 id —— 卡间零挂载红线要求这里只能落字符串。所以先把当前范围
- * 真正读到的那几张卡定下来，再让 `coverage` 如实反映「应处理 / 已读 / 资料不足 / 失败」，
- * 免得报告永远写着「应处理 1 · 已读 1」这种自欺读数。
- *
- * 取证口径与 `profileInsightFacts` 同源：时间轴视图读近 30 天事件里出现过的活卡，
- * 卡片分析视图读当前卡型的在库活卡。链接只留 `toOpenableRawLink` 认可的安全形式，
- * 其余（本地路径 / 脏串）一律丢链接只留标题。
- */
-const profileInsightSources = computed<Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }>>(() => {
-  const rows: Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }> = []
-  if (profileView.value === 'timeline') {
-    /* V4.9.2：只取当前时间轴分域内的卡。选「资源」就只取证资源卡，
-       不把任务卡 / 好奇心卡混进资源分析的出处清单。 */
-    const scoped = (kind: string): boolean => {
-      if (timelineKind.value === 'all') return true
-      if (timelineKind.value === 'focus') return kind === 'task' || kind === 'topic'
-      return kind === timelineKind.value
-    }
-    const seen = new Set<string>()
-    for (const event of timelineEvents.value) {
-      if (event.kind === 'system' || event.ts < timelineWindowStart) continue
-      if (!scoped(event.kind)) continue
-      if (!['create', 'status'].includes(event.action)) continue
-      const key = `${event.kind}:${event.cardId}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      const card = cardSnapshotOf(event.kind, event.cardId)
-      if (!card) continue
-      rows.push(card)
-      if (rows.length >= 12) break
-    }
-    return rows
+  if (activeLens.value === 'timeline') {
+    return timelineKindLabel.value ? `时间轴 · ${timelineKindLabel.value}` : '时间轴'
   }
-  const live = activeCardKind.value === 'task' ? gTaskLive.value
-    : activeCardKind.value === 'resource' ? gResLive.value
-      : activeCardKind.value === 'curiosity' ? gCurioLive.value
-        : gTopicLive.value
-  for (const card of live.slice(0, 12)) {
-    const title = card.kind === 'curiosity' ? (card.question || '（无标题好奇）') : (card.title || '（无标题卡片）')
-    const url = toOpenableRawLink(card.kind === 'curiosity' ? card.sourceUrl : card.link)
-    rows.push({ title, ...(url ? { url } : {}), status: url ? 'ok' : 'partial', ...(url ? {} : { note: '无可打开链接，仅取标题' }) })
-  }
-  return rows
-})
-const profileInsightCoverage = computed(() => {
-  const rows = profileInsightSources.value
-  return {
-    expected: rows.length,
-    read: rows.filter(row => row.status === 'ok').length,
-    partial: rows.filter(row => row.status === 'partial').length,
-    failed: rows.filter(row => row.status === 'failed').length,
-  }
+  if (activeLens.value === 'lifecycle') return '资源生命周期'
+  if (activeLens.value === 'overview') return '全库总览与年度脉搏'
+  return `${CARD_KIND_LABEL[activeCardKind.value]}分析`
 })
 
-/**
- * 取一张活卡的出处快照（标题 + 安全链接 + status）；软删或不在库返回 null。
- *
- * 为什么不直接复用 PiTimeline 的 `cardOf`：那一支只服务时间轴渲染、返回的是
- * `projectId` / `metricId` 这类**指向别的卡的 id**，拿去做归档出处就破了零挂载。
- * 这里只产出字符串快照，与 `AiInsightCard.sources` 的约定一一对应。
- */
 function cardSnapshotOf(kind: string, id: string): { title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string } | null {
   let title = ''
   let rawLink = ''
@@ -495,6 +409,60 @@ function cardSnapshotOf(kind: string, id: string): { title: string; url?: string
   return { title, ...(url ? { url } : {}), status: url ? 'ok' : 'partial', ...(url ? {} : { note: '无可打开链接，仅取标题' }) }
 }
 
+const profileInsightSources = computed<Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }>>(() => {
+  const rows: Array<{ title: string; url?: string; status: 'ok' | 'partial' | 'failed'; note?: string }> = []
+  if (activeLens.value === 'timeline') {
+    const scoped = (kind: string): boolean => {
+      if (timelineKind.value === 'all') return true
+      if (timelineKind.value === 'focus') return kind === 'task' || kind === 'topic'
+      return kind === timelineKind.value
+    }
+    const seen = new Set<string>()
+    for (const event of timelineEvents.value) {
+      if (event.kind === 'system' || event.ts < timelineWindowStart) continue
+      if (!scoped(event.kind)) continue
+      if (!['create', 'status'].includes(event.action)) continue
+      const key = `${event.kind}:${event.cardId}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const card = cardSnapshotOf(event.kind, event.cardId)
+      if (!card) continue
+      rows.push(card)
+      if (rows.length >= 12) break
+    }
+    return rows
+  }
+  if (activeLens.value === 'lifecycle') {
+    for (const card of gResLive.value.slice(0, 12)) {
+      const url = toOpenableRawLink(card.link)
+      rows.push({ title: card.title || '（无标题资源）', ...(url ? { url } : {}), status: url ? 'ok' : 'partial', ...(url ? {} : { note: '无可打开链接，仅取标题' }) })
+    }
+    return rows
+  }
+  const live = activeLens.value === 'overview'
+    ? [...gTaskLive.value.slice(0, 6), ...gResLive.value.slice(0, 6)]
+    : activeCardKind.value === 'task' ? gTaskLive.value
+      : activeCardKind.value === 'resource' ? gResLive.value
+        : activeCardKind.value === 'curiosity' ? gCurioLive.value
+          : gTopicLive.value
+  for (const card of live.slice(0, 12)) {
+    const title = card.kind === 'curiosity' ? (card.question || '（无标题好奇）') : (card.title || '（无标题卡片）')
+    const url = toOpenableRawLink(card.kind === 'curiosity' ? card.sourceUrl : card.link)
+    rows.push({ title, ...(url ? { url } : {}), status: url ? 'ok' : 'partial', ...(url ? {} : { note: '无可打开链接，仅取标题' }) })
+  }
+  return rows
+})
+
+const profileInsightCoverage = computed(() => {
+  const rows = profileInsightSources.value
+  return {
+    expected: rows.length,
+    read: rows.filter(row => row.status === 'ok').length,
+    partial: rows.filter(row => row.status === 'partial').length,
+    failed: rows.filter(row => row.status === 'failed').length,
+  }
+})
+
 const directionContext = computed(() => {
   const compass = gd.value.compass
   if (!compass) return ['方向树：暂未配置']
@@ -513,7 +481,7 @@ const directionContext = computed(() => {
 })
 
 const profileInsightFacts = computed(() => {
-  if (profileView.value === 'timeline') {
+  if (activeLens.value === 'timeline') {
     const scoped = (kind: string): boolean => {
       if (timelineKind.value === 'all') return true
       if (timelineKind.value === 'focus') return kind === 'task' || kind === 'topic'
@@ -552,10 +520,25 @@ const profileInsightFacts = computed(() => {
     `当前全库：${a.inventory.counts.resource} 资源 / ${a.inventory.counts.task} 任务 / ${a.inventory.counts.curiosity} 好奇心 / ${a.inventory.counts.topic} 选题；本月新增 ${a.inventory.monthAdded} 张`,
     `近 12 个月活跃资产：${a.inventory.active12m} 张；高价值冷却：${a.inventory.highValueCooling} 张；任务有效资源支撑率：${a.evidence.effectiveTaskSupportRate}%；近 30 天精力落主攻：${a.focusShare}%`,
   ]
+  if (activeLens.value === 'overview') {
+    return [
+      `年度活跃：${dashYear.value} 年累计活跃 ${yearActiveDays.value} 天；今日热力 ${todayScoreVal.value} 分`,
+      `任务完成：${a.task.doneCount}/${a.task.liveCount}（${a.task.doneRate}%）；曾进入三件事 ${a.task.focusEnteredCount} 张`,
+      `资源调用：近 30 天调出 ${a.resource.recentCalledCount} 张，零引用 ${a.resource.zeroReferenceCount} 张`,
+      ...common,
+    ]
+  }
+  if (activeLens.value === 'lifecycle') {
+    const b = a.resource
+    return [
+      `资源生命周期：在库 ${b.liveCount} 张，近 30 天真实调出 ${b.recentCalledCount} 张，高价值冷却 ${b.highValueCoolingCount} 张`,
+      `零引用 ${b.zeroReferenceCount} 张，从未调用 ${b.neverCalledCount} 张，无可用链接 ${b.noLinkCount} 张`,
+      ...common,
+    ]
+  }
   if (activeCardKind.value === 'task') {
     const block = a.task
-    const projectTop = block.projectDistribution.slice(0, 4)
-      .map(row => `${row.label} ${row.count}`).join(' / ')
+    const projectTop = block.projectDistribution.slice(0, 4).map(row => `${row.label} ${row.count}`).join(' / ')
     return [
       `任务卡在库 ${block.liveCount} 张；完成 ${block.doneCount} 张（${block.doneRate}%）；挂项目或指标 ${block.attachedCount} 张（项目 ${block.projectAttachedCount} / 指标 ${block.metricAttachedCount}）`,
       `已落图 ${block.scheduledCount} 张，未落图 ${block.unscheduledCount} 张`,
@@ -573,7 +556,6 @@ const profileInsightFacts = computed(() => {
       `被活任务引用 ${block.taskReferencedCount} 张；零引用 ${block.zeroReferenceCount} 张；近 30 天真实调出 ${block.recentCalledCount} 张`,
       `从未调用 ${block.neverCalledCount} 张；高价值冷却 ${block.highValueCoolingCount} 张（冷却且历史调用 ≥ 3）`,
       `链接构成：${links || '暂无'}`,
-      `资源引用按当前关系表统计，解绑会立即回落，不把关系表当历史墓碑`,
       ...common,
     ]
   }
@@ -583,16 +565,15 @@ const profileInsightFacts = computed(() => {
       `好奇心卡在库 ${block.liveCount} 张；待探索 ${block.todoCount} / 探索中 ${block.doingCount} / 已求证 ${block.doneCount} / 已搁置 ${block.shelfCount}`,
       `有来源 ${block.sourcedCount} 张；有附件 ${block.assetCount} 张；有资源支撑 ${block.supportedCount} 张`,
       `超过 30 天未动 ${block.staleCount} 张；已转化 ${block.convertedCount} 张（独立事实标记，不混入状态桶）`,
-      '好奇心卡没有项目 / 指标字段，不做伪分组；三件事历史频次只统计任务与选题',
       ...common,
     ]
   }
   const block = a.topic
   const statuses = block.statusDistribution.map(row => `${row.label} ${row.count}`).join(' / ')
   return [
-    `选题卡在库 ${block.liveCount} 张；完成 / 发布态 ${block.completedCount} 张（只读 topicStatuses.terminal，不推算真实发布时间）`,
+    `选题卡在库 ${block.liveCount} 张；完成 / 发布态 ${block.completedCount} 张（只读 topicStatuses.terminal）`,
     `有计划 ${block.plannedCount} 张；进入三件事 ${block.focusEnteredCount} 张，从未进入 ${block.focusNeverCount} 张，平均 ${block.focusAverageEntered} 次`,
-    `挂项目或指标 ${block.attachedCount} 张；有资源支撑 ${block.supportedCount} 张；本月新增 ${block.monthAddedCount} 张；近 30 天新增 ${block.recent30AddedCount} 张；有成果链接 ${block.outcomeCount} 张（不等同已发布）`,
+    `挂项目或指标 ${block.attachedCount} 张；有资源支撑 ${block.supportedCount} 张；本月新增 ${block.monthAddedCount} 张；近 30 天新增 ${block.recent30AddedCount} 张；有成果链接 ${block.outcomeCount} 张`,
     `选题状态分布：${statuses || '暂无'}`,
     ...common,
   ]
@@ -627,21 +608,15 @@ async function generateProfileInsight(): Promise<void> {
     const focusText = heroFocusProjects.value.length
       ? heroFocusProjects.value.map(p => `${p.name}（${p.progress}%，未完成 ${p.open} 项）`).join('；')
       : '暂无主攻项目'
-    /* 模板在**提问前**就要读到：用户在设置里自定义的章节必须逐段进 prompt、逐段落卡。
-       V4.9.2 之前只把各段要求拼成一段自然语言，模型只能写一大段，落卡时再硬拆三段 ——
-       用户自定义的第 4、5 段因此永远没有正文（被 `.filter` 静默丢掉）。 */
     const templates = await import('@/shared/ai/insightTemplates')
     const tpl = templates.templateFor('profile-insight')
     const templateExtra = tpl.extraQuestions || []
     const sectionBlock = templates.sectionPromptBlock(tpl)
 
-    /* V4.9.2：时间轴选了资源卡时，先读链接正文再分析。
-       纪律沿用 `linkFetch`：仅 http(s)、10s 超时、1500 字截断、会话缓存；
-       最多 12 张（与取证清单上限一致），失败只记缺口，不阻断生成。 */
     let linkDigest: string[] = []
     let linkRead = 0
     let linkFailed = 0
-    if (profileView.value === 'timeline' && timelineKind.value === 'resource') {
+    if (activeLens.value === 'timeline' && timelineKind.value === 'resource') {
       const linkMod = await import('@/shared/ai/linkFetch')
       const targets = profileInsightSources.value.filter(row => row.url).slice(0, 12)
       const reads = await Promise.all(targets.map(async row => {
@@ -694,33 +669,21 @@ async function generateProfileInsight(): Promise<void> {
     const clean = String(modelBodies['scope-conclusion'] || '').trim()
       || Object.values(modelBodies)[0]
       || raw.replace(/\s+/g, ' ').trim()
-    /* ★V4.9.2：不再把结论截到 200 字。
-       原先这里 `clean.length > 200 ? clean.slice(0,199)+'…'` 与 prompt 要求的
-       「200—260 字」直接冲突：模型正常写完就被砍掉尾巴，用户看到的是半句话。
-       结论是这张卡的主线，必须完整；长度控制交给 prompt 与 maxTokens，不在落库前静默截断。 */
     profileInsight.value = clean
     profileInsightState.value = profileInsight.value ? 'done' : 'idle'
-    /* V4.9.0：归档成独立 AI 洞察卡。
-       走 dynamic import —— 入口 chunk 禁 AI 字面量（entry-literals 门禁），
-       与 useDashboardReport 的落卡通道同一处理。归档失败不影响本次展示，但要回显原因。 */
+
     try {
       const archive = await import('@/shared/ai/insightArchive')
       const dayKey = new Date().toLocaleDateString('sv-SE')
-      /* 归档键 = 视图 + 日期（+ 时间轴分域 / 卡型）：同一天同一范围重跑**更新同一张卡**。
-         V4.9.2：时间轴带上分域 —— 同一天先看资源再改看任务，两张报告各自成卡，不互相覆盖。 */
-      const scopeKey = profileView.value === 'timeline'
+      const scopeKey = activeLens.value === 'timeline'
         ? `timeline:${timelineKind.value}:${dayKey}`
-        : `analysis:${activeCardKind.value}:${dayKey}`
-      /* 模板版本与章节结构都从模板表读 —— 用户自定义的章节顺序 / 标题 / 额外问题在这里生效。 */
+        : activeLens.value === 'analysis'
+          ? `analysis:${activeCardKind.value}:${dayKey}`
+          : `${activeLens.value}:${dayKey}`
       const templateVersion = tpl.version
       const titleFormat = tpl.titleFormat || '画像洞察 · {date}'
       const sectionKeys = tpl.sections.slice().sort((a, b) => a.order - b.order).map(s => s.key)
       const scopeLabel = `${profileRangeLabel.value} · ${dayKey}`
-      /**
-       * 章节正文：模型逐段给的就用模型的；模型漏写的段按**可见兜底**补，
-       * 并在正文里点名「模型未单独产出」—— 绝不静默删段，也绝不拿空串冒充。
-       * `sources-gaps` 始终追加取证与事实清单，保证报告可核对。
-       */
       const fallbackOf = (key: string): string => {
         if (key === 'sources-gaps') {
           return [
@@ -751,10 +714,7 @@ async function generateProfileInsight(): Promise<void> {
           scopeLabel,
           title: titleFormat.replace('{scope}', scopeLabel).replace('{date}', dayKey).slice(0, 80),
           summary: profileInsight.value,
-          /* 章节顺序与 key 跟模板走（用户改了模板，重跑即生效）；自定义章节现在也有正文。 */
-          sections: sectionKeys
-            .map(key => ({ key, title: sectionTitle[key] || key, body: sectionBody[key] })),
-          /* 出处只存快照（标题 + 安全链接 + status），不持有任何池卡 id —— 卡间零挂载。 */
+          sections: sectionKeys.map(key => ({ key, title: sectionTitle[key] || key, body: sectionBody[key] })),
           sources: profileInsightSources.value,
           coverage: profileInsightCoverage.value,
           templateVersion,
@@ -771,205 +731,381 @@ async function generateProfileInsight(): Promise<void> {
   }
 }
 
-watch([profileView, activeCardKind, timelineKind], resetProfileInsight)
-watch(() => route.query.view, value => {
-  if (value === 'timeline' || value === 'analysis') profileView.value = value
-  else if (value === 'heatmap') profileView.value = 'analysis'
+watch([activeLens, activeCardKind, timelineKind], resetProfileInsight)
+watch(() => [route.query.view, route.hash] as const, ([view, hash]) => {
+  if (view === 'timeline') activeLens.value = 'timeline'
+  else if (view === 'analysis' || view === 'heatmap') activeLens.value = 'analysis'
+  else if (view === 'lifecycle' || hash === '#lc-sec' || hash === '#lifecycle') activeLens.value = 'lifecycle'
+  else if (view === 'overview') activeLens.value = 'overview'
 })
 </script>
+
 <template>
-  <div class="pi-page">
-    <!-- ===== §0 Hero 页头：只保留页面级动作 ===== -->
-    <PiHero :error-count="errorLogCount" :refreshing="heroRefreshing"
-      @refresh="onHeroRefresh" @export="onHeroExport"
-      @export-error="exportErrorLog" @open-log="openLog('log')" />
-
-    <!-- ===== V4.8.1 §1 年度脉搏双栏：左年度热力图 + 右知源指数与在库构成 ===== -->
-    <div class="pi-top-grid">
-      <PiAnnualHeatmap :stats="dashStats" :year="dashYear" :sel-day="dashSelDay"
-        :events="timelineEvents" :live-link="linkCardCount"
-        @update:year="dashYear = $event" @update:sel-day="dashSelDay = $event"
-        @open-battle="openDayBattle" />
-
-      <PiLibraryPulse section="index" :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
-        :today-import="todayImportCount"
-        :refreshing="heroRefreshing" :last-updated-at="heroLastRefreshedAt" :refresh-error="heroRefreshError"
-        @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded"
-        @index-help="openZhiyuanIndexHelp" @refresh="onHeroRefresh" />
-    </div>
-
-    <!-- ===== V4.8.1 §2 2+2 语义分组健康带（资产活水 ↔ 行动对齐） ===== -->
-    <PiLibraryPulse section="health" :analysis="cardAnalysis" :stats="dashStats" :year="dashYear" :entropy="libraryTagEntropy"
+  <div class="profile-layout">
+    <!-- ===== 左侧 304px 可折叠画像命令栏 ===== -->
+    <ProfileCommandRail
+      :collapsed="railCollapsed"
+      :active-lens="activeLens"
+      :active-kind="activeCardKind"
+      :analysis="cardAnalysis"
+      :stats="dashStats"
+      :year="dashYear"
+      :entropy="libraryTagEntropy"
       :today-import="todayImportCount"
-      @drill="onLibraryPulseDrill" @tag="openTagDistribution" @month-added="openLibraryAdded"
-      @index-help="openZhiyuanIndexHelp" />
+      :timeline-count="timelineRecentCount"
+      :error-count="errorLogCount"
+      :refreshing="heroRefreshing"
+      :last-updated-at="heroLastRefreshedAt"
+      :refresh-error="heroRefreshError"
+      @toggle-collapse="toggleRailCollapsed"
+      @select-lens="activateLens"
+      @select-kind="onRailSelectKind"
+      @drill="onLibraryPulseDrill"
+      @month-added="openLibraryAdded"
+      @tag="openTagDistribution"
+      @index-help="openZhiyuanIndexHelp"
+      @open-log="openLog('log')"
+      @export-error="exportErrorLog"
+      @refresh="onHeroRefresh"
+    />
 
-    <!-- ===== V4.8.1 §3 合一分析工作区：观察视图 + 四卡型胶囊 + AI 洞察合一顶栏 ===== -->
-    <div class="pi-rmods pi-rmods-single pi-work-card">
-        <div class="pi-range-toolbar">
-          <div class="pi-range-control">
-            <div class="pi-view-tabs" role="tablist" aria-label="画像洞察观察视图">
-              <button
-                id="pi-view-tab-analysis"
-                type="button"
-                class="pi-view-tab"
-                :class="{ on: profileView === 'analysis' }"
-                data-profile-view="analysis"
-                role="tab"
-                :aria-selected="profileView === 'analysis'"
-                aria-controls="pi-view-panel-analysis"
-                :tabindex="profileView === 'analysis' ? 0 : -1"
-                @click="activateProfileView('analysis')"
-                @keydown="onProfileViewKeydown($event, 'analysis')"
-              >
-                <Icon name="battle" :size="13" /><span>卡片分析</span>
-              </button>
-              <button
-                id="pi-view-tab-timeline"
-                type="button"
-                class="pi-view-tab"
-                :class="{ on: profileView === 'timeline' }"
-                data-profile-view="timeline"
-                role="tab"
-                :aria-selected="profileView === 'timeline'"
-                aria-controls="pi-view-panel-timeline"
-                :tabindex="profileView === 'timeline' ? 0 : -1"
-                @click="activateProfileView('timeline')"
-                @keydown="onProfileViewKeydown($event, 'timeline')"
-              >
-                <Icon name="clock" :size="13" /><span>时间轴</span>
-              </button>
-            </div>
-            <div v-if="profileView === 'analysis'" class="pi-kind-pills" role="tablist" aria-label="卡片类型">
-              <button
-                v-for="k in (['task', 'resource', 'curiosity', 'topic'] as const)"
-                :key="k"
-                type="button"
-                class="pi-kind-pill"
-                :class="{ on: activeCardKind === k }"
-                role="tab"
-                :aria-selected="activeCardKind === k"
-                :data-kind="k"
-                @click="activeCardKind = k"
-              >
-                <span>{{ CARD_KIND_LABEL[k] }}</span>
-                <b>{{ cardAnalysis.kindCounts[k] }}</b>
-              </button>
-            </div>
-          </div>
-          <button class="pi-ai-trigger" :class="{ on: profileInsightState === 'done' || profileInsightState === 'run' }"
-            type="button" :disabled="profileInsightState === 'run'"
-            aria-controls="pi-ai-insight" :aria-expanded="profileInsightState !== 'idle' || !!profileInsight || !!profileInsightError"
-            @click="generateProfileInsight">
-            <Icon name="sparkle" :size="14" />
-            {{ profileInsightState === 'run' ? '分析中…' : profileInsightState === 'done' ? '重新洞察' : 'AI 洞察' }}
+    <!-- ===== 右侧主舞台 ===== -->
+    <div class="profile-stage">
+      <!-- 50px 轻量舞台栏 -->
+      <header class="stage-bar" aria-label="画像洞察舞台控制栏">
+        <div class="stage-left">
+          <button
+            v-if="railCollapsed"
+            type="button"
+            class="rail-expand-btn"
+            title="展开画像命令栏"
+            aria-label="展开画像命令栏"
+            @click="toggleRailCollapsed"
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="2.5" width="12" height="11" rx="2" />
+              <line x1="6" y1="2.5" x2="6" y2="13.5" />
+              <path d="M9 6.2L10.8 8 9 9.8" />
+            </svg>
           </button>
-          <!-- V4.9.3：资源周报入口（分析对象＝本周新采集的资源卡，与调度台 AI 洞察页签同一个 job） -->
-          <button class="pi-ai-trigger" type="button" :disabled="weeklyBusy" @click="generateResourceWeekly">
-            <Icon name="sparkle" :size="14" />
-            {{ weeklyBusy ? '准备中…' : '本周资源周报' }}
+
+          <div class="stage-readings" aria-label="实时画像读数">
+            <button type="button" class="reading-item" title="点击打开今日战报" @click="openDayBattle(todayStr)">
+              <span>今日热力</span><b>{{ todayScoreVal }} 分</b>
+            </button>
+            <span class="reading-sep" aria-hidden="true" />
+            <button type="button" class="reading-item" title="点击查看本年活跃日清单" @click="onYearDrill('yr-active')">
+              <span>本年活跃</span><b>{{ yearActiveDays }}d</b>
+            </button>
+            <span class="reading-sep" aria-hidden="true" />
+            <button type="button" class="reading-item" title="点击查看主攻动作流水" @click="openLogFocus()">
+              <span>精力落主攻</span><b>{{ cardAnalysis.focusShare }}%</b>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-seg" role="tablist" aria-label="画像洞察观测视角">
+          <button
+            v-for="lens in LENS_META"
+            :id="`pi-lens-tab-${lens.key}`"
+            :key="lens.key"
+            type="button"
+            class="seg-btn"
+            :class="{ active: activeLens === lens.key }"
+            :data-profile-view="lens.key"
+            role="tab"
+            :aria-selected="activeLens === lens.key"
+            :aria-controls="`pi-lens-panel-${lens.key}`"
+            :tabindex="activeLens === lens.key ? 0 : -1"
+            @click="activateLens(lens.key)"
+            @keydown="onLensKeydown($event, lens.key)"
+          >
+            <span>{{ lens.label }}</span>
+            <span v-if="lens.key === 'lifecycle' && highValueCoolingCount > 0" class="seg-warn-dot" aria-hidden="true" />
           </button>
         </div>
-        <section v-if="profileInsightState !== 'idle' || profileInsight || profileInsightError"
-          id="pi-ai-insight" class="pi-ai-insight" :data-state="profileInsightState"
-          role="status" aria-live="polite" aria-label="模块 AI 洞察">
-          <div class="pi-ai-head">
-            <span><Icon name="sparkle" :size="14" /> {{ profileRangeLabel }} · AI 洞察</span>
-            <button type="button" title="收起本次洞察" @click="resetProfileInsight">×</button>
-          </div>
-          <p v-if="profileInsightState === 'run'" class="pi-ai-loading">正在基于当前{{ profileRangeLabel }}的模块数据形成行为洞察与深层剖析…</p>
-          <p v-else-if="profileInsight" class="pi-ai-copy">{{ profileInsight }}</p>
-          <p v-else class="pi-ai-empty">{{ profileInsightError || '请先在设置中完成 AI 接入。' }}</p>
-          <small v-if="profileInsightSaved" class="pi-ai-saved">{{ profileInsightSaved }}</small>
-          <small v-else>生成后自动归档为「AI 洞察卡」，可在卡片池与时间轴复读。</small>
-        </section>
 
-        <section v-if="profileView === 'timeline'" id="pi-view-panel-timeline" class="pi-view-panel"
-          role="tabpanel" aria-labelledby="pi-view-tab-timeline">
-          <PiTimeline
-            :events="timelineEvents"
-            :data="gd"
-            @open="openTimelineEntry"
-            @open-link="openTimelineEntryLink"
-            @filter="timelineKind = $event"
-          />
-        </section>
+        <div class="stage-right">
+          <button
+            class="stage-ai-btn"
+            :class="{ on: profileInsightState === 'done' || profileInsightState === 'run' }"
+            type="button"
+            :disabled="profileInsightState === 'run'"
+            aria-controls="pi-ai-insight"
+            :aria-expanded="profileInsightState !== 'idle' || !!profileInsight || !!profileInsightError"
+            @click="generateProfileInsight"
+          >
+            <Icon name="sparkle" :size="13" />
+            {{ profileInsightState === 'run' ? '分析中…' : profileInsightState === 'done' ? '重新洞察' : 'AI 洞察' }}
+          </button>
+          <button class="stage-ai-btn" type="button" :disabled="weeklyBusy" @click="generateResourceWeekly">
+            <Icon name="sparkle" :size="13" />
+            {{ weeklyBusy ? '准备中…' : '本周资源周报' }}
+          </button>
+          <ExportMenu @pick="onHeroExport" />
+        </div>
+      </header>
 
-        <section v-else id="pi-view-panel-analysis" class="pi-view-panel"
-          role="tabpanel" aria-labelledby="pi-view-tab-analysis">
-          <PiCardAnalysis v-model:kind="activeCardKind" :analysis="cardAnalysis"
-            :lc-cards="lcCards" :focus-filter="lcFocus" hide-header
-            @open-card="openAnalysisCard" @goto-desk="router.push('/')"
-            @lc-locate="onLcLocate" @lc-archive="onLcArchive" @lc-snooze="onLcSnooze"
-            @lc-reactivate="onLcReactivate" @lc-set-days="onLcSetDays"
-            @lc-settings="lcSetOpen = true" />
-        </section>
+      <!-- 主画布 -->
+      <div class="profile-canvas">
+        <div class="profile-canvas-inner">
+          <!-- 模块级 AI 洞察归档横幅 -->
+          <section
+            v-if="profileInsightState !== 'idle' || profileInsight || profileInsightError"
+            id="pi-ai-insight"
+            class="pi-ai-insight"
+            :data-state="profileInsightState"
+            role="status"
+            aria-live="polite"
+            aria-label="模块 AI 洞察"
+          >
+            <div class="pi-ai-head">
+              <span><Icon name="sparkle" :size="14" /> {{ profileRangeLabel }} · AI 洞察</span>
+              <button type="button" title="收起本次洞察" @click="resetProfileInsight">×</button>
+            </div>
+            <p v-if="profileInsightState === 'run'" class="pi-ai-loading">正在基于当前{{ profileRangeLabel }}的模块数据形成行为洞察与深层剖析…</p>
+            <p v-else-if="profileInsight" class="pi-ai-copy">{{ profileInsight }}</p>
+            <p v-else class="pi-ai-empty">{{ profileInsightError || '请先在设置中完成 AI 接入。' }}</p>
+            <small v-if="profileInsightSaved" class="pi-ai-saved">{{ profileInsightSaved }}</small>
+            <small v-else>生成后自动归档为「AI 洞察卡」，可在卡片池与时间轴复读。</small>
+          </section>
+
+          <!-- ===== 视角 1：总览与年度脉搏 ===== -->
+          <section
+            v-if="activeLens === 'overview'"
+            id="pi-lens-panel-overview"
+            class="profile-lens-panel"
+            role="tabpanel"
+            aria-labelledby="pi-lens-tab-overview"
+          >
+            <PiAnnualHeatmap
+              :stats="dashStats"
+              :year="dashYear"
+              :sel-day="dashSelDay"
+              :events="timelineEvents"
+              :live-link="linkCardCount"
+              @update:year="dashYear = $event"
+              @update:sel-day="dashSelDay = $event"
+              @open-battle="openDayBattle"
+            />
+
+            <PiLibraryPulse
+              section="health"
+              :analysis="cardAnalysis"
+              :stats="dashStats"
+              :year="dashYear"
+              :entropy="libraryTagEntropy"
+              :today-import="todayImportCount"
+              @drill="onLibraryPulseDrill"
+              @tag="openTagDistribution"
+              @month-added="openLibraryAdded"
+              @index-help="openZhiyuanIndexHelp"
+            />
+
+            <PiDailyFocusPanel :analysis="cardAnalysis" />
+          </section>
+
+          <!-- ===== 视角 2：卡片分析工作台 ===== -->
+          <section
+            v-else-if="activeLens === 'analysis'"
+            id="pi-lens-panel-analysis"
+            class="profile-lens-panel"
+            role="tabpanel"
+            aria-labelledby="pi-lens-tab-analysis"
+          >
+            <div class="pi-work-card">
+              <div class="pi-kind-strip">
+                <div class="pi-kind-pills" role="tablist" aria-label="卡片类型">
+                  <button
+                    v-for="k in (['task', 'resource', 'curiosity', 'topic'] as const)"
+                    :key="k"
+                    type="button"
+                    class="pi-kind-pill"
+                    :class="{ on: activeCardKind === k }"
+                    role="tab"
+                    :aria-selected="activeCardKind === k"
+                    :data-kind="k"
+                    @click="activeCardKind = k"
+                  >
+                    <span>{{ CARD_KIND_LABEL[k] }}</span>
+                    <b>{{ cardAnalysis.kindCounts[k] }}</b>
+                  </button>
+                </div>
+                <span class="pi-kind-scope"><Icon name="calendar" :size="12" /> 当前快照 · 排除回收站</span>
+              </div>
+
+              <PiCardAnalysis
+                v-model:kind="activeCardKind"
+                :analysis="cardAnalysis"
+                :lc-cards="lcCards"
+                :focus-filter="lcFocus"
+                hide-header
+                hide-focus
+                hide-lifecycle
+                @open-card="openAnalysisCard"
+                @goto-desk="router.push('/')"
+                @lc-locate="onLcLocate"
+                @lc-archive="onLcArchive"
+                @lc-snooze="onLcSnooze"
+                @lc-reactivate="onLcReactivate"
+                @lc-set-days="onLcSetDays"
+                @lc-settings="lcSetOpen = true"
+              />
+            </div>
+          </section>
+
+          <!-- ===== 视角 3：近 30 天时间轴 ===== -->
+          <section
+            v-else-if="activeLens === 'timeline'"
+            id="pi-lens-panel-timeline"
+            class="profile-lens-panel"
+            role="tabpanel"
+            aria-labelledby="pi-lens-tab-timeline"
+          >
+            <div class="pi-work-card">
+              <PiTimeline
+                :events="timelineEvents"
+                :data="gd"
+                @open="openTimelineEntry"
+                @open-link="openTimelineEntryLink"
+                @filter="timelineKind = $event"
+              />
+            </div>
+          </section>
+
+          <!-- ===== 视角 4：资源生命周期与高价值唤醒 ===== -->
+          <section
+            v-else
+            id="pi-lens-panel-lifecycle"
+            class="profile-lens-panel"
+            role="tabpanel"
+            aria-labelledby="pi-lens-tab-lifecycle"
+          >
+            <div id="lc-sec" class="pi-work-card">
+              <div class="pi-lc-head">
+                <div>
+                  <h2>资源生命周期与高价值沉睡证据唤醒</h2>
+                  <p>活跃 / 冷却 / 归档，把仍有价值的证据重新带回工作面。</p>
+                </div>
+                <button type="button" class="pi-btn sm line pi-lc-settings" @click="lcSetOpen = true">
+                  <Icon name="settings" :size="13" /> 阈值设置
+                </button>
+              </div>
+              <div class="pi-lc-body">
+                <LifecyclePanel
+                  kind="all"
+                  :cards="lcCards"
+                  :focus="lcFocus"
+                  @locate="onLcLocate"
+                  @archive="onLcArchive"
+                  @snooze="onLcSnooze"
+                  @reactivate="onLcReactivate"
+                  @set-days="onLcSetDays"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
 
-    <!-- ★W12-B 底栏整条删除：原先这里挂着「只读纪律」免责文字 + 一枚「全部记录」。
-     「全部记录」已上提为页头全页唯一入口（PiHero），近期模块里那一枚重复入口一并收掉；
-     「只读纪律」那段文字按用户 2026-10-13 拍板不留。 -->
-
-    <!-- ★W13-D5 复盘弹窗退役（2026-10-16 用户拍板）：原挂载的中央大弹层（ReviewPanel）
-     「周/月/年复盘」能力已全量常驻页面四段模块（今日三件事 / 本周节律 / 本月沉淀 / 全年足迹），
-     目标对账明细由 PiRhythm 战略目标点行（goal-week 抽屉）承接；组件文件保留待复用（同 CatPicker 先例）。 -->
-
+    <!-- ===== 既有弹窗与抽屉全量保留 ===== -->
     <PiLifecycleSettingsModal
-      :open="lcSetOpen" :default-draft="lcDefaultDraft" :cards="lcCards"
-      @close="lcSetOpen = false" @save-default="saveLcDefault"
-      @update:default-draft="lcDefaultDraft = $event" @set-days="onLcSetDays" />
+      :open="lcSetOpen"
+      :default-draft="lcDefaultDraft"
+      :cards="lcCards"
+      @close="lcSetOpen = false"
+      @save-default="saveLcDefault"
+      @update:default-draft="lcDefaultDraft = $event"
+      @set-days="onLcSetDays"
+    />
 
-    <!-- ===== 全量记录抽屉（页面自身下钻用；战报自己的「查看全部记录」由 TodayBattleHost 承接） ===== -->
-    <DashboardLogDrawer :open="logOpen" :events="timelineEvents" :data="gd" :preset="logPreset" @close="logOpen = false" />
+    <DashboardLogDrawer
+      :open="logOpen"
+      :events="timelineEvents"
+      :data="gd"
+      :preset="logPreset"
+      @close="logOpen = false"
+    />
 
     <TaskDetailDrawer ref="taskDetailRef" />
 
     <PiTagDistributionDrawer
-      :open="tagInsightOpen" :entropy="libraryTagEntropy"
-      :resources="gResLive" :tasks="gTaskLive"
-      :curiosities="gCurioLive" :topics="gTopicLive"
-      @close="tagInsightOpen = false" @optimize="runTagOptimizeAi" />
+      :open="tagInsightOpen"
+      :entropy="libraryTagEntropy"
+      :resources="gResLive"
+      :tasks="gTaskLive"
+      :curiosities="gCurioLive"
+      :topics="gTopicLive"
+      @close="tagInsightOpen = false"
+      @optimize="runTagOptimizeAi"
+    />
 
     <AiDrawer v-if="tagAiJob" :job="tagAiJob" :job-key="tagAiJob.key" @close="tagAiJob = null" />
     <AiDrawer v-if="weeklyJob" :job="weeklyJob" @close="weeklyJob = null" />
 
     <PiMetricDetailDrawer
-      :open="!!statDrawer" :title="statDrawerTitle" :rows="statShown"
-      :filtered-count="statFiltered.length" :total-count="statList.length"
-      :search="statSearch" :page="statPage" :page-count="statPageCount"
-      :page-size="STAT_PAGE" :reconcile="statReconcile" :reconcile-note="statReconcileNote"
-      @close="statDrawer = ''" @update:search="statSearch = $event"
-      @page="statGo" @open-card="openStatCard" />
+      :open="!!statDrawer"
+      :title="statDrawerTitle"
+      :rows="statShown"
+      :filtered-count="statFiltered.length"
+      :total-count="statList.length"
+      :search="statSearch"
+      :page="statPage"
+      :page-count="statPageCount"
+      :page-size="STAT_PAGE"
+      :reconcile="statReconcile"
+      :reconcile-note="statReconcileNote"
+      @close="statDrawer = ''"
+      @update:search="statSearch = $event"
+      @page="statGo"
+      @open-card="openStatCard"
+    />
 
     <PiMetricDetailDrawer
-      :open="libraryAddedOpen" :title="libraryAddedTitle" :rows="libraryAddedRows"
-      :filtered-count="libraryAddedFiltered.length" :total-count="libraryAddedCards.length"
-      :search="libraryAddedSearch" :page="libraryAddedPage" :page-count="libraryAddedPageCount"
-      :page-size="LIBRARY_ADDED_PAGE_SIZE" :reconcile="libraryAddedReconcile" :reconcile-note="libraryAddedNote"
+      :open="libraryAddedOpen"
+      :title="libraryAddedTitle"
+      :rows="libraryAddedRows"
+      :filtered-count="libraryAddedFiltered.length"
+      :total-count="libraryAddedCards.length"
+      :search="libraryAddedSearch"
+      :page="libraryAddedPage"
+      :page-count="libraryAddedPageCount"
+      :page-size="LIBRARY_ADDED_PAGE_SIZE"
+      :reconcile="libraryAddedReconcile"
+      :reconcile-note="libraryAddedNote"
       @close="libraryAddedOpen = false"
       @update:search="libraryAddedSearch = $event; libraryAddedPage = 1"
-      @page="pageLibraryAdded" @open-card="openLibraryAddedCard" />
+      @page="pageLibraryAdded"
+      @open-card="openLibraryAddedCard"
+    />
 
     <PiZhiyuanIndexDrawer
-      :open="zhiyuanIndexHelpOpen" :index="zhiyuanIndexHelp"
-      @close="zhiyuanIndexHelpOpen = false" />
+      :open="zhiyuanIndexHelpOpen"
+      :index="zhiyuanIndexHelp"
+      @close="zhiyuanIndexHelpOpen = false"
+    />
 
     <PiYearMetricDrawer
-      :open="!!yearMetricDrawer" :mode="yearMetricMode" :title="yearMetricTitle" :note="yearMetricNote"
-      :days="yearMetricDays" :cards="yearMetricCardRows"
-      @close="yearMetricDrawer = ''" @open-day="openYearMetricDay" @open-card="openYearMetricCard" />
+      :open="!!yearMetricDrawer"
+      :mode="yearMetricMode"
+      :title="yearMetricTitle"
+      :note="yearMetricNote"
+      :days="yearMetricDays"
+      :cards="yearMetricCardRows"
+      @close="yearMetricDrawer = ''"
+      @open-day="openYearMetricDay"
+      @open-card="openYearMetricCard"
+    />
 
-    <!-- ★W13-D5/F28：「动态条明细抽屉」（dynDrawer）已退役——事件时间窗下钻统一走
-     DashboardLogDrawer（month-add → openLog('month-in')；主攻动作 → openLogFocus()）。 -->
-
-    <!-- ===== 今日战报：与调度台共用同一宿主（事件桥 / 日详情 / 全量记录 / 导出均为单源） ===== -->
     <TodayBattleHost ref="battleHost" />
 
-    <!-- ===== V4.9.0：时间轴洞察卡全文（只读；洞察卡无四类池卡详情宿主） ===== -->
-    <Modal :open="!!insightDetail" :title="insightDetail?.title || 'AI 洞察'" width="min(760px, 92vw)"
-      @close="insightDetailId = ''">
-      <!-- ★V4.9.0：纯文本堆叠 → 全景图 + 逻辑引导线。切分口径单源在 insightPanorama.ts，
-           与卡池面板（AiInsightPanel）共用同一组件，两处不再各排一套。 -->
+    <Modal
+      :open="!!insightDetail"
+      :title="insightDetail?.title || 'AI 洞察'"
+      width="min(760px, 92vw)"
+      @close="insightDetailId = ''"
+    >
       <InsightPanorama v-if="insightDetail" :card="insightDetail" />
     </Modal>
   </div>

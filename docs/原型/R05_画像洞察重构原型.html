@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="apple">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知源 ownway · 画像洞察页 R05 全界面重构高保真原型</title>
+<style>
+/* ==========================================================================
+   DESIGN TOKENS — 4 Formal Themes (1:1 Aligned with R03 调度台 & R04 方向台)
+   ========================================================================== */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --topbar-h: 52px;
+  --stagebar-h: 50px;
+  --rail-w: 304px;
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+}
+
+/* 1. Apple 极简白 (Light) */
+[data-theme="apple"] {
+  --bg: #F3F7FA;
+  --rail-bg: #F7FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #EDF4F8;
+  --surface-3: #E3EEF4;
+  --surface-hover: rgba(15, 111, 158, 0.055);
+  --border: rgba(15, 27, 36, 0.09);
+  --border-strong: rgba(15, 27, 36, 0.16);
+  --text: rgba(15, 27, 36, 0.92);
+  --text-2: rgba(15, 27, 36, 0.64);
+  --text-3: rgba(15, 27, 36, 0.44);
+  --accent: #0F6F9E;
+  --accent-hover: #0C5A82;
+  --accent-light: #E7F4FA;
+  --accent-ink: #0B557A;
+  --accent-border: rgba(15, 111, 158, 0.24);
+  --ok: #15803D;
+  --ok-bg: rgba(21, 128, 61, 0.09);
+  --warn: #B45309;
+  --warn-bg: rgba(180, 83, 9, 0.10);
+  --danger: #BE123C;
+  --danger-bg: rgba(190, 18, 60, 0.09);
+  --teal: #0F766E;
+  --teal-bg: rgba(15, 118, 110, 0.10);
+  --purple: #6D28D9;
+  --purple-bg: rgba(109, 40, 217, 0.09);
+  --heat-0: #E8F0F5;
+  --heat-1: #C8E2F0;
+  --heat-2: #93C5E2;
+  --heat-3: #5CA4CF;
+  --heat-4: #2E85B8;
+  --heat-5: #0F6F9E;
+  --shadow-sm: 0 1px 2px rgba(15, 27, 36, 0.04);
+  --shadow-md: 0 10px 30px rgba(15, 27, 36, 0.10), 0 1px 3px rgba(15, 27, 36, 0.05);
+  --shadow-lg: 0 24px 60px rgba(15, 27, 36, 0.16), 0 2px 8px rgba(15, 27, 36, 0.06);
+  --backdrop: rgba(15, 27, 36, 0.28);
+}
+
+/* 2. Raycast 光速黑 (Dark) */
+[data-theme="raycast"] {
+  --bg: #080A0D;
+  --rail-bg: #0C1015;
+  --surface: #11161C;
+  --surface-2: #171D25;
+  --surface-3: #1E2631;
+  --surface-hover: rgba(168, 221, 245, 0.06);
+  --border: rgba(245, 250, 255, 0.09);
+  --border-strong: rgba(245, 250, 255, 0.17);
+  --text: rgba(245, 250, 255, 0.96);
+  --text-2: rgba(245, 250, 255, 0.66);
+  --text-3: rgba(245, 250, 255, 0.44);
+  --accent: #1579AD;
+  --accent-hover: #1B8EC9;
+  --accent-light: rgba(21, 121, 173, 0.20);
+  --accent-ink: #A8DDF5;
+  --accent-border: rgba(168, 221, 245, 0.28);
+  --ok: #4ADE80;
+  --ok-bg: rgba(74, 222, 128, 0.12);
+  --warn: #FBBF24;
+  --warn-bg: rgba(251, 191, 36, 0.13);
+  --danger: #FB7185;
+  --danger-bg: rgba(251, 113, 133, 0.13);
+  --teal: #2DD4BF;
+  --teal-bg: rgba(45, 212, 191, 0.13);
+  --purple: #C084FC;
+  --purple-bg: rgba(192, 132, 252, 0.14);
+  --heat-0: #1A222C;
+  --heat-1: #163347;
+  --heat-2: #1A4B69;
+  --heat-3: #22668E;
+  --heat-4: #3180AE;
+  --heat-5: #4593BB;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --backdrop: rgba(0, 0, 0, 0.56);
+}
+
+/* 3. Notion 纸墨白 (Warm Paper) */
+[data-theme="notion"] {
+  --bg: #F7F6F1;
+  --rail-bg: #F4F2EA;
+  --surface: #FFFEFA;
+  --surface-2: #F1EFE7;
+  --surface-3: #E8E5DA;
+  --surface-hover: rgba(34, 30, 23, 0.045);
+  --border: rgba(34, 30, 23, 0.095);
+  --border-strong: rgba(34, 30, 23, 0.18);
+  --text: rgba(34, 30, 23, 0.92);
+  --text-2: rgba(34, 30, 23, 0.64);
+  --text-3: rgba(34, 30, 23, 0.44);
+  --accent: #0B668F;
+  --accent-hover: #085173;
+  --accent-light: rgba(11, 102, 143, 0.10);
+  --accent-ink: #084E6E;
+  --accent-border: rgba(11, 102, 143, 0.24);
+  --ok: #2B6E44;
+  --ok-bg: rgba(43, 110, 68, 0.10);
+  --warn: #A35709;
+  --warn-bg: rgba(163, 87, 9, 0.11);
+  --danger: #B4233C;
+  --danger-bg: rgba(180, 35, 60, 0.10);
+  --teal: #116B66;
+  --teal-bg: rgba(17, 107, 102, 0.10);
+  --purple: #6B3FA0;
+  --purple-bg: rgba(107, 63, 160, 0.10);
+  --heat-0: #EAE6DC;
+  --heat-1: #C7DCE6;
+  --heat-2: #9BBFD1;
+  --heat-3: #70A2BC;
+  --heat-4: #4A87A8;
+  --heat-5: #2C6B8D;
+  --shadow-sm: 0 1px 2px rgba(34, 30, 23, 0.04);
+  --shadow-md: 0 10px 28px rgba(34, 30, 23, 0.09);
+  --shadow-lg: 0 22px 56px rgba(34, 30, 23, 0.15);
+  --backdrop: rgba(34, 30, 23, 0.28);
+}
+
+/* 4. Oppo 知源蓝 (Brand Cool) */
+[data-theme="oppo"] {
+  --bg: #F2F7FA;
+  --rail-bg: #F5F9FC;
+  --surface: #FFFFFF;
+  --surface-2: #EAF3F8;
+  --surface-3: #DFECF4;
+  --surface-hover: rgba(14, 122, 166, 0.06);
+  --border: rgba(13, 28, 36, 0.09);
+  --border-strong: rgba(13, 28, 36, 0.17);
+  --text: rgba(13, 28, 36, 0.94);
+  --text-2: rgba(13, 28, 36, 0.64);
+  --text-3: rgba(13, 28, 36, 0.44);
+  --accent: #0E7AA6;
+  --accent-hover: #0A6287;
+  --accent-light: #E2F3FB;
+  --accent-ink: #095C7E;
+  --accent-border: rgba(14, 122, 166, 0.26);
+  --ok: #0E8758;
+  --ok-bg: rgba(14, 135, 88, 0.10);
+  --warn: #C2640A;
+  --warn-bg: rgba(194, 100, 10, 0.11);
+  --danger: #C81E45;
+  --danger-bg: rgba(200, 30, 69, 0.10);
+  --teal: #0D7A72;
+  --teal-bg: rgba(13, 122, 114, 0.10);
+  --purple: #6D32C9;
+  --purple-bg: rgba(109, 50, 201, 0.10);
+  --heat-0: #E5EFF5;
+  --heat-1: #C2E2F2;
+  --heat-2: #8BC6E3;
+  --heat-3: #57AAD2;
+  --heat-4: #2A8DBD;
+  --heat-5: #0E7AA6;
+  --shadow-sm: 0 1px 2px rgba(13, 28, 36, 0.04);
+  --shadow-md: 0 12px 30px rgba(14, 122, 166, 0.10);
+  --shadow-lg: 0 24px 60px rgba(13, 28, 36, 0.16);
+  --backdrop: rgba(13, 28, 36, 0.30);
+}
+
+/* ==========================================================================
+   BASE RESET & TYPOGRAPHY
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%; overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 14px; line-height: 1.5;
+  color: var(--text); background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; border: none; background: transparent; padding: 0; }
+a { color: inherit; text-decoration: none; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* ==========================================================================
+   APP SHELL (52px Topbar + Collapsible Left Profile Rail + Right Stage)
+   ========================================================================== */
+.app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+
+.topbar {
+  height: var(--topbar-h); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  z-index: 30;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+/* Brand Chip = Active Profile Insights Entry (Matches App.vue real routing contract) */
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 10px 4px 6px; border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-light);
+  flex-shrink: 0; cursor: pointer;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+}
+.brand-mark {
+  width: 24px; height: 24px; border-radius: 7px;
+  background: var(--accent); color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: 13px;
+}
+.brand-name { font-weight: 700; font-size: 14px; color: var(--accent-ink); letter-spacing: -0.01em; }
+.brand-sub { font-size: 11.5px; color: var(--accent-ink); opacity: 0.78; font-weight: 600; }
+
+.primary-nav {
+  display: flex; align-items: center; gap: 2px; flex-shrink: 0;
+  padding-left: 8px; border-left: 1px solid var(--border);
+}
+.nav-tab {
+  height: 32px; padding: 0 12px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 500; color: var(--text-2);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.nav-tab:hover { background: var(--surface-hover); color: var(--text); }
+
+.pinned-links {
+  display: flex; align-items: center; gap: 2px;
+  padding-left: 8px; border-left: 1px solid var(--border); overflow: hidden;
+}
+.pin-link {
+  height: 28px; padding: 0 8px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; font-size: 12.5px; color: var(--text-2); white-space: nowrap;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.pin-link:hover { background: var(--surface-hover); color: var(--text); }
+
+.theme-switcher {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border);
+}
+.theme-btn {
+  height: 24px; padding: 0 8px; border-radius: 4px;
+  font-size: 11.5px; font-weight: 500; color: var(--text-2);
+  transition: background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.theme-btn:hover { color: var(--text); }
+.theme-btn.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm); }
+
+.kbd-btn {
+  height: 30px; padding: 0 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-2);
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2);
+  transition: border-color 140ms var(--ease), color 140ms var(--ease);
+}
+.kbd-btn:hover { border-color: var(--border-strong); color: var(--text); }
+.kbd {
+  font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
+  padding: 1px 4px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border);
+}
+.sync-pill {
+  height: 28px; padding: 0 10px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border); background: var(--surface-2);
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2);
+}
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+
+/* Buttons */
+.btn {
+  height: 30px; padding: 0 11px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 12.5px; font-weight: 500; color: var(--text);
+  border: 1px solid var(--border); background: var(--surface);
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.btn-primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+.btn-primary:hover { background: var(--accent-hover); color: #fff; border-color: transparent; }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+.btn-ghost:hover { background: var(--surface-hover); color: var(--text); border-color: transparent; }
+.btn-accent-soft { background: var(--accent-light); color: var(--accent-ink); border-color: var(--accent-border); font-weight: 600; }
+.btn-accent-soft:hover { filter: brightness(0.97); }
+.btn-warn-soft { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.24); font-weight: 600; }
+.btn-sm { height: 26px; padding: 0 9px; font-size: 12px; }
+.btn-xs { height: 23px; padding: 0 7px; font-size: 11.5px; }
+
+.icon-btn {
+  width: 28px; height: 28px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-3); transition: background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+
+/* ==========================================================================
+   WORKSPACE SPLIT (Left Profile Command Rail + Right Stage)
+   ========================================================================== */
+.workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+.command-rail {
+  width: var(--rail-w); flex-shrink: 0;
+  background: var(--rail-bg);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0;
+  transition: width 240ms var(--ease), opacity 180ms var(--ease), border-color 180ms var(--ease);
+  overflow: hidden;
+}
+.command-rail.collapsed { width: 0; opacity: 0; border-right-color: transparent; pointer-events: none; }
+
+.rail-topbar {
+  height: var(--stagebar-h); flex-shrink: 0; padding: 0 12px 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.rail-topbar-title {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em;
+}
+.rail-topbar-icon {
+  width: 22px; height: 22px; border-radius: 6px;
+  background: var(--accent-light); color: var(--accent-ink);
+  display: grid; place-items: center;
+}
+
+.rail-scroll {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 12px 12px 14px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* Zone 1: Zhiyuan Index North Star Card */
+.index-hero-card {
+  padding: 13px 14px; border-radius: 12px;
+  background: radial-gradient(125% 95% at 0% 0%, var(--accent-light) 0%, var(--surface) 64%);
+  border: 1px solid var(--accent-border);
+  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.index-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.index-hero-label { font-size: 11px; font-weight: 700; color: var(--accent-ink); display: inline-flex; align-items: center; gap: 5px; }
+.index-detail-link {
+  font-size: 11px; font-weight: 600; color: var(--accent-ink);
+  padding: 1px 7px; border-radius: var(--radius-pill);
+  background: var(--surface); border: 1px solid var(--accent-border);
+  transition: background-color 140ms var(--ease);
+}
+.index-detail-link:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.index-score-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.index-score-num { display: flex; align-items: baseline; gap: 3px; }
+.index-score-num strong {
+  font-size: 38px; font-weight: 800; line-height: 0.95; letter-spacing: -0.04em;
+  color: var(--text); font-variant-numeric: tabular-nums;
+}
+.index-score-num span { font-size: 12px; font-weight: 600; color: var(--text-3); }
+
+.index-grade-box { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.index-grade-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--radius-pill);
+  background: var(--surface); border: 1px solid var(--accent-border);
+  font-size: 11.5px; font-weight: 700; color: var(--accent-ink);
+  cursor: pointer;
+}
+.index-grade-pill:hover { background: var(--accent-light); }
+.index-grade-gap { font-size: 10.8px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* 5-Dimension Compact Matrix inside Index Card */
+.index-dims { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.index-dim-row {
+  display: grid; grid-template-columns: 54px 1fr 38px; align-items: center; gap: 8px;
+  font-size: 11.5px; cursor: pointer; padding: 1px 0;
+}
+.index-dim-row:hover .index-dim-name { color: var(--text); }
+.index-dim-name { color: var(--text-2); font-weight: 500; }
+.index-dim-row.is-weak .index-dim-name { color: var(--warn); font-weight: 700; }
+.index-dim-track { height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.index-dim-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 260ms var(--ease); }
+.index-dim-row.is-weak .index-dim-fill { background: var(--warn); }
+.index-dim-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text-2); font-size: 11px; }
+.index-dim-val small { color: var(--text-3); font-weight: 400; }
+
+/* Zone 2: Library Inventory Bento Matrix */
+.rail-sec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; font-weight: 700; color: var(--text-3);
+  margin-bottom: 6px; padding: 0 2px;
+}
+.inv-header-card {
+  padding: 9px 11px; border-radius: 10px 10px 0 0;
+  background: var(--surface); border: 1px solid var(--border); border-bottom: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.inv-total-btn {
+  display: inline-flex; align-items: baseline; gap: 4px; text-align: left;
+}
+.inv-total-btn strong { font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.inv-total-btn span { font-size: 11.5px; color: var(--text-3); }
+.inv-total-btn:hover strong { color: var(--accent-ink); }
+.inv-pills { display: flex; align-items: center; gap: 4px; }
+.inv-pill {
+  padding: 2px 7px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600;
+  background: var(--accent-light); color: var(--accent-ink); border: 1px solid var(--accent-border);
+}
+.inv-pill:hover { background: var(--accent); color: #fff; }
+.inv-pill.is-imp { background: var(--teal-bg); color: var(--teal); border-color: rgba(15,118,110,0.22); }
+
+.bento-2x2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+  background: var(--border); border: 1px solid var(--border);
+  border-radius: 0 0 10px 10px; overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.bento-cell {
+  padding: 8px 10px; background: var(--surface); text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  transition: background-color 140ms var(--ease);
+}
+.bento-cell:hover { background: var(--surface-2); }
+.bento-cell.active { background: var(--accent-light); }
+.bento-cell-l { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); font-weight: 500; }
+.bento-dot { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+.bento-cell-v { font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.tag-entropy-bar {
+  margin-top: 6px; padding: 7px 10px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: var(--text-2); width: 100%; text-align: left;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.tag-entropy-bar:hover { border-color: var(--accent-border); background: var(--accent-light); color: var(--accent-ink); }
+.tag-entropy-bar strong { font-variant-numeric: tabular-nums; color: var(--text); }
+
+/* Zone 3: Observation Lens Nav (Eliminates 2500px vertical scroll wall) */
+.lens-nav { display: flex; flex-direction: column; gap: 4px; }
+.lens-item {
+  width: 100%; padding: 9px 11px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: transparent; border: 1px solid transparent; text-align: left;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.lens-item:hover { background: var(--surface); border-color: var(--border); }
+.lens-item.active {
+  background: var(--surface); border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.lens-item-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.lens-icon {
+  width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+  display: grid; place-items: center; background: var(--surface-2); color: var(--text-2);
+}
+.lens-item.active .lens-icon { background: var(--accent-light); color: var(--accent-ink); }
+.lens-copy { display: flex; flex-direction: column; min-width: 0; }
+.lens-copy strong { font-size: 12.8px; font-weight: 600; color: var(--text); line-height: 1.25; }
+.lens-copy small { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lens-badge {
+  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+  padding: 1px 7px; border-radius: var(--radius-pill);
+  background: var(--surface-2); color: var(--text-2); flex-shrink: 0;
+}
+.lens-item.active .lens-badge { background: var(--accent-light); color: var(--accent-ink); }
+.lens-badge.is-warn { background: var(--warn-bg); color: var(--warn); }
+
+/* Zone 4: System Sentinel Footer */
+.rail-footer { padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--rail-bg); }
+.sentinel-card {
+  padding: 9px 11px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface);
+  display: flex; flex-direction: column; gap: 7px; box-shadow: var(--shadow-sm);
+}
+.sentinel-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.8px; }
+.sentinel-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--warn); }
+.sentinel-status.clean { color: var(--ok); }
+.sentinel-actions { display: flex; align-items: center; gap: 5px; }
+.sentinel-actions .btn { flex: 1; }
+
+/* ==========================================================================
+   RIGHT MAIN STAGE (50px Sticky Stage Bar + Clean Scrollable Canvas)
+   ========================================================================== */
+.main-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+.stage-bar {
+  height: var(--stagebar-h); flex-shrink: 0; padding: 0 20px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  z-index: 20;
+}
+.stage-bar-left, .stage-bar-center, .stage-bar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+.stage-expand-btn {
+  height: 30px; padding: 0 10px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--text-2);
+  background: var(--surface-2); border: 1px solid var(--border);
+  transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+}
+.stage-expand-btn:hover { background: var(--accent-light); color: var(--accent-ink); border-color: var(--accent-border); }
+
+.readings-strip {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 0 10px; height: 30px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 12px;
+}
+.reading-item {
+  display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); cursor: pointer;
+  transition: color 130ms var(--ease); white-space: nowrap;
+}
+.reading-item:hover { color: var(--accent-ink); }
+.reading-item strong { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.reading-sep { width: 1px; height: 12px; background: var(--border-strong); }
+
+.seg-switch {
+  display: inline-flex; align-items: center; padding: 2px;
+  border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border);
+}
+.seg-btn {
+  height: 26px; padding: 0 11px; border-radius: 5px;
+  font-size: 12.5px; font-weight: 500; color: var(--text-2);
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm); }
+
+.stage-canvas { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 64px; }
+.canvas-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+/* Inline AI Insight Banner (Appears seamlessly at top of canvas when triggered) */
+.ai-banner {
+  padding: 14px 18px; border-radius: var(--radius-md);
+  background: radial-gradient(120% 100% at 0% 0%, var(--accent-light) 0%, var(--surface) 60%);
+  border: 1px solid var(--accent-border); box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.ai-banner-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-banner-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--accent-ink); }
+.ai-banner-body { font-size: 13.5px; line-height: 1.72; color: var(--text); margin: 0; }
+.ai-banner-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.8px; color: var(--text-3); flex-wrap: wrap; }
+.ai-banner-saved { color: var(--accent-ink); font-weight: 600; }
+
+/* ==========================================================================
+   SURFACE CARDS & HAIRLINE DIVIDERS (Zero Nested Card Cages)
+   ========================================================================== */
+.panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+}
+.panel-head {
+  padding: 13px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.panel-title-group h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
+.panel-title-group p { margin: 2px 0 0; font-size: 12px; color: var(--text-3); }
+.panel-body { padding: 16px 18px; }
+
+/* ==========================================================================
+   VIEW 1: OVERVIEW & PULSE (Heatmap + 2+2 Health Band + Daily Focus 30d)
+   ========================================================================== */
+.hm-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hm-year-switch { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+.hm-year-btn { height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.hm-year-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+
+.hm-scroll { overflow-x: auto; padding-bottom: 6px; }
+.hm-months { display: flex; gap: 10px; min-width: max-content; }
+.hm-month { display: flex; flex-direction: column; gap: 5px; }
+.hm-month-label { font-size: 11px; font-weight: 600; color: var(--text-3); }
+.hm-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; gap: 3px; }
+.hm-cell {
+  width: 11px; height: 11px; border-radius: 2.5px; background: var(--heat-0);
+  cursor: pointer; transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+.hm-cell:hover { transform: scale(1.28); box-shadow: 0 0 0 1.5px var(--accent); z-index: 2; }
+.hm-cell.lv-1 { background: var(--heat-1); }
+.hm-cell.lv-2 { background: var(--heat-2); }
+.hm-cell.lv-3 { background: var(--heat-3); }
+.hm-cell.lv-4 { background: var(--heat-4); }
+.hm-cell.lv-5 { background: var(--heat-5); }
+.hm-cell.is-today { box-shadow: 0 0 0 1.5px var(--text); }
+
+.hm-footer {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-3);
+}
+.hm-legend { display: inline-flex; align-items: center; gap: 5px; }
+.hm-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* 2+2 Semantic Health Band */
+.health-band {
+  display: grid; grid-template-columns: 1fr 1px 1fr; gap: 20px; padding: 16px 20px;
+}
+.health-divider { background: var(--border); }
+.health-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.health-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.health-group-title { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.health-group-meta { font-size: 11.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 8px; }
+.health-group-meta button { color: var(--text-3); font-size: 11.5px; }
+.health-group-meta button:hover { color: var(--accent-ink); text-decoration: underline; }
+.health-group-meta b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.health-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kpi-cell {
+  padding: 11px 13px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border-left: 3px solid var(--accent);
+  text-align: left; display: flex; flex-direction: column; gap: 2px;
+  transition: background-color 140ms var(--ease);
+}
+.kpi-cell.clickable { cursor: pointer; }
+.kpi-cell.clickable:hover { background: var(--accent-light); }
+.kpi-cell.tone-warn { border-left-color: var(--warn); }
+.kpi-cell.tone-ok { border-left-color: var(--ok); }
+.kpi-cell.tone-teal { border-left-color: var(--teal); }
+.kpi-val { font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+.kpi-cell.tone-warn .kpi-val { color: var(--warn); }
+.kpi-cell.tone-ok .kpi-val { color: var(--ok); }
+.kpi-val small { font-size: 12px; font-weight: 600; color: var(--text-3); margin-left: 2px; }
+.kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.kpi-note { font-size: 11.5px; color: var(--text-3); }
+
+/* Daily Focus 30d Panel */
+.focus-grid { display: grid; grid-template-columns: 220px 1fr 290px; gap: 18px; align-items: center; }
+.focus-ring-box { display: flex; align-items: center; gap: 14px; }
+.focus-ring {
+  width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--surface-3) 0);
+}
+.focus-ring-in {
+  width: 56px; height: 56px; border-radius: 50%; background: var(--surface);
+  display: flex; align-items: baseline; justify-content: center; padding-top: 17px;
+}
+.focus-ring-in strong { font-size: 20px; font-weight: 800; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.focus-ring-in small { font-size: 11px; color: var(--text-3); }
+
+.focus-facts-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.focus-fact {
+  padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.focus-fact strong { font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.focus-fact span { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.focus-fact small { font-size: 11px; color: var(--text-3); }
+
+.focus-7d { display: flex; flex-direction: column; gap: 8px; padding-left: 16px; border-left: 1px solid var(--border); }
+.focus-7d-head { display: flex; justify-content: space-between; font-size: 12px; }
+.focus-7d-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 76px; align-items: end; }
+.focus-7d-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.focus-7d-bar { width: 100%; height: 54px; border-radius: 5px 5px 2px 2px; background: var(--surface-2); display: flex; align-items: flex-end; overflow: hidden; }
+.focus-7d-bar i { display: block; width: 100%; background: var(--accent); border-radius: 5px 5px 2px 2px; transition: height 220ms var(--ease); }
+.focus-7d-col.today .focus-7d-bar i { background: var(--ok); }
+.focus-7d-col small { font-size: 11px; color: var(--text-3); }
+.focus-7d-col.today small { color: var(--accent-ink); font-weight: 700; }
+
+/* ==========================================================================
+   VIEW 2: CARD ANALYSIS WORKBENCH (4 Kinds + Funnel + Left Filter / Right List)
+   ========================================================================== */
+.kind-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.kind-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kind-pill {
+  height: 32px; padding: 0 13px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border); background: var(--surface);
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 600; color: var(--text-2);
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.kind-pill:hover { border-color: var(--border-strong); color: var(--text); }
+.kind-pill.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.kind-pill b {
+  padding: 0 6px; border-radius: var(--radius-pill); font-size: 11px;
+  background: var(--surface-2); color: var(--text-3); font-variant-numeric: tabular-nums;
+}
+.kind-pill.active b { background: var(--accent); color: #fff; }
+
+/* Lifecycle Funnel Strip */
+.funnel-strip {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px;
+  background: var(--border); border-bottom: 1px solid var(--border);
+}
+.funnel-strip.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.funnel-step {
+  padding: 13px 15px; background: var(--surface); text-align: left;
+  display: flex; flex-direction: column; gap: 7px;
+  transition: background-color 140ms var(--ease); position: relative;
+}
+.funnel-step:hover { background: var(--surface-2); }
+.funnel-step.active { background: var(--accent-light); }
+.funnel-step.active::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2.5px; background: var(--accent); }
+.funnel-step-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.funnel-step-lbl { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.funnel-step-pct { font-size: 11.5px; font-weight: 700; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.funnel-step-val { font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.funnel-step-bar { height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.funnel-step-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.funnel-step-bar i.ok { background: var(--ok); }
+.funnel-step-bar i.warn { background: var(--warn); }
+.funnel-step-note { font-size: 11.2px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Master-Detail Workbench (Clean 2-Column Split inside single Panel, no card-in-card cages) */
+.ca-split { display: grid; grid-template-columns: 330px 1fr; min-height: 480px; }
+.ca-left {
+  border-right: 1px solid var(--border); padding: 16px 16px;
+  display: flex; flex-direction: column; gap: 16px; background: var(--rail-bg);
+}
+.ca-left-sec { display: flex; flex-direction: column; gap: 8px; }
+.ca-left-sec + .ca-left-sec { padding-top: 14px; border-top: 1px solid var(--border); }
+.ca-sec-title { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text); }
+.ca-sec-title small { font-weight: 500; color: var(--text-3); font-size: 11px; }
+
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  height: 26px; padding: 0 9px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: 11.8px; color: var(--text-2); display: inline-flex; align-items: center; gap: 4px;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.filter-chip:hover { border-color: var(--accent-border); color: var(--accent-ink); }
+.filter-chip.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); font-weight: 700; }
+.filter-chip b { font-variant-numeric: tabular-nums; opacity: 0.78; }
+
+.bar-list { display: flex; flex-direction: column; gap: 4px; }
+.bar-row {
+  display: grid; grid-template-columns: 112px 1fr 28px; align-items: center; gap: 8px;
+  padding: 4px 6px; border-radius: 6px; text-align: left; font-size: 12px;
+  transition: background-color 130ms var(--ease);
+}
+.bar-row:hover { background: var(--surface); }
+.bar-row.active { background: var(--accent-light); color: var(--accent-ink); font-weight: 600; }
+.bar-row-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.bar-row.active .bar-row-lbl { color: var(--accent-ink); }
+.bar-track { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.bar-track i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.bar-track i.ok { background: var(--ok); }
+.bar-track i.warn { background: var(--warn); }
+.bar-row b { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 11.5px; }
+
+.priority-row {
+  width: 100%; padding: 9px 11px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.priority-row:hover { border-color: var(--accent); background: var(--accent-light); }
+.priority-row strong { font-size: 18px; font-weight: 800; color: var(--warn); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.priority-row span { font-size: 12.2px; color: var(--text-2); }
+.priority-row em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--accent-ink); white-space: nowrap; }
+
+.ca-right { display: flex; flex-direction: column; min-width: 0; }
+.ca-right-bar {
+  padding: 11px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.ca-right-list { flex: 1; overflow-y: auto; max-height: 540px; }
+.ca-row {
+  width: 100%; padding: 11px 16px; border-bottom: 1px solid var(--border);
+  display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px;
+  text-align: left; transition: background-color 120ms var(--ease);
+}
+.ca-row:last-child { border-bottom: none; }
+.ca-row:hover { background: var(--surface-hover); }
+.ca-row-seq { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; }
+.ca-row-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ca-row-title { font-size: 13.2px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-row-meta { font-size: 11.8px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+
+/* Semantic status badges */
+.pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--radius-pill);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  background: var(--surface-2); color: var(--text-2);
+}
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.accent { background: var(--accent-light); color: var(--accent-ink); }
+.pill.teal { background: var(--teal-bg); color: var(--teal); }
+.pill.purple { background: var(--purple-bg); color: var(--purple); }
+.warn-text { font-size: 11px; color: var(--warn); font-weight: 600; }
+
+/* ==========================================================================
+   VIEW 3: ACTION TIMELINE (Day Axis + 4/5/6 Density + Group By Kind)
+   ========================================================================== */
+.tl-toolbar {
+  padding: 12px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.tl-day {
+  display: grid; grid-template-columns: 124px 1fr; gap: 16px;
+  padding: 18px 18px; border-bottom: 1px solid var(--border);
+}
+.tl-day:last-child { border-bottom: none; }
+.tl-axis { position: relative; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
+.tl-axis::before { content: ''; position: absolute; left: 6px; top: 8px; bottom: -18px; width: 1px; background: var(--border); }
+.tl-day:last-child .tl-axis::before { display: none; }
+.tl-axis i {
+  position: absolute; left: 2px; top: 5px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent);
+}
+.tl-axis strong { font-size: 13px; color: var(--text); }
+.tl-axis span { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.tl-cards { display: grid; grid-template-columns: repeat(var(--tl-cols, 4), minmax(0, 1fr)); gap: 9px; }
+.tl-card {
+  padding: 11px 12px; border-radius: 10px; text-align: left;
+  border: 1px solid var(--border); border-left: 3px solid var(--kind-c, var(--accent));
+  background: var(--surface); display: flex; flex-direction: column; gap: 6px;
+  transition: border-color 140ms var(--ease), transform 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+.tl-card:hover { border-color: var(--kind-c, var(--accent)); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.tl-card.is-done { background: var(--surface-2); border-left-color: var(--border-strong); opacity: 0.82; }
+.tl-card.is-done .tl-card-title { text-decoration: line-through; color: var(--text-3); }
+.tl-card.is-history { border-style: dashed; background: var(--surface-2); border-left-color: var(--border-strong); opacity: 0.78; }
+.tl-card.is-history:hover { transform: none; box-shadow: none; }
+
+.tl-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; }
+.tl-card-title {
+  font-size: 12.8px; font-weight: 700; color: var(--text); line-height: 1.42;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tl-card-meta { font-size: 11.2px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-3); margin-top: auto; }
+
+.tl-seg-head {
+  display: flex; align-items: center; gap: 6px; padding: 5px 10px; margin-bottom: 8px;
+  border-radius: 7px; background: var(--surface-2); font-size: 12px; font-weight: 700; color: var(--text-2);
+}
+
+/* ==========================================================================
+   VIEW 4: RESOURCE LIFECYCLE (Active / Cooling / Archived + Thresholds)
+   ========================================================================== */
+.lc-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+.lc-tab {
+  padding: 14px 18px; background: var(--surface); text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  transition: background-color 140ms var(--ease); position: relative;
+}
+.lc-tab:hover { background: var(--surface-2); }
+.lc-tab.active { background: var(--accent-light); }
+.lc-tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: var(--accent); }
+.lc-tab strong { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+.lc-tab.is-cool strong { color: var(--warn); }
+
+.lc-row {
+  padding: 13px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  transition: background-color 120ms var(--ease);
+}
+.lc-row:last-child { border-bottom: none; }
+.lc-row:hover { background: var(--surface-hover); }
+.lc-row-main { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 3px; }
+.lc-row-title { font-size: 13.5px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.lc-row-meta { font-size: 12px; color: var(--text-3); }
+.lc-row-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* ==========================================================================
+   OVERLAYS: DRAWERS, MODALS, POPOVERS & TOAST
+   ========================================================================== */
+.overlay-backdrop {
+  position: fixed; inset: 0; background: var(--backdrop); z-index: 60;
+  display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px);
+}
+.overlay-backdrop.open { display: flex; }
+
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 560px; max-width: 94vw;
+  background: var(--surface); border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-lg); z-index: 70;
+  display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform 240ms var(--ease);
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head {
+  padding: 15px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.drawer-crumb { font-size: 11.5px; color: var(--text-3); margin-bottom: 2px; }
+.drawer-title { font-size: 15.5px; font-weight: 700; color: var(--text); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 15px; }
+.drawer-foot {
+  padding: 12px 20px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+
+.modal {
+  width: 680px; max-width: 92vw; max-height: 86vh;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-head { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal-title { font-size: 15.5px; font-weight: 700; }
+.modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.modal-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+
+/* Panorama 4-Step Flow inside Insight Modal */
+.pano-step {
+  display: grid; grid-template-columns: 76px 1fr; gap: 12px; padding: 11px 13px;
+  border-radius: var(--radius-sm); background: var(--surface-2); border-left: 3px solid var(--accent);
+}
+.pano-step-tag { font-size: 12px; font-weight: 800; color: var(--accent-ink); }
+.pano-step-body { font-size: 13px; color: var(--text-2); line-height: 1.65; }
+
+.input, .select {
+  width: 100%; height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.input:focus, .select:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+
+.toast-stack {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+  pointer-events: auto; padding: 9px 14px; border-radius: var(--radius-md);
+  background: var(--text); color: var(--surface); box-shadow: var(--shadow-md);
+  font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 12px;
+}
+.toast-undo { padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; background: var(--accent); color: #fff; }
+
+@media (max-width: 1120px) {
+  .health-band { grid-template-columns: 1fr; }
+  .health-divider { height: 1px; width: 100%; }
+  .focus-grid { grid-template-columns: 1fr; }
+  .focus-7d { padding-left: 0; border-left: none; border-top: 1px solid var(--border); padding-top: 12px; }
+  .ca-split { grid-template-columns: 1fr; }
+  .ca-left { border-right: none; border-bottom: 1px solid var(--border); }
+  .funnel-strip { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- ================= TOPBAR (52px, Aligned with R03 & R04) ================= -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="brand" onclick="state.activeLens='overview';renderAll()" title="当前位于画像洞察页">
+        <div class="brand-mark">知</div>
+        <span class="brand-name">知源</span>
+        <span class="brand-sub">画像洞察</span>
+      </button>
+      <nav class="primary-nav" aria-label="主导航">
+        <button class="nav-tab" onclick="showToast('已对齐 R03 调度台壳层规范，当前位于画像洞察原型')">调度台</button>
+        <button class="nav-tab" onclick="showToast('已对齐 R04 方向台壳层规范，当前位于画像洞察原型')">方向台</button>
+      </nav>
+      <div class="pinned-links">
+        <button class="pin-link" onclick="showToast('快捷入口：JS智能体一体机')">JS智能体一体机</button>
+        <button class="pin-link" onclick="showToast('快捷入口：我的原则')">我的原则</button>
+        <button class="pin-link" onclick="showToast('快捷入口：我的解决方案库')">我的解决方案库</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="theme-switcher" role="group" aria-label="主题切换">
+        <button class="theme-btn active" data-set-theme="apple" onclick="setTheme('apple')">极简白</button>
+        <button class="theme-btn" data-set-theme="raycast" onclick="setTheme('raycast')">光速黑</button>
+        <button class="theme-btn" data-set-theme="notion" onclick="setTheme('notion')">纸墨白</button>
+        <button class="theme-btn" data-set-theme="oppo" onclick="setTheme('oppo')">知源蓝</button>
+      </div>
+      <button class="kbd-btn" onclick="openCmdPalette()" title="全局搜索 (⌘K)">
+        <span>检索全库</span>
+        <span class="kbd">⌘K</span>
+      </button>
+      <div class="sync-pill" title="本地确定性计算 · 零外部依赖">
+        <span class="sync-dot"></span>
+        <span>本地单源</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= WORKSPACE SPLIT ================= -->
+  <div class="workspace">
+    <!-- LEFT PROFILE COMMAND RAIL (304px) -->
+    <aside class="command-rail" id="commandRail">
+      <div class="rail-topbar">
+        <div class="rail-topbar-title">
+          <span class="rail-topbar-icon">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 4.5v3.5l2.5 1.5"/></svg>
+          </span>
+          <span>画像命令栏</span>
+        </div>
+        <button class="icon-btn" onclick="state.railCollapsed=true;renderAll()" title="收起画像命令栏">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><path d="M10.5 6.2L8.7 8l1.8 1.8"/></svg>
+        </button>
+      </div>
+      <div class="rail-scroll" id="railScroll"></div>
+      <div class="rail-footer" id="railFooter"></div>
+    </aside>
+
+    <!-- RIGHT MAIN STAGE -->
+    <main class="main-stage">
+      <div class="stage-bar" id="stageBar"></div>
+      <div class="stage-canvas">
+        <div class="canvas-inner" id="stageCanvas"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= OVERLAYS ================= -->
+<div class="overlay-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="mainDrawer" aria-modal="true"></aside>
+
+<div class="overlay-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="mainModal" role="dialog" aria-modal="true"></div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+/* ==========================================================================
+   AUTHENTIC DOMAIN DATASET & REAL ZHIYUAN INDEX FORMULA (1:1 zhiyuanIndex.ts)
+   ========================================================================== */
+const TODAY = '2026-12-11';
+const GRADE_BANDS = [
+  { key: 'flywheel', name: '复利飞轮', min: 90, max: 100, range: '90–100', desc: '采集、调用、策展与闭环已经相互加速，系统进入复利区。' },
+  { key: 'efficient', name: '高效运转', min: 75, max: 89, range: '75–89', desc: '核心动作稳定发生，继续补最短板就能把效率转成复利。' },
+  { key: 'steady', name: '稳步积累', min: 60, max: 74, range: '60–74', desc: '底子已经成形，但关键动作还没有稳定连成闭环。' },
+  { key: 'building', name: '起步构建', min: 40, max: 59, range: '40–59', desc: '卡片与行动开始连接，优先把一两条链路真正跑通。' },
+  { key: 'primed', name: '蓄势待发', min: 0, max: 39, range: '< 40', desc: '系统还在蓄力，先建立最小可持续的采集与复用节奏。' },
+];
+
+const state = {
+  theme: 'apple',
+  railCollapsed: false,
+  activeLens: 'overview',      // 'overview' | 'analysis' | 'timeline' | 'lifecycle'
+  activeKind: 'task',          // 'task' | 'resource' | 'curiosity' | 'topic'
+  caFilter: 'all',
+  caFilterLabel: '全部',
+  tlFilter: 'all',             // 'all' | 'resource' | 'task' | 'topic' | 'curiosity' | 'aiInsight' | 'focus'
+  tlGroupByKind: false,
+  tlDensity: 4,                // 4 | 5 | 6
+  lcTab: 'cooling',            // 'active' | 'cooling' | 'archived'
+  lcDefaultDays: 30,
+  year: 2026,
+  lastRefreshed: '16:45',
+  errorCount: 1,
+  aiBanner: null,              // null | { scopeLabel, body, savedReceipt, insightId }
+  todayScore: { total: 14.3, level: 4, levelName: '高能推进', levelRange: '12–19 分', detail: '采集任务 2 次 +3.0 + 调出资源 4 次 +4.0 + 任务完成 2 次 +6.0 + 关联资源 1 次 +1.0 + 卡片修改 0.3 = 14.3 分' },
+
+  // Realistic Live Card Inventory
+  tasks: [
+    { id: 't1', title: '完善产品激励计提事宜并输出细则 V2', project: 'JS产品管理及 AI 赋能', metric: '全生命周期制度细则', status: '进行中', bucket: 'doing', due: '2026-12-11', focusCount: 4, supportCount: 2, conflict: false, tags: ['激励体系', '财务对齐'], updated: '今天 15:20' },
+    { id: 't2', title: '起草产品立项与需求变更评审清单', project: 'JS产品管理及 AI 赋能', metric: '全生命周期制度细则', status: '已完成', bucket: 'done', due: '2026-12-09', focusCount: 2, supportCount: 1, conflict: false, tags: ['流程规范'], updated: '2 天前' },
+    { id: 't3', title: '两个大赛申报材料整理与 AI 案例提炼', project: 'JS产品管理及 AI 赋能', metric: 'AI 赋能工作实践场景集合', status: '已完成', bucket: 'done', due: '2026-12-10', focusCount: 3, supportCount: 3, conflict: false, tags: ['AI案例', '大赛'], updated: '昨天 19:10' },
+    { id: 't4', title: '沉淀 PRD 智能评审 Prompt 模板库', project: 'JS产品管理及 AI 赋能', metric: 'AI 赋能工作实践场景集合', status: '已完成', bucket: 'done', due: '2026-12-08', focusCount: 2, supportCount: 2, conflict: false, tags: ['Prompt', 'PRD'], updated: '3 天前' },
+    { id: 't5', title: '组织研发与产品团队 AI 工作流实操工作坊', project: 'JS产品管理及 AI 赋能', metric: 'AI 赋能工作实践场景集合', status: '待开始', bucket: 'todo', due: '2026-12-16', focusCount: 0, supportCount: 1, conflict: false, tags: ['赋能培训'], updated: '4 天前' },
+    { id: 't6', title: '个人知识库索引优化方案与混合检索验证', project: '内容生产工程', metric: '构建内容生产 Skill 包', status: '已完成', bucket: 'done', due: '2026-12-11', focusCount: 5, supportCount: 2, conflict: false, tags: ['知识工程', 'RAG'], updated: '今天 11:40' },
+    { id: 't7', title: 'X 书签消化、技能沉淀与生产化落地', project: '内容生产工程', metric: '构建内容生产 Skill 包', status: '进行中', bucket: 'doing', due: '2026-12-13', focusCount: 2, supportCount: 1, conflict: false, tags: ['书签消化'], updated: '昨天 16:05' },
+    { id: 't8', title: '完成方向台 R04 生产落地与 V4.12.0 打包', project: '知源调度台', metric: '知源产品上线并使用', status: '已完成', bucket: 'done', due: '2026-12-11', focusCount: 3, supportCount: 2, conflict: false, tags: ['R04重构', '发版'], updated: '今天 16:30' },
+    { id: 't9', title: '梳理 Q1 跨部门研发协同规范', project: 'JS产品管理及 AI 赋能', metric: '', status: '待开始', bucket: 'todo', due: '', focusCount: 0, supportCount: 0, conflict: false, tags: ['研发协同'], updated: '5 天前' },
+    { id: 't10', title: '盘点 2026 年度高赞长文选题复盘表', project: '', metric: '', status: '待开始', bucket: 'todo', due: '', focusCount: 0, supportCount: 0, conflict: true, tags: ['复盘'], updated: '9 天前' },
+    { id: 't11', title: '梳理教育+AI 头部产品商业模式对比', project: '教育+AI课题', metric: 'K12 AI 助教调研报告', status: '待开始', bucket: 'todo', due: '', focusCount: 0, supportCount: 0, conflict: false, tags: ['教育AI'], updated: '18 天前' },
+    { id: 't12', title: '知源画像洞察页 R05 重构方案与原型设计', project: '知源调度台', metric: '知源产品上线并使用', status: '进行中', bucket: 'doing', due: '2026-12-11', focusCount: 1, supportCount: 2, conflict: false, tags: ['R05重构', '画像洞察'], updated: '今天 16:50' }
+  ],
+
+  resources: [
+    { id: 'r1', title: '知源 DESIGN.md 四套主题 Token 与排版规范', linkKind: '本地文档', folder: '知源架构', taskRefs: 3, topicRefs: 1, curioRefs: 0, callCount: 18, recent30: true, lcState: 'active', daysIdle: 0, coolingDays: 30, tags: ['设计规范', 'Token'] },
+    { id: 'r2', title: 'PRD 智能评审 Prompt 工程与 Rubric 评分标准', linkKind: 'Obsidian 笔记', folder: 'AI 工作流', taskRefs: 2, topicRefs: 1, curioRefs: 1, callCount: 14, recent30: true, lcState: 'active', daysIdle: 1, coolingDays: 30, tags: ['Prompt', 'PRD'] },
+    { id: 'r3', title: '产品全生命周期激励与计提口径测算表 V2', linkKind: '本地文档', folder: '产品管理', taskRefs: 2, topicRefs: 0, curioRefs: 0, callCount: 9, recent30: true, lcState: 'active', daysIdle: 0, coolingDays: 30, tags: ['激励体系'] },
+    { id: 'r4', title: '个人知识库双链索引与混合检索架构白皮书', linkKind: '网页链接', folder: '知识工程', taskRefs: 2, topicRefs: 1, curioRefs: 1, callCount: 11, recent30: true, lcState: 'active', daysIdle: 2, coolingDays: 45, tags: ['知识工程', 'RAG'] },
+    { id: 'r5', title: 'B 端复杂控制台信息密度与 Bento 网格设计指南', linkKind: '网页链接', folder: '知源架构', taskRefs: 1, topicRefs: 0, curioRefs: 0, callCount: 7, recent30: false, lcState: 'cooling', daysIdle: 38, coolingDays: 30, tags: ['UI设计', '设计规范'] },
+    { id: 'r6', title: 'SaaS 客户成功与续费健康度评估模型（含公式）', linkKind: 'Obsidian 笔记', folder: '产品管理', taskRefs: 0, topicRefs: 0, curioRefs: 0, callCount: 6, recent30: false, lcState: 'cooling', daysIdle: 44, coolingDays: 30, tags: ['SaaS', '指标体系'] },
+    { id: 'r7', title: 'Chrome MV3 Service Worker 离线持久化避坑清单', linkKind: '网页链接', folder: '知源架构', taskRefs: 1, topicRefs: 0, curioRefs: 0, callCount: 5, recent30: false, lcState: 'cooling', daysIdle: 35, coolingDays: 30, tags: ['MV3', '工程'] },
+    { id: 'r8', title: '2026 Q3 竞品 AI 助手定价与留存调研截图集', linkKind: '无链接', folder: '未入常用夹', taskRefs: 0, topicRefs: 0, curioRefs: 0, callCount: 0, recent30: false, lcState: 'cooling', daysIdle: 52, coolingDays: 30, tags: [] },
+    { id: 'r9', title: '早期知源 V2 信息架构草图归档包', linkKind: '本地文档', folder: '历史归档', taskRefs: 0, topicRefs: 0, curioRefs: 0, callCount: 2, recent30: false, lcState: 'archived', daysIdle: 110, coolingDays: 60, tags: ['历史归档'] }
+  ],
+
+  curiosities: [
+    { id: 'c1', question: '为什么大部分个人知识库在第 6 个月后检索复用率断崖式下跌？', status: 'done', statusLabel: '已求证', hasSource: true, supportCount: 2, assetCount: 1, converted: true, stale: false, updated: '2 天前', tags: ['知识工程'] },
+    { id: 'c2', question: '浏览器新标签页作为认知操作系统的最优首屏信息密度上限是多少？', status: 'doing', statusLabel: '探索中', hasSource: true, supportCount: 1, assetCount: 2, converted: false, stale: false, updated: '今天 10:15', tags: ['UI设计', '认知效率'] },
+    { id: 'c3', question: '如何用纯前端确定性算法替代黑盒 AI 评分来衡量个人知识复利？', status: 'done', statusLabel: '已求证', hasSource: true, supportCount: 1, assetCount: 0, converted: true, stale: false, updated: '5 天前', tags: ['指标体系'] },
+    { id: 'c4', question: 'K12 教师在备课环节最不愿交给 AI 的三个决策点是什么？', status: 'todo', statusLabel: '待探索', hasSource: false, supportCount: 0, assetCount: 0, converted: false, stale: true, updated: '34 天前', tags: ['教育AI'] },
+    { id: 'c5', question: '局部微交互动效在高频工具里的收益拐点在哪里？', status: 'shelf', statusLabel: '已搁置', hasSource: false, supportCount: 0, assetCount: 0, converted: false, stale: true, updated: '41 天前', tags: ['动效'] }
+  ],
+
+  topics: [
+    { id: 'tp1', title: '深度长文：《从碎片收藏到 AI 知识引擎的索引重构》', project: '内容生产工程', metric: '构建内容生产 Skill 包', status: '已发布', terminal: true, due: '2026-12-10', focusCount: 3, supportCount: 2, hasOutcome: true, monthAdded: true, tags: ['深度长文', '知识工程'], updated: '昨天 18:40' },
+    { id: 'tp2', title: '内部分享：《B 端产品经理如何构建自己的 AI 赋能工具箱》', project: 'JS产品管理及 AI 赋能', metric: 'AI 赋能工作实践场景集合', status: '打磨中', terminal: false, due: '2026-12-15', focusCount: 2, supportCount: 1, hasOutcome: true, monthAdded: true, tags: ['内部分享', 'AI工作流'], updated: '今天 09:30' },
+    { id: 'tp3', title: '设计复盘：《知源调度台与方向台 100x 视觉重构实录》', project: '知源调度台', metric: '知源产品上线并使用', status: '构思中', terminal: false, due: '', focusCount: 0, supportCount: 1, hasOutcome: false, monthAdded: true, tags: ['设计复盘'], updated: '今天 14:10' },
+    { id: 'tp4', title: '视频脚本：《用六层战略树管住每天最重要的三件事》', project: '', metric: '', status: '构思中', terminal: false, due: '', focusCount: 0, supportCount: 0, hasOutcome: false, monthAdded: false, tags: ['短视频'], updated: '12 天前' }
+  ],
+
+  aiInsights: [
+    {
+      id: 'ai1',
+      title: '画像洞察 · 任务卡分析 · 2026-12-11',
+      day: '2026-12-11',
+      time: '16:15',
+      scopeLabel: '任务卡分析 · 2026-12-11',
+      summary: '本周任务闭环效率保持高位（完成率 42%，主攻推进集中），但仍有 3 张任务未落入计划日期且 2 张缺少有效资源支撑；建议优先把「梳理 Q1 跨部门研发协同规范」挂接指标并配齐 SOP 证据卡。',
+      steps: [
+        { tag: '现状', body: '在库任务 12 张，已完成 5 张，其中「JS产品管理及 AI 赋能」与「知源调度台」贡献了近 7 天 82% 的有效推进动作。' },
+        { tag: '症结', body: '存在 3 张未落图任务与 1 张归属冲突任务；高价值冷却资源（3 张）尚未被新任务重新调用，形成轻微资产沉睡。' },
+        { tag: '行动', body: '今日收尾前将 2 张待开始任务拖入本周日历，并从冷却池唤醒「B 端复杂控制台设计指南」挂载至 R05 重构任务。' },
+        { tag: '证据', body: '取证 12 张活任务卡（已读链接 8 · 仅标题 4 · 失败 0）；交叉核对近 30 天每日三件事槽位 42 次与资源关系表 11 条。' }
+      ],
+      sources: [
+        { title: '完善产品激励计提事宜并输出细则 V2', status: 'ok' },
+        { title: '完成方向台 R04 生产落地与 V4.12.0 打包', status: 'ok' },
+        { title: '个人知识库索引优化方案与混合检索验证', status: 'ok' },
+        { title: '梳理 Q1 跨部门研发协同规范', status: 'partial' }
+      ]
+    },
+    {
+      id: 'ai2',
+      title: '本周资源周报 · 2026-W50',
+      day: '2026-12-09',
+      time: '20:30',
+      scopeLabel: '资源周报 · 2026-12-09',
+      summary: '本周新沉淀资源集中在「知源架构」与「知识工程」两条主线，高频复用的 3 份规范与 Prompt 资产已直接支撑 7 张活任务。',
+      steps: [
+        { tag: '现状', body: '本周新增及高频复用资源共 6 份，平均单卡调用 9.5 次，明显高于历史均值。' },
+        { tag: '症结', body: '「竞品调研截图集」无可用链接且未入常用夹，容易在两周后沉底。' },
+        { tag: '行动', body: '为无链接资源补齐本地归档路径并纳入「产品管理」常用夹。' },
+        { tag: '证据', body: '取证 6 张资源卡（已读链接 5 · 仅标题 1 · 失败 0）。' }
+      ],
+      sources: [
+        { title: '知源 DESIGN.md 四套主题 Token 与排版规范', status: 'ok' },
+        { title: 'PRD 智能评审 Prompt 工程与 Rubric 评分标准', status: 'ok' }
+      ]
+    }
+  ],
+
+  events: [
+    { ts: '2026-12-11 16:50', day: '2026-12-11', kind: 'task', id: 't12', title: '知源画像洞察页 R05 重构方案与原型设计', action: '新增', status: '进行中', done: false, project: '知源调度台', metric: '知源产品上线并使用', isFocus: true },
+    { ts: '2026-12-11 16:30', day: '2026-12-11', kind: 'task', id: 't8', title: '完成方向台 R04 生产落地与 V4.12.0 打包', action: '状态变更', status: '已完成', done: true, project: '知源调度台', metric: '知源产品上线并使用', isFocus: true },
+    { ts: '2026-12-11 15:20', day: '2026-12-11', kind: 'task', id: 't1', title: '完善产品激励计提事宜并输出细则 V2', action: '状态变更', status: '进行中', done: false, project: 'JS产品管理及 AI 赋能', metric: '全生命周期制度细则', isFocus: true },
+    { ts: '2026-12-11 14:10', day: '2026-12-11', kind: 'topic', id: 'tp3', title: '设计复盘：《知源调度台与方向台 100x 视觉重构实录》', action: '新增', status: '构思中', done: false, project: '知源调度台', metric: '知源产品上线并使用', isFocus: false },
+    { ts: '2026-12-11 11:40', day: '2026-12-11', kind: 'resource', id: 'r1', title: '知源 DESIGN.md 四套主题 Token 与排版规范', action: '调出复用', status: '资源卡', done: false, project: '', metric: '', isFocus: false },
+    { ts: '2026-12-11 10:15', day: '2026-12-11', kind: 'curiosity', id: 'c2', title: '浏览器新标签页作为认知操作系统的最优首屏信息密度上限是多少？', action: '状态变更', status: '探索中', done: false, project: '', metric: '', isFocus: false },
+    { ts: '2026-12-10 19:10', day: '2026-12-10', kind: 'task', id: 't3', title: '两个大赛申报材料整理与 AI 案例提炼', action: '状态变更', status: '已完成', done: true, project: 'JS产品管理及 AI 赋能', metric: 'AI 赋能工作实践场景集合', isFocus: true },
+    { ts: '2026-12-10 18:40', day: '2026-12-10', kind: 'topic', id: 'tp1', title: '深度长文：《从碎片收藏到 AI 知识引擎的索引重构》', action: '成果交付', status: '已发布', done: true, project: '内容生产工程', metric: '构建内容生产 Skill 包', isFocus: true },
+    { ts: '2026-12-10 15:05', day: '2026-12-10', kind: 'resource', id: 'r4', title: '个人知识库双链索引与混合检索架构白皮书', action: '调出复用', status: '资源卡', done: false, project: '', metric: '', isFocus: false },
+    { ts: '2026-12-09 17:45', day: '2026-12-09', kind: 'task', id: 't2', title: '起草产品立项与需求变更评审清单', action: '状态变更', status: '已完成', done: true, project: 'JS产品管理及 AI 赋能', metric: '全生命周期制度细则', isFocus: true },
+    { ts: '2026-12-09 11:20', day: '2026-12-09', kind: 'curiosity', id: 'c1', title: '为什么大部分个人知识库在第 6 个月后检索复用率断崖式下跌？', action: '状态变更', status: '已求证', done: true, project: '', metric: '', isFocus: false }
+  ],
+
+  focus30: { activeDays: 22, cards: 19, planned: 54, done: 41, todayDone: 2, todayPlanned: 3 },
+  focusWeek: [
+    { date: '2026-12-05', label: '六', done: 2, planned: 3, pct: 67 },
+    { date: '2026-12-06', label: '日', done: 1, planned: 2, pct: 50 },
+    { date: '2026-12-07', label: '一', done: 3, planned: 3, pct: 100 },
+    { date: '2026-12-08', label: '二', done: 2, planned: 3, pct: 67 },
+    { date: '2026-12-09', label: '三', done: 3, planned: 3, pct: 100 },
+    { date: '2026-12-10', label: '四', done: 3, planned: 3, pct: 100 },
+    { date: '2026-12-11', label: '今', done: 2, planned: 3, pct: 67 }
+  ]
+};
+
+// Deterministic annual heatmap data (365 days)
+const HEATMAP_DATA = {};
+(function buildHeatmap() {
+  [2025, 2026].forEach(yr => {
+    const map = {};
+    let seed = yr * 997;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let m = 1; m <= 12; m++) {
+      const daysInMonth = new Date(yr, m, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${yr}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        if (yr === 2026 && key > TODAY) continue;
+        const r = rand();
+        let score = 0;
+        if (r > 0.28) score = +(r * 18).toFixed(1);
+        if (key === TODAY) score = state.todayScore.total;
+        if (key === '2026-12-10') score = 19.5;
+        if (key === '2026-12-09') score = 12.8;
+        const lv = score === 0 ? 0 : score < 3 ? 1 : score < 7 ? 2 : score < 12 ? 3 : score < 17 ? 4 : 5;
+        map[key] = {
+          score, lv,
+          add: score > 0 ? Math.max(1, Math.round(score / 6)) : 0,
+          call: score > 0 ? Math.round(score / 4) : 0,
+          status: score > 4 ? Math.round(score / 7) : 0,
+          push: score > 6 ? Math.round(score / 8) : 0
+        };
+      }
+    }
+    HEATMAP_DATA[yr] = map;
+  });
+})();
+
+/* ==========================================================================
+   COMPUTED ANALYTICS (100% Live Calculation)
+   ========================================================================== */
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function computeIndex() {
+  const total = state.tasks.length + state.resources.length + state.curiosities.length + state.topics.length;
+  const monthAdded = 14;
+  // Scale scaled for prototype dataset readability while preserving real 5-dim formula structure
+  const captureScale = clamp((Math.log10(total * 5 + 1) / Math.log10(301)) * 14, 0, 14);
+  const captureFresh = clamp((monthAdded / 30) * 6, 0, 6);
+  const capture = Math.min(20, Math.round(captureScale + captureFresh));
+
+  const resTotal = state.resources.length;
+  const resCalled = state.resources.filter(r => r.callCount > 0).length;
+  const calledRate = resTotal ? resCalled / resTotal : 0;
+  const recent30 = state.resources.filter(r => r.recent30).length;
+  const recallCov = clamp(calledRate / 0.65, 0, 1) * 15;
+  const recallRec = resTotal ? clamp(recent30 / Math.min(resTotal, 6), 0, 1) * 15 : 0;
+  const recall = Math.min(30, Math.round(recallCov + recallRec));
+
+  const supportedTasks = state.tasks.filter(t => t.supportCount > 0).length;
+  const supportRate = state.tasks.length ? supportedTasks / state.tasks.length : 0;
+  const curioAdv = state.curiosities.filter(c => c.status === 'doing' || c.status === 'done' || c.converted).length;
+  const curioRate = state.curiosities.length ? curioAdv / state.curiosities.length : 0;
+  const curSup = clamp(supportRate / 0.6, 0, 1) * 6;
+  const curPro = curioRate * 4;
+  const curation = Math.min(10, Math.round(curSup + curPro));
+
+  const doneTasks = state.tasks.filter(t => t.bucket === 'done').length;
+  const doneRate = state.tasks.length ? doneTasks / state.tasks.length : 0;
+  const focusRate = state.focus30.planned ? state.focus30.done / state.focus30.planned : 0;
+  const cloTask = clamp(doneRate / 0.7, 0, 1) * 10;
+  const cloFocus = clamp(focusRate / 0.75, 0, 1) * 10;
+  const closure = Math.min(20, Math.round(cloTask + cloFocus));
+
+  const act30 = 21, streak = 11;
+  const rhy30 = clamp(act30 / 20, 0, 1) * 12;
+  const rhyStr = clamp(streak / 14, 0, 1) * 8;
+  const rhythm = Math.min(20, Math.round(rhy30 + rhyStr));
+
+  const score = clamp(capture + recall + curation + closure + rhythm, 0, 100);
+  const band = GRADE_BANDS.find(b => score >= b.min && score <= b.max) || GRADE_BANDS[4];
+  const idx = GRADE_BANDS.findIndex(b => b.key === band.key);
+  const nextBand = idx > 0 ? GRADE_BANDS[idx - 1] : null;
+
+  const dims = [
+    { key: 'capture', label: '采集沉淀', score: capture, max: 20, detail: `在库 ${total} 张 · 本月 +${monthAdded}`, components: [
+      { label: '在库规模 · 对数饱和', formula: `log10(${total}×5+1) ÷ log10(301) × 14`, pts: captureScale, max: 14 },
+      { label: '本月新增活水', formula: `min(${monthAdded} ÷ 30, 1) × 6`, pts: captureFresh, max: 6 }
+    ]},
+    { key: 'recall', label: '调出复用', score: recall, max: 30, detail: `资源调用 ${Math.round(calledRate*100)}% · 近30天调出 ${recent30} 张`, components: [
+      { label: '资源历史调用覆盖率', formula: `min(${Math.round(calledRate*100)}% ÷ 65%, 1) × 15`, pts: recallCov, max: 15 },
+      { label: '近 30 天调出活跃', formula: `min(${recent30} ÷ ${Math.min(resTotal,6)}, 1) × 15`, pts: recallRec, max: 15 }
+    ]},
+    { key: 'curation', label: '策展转化', score: curation, max: 10, detail: `任务资源支撑 ${Math.round(supportRate*100)}% · 好奇推进 ${Math.round(curioRate*100)}%`, components: [
+      { label: '任务 / 选题有效支撑', formula: `min(${Math.round(supportRate*100)}% ÷ 60%, 1) × 6`, pts: curSup, max: 6 },
+      { label: '好奇心推进 / 转化', formula: `${curioAdv} ÷ ${state.curiosities.length} × 4`, pts: curPro, max: 4 }
+    ]},
+    { key: 'closure', label: '任务闭环', score: closure, max: 20, detail: `任务完成 ${Math.round(doneRate*100)}% · 三件事 ${Math.round(focusRate*100)}%`, components: [
+      { label: '任务完成率', formula: `min(${Math.round(doneRate*100)}% ÷ 70%, 1) × 10`, pts: cloTask, max: 10 },
+      { label: '今日三件事近 30 天完成率', formula: `min(${state.focus30.done}/${state.focus30.planned} ÷ 75%, 1) × 10`, pts: cloFocus, max: 10 }
+    ]},
+    { key: 'rhythm', label: '持续活跃', score: rhythm, max: 20, detail: `近 30 天活跃 ${act30} 天 · 最长连续 ${streak} 天`, components: [
+      { label: '近 30 天活跃天数', formula: `min(${act30} ÷ 20, 1) × 12`, pts: rhy30, max: 12 },
+      { label: '本年最长连续活跃', formula: `min(${streak} ÷ 14, 1) × 8`, pts: rhyStr, max: 8 }
+    ]}
+  ];
+  const weakest = dims.reduce((w, d) => (d.score / d.max < w.score / w.max ? d : w), dims[0]);
+  return { score, band, nextBand, gap: nextBand ? Math.max(0, nextBand.min - score) : 0, dims, weakest, total, monthAdded };
+}
+
+function getHighValueCooling() {
+  return state.resources.filter(r => r.lcState === 'cooling' && r.callCount >= 3);
+}
+
+function getYearSummary(yr) {
+  const map = HEATMAP_DATA[yr] || {};
+  const entries = Object.entries(map);
+  const active = entries.filter(([, v]) => v.score > 0);
+  const acts = active.reduce((s, [, v]) => s + v.add + v.call + v.status + v.push, 0);
+  const peak = active.reduce((m, [, v]) => Math.max(m, v.score), 0);
+  return { activeDays: active.length, streak: yr === 2026 ? 11 : 9, acts, peak: peak.toFixed(1) };
+}
+
+/* ==========================================================================
+   MASTER RENDER
+   ========================================================================== */
+function renderAll() {
+  renderRail();
+  renderStageBar();
+  renderCanvas();
+}
+
+function renderRail() {
+  const rail = document.getElementById('commandRail');
+  rail.classList.toggle('collapsed', state.railCollapsed);
+  const idx = computeIndex();
+  const coolHigh = getHighValueCooling().length;
+
+  document.getElementById('railScroll').innerHTML = `
+    <!-- Zone 1: Zhiyuan Index North Star Card -->
+    <section class="index-hero-card">
+      <div class="index-hero-top">
+        <span class="index-hero-label">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.2l1.8 4.4 4.7.4-3.6 3.1 1.1 4.6L8 11.2l-4 2.5 1.1-4.6L1.5 6l4.7-.4L8 1.2z"/></svg>
+          知源指数 · 综合价值
+        </span>
+        <button class="index-detail-link" onclick="openIndexDrawer()">计算明细 ›</button>
+      </div>
+      <div class="index-score-row">
+        <div class="index-score-num">
+          <strong>${idx.score}</strong>
+          <span>/ 100</span>
+        </div>
+        <div class="index-grade-box">
+          <button class="index-grade-pill" onclick="openGradeModal()">${idx.band.name} ⓘ</button>
+          <span class="index-grade-gap">${idx.nextBand ? `距${idx.nextBand.name} ${idx.gap} 分` : '已封顶 · 保持复利'}</span>
+        </div>
+      </div>
+      <div class="index-dims">
+        ${idx.dims.map(d => {
+          const pct = Math.round((d.score / d.max) * 100);
+          const isWeak = d.key === idx.weakest.key;
+          return `<div class="index-dim-row ${isWeak ? 'is-weak' : ''}" onclick="openIndexDrawer()" title="${esc(d.detail)}${isWeak ? '（当前最短板）' : ''}">
+            <span class="index-dim-name">${d.label}</span>
+            <span class="index-dim-track"><span class="index-dim-fill" style="width:${pct}%"></span></span>
+            <span class="index-dim-val">${d.score}<small>/${d.max}</small></span>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>
+
+    <!-- Zone 2: Library Inventory 2x2 Bento Matrix -->
+    <section>
+      <div class="rail-sec-head">
+        <span>全库构成 · 单源账本</span>
+        <span style="font-weight:500;">点击下钻</span>
+      </div>
+      <div class="inv-header-card">
+        <button class="inv-total-btn" onclick="openMetricDrawer('all')">
+          <strong>${idx.total}</strong>
+          <span>张在库</span>
+        </button>
+        <div class="inv-pills">
+          <button class="inv-pill" onclick="openMetricDrawer('month')">本月 +${idx.monthAdded}</button>
+          <button class="inv-pill is-imp" onclick="openMetricDrawer('import')">导 3</button>
+        </div>
+      </div>
+      <div class="bento-2x2">
+        <button class="bento-cell ${state.activeLens==='analysis'&&state.activeKind==='resource'?'active':''}" onclick="jumpKindAnalysis('resource')">
+          <span class="bento-cell-l"><i class="bento-dot" style="background:var(--accent)"></i>资源</span>
+          <span class="bento-cell-v">${state.resources.length}</span>
+        </button>
+        <button class="bento-cell ${state.activeLens==='analysis'&&state.activeKind==='task'?'active':''}" onclick="jumpKindAnalysis('task')">
+          <span class="bento-cell-l"><i class="bento-dot" style="background:var(--ok)"></i>任务</span>
+          <span class="bento-cell-v">${state.tasks.length}</span>
+        </button>
+        <button class="bento-cell ${state.activeLens==='analysis'&&state.activeKind==='curiosity'?'active':''}" onclick="jumpKindAnalysis('curiosity')">
+          <span class="bento-cell-l"><i class="bento-dot" style="background:var(--purple)"></i>好奇心</span>
+          <span class="bento-cell-v">${state.curiosities.length}</span>
+        </button>
+        <button class="bento-cell ${state.activeLens==='analysis'&&state.activeKind==='topic'?'active':''}" onclick="jumpKindAnalysis('topic')">
+          <span class="bento-cell-l"><i class="bento-dot" style="background:var(--warn)"></i>选题</span>
+          <span class="bento-cell-v">${state.topics.length}</span>
+        </button>
+      </div>
+      <button class="tag-entropy-bar" onclick="openTagDrawer()">
+        <span>标签分布与信息熵</span>
+        <strong>3.4 bit ›</strong>
+      </button>
+    </section>
+
+    <!-- Zone 3: 4 Observation Lenses -->
+    <section>
+      <div class="rail-sec-head"><span>观测视角</span></div>
+      <div class="lens-nav">
+        <button class="lens-item ${state.activeLens==='overview'?'active':''}" onclick="switchLens('overview')">
+          <div class="lens-item-l">
+            <span class="lens-icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></span>
+            <span class="lens-copy"><strong>总览与年度脉搏</strong><small>热力图 · 2+2 健康带 · 三件事</small></span>
+          </div>
+          <span class="lens-badge">${getYearSummary(state.year).activeDays}d</span>
+        </button>
+        <button class="lens-item ${state.activeLens==='analysis'?'active':''}" onclick="switchLens('analysis')">
+          <div class="lens-item-l">
+            <span class="lens-icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12h12M4 12V7M8 12V4M12 12V9"/></svg></span>
+            <span class="lens-copy"><strong>卡片分析工作台</strong><small>生命推进链 · 分布与明细</small></span>
+          </div>
+          <span class="lens-badge">4 类</span>
+        </button>
+        <button class="lens-item ${state.activeLens==='timeline'?'active':''}" onclick="switchLens('timeline')">
+          <div class="lens-item-l">
+            <span class="lens-icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 4.5v3.5l2.2 1.4"/></svg></span>
+            <span class="lens-copy"><strong>近 30 天时间轴</strong><small>写入 · 修改 · 洞察归档</small></span>
+          </div>
+          <span class="lens-badge">${state.events.length + state.aiInsights.length}</span>
+        </button>
+        <button class="lens-item ${state.activeLens==='lifecycle'?'active':''}" onclick="switchLens('lifecycle')">
+          <div class="lens-item-l">
+            <span class="lens-icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3"/></svg></span>
+            <span class="lens-copy"><strong>资源生命周期</strong><small>活跃 · 高价值冷却 · 归档</small></span>
+          </div>
+          <span class="lens-badge ${coolHigh > 0 ? 'is-warn' : ''}">${coolHigh} 冷却</span>
+        </button>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('railFooter').innerHTML = `
+    <div class="sentinel-card">
+      <div class="sentinel-top">
+        <span class="sentinel-status ${coolHigh === 0 ? 'clean' : ''}">
+          ${coolHigh > 0 ? `● ${coolHigh} 张高价值冷却待唤醒` : '● 全库资产状态健康'}
+        </span>
+        <span style="font-size:11px;color:var(--text-3);">${state.lastRefreshed}</span>
+      </div>
+      <div class="sentinel-actions">
+        <button class="btn btn-xs" onclick="openLogDrawer()">全部记录</button>
+        ${state.errorCount > 0 ? `<button class="btn btn-xs btn-warn-soft" onclick="exportErrorLog()">错误 ${state.errorCount}</button>` : ''}
+        <button class="btn btn-xs" onclick="refreshAll()">⟳ 刷新</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderStageBar() {
+  const ys = getYearSummary(state.year);
+  const expandBtn = state.railCollapsed ? `
+    <button class="stage-expand-btn" onclick="state.railCollapsed=false;renderAll()" title="展开画像命令栏">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><path d="M8.8 6.2L10.6 8l-1.8 1.8"/></svg>
+      <span>画像栏</span>
+    </button>
+  ` : '';
+
+  document.getElementById('stageBar').innerHTML = `
+    <div class="stage-bar-left">
+      ${expandBtn}
+      <div class="readings-strip">
+        <button class="reading-item" onclick="openTodayScoreModal()" title="点击查看今日热力计分过程与规则">
+          今日热力 <strong>${state.todayScore.total} 分</strong>
+        </button>
+        <span class="reading-sep"></span>
+        <button class="reading-item" onclick="openDayBattle(TODAY)" title="点击打开今日战报">
+          本年活跃 <strong>${ys.activeDays} 天</strong>
+        </button>
+        <span class="reading-sep"></span>
+        <span class="reading-item" onclick="openLogDrawer('focus')" title="近 30 天有效动作中归属主攻项目的占比">
+          精力落主攻 <strong>78%</strong>
+        </span>
+      </div>
+    </div>
+
+    <div class="stage-bar-center">
+      <div class="seg-switch" role="tablist">
+        <button class="seg-btn ${state.activeLens==='overview'?'active':''}" onclick="switchLens('overview')">总览脉搏</button>
+        <button class="seg-btn ${state.activeLens==='analysis'?'active':''}" onclick="switchLens('analysis')">卡片分析</button>
+        <button class="seg-btn ${state.activeLens==='timeline'?'active':''}" onclick="switchLens('timeline')">时间轴</button>
+        <button class="seg-btn ${state.activeLens==='lifecycle'?'active':''}" onclick="switchLens('lifecycle')">生命周期</button>
+      </div>
+    </div>
+
+    <div class="stage-bar-right">
+      <button class="btn btn-sm btn-accent-soft" onclick="runProfileAiInsight()">✦ AI 洞察</button>
+      <button class="btn btn-sm" onclick="openResourceWeeklyDrawer()">✦ 本周资源周报</button>
+      <button class="btn btn-sm" onclick="exportProfileMarkdown()">导出</button>
+    </div>
+  `;
+}
+
+function renderCanvas() {
+  const el = document.getElementById('stageCanvas');
+  const aiHtml = state.aiBanner ? `
+    <section class="ai-banner">
+      <div class="ai-banner-head">
+        <span class="ai-banner-title">✦ ${esc(state.aiBanner.scopeLabel)} · AI 洞察</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-xs" onclick="openInsightPanorama('${state.aiBanner.insightId}')">全景图阅读 ›</button>
+          <button class="icon-btn" style="width:22px;height:22px;" onclick="state.aiBanner=null;renderCanvas()">×</button>
+        </div>
+      </div>
+      <p class="ai-banner-body">${esc(state.aiBanner.body)}</p>
+      <div class="ai-banner-foot">
+        <span class="ai-banner-saved">${esc(state.aiBanner.savedReceipt)}</span>
+        <span>已自动归档为独立「AI 洞察卡」，可在时间轴与卡片池复读</span>
+      </div>
+    </section>
+  ` : '';
+
+  let viewHtml = '';
+  if (state.activeLens === 'overview') viewHtml = renderOverviewLens();
+  else if (state.activeLens === 'analysis') viewHtml = renderAnalysisLens();
+  else if (state.activeLens === 'timeline') viewHtml = renderTimelineLens();
+  else viewHtml = renderLifecycleLens();
+
+  el.innerHTML = aiHtml + viewHtml;
+}
+
+/* ==========================================================================
+   LENS 1: OVERVIEW & ANNUAL PULSE
+   ========================================================================== */
+function renderOverviewLens() {
+  const ys = getYearSummary(state.year);
+  const map = HEATMAP_DATA[state.year] || {};
+  const monthsHtml = Array.from({ length: 12 }, (_, idx) => {
+    const m = idx + 1;
+    const days = new Date(state.year, m, 0).getDate();
+    const cells = [];
+    for (let d = 1; d <= days; d++) {
+      const key = `${state.year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const rec = map[key];
+      if (!rec) {
+        cells.push(`<span class="hm-cell" style="opacity:0.25;pointer-events:none"></span>`);
+      } else {
+        const cls = `hm-cell ${rec.lv ? 'lv-' + rec.lv : ''} ${key === TODAY ? 'is-today' : ''}`;
+        cells.push(`<button class="${cls}" title="${key} · ${rec.score} 分（点击查看当日战报）" onclick="openDayBattle('${key}')"></button>`);
+      }
+    }
+    return `<div class="hm-month"><span class="hm-month-label">${m}月</span><div class="hm-grid">${cells.join('')}</div></div>`;
+  }).join('');
+
+  const supportedTasks = state.tasks.filter(t => t.supportCount > 0).length;
+  const supportPct = Math.round((supportedTasks / state.tasks.length) * 100);
+  const coolHigh = getHighValueCooling().length;
+  const focusRate = Math.round((state.focus30.done / state.focus30.planned) * 100);
+
+  return `
+    <!-- Annual Heatmap -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <h2>${state.year} 年度行动热力图</h2>
+          <p>真实发生过的采集、调出、状态变更与推进按日聚合。点击任意日期格打开当日战报。</p>
+        </div>
+        <div class="hm-controls">
+          <div class="hm-year-switch">
+            <button class="hm-year-btn ${state.year===2025?'active':''}" onclick="state.year=2025;renderAll()">2025</button>
+            <button class="hm-year-btn ${state.year===2026?'active':''}" onclick="state.year=2026;renderAll()">2026</button>
+          </div>
+          <button class="btn btn-sm" onclick="openTodayScoreModal()">今日 ${state.todayScore.total} 分 · 计分规则</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="hm-scroll"><div class="hm-months">${monthsHtml}</div></div>
+        <div class="hm-footer">
+          <span>有效动作 <strong class="tnum" style="color:var(--text)">${ys.acts}</strong> · 单日峰值 <strong class="tnum" style="color:var(--text)">${ys.peak} 分</strong> · 最长连续 <strong class="tnum" style="color:var(--text)">${ys.streak} 天</strong></span>
+          <div class="hm-legend">
+            <span>静</span>
+            <i class="hm-sw" style="background:var(--heat-0)"></i>
+            <i class="hm-sw" style="background:var(--heat-1)"></i>
+            <i class="hm-sw" style="background:var(--heat-2)"></i>
+            <i class="hm-sw" style="background:var(--heat-3)"></i>
+            <i class="hm-sw" style="background:var(--heat-4)"></i>
+            <i class="hm-sw" style="background:var(--heat-5)"></i>
+            <span>热</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2+2 Semantic Health Band -->
+    <section class="panel">
+      <div class="health-band">
+        <div class="health-group">
+          <div class="health-group-head">
+            <span class="health-group-title">资产活水 · 存量与唤醒</span>
+            <span class="health-group-meta">
+              <button onclick="openDayBattle(TODAY)">本年活跃 <b>${ys.activeDays} 天</b></button>
+              <span>·</span>
+              <span>最长连续 <b>${ys.streak} 天</b></span>
+            </span>
+          </div>
+          <div class="health-pair">
+            <div class="kpi-cell">
+              <div class="kpi-val">${state.tasks.length + state.resources.length + state.curiosities.length + state.topics.length - 2}<small>张</small></div>
+              <div class="kpi-lbl">近 12 个月活跃资产</div>
+              <div class="kpi-note">有真实创建 / 修改 / 调用 / 完成活动</div>
+            </div>
+            <button class="kpi-cell tone-warn clickable" onclick="state.activeLens='lifecycle';state.lcTab='cooling';renderAll()">
+              <div class="kpi-val">${coolHigh}<small>张</small></div>
+              <div class="kpi-lbl">高价值冷却 · 待唤醒</div>
+              <div class="kpi-note">冷却期且历史调用 ≥ 3 · 点击唤醒</div>
+            </button>
+          </div>
+        </div>
+        <div class="health-divider"></div>
+        <div class="health-group">
+          <div class="health-group-head">
+            <span class="health-group-title">行动对齐 · 证据与主攻</span>
+            <span class="health-group-meta">调出完整起始日 <b>2026-09-04</b></span>
+          </div>
+          <div class="health-pair">
+            <button class="kpi-cell tone-ok clickable" onclick="openMetricDrawer('support')">
+              <div class="kpi-val">${supportPct}<small>%</small></div>
+              <div class="kpi-lbl">任务有有效资源支撑</div>
+              <div class="kpi-note">${supportedTasks} / ${state.tasks.length} 张活任务挂载资源证据</div>
+            </button>
+            <button class="kpi-cell tone-teal clickable" onclick="openLogDrawer('focus')">
+              <div class="kpi-val">78<small>%</small></div>
+              <div class="kpi-lbl">近 30 天精力落主攻</div>
+              <div class="kpi-note">有效动作中归属主攻项目的占比</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Focus 30d Rhythm -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <h2>今日三件事推进节律</h2>
+          <p>只读任务与选题的真实 active slots；同卡同日一次，隐藏展示仍计入历史。</p>
+        </div>
+        <span class="pill accent">今日完成 ${state.focus30.todayDone} / ${state.focus30.todayPlanned}</span>
+      </div>
+      <div class="panel-body">
+        <div class="focus-grid">
+          <div class="focus-ring-box">
+            <div class="focus-ring" style="--pct:${focusRate}">
+              <div class="focus-ring-in"><strong>${focusRate}</strong><small>%</small></div>
+            </div>
+            <div>
+              <div style="font-size:13.5px;font-weight:700;">近 30 天完成率</div>
+              <div style="font-size:12px;color:var(--text-3);margin-top:2px;">${state.focus30.done} 完成 / ${state.focus30.planned} 安排</div>
+            </div>
+          </div>
+          <div class="focus-facts-4">
+            <div class="focus-fact"><strong>${state.focus30.activeDays}</strong><span>安排日</span><small>近 30 天</small></div>
+            <div class="focus-fact"><strong>${state.focus30.cards}</strong><span>进入卡片</span><small>去重后</small></div>
+            <div class="focus-fact"><strong>${state.focus30.planned}</strong><span>落位槽次</span><small>真实历史</small></div>
+            <div class="focus-fact"><strong>${state.focus30.done}</strong><span>完成槽次</span><small>已勾选</small></div>
+          </div>
+          <div class="focus-7d">
+            <div class="focus-7d-head"><strong>近 7 日完成节奏</strong><span style="color:var(--text-3)">柱高 = 完成率</span></div>
+            <div class="focus-7d-bars">
+              ${state.focusWeek.map(d => `
+                <div class="focus-7d-col ${d.date===TODAY?'today':''}" title="${d.date} · 完成 ${d.done}/${d.planned}">
+                  <span class="focus-7d-bar"><i style="height:${Math.max(8,d.pct)}%"></i></span>
+                  <small>${d.label}</small>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+/* ==========================================================================
+   LENS 2: CARD ANALYSIS WORKBENCH (4 Card Kinds + Funnel + Master-Detail)
+   ========================================================================== */
+function getAnalysisDataset(kind) {
+  const pct = (n, d) => d ? Math.round((n / d) * 100) : 0;
+  if (kind === 'task') {
+    const all = state.tasks;
+    const attached = all.filter(x => x.project);
+    const sched = all.filter(x => x.due);
+    const entered = all.filter(x => x.focusCount > 0);
+    const done = all.filter(x => x.bucket === 'done');
+    const unproj = all.filter(x => !x.project);
+    const unsched = all.filter(x => !x.due);
+    const noSup = all.filter(x => x.supportCount === 0);
+    const conf = all.filter(x => x.conflict);
+    const funnel = [
+      { key: 'all', lbl: '在库任务卡', val: `${all.length} 张`, pct: 100, note: '排除回收站' },
+      { key: 'attached', lbl: '已挂项目 / 指标', val: `${attached.length} 张`, pct: pct(attached.length, all.length), note: `${all.filter(x=>x.metric).length} 张挂指标` },
+      { key: 'scheduled', lbl: '已落计划日期', val: `${sched.length} 张`, pct: pct(sched.length, all.length), note: `${unsched.length} 张未落图` },
+      { key: 'entered', lbl: '曾进入三件事', val: `${entered.length} 张`, pct: pct(entered.length, all.length), tone: 'warn', note: '真实 active slots' },
+      { key: 'done', lbl: '已完成闭环', val: `${done.length} 张`, pct: pct(done.length, all.length), tone: 'ok', note: `完成率 ${pct(done.length, all.length)}%` }
+    ];
+    const filters = [
+      { key: 'all', lbl: '全部', cnt: all.length },
+      { key: 'unprojected', lbl: '未挂项目', cnt: unproj.length },
+      { key: 'unscheduled', lbl: '未落图', cnt: unsched.length },
+      { key: 'no-support', lbl: '无有效资源', cnt: noSup.length },
+      { key: 'conflict', lbl: '归属冲突', cnt: conf.length },
+      { key: 'done', lbl: '已完成', cnt: done.length }
+    ];
+    const projCounts = {};
+    all.forEach(t => { const k = t.project || '未归属项目'; projCounts[k] = (projCounts[k] || 0) + 1; });
+    const dist = Object.entries(projCounts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => ({ key: 'proj:' + k, lbl: k, cnt: v, pct: pct(v, all.length) }));
+    const priority = [
+      { key: 'unprojected', lbl: '尚未挂项目 / 指标', cnt: unproj.length, cta: '去挂载' },
+      { key: 'unscheduled', lbl: '尚未落入计划日期', cnt: unsched.length, cta: '去落图' }
+    ];
+    const filtered = all.filter(t => {
+      const f = state.caFilter;
+      if (f === 'all') return true;
+      if (f === 'attached') return !!t.project;
+      if (f === 'scheduled') return !!t.due;
+      if (f === 'entered') return t.focusCount > 0;
+      if (f === 'done') return t.bucket === 'done';
+      if (f === 'unprojected') return !t.project;
+      if (f === 'unscheduled') return !t.due;
+      if (f === 'no-support') return t.supportCount === 0;
+      if (f === 'conflict') return t.conflict;
+      if (f.startsWith('proj:')) return (t.project || '未归属项目') === f.slice(5);
+      return true;
+    }).map(t => ({
+      id: t.id, kind: 'task', title: t.title,
+      line: `${t.project || '未挂项目'} · ${t.metric || '未挂指标'} · ${t.due ? '计划 ' + t.due.slice(5) : '未落计划'} · 三件事 ${t.focusCount} 次 · 资源 ${t.supportCount} 张`,
+      status: t.status, statusCls: t.bucket === 'done' ? 'ok' : t.bucket === 'doing' ? 'accent' : '',
+      warn: t.conflict ? '归属冲突' : !t.project ? '未挂项目' : !t.due ? '未落计划' : !t.supportCount ? '无有效资源' : ''
+    }));
+    return { funnel, filters, distTitle: '项目归属分布', dist, priority, rows: filtered, total: all.length };
+  }
+  if (kind === 'resource') {
+    const all = state.resources;
+    const linked = all.filter(r => r.linkKind !== '无链接');
+    const rec30 = all.filter(r => r.recent30);
+    const refd = all.filter(r => r.taskRefs > 0);
+    const coolH = all.filter(r => r.lcState === 'cooling' && r.callCount >= 3);
+    const zeroRef = all.filter(r => r.taskRefs + r.topicRefs + r.curioRefs === 0);
+    const funnel = [
+      { key: 'all', lbl: '在库资源卡', val: `${all.length} 张`, pct: 100, note: '唯一真身池' },
+      { key: 'linked', lbl: '链接可用', val: `${linked.length} 张`, pct: pct(linked.length, all.length), note: `${all.length - linked.length} 张无链接` },
+      { key: 'recent30', lbl: '近 30 天调出', val: `${rec30.length} 张`, pct: pct(rec30.length, all.length), tone: 'ok', note: '真实 call 复用' },
+      { key: 'task-used', lbl: '被活任务引用', val: `${refd.length} 张`, pct: pct(refd.length, all.length), note: `${zeroRef.length} 张零引用` },
+      { key: 'high-cooling', lbl: '高价值冷却', val: `${coolH.length} 张`, pct: pct(coolH.length, all.length), tone: 'warn', note: '调用 ≥ 3 待唤醒' }
+    ];
+    const filters = [
+      { key: 'all', lbl: '全部', cnt: all.length },
+      { key: 'high-cooling', lbl: '高价值冷却', cnt: coolH.length },
+      { key: 'zero-ref', lbl: '零引用', cnt: zeroRef.length },
+      { key: 'no-link', lbl: '无链接', cnt: all.length - linked.length },
+      { key: 'recent30', lbl: '近 30 天调出', cnt: rec30.length }
+    ];
+    const fCounts = {};
+    all.forEach(r => { fCounts[r.folder] = (fCounts[r.folder] || 0) + 1; });
+    const dist = Object.entries(fCounts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => ({ key: 'folder:' + k, lbl: k, cnt: v, pct: pct(v, all.length) }));
+    const priority = [
+      { key: 'zero-ref', lbl: '没有任何引用关系', cnt: zeroRef.length, cta: '去关联' },
+      { key: 'high-cooling', lbl: '高价值但已冷却', cnt: coolH.length, cta: '去唤醒' }
+    ];
+    const filtered = all.filter(r => {
+      const f = state.caFilter;
+      if (f === 'all') return true;
+      if (f === 'linked') return r.linkKind !== '无链接';
+      if (f === 'no-link') return r.linkKind === '无链接';
+      if (f === 'recent30') return r.recent30;
+      if (f === 'task-used') return r.taskRefs > 0;
+      if (f === 'zero-ref') return r.taskRefs + r.topicRefs + r.curioRefs === 0;
+      if (f === 'high-cooling') return r.lcState === 'cooling' && r.callCount >= 3;
+      if (f.startsWith('folder:')) return r.folder === f.slice(7);
+      return true;
+    }).map(r => ({
+      id: r.id, kind: 'resource', title: r.title,
+      line: `${r.linkKind} · 常用夹 ${r.folder} · 任务引用 ${r.taskRefs} · 累计调用 ${r.callCount} 次`,
+      status: r.linkKind, statusCls: r.linkKind === '无链接' ? 'warn' : 'ok',
+      warn: r.linkKind === '无链接' ? '无可用链接' : (r.lcState === 'cooling' && r.callCount >= 3) ? '高价值冷却' : (r.taskRefs + r.topicRefs === 0 ? '当前零引用' : '')
+    }));
+    return { funnel, filters, distTitle: '常用夹分布', dist, priority, rows: filtered, total: all.length };
+  }
+  if (kind === 'curiosity') {
+    const all = state.curiosities;
+    const sourced = all.filter(c => c.hasSource);
+    const active = all.filter(c => c.status === 'doing' || c.status === 'done');
+    const conv = all.filter(c => c.converted);
+    const stale = all.filter(c => c.stale);
+    const noSrc = all.filter(c => !c.hasSource);
+    const funnel = [
+      { key: 'all', lbl: '在库好奇心卡', val: `${all.length} 张`, pct: 100, note: `待探索 ${all.filter(c=>c.status==='todo').length} 张` },
+      { key: 'source', lbl: '带明确来源', val: `${sourced.length} 张`, pct: pct(sourced.length, all.length), note: 'sourceUrl 非空' },
+      { key: 'active', lbl: '探索中 / 已求证', val: `${active.length} 张`, pct: pct(active.length, all.length), tone: 'ok', note: '推进中的问题' },
+      { key: 'converted', lbl: '已转化为行动', val: `${conv.length} 张`, pct: pct(conv.length, all.length), tone: 'warn', note: '独立事实标记' }
+    ];
+    const filters = [
+      { key: 'all', lbl: '全部', cnt: all.length },
+      { key: 'stale', lbl: '超过 30 天未动', cnt: stale.length },
+      { key: 'no-source', lbl: '无来源', cnt: noSrc.length },
+      { key: 'converted', lbl: '已转化', cnt: conv.length }
+    ];
+    const sCounts = {};
+    all.forEach(c => { sCounts[c.statusLabel] = (sCounts[c.statusLabel] || 0) + 1; });
+    const dist = Object.entries(sCounts).map(([k,v]) => ({ key: 'cst:' + k, lbl: k, cnt: v, pct: pct(v, all.length) }));
+    const priority = [
+      { key: 'no-source', lbl: '没有来源链接', cnt: noSrc.length, cta: '去补来源' },
+      { key: 'stale', lbl: '超过 30 天未动', cnt: stale.length, cta: '去处理' }
+    ];
+    const filtered = all.filter(c => {
+      const f = state.caFilter;
+      if (f === 'all') return true;
+      if (f === 'source') return c.hasSource;
+      if (f === 'no-source') return !c.hasSource;
+      if (f === 'active') return c.status === 'doing' || c.status === 'done';
+      if (f === 'converted') return c.converted;
+      if (f === 'stale') return c.stale;
+      if (f.startsWith('cst:')) return c.statusLabel === f.slice(4);
+      return true;
+    }).map(c => ({
+      id: c.id, kind: 'curiosity', title: c.question,
+      line: `${c.hasSource ? '有来源' : '无来源'} · 资源支撑 ${c.supportCount} 张 · 附件 ${c.assetCount} 个 · ${c.updated}`,
+      status: c.statusLabel, statusCls: c.status === 'done' ? 'ok' : c.status === 'doing' ? 'accent' : '',
+      warn: c.stale ? '超过 30 天未动' : !c.hasSource ? '缺来源' : ''
+    }));
+    return { funnel, filters, distTitle: '问题状态构成', dist, priority, rows: filtered, total: all.length, cols4: true };
+  }
+  const all = state.topics;
+  const attached = all.filter(t => t.project);
+  const planned = all.filter(t => t.due);
+  const entered = all.filter(t => t.focusCount > 0);
+  const done = all.filter(t => t.terminal);
+  const funnel = [
+    { key: 'all', lbl: '在库选题卡', val: `${all.length} 张`, pct: 100, note: `本月 +${all.filter(t=>t.monthAdded).length}` },
+    { key: 'attached', lbl: '已挂项目 / 指标', val: `${attached.length} 张`, pct: pct(attached.length, all.length), note: '单一归属' },
+    { key: 'planned', lbl: '已落计划日期', val: `${planned.length} 张`, pct: pct(planned.length, all.length), note: 'dueDate 非空' },
+    { key: 'entered', lbl: '曾进入三件事', val: `${entered.length} 张`, pct: pct(entered.length, all.length), tone: 'warn', note: '真实 topic slots' },
+    { key: 'completed', lbl: '完成 / 发布态', val: `${done.length} 张`, pct: pct(done.length, all.length), tone: 'ok', note: `成果链接 ${all.filter(t=>t.hasOutcome).length} 张` }
+  ];
+  const filters = [
+    { key: 'all', lbl: '全部', cnt: all.length },
+    { key: 'unprojected', lbl: '未挂项目', cnt: all.filter(t=>!t.project).length },
+    { key: 'unscheduled', lbl: '未落图', cnt: all.filter(t=>!t.due).length },
+    { key: 'completed', lbl: '完成 / 发布态', cnt: done.length }
+  ];
+  const stCounts = {};
+  all.forEach(t => { stCounts[t.status] = (stCounts[t.status] || 0) + 1; });
+  const dist = Object.entries(stCounts).map(([k,v]) => ({ key: 'tst:' + k, lbl: k, cnt: v, pct: pct(v, all.length) }));
+  const priority = [
+    { key: 'unprojected', lbl: '尚未挂项目 / 指标', cnt: all.filter(t=>!t.project).length, cta: '去挂载' },
+    { key: 'unscheduled', lbl: '尚未落入计划日期', cnt: all.filter(t=>!t.due).length, cta: '去落图' }
+  ];
+  const filtered = all.filter(t => {
+    const f = state.caFilter;
+    if (f === 'all') return true;
+    if (f === 'attached') return !!t.project;
+    if (f === 'unprojected') return !t.project;
+    if (f === 'planned') return !!t.due;
+    if (f === 'unscheduled') return !t.due;
+    if (f === 'entered') return t.focusCount > 0;
+    if (f === 'completed') return t.terminal;
+    if (f.startsWith('tst:')) return t.status === f.slice(4);
+    return true;
+  }).map(t => ({
+    id: t.id, kind: 'topic', title: t.title,
+    line: `${t.project || '未挂项目'} · ${t.due ? '计划 ' + t.due.slice(5) : '未落计划'} · 三件事 ${t.focusCount} 次 · 资源 ${t.supportCount} 张`,
+    status: t.status, statusCls: t.terminal ? 'ok' : 'teal',
+    warn: !t.project ? '未挂项目' : !t.due ? '未落计划' : ''
+  }));
+  return { funnel, filters, distTitle: '选题状态分布', dist, priority, rows: filtered, total: all.length };
+}
+
+function renderAnalysisLens() {
+  const ds = getAnalysisDataset(state.activeKind);
+  const kinds = [
+    { key: 'task', lbl: '任务卡', cnt: state.tasks.length },
+    { key: 'resource', lbl: '资源卡', cnt: state.resources.length },
+    { key: 'curiosity', lbl: '好奇心卡', cnt: state.curiosities.length },
+    { key: 'topic', lbl: '选题卡', cnt: state.topics.length }
+  ];
+
+  return `
+    <div class="kind-bar">
+      <div class="kind-pills" role="tablist">
+        ${kinds.map(k => `
+          <button class="kind-pill ${state.activeKind===k.key?'active':''}" onclick="state.activeKind='${k.key}';state.caFilter='all';state.caFilterLabel='全部';renderAll()">
+            <span>${k.lbl}</span><b>${k.cnt}</b>
+          </button>
+        `).join('')}
+      </div>
+      <span style="font-size:12px;color:var(--text-3);">点击漏斗任意阶段或左侧分布条，右侧明细即时联动</span>
+    </div>
+
+    <section class="panel" style="overflow:hidden;">
+      <!-- 1. Lifecycle Funnel -->
+      <div class="funnel-strip ${ds.cols4 ? 'cols-4' : ''}">
+        ${ds.funnel.map(s => `
+          <button class="funnel-step ${state.caFilter===s.key?'active':''}" onclick="toggleCaFilter('${s.key}','${esc(s.lbl)}')">
+            <div class="funnel-step-top">
+              <span class="funnel-step-lbl">${s.lbl}</span>
+              <span class="funnel-step-pct">${s.pct}%</span>
+            </div>
+            <div class="funnel-step-val">${s.val}</div>
+            <div class="funnel-step-bar"><i class="${s.tone||''}" style="width:${s.pct}%"></i></div>
+            <div class="funnel-step-note">${s.note}</div>
+          </button>
+        `).join('')}
+      </div>
+
+      <!-- 2. Clean 2-Column Master-Detail Split -->
+      <div class="ca-split">
+        <div class="ca-left">
+          <div class="ca-left-sec">
+            <div class="ca-sec-title"><span>快速筛选</span><small>单条件生效</small></div>
+            <div class="chip-wrap">
+              ${ds.filters.map(f => `
+                <button class="filter-chip ${state.caFilter===f.key?'active':''}" onclick="toggleCaFilter('${f.key}','${esc(f.lbl)}')">
+                  ${f.lbl} <b>${f.cnt}</b>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="ca-left-sec">
+            <div class="ca-sec-title"><span>${ds.distTitle}</span><small>点击筛选</small></div>
+            <div class="bar-list">
+              ${ds.dist.map(d => `
+                <button class="bar-row ${state.caFilter===d.key?'active':''}" onclick="toggleCaFilter('${esc(d.key)}','${esc(d.lbl)}')">
+                  <span class="bar-row-lbl" title="${esc(d.lbl)}">${esc(d.lbl)}</span>
+                  <span class="bar-track"><i style="width:${d.pct}%"></i></span>
+                  <b>${d.cnt}</b>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="ca-left-sec">
+            <div class="ca-sec-title"><span>优先处理缺口</span></div>
+            ${ds.priority.map(p => `
+              <button class="priority-row" onclick="toggleCaFilter('${p.key}','${esc(p.lbl)}')">
+                <div><strong>${p.cnt}</strong><span>${p.lbl}</span></div>
+                <em>${p.cta} →</em>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="ca-right">
+          <div class="ca-right-bar">
+            <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
+              <span style="color:var(--text-3);">当前筛选：</span>
+              <strong>${esc(state.caFilterLabel)}</strong>
+              <span class="pill">${ds.rows.length} / ${ds.total} 张</span>
+            </div>
+            ${state.caFilter !== 'all' ? `<button class="btn btn-xs" onclick="state.caFilter='all';state.caFilterLabel='全部';renderCanvas()">清除筛选</button>` : ''}
+          </div>
+          <div class="ca-right-list">
+            ${ds.rows.length ? ds.rows.map((r, i) => `
+              <button class="ca-row" onclick="openCardDetailDrawer('${r.kind}','${r.id}')">
+                <span class="ca-row-seq">${i + 1}</span>
+                <span class="ca-row-main">
+                  <span class="ca-row-title">${esc(r.title)}</span>
+                  <span class="ca-row-meta">${esc(r.line)}</span>
+                </span>
+                <span class="ca-row-side">
+                  <span class="pill ${r.statusCls}">${esc(r.status)}</span>
+                  ${r.warn ? `<span class="warn-text">${esc(r.warn)}</span>` : ''}
+                </span>
+              </button>
+            `).join('') : `<div style="padding:48px 20px;text-align:center;color:var(--text-3);">当前筛选下暂无匹配卡片</div>`}
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+/* ==========================================================================
+   LENS 3: ACTION TIMELINE (Natural Days + AI Insight Cards + Density)
+   ========================================================================== */
+const KIND_META = {
+  resource: { label: '资源', color: 'var(--accent)' },
+  task: { label: '任务', color: 'var(--ok)' },
+  topic: { label: '选题', color: 'var(--warn)' },
+  curiosity: { label: '好奇', color: 'var(--purple)' },
+  aiInsight: { label: 'AI 洞察', color: 'var(--teal)' }
+};
+
+function renderTimelineLens() {
+  const all = [
+    ...state.events.map(e => ({ ...e, isHistory: false })),
+    ...state.aiInsights.map(a => ({
+      ts: `${a.day} ${a.time}`, day: a.day, kind: 'aiInsight', id: a.id,
+      title: a.title, action: '归档', status: 'AI 洞察', done: false,
+      project: a.scopeLabel, metric: '', isFocus: false, isHistory: a.day !== TODAY
+    }))
+  ].sort((a, b) => b.ts.localeCompare(a.ts));
+
+  const filtered = all.filter(item => {
+    if (state.tlFilter === 'all') return true;
+    if (state.tlFilter === 'focus') return item.isFocus;
+    return item.kind === state.tlFilter;
+  });
+
+  const byDay = new Map();
+  filtered.forEach(item => {
+    if (!byDay.has(item.day)) byDay.set(item.day, []);
+    byDay.get(item.day).push(item);
+  });
+
+  const filters = [
+    ['all','全部'], ['resource','资源'], ['task','任务'], ['topic','选题'],
+    ['curiosity','好奇'], ['aiInsight','AI 洞察'], ['focus','三件事']
+  ];
+
+  const dayLabel = d => d === TODAY ? '今天' : d === '2026-12-10' ? '昨天' : d.slice(5);
+
+  return `
+    <section class="panel" style="overflow:hidden;">
+      <div class="tl-toolbar">
+        <div class="chip-wrap">
+          ${filters.map(([k, lbl]) => `
+            <button class="filter-chip ${state.tlFilter===k?'active':''}" onclick="state.tlFilter='${k}';renderCanvas()">${lbl}</button>
+          `).join('')}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn btn-sm ${state.tlGroupByKind?'btn-accent-soft':''}" onclick="state.tlGroupByKind=!state.tlGroupByKind;renderCanvas()">
+            ${state.tlGroupByKind ? '按类型分组' : '时间流水'}
+          </button>
+          <div class="seg-switch">
+            ${[4,5,6].map(n => `<button class="seg-btn ${state.tlDensity===n?'active':''}" style="height:22px;padding:0 8px;font-size:11.5px;" onclick="state.tlDensity=${n};renderCanvas()">${n}卡</button>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        ${[...byDay.entries()].map(([day, entries]) => {
+          let body = '';
+          if (!state.tlGroupByKind) {
+            body = `<div class="tl-cards" style="--tl-cols:${state.tlDensity}">${entries.map(renderTlCard).join('')}</div>`;
+          } else {
+            const kinds = ['resource','task','topic','curiosity','aiInsight'];
+            body = kinds.map(k => {
+              const sub = entries.filter(e => e.kind === k);
+              if (!sub.length) return '';
+              return `<div style="margin-bottom:12px;">
+                <div class="tl-seg-head">${KIND_META[k].label}卡 · ${sub.length}</div>
+                <div class="tl-cards" style="--tl-cols:${state.tlDensity}">${sub.map(renderTlCard).join('')}</div>
+              </div>`;
+            }).join('');
+          }
+          return `<div class="tl-day">
+            <aside class="tl-axis">
+              <i></i>
+              <strong>${dayLabel(day)}</strong>
+              <span>${entries.length} 张卡片</span>
+            </aside>
+            <div style="min-width:0;">${body}</div>
+          </div>`;
+        }).join('') || `<div style="padding:48px;text-align:center;color:var(--text-3);">当前筛选下暂无时间轴记录</div>`}
+      </div>
+    </section>
+  `;
+}
+
+function renderTlCard(e) {
+  const meta = KIND_META[e.kind] || KIND_META.resource;
+  const onclick = e.kind === 'aiInsight'
+    ? `openInsightPanorama('${e.id}')`
+    : `openCardDetailDrawer('${e.kind}','${e.id}')`;
+  return `<button class="tl-card ${e.done?'is-done':''} ${e.isHistory?'is-history':''}" style="--kind-c:${meta.color}" onclick="${onclick}" ondblclick="event.stopPropagation();showToast('${e.kind}'==='aiInsight'?'洞察卡出处请单击查看全文':'已直接打开外部链接 / 本地文档')">
+    <div class="tl-card-top">
+      <span class="pill" style="background:var(--surface-2);color:${meta.color};">${meta.label}</span>
+      <span style="color:var(--text-3);">${esc(e.action)}</span>
+    </div>
+    <div class="tl-card-title">${esc(e.title)}</div>
+    ${e.project ? `<div class="tl-card-meta">${esc(e.project)}${e.metric ? ' › ' + esc(e.metric) : ''}</div>` : ''}
+    <div class="tl-card-foot">
+      <span>${esc(e.status)}</span>
+      <span class="tnum">${e.ts.slice(11)}</span>
+    </div>
+  </button>`;
+}
+
+/* ==========================================================================
+   LENS 4: RESOURCE LIFECYCLE WORKBENCH
+   ========================================================================== */
+function renderLifecycleLens() {
+  const active = state.resources.filter(r => r.lcState === 'active');
+  const cooling = state.resources.filter(r => r.lcState === 'cooling');
+  const archived = state.resources.filter(r => r.lcState === 'archived');
+  const list = state.lcTab === 'active' ? active : state.lcTab === 'cooling' ? cooling : archived;
+
+  return `
+    <section class="panel" style="overflow:hidden;">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <h2>资源生命周期与高价值沉睡证据唤醒</h2>
+          <p>默认冷却阈值 ${state.lcDefaultDays} 天；归档仅从默认列表收起，不删除数据与附件。</p>
+        </div>
+        <button class="btn btn-sm" onclick="openLifecycleSettingsModal()">⚙ 阈值设置</button>
+      </div>
+
+      <div class="lc-summary">
+        <button class="lc-tab ${state.lcTab==='active'?'active':''}" onclick="state.lcTab='active';renderCanvas()">
+          <div><div style="font-size:13px;font-weight:700;">活跃资产</div><div style="font-size:11.5px;color:var(--text-3);">近 ${state.lcDefaultDays} 天有复用或引用</div></div>
+          <strong>${active.length}</strong>
+        </button>
+        <button class="lc-tab is-cool ${state.lcTab==='cooling'?'active':''}" onclick="state.lcTab='cooling';renderCanvas()">
+          <div><div style="font-size:13px;font-weight:700;">冷却待唤醒</div><div style="font-size:11.5px;color:var(--text-3);">高价值（调用≥3）优先唤醒</div></div>
+          <strong>${cooling.length}</strong>
+        </button>
+        <button class="lc-tab ${state.lcTab==='archived'?'active':''}" onclick="state.lcTab='archived';renderCanvas()">
+          <div><div style="font-size:13px;font-weight:700;">已归档</div><div style="font-size:11.5px;color:var(--text-3);">随时可恢复至活跃态</div></div>
+          <strong>${archived.length}</strong>
+        </button>
+      </div>
+
+      <div>
+        ${list.map(r => `
+          <div class="lc-row">
+            <div class="lc-row-main">
+              <div class="lc-row-title">
+                <span style="cursor:pointer" onclick="openCardDetailDrawer('resource','${r.id}')">${esc(r.title)}</span>
+                ${r.lcState==='cooling'&&r.callCount>=3 ? `<span class="pill warn">高价值冷却</span>` : ''}
+                <span class="pill">${esc(r.linkKind)}</span>
+              </div>
+              <div class="lc-row-meta">
+                常用夹：${esc(r.folder)} · 历史调用 ${r.callCount} 次 · 距上次活动 ${r.daysIdle} 天 · 单卡阈值 ${r.coolingDays} 天
+              </div>
+            </div>
+            <div class="lc-row-acts">
+              ${r.lcState !== 'active' ? `<button class="btn btn-xs btn-primary" onclick="wakeResource('${r.id}')">唤醒至活跃</button>` : ''}
+              ${r.lcState === 'cooling' ? `<button class="btn btn-xs" onclick="snoozeResource('${r.id}')">延后 30 天</button>` : ''}
+              ${r.lcState !== 'archived' ? `<button class="btn btn-xs" onclick="archiveResource('${r.id}')">归档</button>` : ''}
+              <button class="btn btn-xs btn-ghost" onclick="openCardDetailDrawer('resource','${r.id}')">详情 ›</button>
+            </div>
+          </div>
+        `).join('') || `<div style="padding:48px;text-align:center;color:var(--text-3);">当前分组下暂无资源卡片 ✓</div>`}
+      </div>
+    </section>
+  `;
+}
+
+/* ==========================================================================
+   INTERACTIONS, MUTATIONS & AI GENERATION
+   ========================================================================== */
+function setTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.setTheme === theme));
+}
+
+function switchLens(lens) { state.activeLens = lens; renderAll(); }
+function jumpKindAnalysis(kind) { state.activeLens = 'analysis'; state.activeKind = kind; state.caFilter = 'all'; state.caFilterLabel = '全部'; renderAll(); }
+function toggleCaFilter(key, label) {
+  if (state.caFilter === key && key !== 'all') { state.caFilter = 'all'; state.caFilterLabel = '全部'; }
+  else { state.caFilter = key; state.caFilterLabel = label; }
+  renderCanvas();
+}
+
+function wakeResource(id) {
+  const r = state.resources.find(x => x.id === id);
+  if (!r) return;
+  const prev = r.lcState;
+  r.lcState = 'active'; r.daysIdle = 0; r.callCount += 1; r.recent30 = true;
+  renderAll();
+  showToast(`已唤醒「${r.title}」并同步更新知源指数`, () => { r.lcState = prev; renderAll(); });
+}
+
+function snoozeResource(id) {
+  const r = state.resources.find(x => x.id === id);
+  if (!r) return;
+  r.coolingDays += 30;
+  renderCanvas();
+  showToast(`已将「${r.title}」冷却阈值延后至 ${r.coolingDays} 天`);
+}
+
+function archiveResource(id) {
+  const r = state.resources.find(x => x.id === id);
+  if (!r) return;
+  const prev = r.lcState;
+  r.lcState = 'archived';
+  renderAll();
+  showToast(`已归档「${r.title}」（未删除原卡与附件）`, () => { r.lcState = prev; renderAll(); });
+}
+
+function refreshAll() {
+  const now = new Date();
+  state.lastRefreshed = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  renderAll();
+  showToast('已重读事件日志并刷新全库统计与知源指数');
+}
+
+function runProfileAiInsight() {
+  const scope = state.activeLens === 'timeline' ? `时间轴（${state.tlFilter==='all'?'全量':state.tlFilter}）`
+    : state.activeLens === 'analysis' ? `${{task:'任务卡',resource:'资源卡',curiosity:'好奇心卡',topic:'选题卡'}[state.activeKind]}分析`
+    : state.activeLens === 'lifecycle' ? '资源生命周期' : '年度总览与脉搏';
+  const id = 'ai_' + Date.now();
+  const body = `基于当前「${scope}」实时快照：你的知源指数为 ${computeIndex().score} 分（${computeIndex().band.name}），最强项在于持续活跃与高复用资源沉淀，当前最短板为「${computeIndex().weakest.label}」。建议今日优先收敛 2 张未落计划任务，并唤醒冷却池中的高价值设计规范卡。`;
+  state.aiInsights.unshift({
+    id, title: `画像洞察 · ${scope} · ${TODAY}`, day: TODAY, time: state.lastRefreshed,
+    scopeLabel: `${scope} · ${TODAY}`, summary: body,
+    steps: [
+      { tag: '现状', body },
+      { tag: '症结', body: `存在 ${getHighValueCooling().length} 张高价值冷却资源与 ${state.tasks.filter(t=>!t.due).length} 张未落图任务，拉低转化闭环效率。` },
+      { tag: '行动', body: '在「卡片分析 → 优先处理缺口」中先补齐归属，再拖入本周日历。' },
+      { tag: '证据', body: `取证 ${state.tasks.length + state.resources.length} 张活卡快照（均来自本机单源数据，零虚构）。` }
+    ],
+    sources: state.tasks.slice(0, 3).map(t => ({ title: t.title, status: 'ok' }))
+  });
+  state.aiBanner = { scopeLabel: `${scope} · ${TODAY}`, body, savedReceipt: `✓ 已归档至 AI 洞察卡（同范围重跑更新同一张卡）`, insightId: id };
+  renderAll();
+  showToast('✦ AI 洞察生成完成并已自动归档');
+}
+
+/* ==========================================================================
+   DRAWERS & MODALS (100% Production Parity)
+   ========================================================================== */
+function openDrawer(html) {
+  const d = document.getElementById('mainDrawer');
+  d.innerHTML = html;
+  document.getElementById('drawerBackdrop').classList.add('open');
+  requestAnimationFrame(() => d.classList.add('open'));
+}
+function closeDrawer() {
+  document.getElementById('mainDrawer').classList.remove('open');
+  document.getElementById('drawerBackdrop').classList.remove('open');
+}
+function openModal(html) {
+  document.getElementById('mainModal').innerHTML = html;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+
+function openIndexDrawer() {
+  const idx = computeIndex();
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">纯本地确定性计算 · 零联网</div><div class="drawer-title">知源指数 · 五维计算明细</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div style="padding:14px 16px;border-radius:10px;background:var(--accent-light);border:1px solid var(--accent-border);display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--accent-ink);">综合价值指数</div>
+          <div style="font-size:36px;font-weight:800;line-height:1.05;color:var(--text);font-variant-numeric:tabular-nums;">${idx.score} <span style="font-size:13px;font-weight:600;color:var(--text-3)">/ 100 · ${idx.band.name}</span></div>
+        </div>
+        <div style="text-align:right;font-size:11.5px;color:var(--text-2);max-width:220px;">五维权重：采集 20 + 调出 30 + 策展 10 + 闭环 20 + 活跃 20</div>
+      </div>
+      ${idx.dims.map(d => `
+        <div style="padding:12px 14px;border:1px solid var(--border);border-radius:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+            <div><strong>${d.label}</strong> <span style="font-size:11.5px;color:var(--text-3);margin-left:6px;">${esc(d.detail)}</span></div>
+            <strong style="color:var(--accent-ink);font-variant-numeric:tabular-nums;">${d.score} / ${d.max}</strong>
+          </div>
+          <div class="index-dim-track" style="margin-bottom:9px;"><div class="index-dim-fill" style="width:${Math.round(d.score/d.max*100)}%"></div></div>
+          ${d.components.map(c => `
+            <div style="display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:6px;background:var(--surface-2);margin-bottom:4px;font-size:12px;">
+              <div><div style="font-weight:600;color:var(--text-2)">${c.label}</div><div style="font-size:11px;color:var(--text-3);font-family:var(--font-mono)">${c.formula}</div></div>
+              <strong class="tnum" style="white-space:nowrap">${c.pts.toFixed(1)} / ${c.max}</strong>
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    </div>
+    <div class="drawer-foot">
+      <span style="font-size:11.5px;color:var(--text-3);">最短板：${idx.weakest.label}（${idx.weakest.score}/${idx.weakest.max}）</span>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer()">完成</button>
+    </div>
+  `);
+}
+
+function openGradeModal() {
+  const idx = computeIndex();
+  openModal(`
+    <div class="modal-head"><span class="modal-title">知源指数 · 档位解读</span><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div style="padding:12px 14px;border-radius:10px;background:var(--accent-light);border:1px solid var(--accent-border);">
+        <div style="font-size:11.5px;color:var(--accent-ink);font-weight:700;">当前档位 · ${idx.band.range} 分</div>
+        <div style="font-size:20px;font-weight:800;margin:2px 0;">${idx.band.name}（${idx.score} 分）</div>
+        <div style="font-size:13px;color:var(--text-2);">${idx.band.desc}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        ${GRADE_BANDS.map(b => `
+          <div style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:7px;background:${b.key===idx.band.key?'var(--accent-light)':'var(--surface-2)'};font-size:12.5px;">
+            <strong>${b.name}（${b.range}）</strong>
+            <span style="color:var(--text-2);">${b.desc}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="closeModal();openIndexDrawer()">查看五维计算明细 ›</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal()">知道了</button>
+    </div>
+  `);
+}
+
+function openTodayScoreModal() {
+  openModal(`
+    <div class="modal-head"><span class="modal-title">今日热力得分 · 计分明细与规则</span><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div style="padding:12px 14px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--accent);">
+        <div style="font-size:12px;color:var(--text-3);">今日截至现在 · 热力第 ${state.todayScore.level+1}/6 档</div>
+        <div style="font-size:24px;font-weight:800;margin:2px 0;">${state.todayScore.total} 分 <span style="font-size:13px;font-weight:600;color:var(--accent-ink)">· ${state.todayScore.levelName}（${state.todayScore.levelRange}）</span></div>
+        <div style="font-size:12.5px;color:var(--text-2);margin-top:6px;">${state.todayScore.detail}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--text-2);">
+        <div style="padding:8px 10px;border-radius:7px;background:var(--surface-2);"><strong>采集：</strong>资源 1.0 / 好奇心 1.2 / 任务·选题 1.5</div>
+        <div style="padding:8px 10px;border-radius:7px;background:var(--surface-2);"><strong>复用：</strong>调出任意卡 1.0 / 卡片修改 0.8 / 成果交付 3.0</div>
+        <div style="padding:8px 10px;border-radius:7px;background:var(--surface-2);"><strong>状态推进：</strong>探索中 1.5 / 已求证 2.5 / 任务完成 3.0</div>
+        <div style="padding:8px 10px;border-radius:7px;background:var(--surface-2);"><strong>防刷纪律：</strong>同卡同类每日仅计一次；24h 内删除 ×0.3</div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-sm btn-primary" onclick="closeModal()">关闭</button></div>
+  `);
+}
+
+function openDayBattle(day) {
+  const rec = (HEATMAP_DATA[Number(day.slice(0,4))] || {})[day] || { score: 0, add: 0, call: 0, status: 0, push: 0 };
+  const dayEvents = state.events.filter(e => e.day === day);
+  openModal(`
+    <div class="modal-head"><span class="modal-title">${day} · 当日战报</span><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+        <div class="focus-fact"><strong>${rec.score}</strong><span>热力总分</span></div>
+        <div class="focus-fact"><strong>${rec.add}</strong><span>采集新增</span></div>
+        <div class="focus-fact"><strong>${rec.call}</strong><span>调出复用</span></div>
+        <div class="focus-fact"><strong>${rec.status + rec.push}</strong><span>推进闭环</span></div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">当日卡片流水</div>
+        ${dayEvents.length ? dayEvents.map(e => `
+          <div class="ca-row" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:5px;" onclick="closeModal();openCardDetailDrawer('${e.kind}','${e.id}')">
+            <span class="pill">${KIND_META[e.kind].label}</span>
+            <span class="ca-row-main"><span class="ca-row-title">${esc(e.title)}</span><span class="ca-row-meta">${esc(e.action)} · ${e.ts.slice(11)}</span></span>
+            <span class="pill ${e.done?'ok':''}">${esc(e.status)}</span>
+          </div>
+        `).join('') : `<div style="padding:20px;text-align:center;color:var(--text-3);font-size:12.5px;">该日按聚合统计保留总分，无逐条明细流水</div>`}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="closeModal();openLogDrawer()">查看全部记录 ›</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal()">关闭</button>
+    </div>
+  `);
+}
+
+function openInsightPanorama(id) {
+  const card = state.aiInsights.find(x => x.id === id);
+  if (!card) return;
+  openModal(`
+    <div class="modal-head"><span class="modal-title">${esc(card.title)}</span><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div style="padding:12px 14px;border-radius:9px;background:var(--accent-light);border:1px solid var(--accent-border);font-size:13.5px;font-weight:600;color:var(--accent-ink);line-height:1.6;">
+        ${esc(card.summary)}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${card.steps.map(s => `<div class="pano-step"><span class="pano-step-tag">${s.tag}</span><span class="pano-step-body">${esc(s.body)}</span></div>`).join('')}
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">取证出处快照（零挂载字符串快照）</div>
+        ${card.sources.map(s => `<div style="display:flex;justify-content:space-between;padding:6px 9px;border-radius:6px;background:var(--surface-2);margin-bottom:4px;font-size:12px;"><span>${esc(s.title)}</span><span class="pill ${s.status==='ok'?'ok':'warn'}">${s.status==='ok'?'已读':'仅标题'}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="downloadFile('${esc(card.title)}.html','<h1>${esc(card.title)}</h1><p>${esc(card.summary)}</p>','text/html')">下载 HTML</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal()">完成</button>
+    </div>
+  `);
+}
+
+function openResourceWeeklyDrawer() {
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">✦ AI 后台任务 · 同周重跑更新同一张卡</div><div class="drawer-title">本周资源周报（2026-W50）</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div style="padding:12px 14px;border-radius:9px;background:var(--accent-light);border:1px solid var(--accent-border);font-size:13px;color:var(--accent-ink);">
+        分析对象：本周新采集与高频复用的 <strong>${state.resources.filter(r=>r.recent30).length}</strong> 张资源卡；生成后自动归档进 AI 洞察卡池，不污染资源卡统计。
+      </div>
+      <div class="pano-step"><span class="pano-step-tag">主题聚类</span><span class="pano-step-body">本周输入高度收敛于「知源设计系统与架构重构」和「个人知识库双链索引」两条主线。</span></div>
+      <div class="pano-step"><span class="pano-step-tag">高复用项</span><span class="pano-step-body">DESIGN.md（18 次）与 PRD 智能评审 Prompt（14 次）成为最核心的跨任务杠杆资产。</span></div>
+      <div class="pano-step"><span class="pano-step-tag">建议动作</span><span class="pano-step-body">优先清理「无链接」资源卡并唤醒冷却池中 3 张历史高复用指南。</span></div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm" onclick="closeDrawer()">关闭</button>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer();showToast('已更新并归档本周资源周报')">归档为 AI 洞察卡</button>
+    </div>
+  `);
+}
+
+function openTagDrawer() {
+  const counts = {};
+  [...state.tasks, ...state.resources, ...state.curiosities, ...state.topics].forEach(item => {
+    (item.tags || []).forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+  });
+  const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+  const max = sorted[0]?.[1] || 1;
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">全库标签分布 · 香农熵 3.4 bit</div><div class="drawer-title">标签结构与收敛建议</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="bar-list">
+        ${sorted.map(([t, c]) => `
+          <div class="bar-row">
+            <span class="bar-row-lbl">#${esc(t)}</span>
+            <span class="bar-track"><i style="width:${Math.round(c/max*100)}%"></i></span>
+            <b>${c}</b>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm btn-accent-soft" onclick="showToast('✦ AI 标签合并与收敛任务已在后台启动')">✦ AI 优化标签体系</button>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer()">关闭</button>
+    </div>
+  `);
+}
+
+function openMetricDrawer(scope) {
+  const all = [
+    ...state.tasks.map(x => ({ kind: 'task', id: x.id, title: x.title, owner: '任务', meta: x.project || '未挂项目' })),
+    ...state.resources.map(x => ({ kind: 'resource', id: x.id, title: x.title, owner: '资源', meta: x.folder })),
+    ...state.curiosities.map(x => ({ kind: 'curiosity', id: x.id, title: x.question, owner: '好奇心', meta: x.statusLabel })),
+    ...state.topics.map(x => ({ kind: 'topic', id: x.id, title: x.title, owner: '选题', meta: x.status }))
+  ];
+  const rows = scope === 'support' ? state.tasks.filter(t => t.supportCount > 0).map(x => ({ kind: 'task', id: x.id, title: x.title, owner: '任务', meta: `有效资源 ${x.supportCount} 张` }))
+    : scope === 'month' ? all.slice(0, 14) : scope === 'import' ? all.slice(0, 3) : all;
+  const titleMap = { all: '全库卡片明细', month: '本月新增卡片', import: '今日导入卡片', support: '有有效资源支撑的任务' };
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">单源口径对账 · 共 ${rows.length} 张</div><div class="drawer-title">${titleMap[scope] || '指标明细'}</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      ${rows.map((r, i) => `
+        <button class="ca-row" style="padding:9px 10px;border:1px solid var(--border);border-radius:8px;" onclick="openCardDetailDrawer('${r.kind}','${r.id}')">
+          <span class="ca-row-seq">${i + 1}</span>
+          <span class="ca-row-main"><span class="ca-row-title">${esc(r.title)}</span><span class="ca-row-meta">${esc(r.meta)}</span></span>
+          <span class="pill">${r.owner}</span>
+        </button>
+      `).join('')}
+    </div>
+  `);
+}
+
+function openLogDrawer(preset) {
+  const rows = preset === 'focus' ? state.events.filter(e => e.isFocus) : state.events;
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">全量操作记录 · 支持 CSV 导出</div><div class="drawer-title">${preset==='focus'?'主攻与三件事动作流水':'全量操作记录'}（${rows.length}）</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      ${rows.map(e => `
+        <button class="ca-row" style="padding:9px 10px;border:1px solid var(--border);border-radius:8px;" onclick="openCardDetailDrawer('${e.kind}','${e.id}')">
+          <span class="pill">${KIND_META[e.kind].label}</span>
+          <span class="ca-row-main"><span class="ca-row-title">${esc(e.title)}</span><span class="ca-row-meta">${e.ts} · ${esc(e.action)}</span></span>
+          <span class="pill">${esc(e.status)}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm" onclick="downloadFile('知源操作记录_${TODAY}.csv','时间,类型,动作,标题\\n'+state.events.map(e=>[e.ts,e.kind,e.action,e.title].join(',')).join('\\n'),'text/csv')">导出 CSV</button>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer()">关闭</button>
+    </div>
+  `);
+}
+
+function openCardDetailDrawer(kind, id) {
+  const item = kind === 'task' ? state.tasks.find(x => x.id === id)
+    : kind === 'resource' ? state.resources.find(x => x.id === id)
+    : kind === 'curiosity' ? state.curiosities.find(x => x.id === id)
+    : state.topics.find(x => x.id === id);
+  if (!item) return;
+  const title = kind === 'curiosity' ? item.question : item.title;
+  openDrawer(`
+    <div class="drawer-head">
+      <div><div class="drawer-crumb">${KIND_META[kind].label}卡 · 完整详情</div><div class="drawer-title">${esc(title)}</div></div>
+      <button class="icon-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="pill accent">${KIND_META[kind].label}卡</span>
+        ${item.status || item.statusLabel ? `<span class="pill ok">${esc(item.status || item.statusLabel)}</span>` : ''}
+        ${item.project ? `<span class="pill">${esc(item.project)}</span>` : ''}
+        ${item.folder ? `<span class="pill">常用夹：${esc(item.folder)}</span>` : ''}
+      </div>
+      <div style="padding:12px 14px;border-radius:9px;background:var(--surface-2);font-size:13px;color:var(--text-2);line-height:1.65;">
+        点击画像洞察页任意卡片均可直接滑出其完整详情抽屉，并支持一键定位回调度台或方向台对应位置。
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${(item.tags || []).map(t => `<span class="pill">#${esc(t)}</span>`).join('')}
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm" onclick="closeDrawer();showToast('已定位至调度台对应卡片池')">定位到卡片池 ›</button>
+      <button class="btn btn-sm btn-primary" onclick="closeDrawer()">完成</button>
+    </div>
+  `);
+}
+
+function openLifecycleSettingsModal() {
+  openModal(`
+    <div class="modal-head"><span class="modal-title">资源生命周期阈值设置</span><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div>
+        <div style="font-size:12.5px;font-weight:600;margin-bottom:6px;">全局默认冷却天数（天）</div>
+        <input type="number" class="input" id="lcDaysInput" value="${state.lcDefaultDays}" min="7" max="365" />
+      </div>
+      <div style="font-size:12px;color:var(--text-3);">超过该天数未被调出或引用的资源将进入「冷却待唤醒」分组；高价值冷却（历史调用 ≥ 3）会优先提醒唤醒。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="state.lcDefaultDays=Math.max(7,Number(document.getElementById('lcDaysInput').value)||30);closeModal();renderAll();showToast('已更新默认冷却阈值为 '+state.lcDefaultDays+' 天')">保存</button>
+    </div>
+  `);
+}
+
+function openCmdPalette() {
+  openModal(`
+    <div class="modal-head"><span class="modal-title">全局检索全库卡片（⌘K）</span><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <input class="input" id="cmdQ" placeholder="输入关键词搜索任务、资源、好奇心、选题或洞察…" oninput="filterCmd(this.value)" />
+      <div id="cmdList" style="display:flex;flex-direction:column;gap:5px;max-height:320px;overflow-y:auto;"></div>
+    </div>
+  `);
+  filterCmd('');
+  setTimeout(() => document.getElementById('cmdQ')?.focus(), 50);
+}
+
+function filterCmd(q) {
+  const kw = q.trim().toLowerCase();
+  const pool = [
+    ...state.tasks.map(x => ({ kind: 'task', id: x.id, title: x.title })),
+    ...state.resources.map(x => ({ kind: 'resource', id: x.id, title: x.title })),
+    ...state.curiosities.map(x => ({ kind: 'curiosity', id: x.id, title: x.question })),
+    ...state.topics.map(x => ({ kind: 'topic', id: x.id, title: x.title }))
+  ].filter(x => !kw || x.title.toLowerCase().includes(kw)).slice(0, 12);
+  document.getElementById('cmdList').innerHTML = pool.map(x => `
+    <button class="ca-row" style="padding:8px 10px;border:1px solid var(--border);border-radius:7px;" onclick="closeModal();openCardDetailDrawer('${x.kind}','${x.id}')">
+      <span class="pill">${KIND_META[x.kind].label}</span>
+      <span class="ca-row-title">${esc(x.title)}</span>
+      <span style="font-size:11.5px;color:var(--text-3)">查看 ›</span>
+    </button>
+  `).join('') || `<div style="padding:18px;text-align:center;color:var(--text-3);">无匹配结果</div>`;
+}
+
+function exportProfileMarkdown() {
+  const idx = computeIndex();
+  const md = `# 知源画像洞察报告（${TODAY}）\n\n- **知源指数**：${idx.score} / 100（${idx.band.name}）\n- **在库卡片**：${idx.total} 张（资源 ${state.resources.length} / 任务 ${state.tasks.length} / 好奇心 ${state.curiosities.length} / 选题 ${state.topics.length}）\n- **高价值冷却**：${getHighValueCooling().length} 张\n`;
+  downloadFile(`知源画像洞察_${TODAY}.md`, md, 'text/markdown;charset=utf-8');
+}
+
+function exportErrorLog() {
+  downloadFile(`知源运行错误日志_${TODAY}.txt`, `[${TODAY} 14:22:08] Sample runtime warning captured for diagnostics.\n`, 'text/plain;charset=utf-8');
+}
+
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`已导出 ${name}`);
+}
+
+function showToast(msg, undoFn) {
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  if (undoFn) {
+    const btn = document.createElement('button');
+    btn.className = 'toast-undo'; btn.textContent = '撤销';
+    btn.onclick = () => { undoFn(); el.remove(); };
+    el.appendChild(btn);
+  }
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), undoFn ? 5000 : 2600);
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+  else if (e.key === 'Escape') { closeModal(); closeDrawer(); }
+});
+
+renderAll();
+</script>
+</body>
+</html>

@@ -606,7 +606,7 @@ const backupReminderDot = computed(() => {
 </script>
 
 <template>
-  <div class="app-shell" :class="{ 'oppo-workspace': activeTab === 'home' || activeTab === 'compass' }" data-a11y-container @click="menuWs && closeMenu(); themeOpen && (themeOpen = false); moreOpen && (moreOpen = false); deckLibraryOpen && (deckLibraryOpen = false)">
+  <div class="app-shell" :class="{ 'oppo-workspace': activeTab === 'home' || activeTab === 'compass' || activeTab === 'profile' }" data-a11y-container @click="menuWs && closeMenu(); themeOpen && (themeOpen = false); moreOpen && (moreOpen = false); deckLibraryOpen && (deckLibraryOpen = false)">
     <!-- R168：AI 徽标的图形定义，全站只挂这一份（各入口走 `<use href="#zy-ai-mark">`）——
          见 AiMarkSymbol.vue：一屏 32 枚徽标原样是 224 个 DOM 节点，现降到 64 个 -->
     <AiMarkSymbol />
