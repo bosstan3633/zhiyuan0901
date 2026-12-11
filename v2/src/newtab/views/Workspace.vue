@@ -564,6 +564,7 @@ import { useCurationCanvasHistory } from '@/newtab/composables/useCurationCanvas
 import { useWsMeta } from '@/newtab/composables/useWsMeta'
 import { useWsAssetHygiene } from '@/newtab/composables/useWsAssetHygiene'
 import { useResizableRail } from '@/newtab/composables/useResizableRail'
+import { useRailToggleShortcut } from '@/newtab/composables/useRailToggleShortcut'
 // R113-N2：LifecyclePanel / useLifecycle 移除——入口收敛到 设置→总览（GlobalSettings）
 // R115：视图/侧栏/打开/抽屉/拖拽/金字塔六域拆入 composables（04-59 技术债第三批）；实现原位迁出、零行为变更。
 
@@ -1281,6 +1282,7 @@ function toggleRailCollapsed(): void {
     setTimeout(() => mindMapRef.value?.scheduleTreeConnectors(), 240)
   })
 }
+useRailToggleShortcut(toggleRailCollapsed)
 const {
   railWidth,
   dragging: railDragging,

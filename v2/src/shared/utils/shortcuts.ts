@@ -35,14 +35,111 @@ export function modLabelOf(mod?: string): string {
   return MOD_LABELS.alt
 }
 
+/** 一键展开/折叠当前页面左侧模块：本地存储键与默认组合键 */
+export const TOGGLE_RAIL_SHORTCUT_KEY = 'zy.shortcut.toggleRail'
+export const DEFAULT_TOGGLE_RAIL_SHORTCUT = 'Alt+B'
+
+/** 读取用户自定义的左侧模块折叠快捷键（未设置过返回默认 Alt+B；显式清空返回空串） */
+export function getToggleRailShortcut(): string {
+  try {
+    const raw = localStorage.getItem(TOGGLE_RAIL_SHORTCUT_KEY)
+    if (raw === null) return DEFAULT_TOGGLE_RAIL_SHORTCUT
+    return raw.trim()
+  } catch {
+    return DEFAULT_TOGGLE_RAIL_SHORTCUT
+  }
+}
+
+/** 持久化自定义左侧模块折叠快捷键，并广播变更通知 */
+export function setToggleRailShortcut(combo: string): void {
+  const next = combo.trim()
+  try {
+    localStorage.setItem(TOGGLE_RAIL_SHORTCUT_KEY, next)
+    window.dispatchEvent(new CustomEvent('zy:shortcut-changed', { detail: { id: 'toggle-rail', combo: next } }))
+  } catch { /* ignore */ }
+}
+
+/** 恢复左侧模块折叠快捷键为默认 Alt+B */
+export function resetToggleRailShortcut(): string {
+  setToggleRailShortcut(DEFAULT_TOGGLE_RAIL_SHORTCUT)
+  return DEFAULT_TOGGLE_RAIL_SHORTCUT
+}
+
+/** 规范化单键名（基于 KeyboardEvent.code，规避 macOS Option 组合输出特殊字符） */
+function codeToKeyToken(code: string, fallbackKey: string): string | null {
+  if (!code) return null
+  if (code.startsWith('Key') && code.length === 4) return code.slice(3).toUpperCase()
+  if (code.startsWith('Digit') && code.length === 6) return code.slice(5)
+  if (/^F([1-9]|1[0-2])$/.test(code)) return code
+  const map: Record<string, string> = {
+    Backslash: '\\',
+    BracketLeft: '[',
+    BracketRight: ']',
+    Backquote: '`',
+    Minus: '-',
+    Equal: '=',
+    Semicolon: ';',
+    Quote: "'",
+    Comma: ',',
+    Period: '.',
+    Slash: '/',
+    Space: 'Space',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+  }
+  if (map[code]) return map[code]
+  if (fallbackKey && fallbackKey.length === 1 && !/\s/.test(fallbackKey)) return fallbackKey.toUpperCase()
+  return null
+}
+
+/** 将 KeyboardEvent 录制成标准组合键（如 Alt+B / Ctrl+Shift+\\）；纯修饰键或非法键返回 null */
+export function formatKeyEventToCombo(e: KeyboardEvent): string | null {
+  if (['Control', 'Alt', 'Shift', 'Meta', 'OS'].includes(e.key)) return null
+  const token = codeToKeyToken(e.code, e.key)
+  if (!token) return null
+  const isFnKey = /^F([1-9]|1[0-2])$/.test(token)
+  const mods: string[] = []
+  if (e.ctrlKey) mods.push('Ctrl')
+  if (e.metaKey) mods.push('Cmd')
+  if (e.altKey) mods.push('Alt')
+  if (e.shiftKey) mods.push('Shift')
+  // 非功能键至少需要一个修饰键（Ctrl/Cmd/Alt），避免和正常打字冲突
+  if (!isFnKey && !e.ctrlKey && !e.metaKey && !e.altKey) return null
+  return [...mods, token].join('+')
+}
+
+/** 判断 KeyboardEvent 是否命中指定组合键字符串 */
+export function matchesShortcutCombo(e: KeyboardEvent, combo: string): boolean {
+  const clean = (combo || '').trim()
+  if (!clean) return false
+  const parts = clean.split('+').map(s => s.trim()).filter(Boolean)
+  if (!parts.length) return false
+  const keyPart = parts[parts.length - 1]
+  const modSet = new Set(parts.slice(0, -1).map(m => m.toLowerCase()))
+  const needCtrl = modSet.has('ctrl') || modSet.has('control')
+  const needMeta = modSet.has('cmd') || modSet.has('meta') || modSet.has('command')
+  const needAlt = modSet.has('alt') || modSet.has('option')
+  const needShift = modSet.has('shift')
+  if (e.ctrlKey !== needCtrl || e.metaKey !== needMeta || e.altKey !== needAlt || e.shiftKey !== needShift) {
+    return false
+  }
+  const actual = codeToKeyToken(e.code, e.key)
+  return actual !== null && actual.toUpperCase() === keyPart.toUpperCase()
+}
+
 /**
- * 把 `{MOD}` 占位换成真实修饰键文案；其余键位原样返回。
+ * 把 `{MOD}` / `{TOGGLE_RAIL}` 占位换成真实键位文案；其余键位原样返回。
  *
- * V3.9.1 起只渲染固定 Alt，不再有“纯数字键”这一档。
+ * V3.9.1 起切台固定 Alt；V4.15.0 起 `{TOGGLE_RAIL}` 读取当前生效的左侧模块折叠快捷键。
  */
 export function resolveKeys(keys: string, mod?: string): string {
   void mod
-  return keys.replace(/\{MOD\}/g, MOD_LABELS.alt)
+  const railKey = getToggleRailShortcut() || '未设置'
+  return keys
+    .replace(/\{MOD\}/g, MOD_LABELS.alt)
+    .replace(/\{TOGGLE_RAIL\}/g, railKey)
 }
 
 /** 一条快捷键：keys = 按键（可含 {MOD}），action = 动作，where = 生效场景 */
@@ -80,6 +177,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: '{MOD}+1', action: '切到调度台', where: '应用内' },
       { keys: '{MOD}+2', action: '切到方向台', where: '应用内' },
       { keys: '{MOD}+3…9', action: '按台签顺序切各策展台', where: '应用内' },
+      { keys: '{TOGGLE_RAIL}', action: '展开/折叠当前页面左侧模块', where: '应用内' },
       { keys: '?', action: '呼出快捷键速查面板', where: '应用内' },
       { keys: 'Esc', action: '逐层关闭（浮层 → 抽屉 → 展板）', where: '应用内' },
       { keys: 'Ctrl+← / →', action: '今日三件事切换日期', where: '应用内' },
@@ -127,6 +225,7 @@ export const MANUAL_ASSIGN_COMMANDS: string[] = [
   '打开今日战报',
   '打开画像时间轴',
   '打开方向树六层全景',
+  '展开/折叠当前页面左侧模块',
 ]
 
 /** 扁平化全量清单（设置页「应用内快捷键」等场景按组过滤用） */

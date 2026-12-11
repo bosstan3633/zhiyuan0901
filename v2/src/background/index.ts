@@ -282,11 +282,32 @@ async function triggerTodayBattle(): Promise<void> {
   await chrome.tabs.create({ url: `${base}?zy-action=today-battle#/` })
 }
 
+/** 快捷键“展开/折叠当前页面左侧模块”：优先通知当前聚焦的知源页，否则通知已开的知源页。 */
+async function triggerToggleRail(): Promise<void> {
+  const active = await getActiveTab()
+  if (active?.id != null && isNewtabTab(active)) {
+    await chrome.tabs.sendMessage(active.id, { type: 'zy-toggle-rail' }).catch(() => {})
+    return
+  }
+  const base = chrome.runtime.getURL('src/newtab/index.html')
+  try {
+    const tabs = await chrome.tabs.query({ url: base + '*' })
+    const target = tabs.find(t => t.id != null && t.windowId === active?.windowId) || tabs.find(t => t.id != null)
+    if (target?.id != null) {
+      await chrome.tabs.sendMessage(target.id, { type: 'zy-toggle-rail' }).catch(() => {})
+    }
+  } catch { /* ignore */ }
+}
+
 /** 快捷键监听 */
 chrome.commands.onCommand.addListener(async (command) => {
   const tab = await getActiveTab()
 
   switch (command) {
+    case 'toggle-rail': {
+      await triggerToggleRail()
+      break
+    }
     case 'open-dashboard': {
       // B10：已有新标签页则聚焦回归（回首页），避免重复开 tab
       await openNewtabRoute('/')

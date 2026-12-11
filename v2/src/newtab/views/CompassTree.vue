@@ -25,6 +25,7 @@ import CompassRiskModal from '../components/compass/CompassRiskModal.vue'
 import ExportMenu, { type ExportFmt } from '../components/dashboard/ExportMenu.vue'
 import RailResizer from '@/shared/components/RailResizer.vue'
 import { useResizableRail } from '@/newtab/composables/useResizableRail'
+import { useRailToggleShortcut } from '@/newtab/composables/useRailToggleShortcut'
 import { emitOpenDrawer } from '@/shared/utils/bus'
 import { useCompassTree } from './useCompassTree'
 
@@ -68,6 +69,7 @@ function setRailCollapsed(next: boolean) {
   railCollapsed.value = next
   try { sessionStorage.setItem(RAIL_COLLAPSE_KEY, next ? '1' : '0') } catch { /* ignore */ }
 }
+useRailToggleShortcut(() => setRailCollapsed(!railCollapsed.value))
 
 const {
   railWidth: compassRailWidth,

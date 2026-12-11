@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onErrorCaptured, onMounted, onUnmounted, defineAsyncComponent, nextTick } from 'vue'
 import { K } from '@/shared/storage/keys'
+import { getToggleRailShortcut, matchesShortcutCombo } from '@/shared/utils/shortcuts'
 import { wsDisplayNameOf } from '@/shared/utils/wsName'
 import { resourceLocateRoute } from '@/shared/utils/locate'
 import { buildWorkspaceExportData, cleanWorkspaceMirrors, workspaceFileName } from '@/shared/utils/deckData'
@@ -460,6 +461,15 @@ function onGlobalKeydown(e: KeyboardEvent) {
       return
     }
   }
+  // V4.15.0：一键展开/折叠当前页面左侧模块（应用内自定义快捷键，默认 Alt+B）
+  if (!isEditableTarget(e)) {
+    const railCombo = getToggleRailShortcut()
+    if (railCombo && matchesShortcutCombo(e, railCombo)) {
+      e.preventDefault()
+      window.dispatchEvent(new CustomEvent('zy:toggle-rail'))
+      return
+    }
+  }
   // V3.9.1：应用内切台键固定为 Alt+1…9（设置页只读）。旧 wsSwitchMod 仅兼容存量数据，不再影响行为。
   const modPressed = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
   // B3：? 呼出快捷键速查
@@ -516,6 +526,7 @@ onMounted(async () => {
     else if (msg?.type === 'zy-open-topic-capture') gpOpen('topiccapture')
     else if (msg?.type === 'zy-sync-cloud-now') window.dispatchEvent(new CustomEvent('zy:sync-cloud-now'))
     else if (msg?.type === 'zy-open-today-battle') openTodayBattleView()
+    else if (msg?.type === 'zy-toggle-rail') window.dispatchEvent(new CustomEvent('zy:toggle-rail'))
     // 策展台单例定位（G）：跳转到目标策展台并高亮资源卡
     // ★R4-E：隐藏池卡（zy-curation）不是一枚 workspace 实体，走 resourceLocateRoute 落调度台资源卡池，
     //   否则跳 /workspace/zy-curation 必落「策展台不存在」死页（采集后按 Enter 就是这条路径）

@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="apple">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知源 · 设置页 R07 全界面重构高保真原型</title>
+<style>
+/* ===== 四套正式主题令牌（严格对齐 tokens.css 与 R03-R06 原型） ===== */
+:root, [data-theme="apple"] {
+  --bg: #F3F7FA;
+  --rail-bg: #F7FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #F0F5F9;
+  --surface-3: #E5EEF5;
+  --border: rgba(15, 38, 56, 0.09);
+  --border-strong: rgba(15, 38, 56, 0.18);
+  --text: #0F1E2B;
+  --text-2: #3A5064;
+  --text-3: #647B8F;
+  --text-4: #8FA3B5;
+  --accent: #0F6F9E;
+  --accent-hover: #0B587E;
+  --accent-ink: #0B5A82;
+  --accent-light: rgba(15, 111, 158, 0.10);
+  --on-accent: #FFFFFF;
+  --success: #16804A;
+  --success-bg: rgba(22, 128, 74, 0.11);
+  --warning: #B8650B;
+  --warning-bg: rgba(184, 101, 11, 0.11);
+  --warning-border: rgba(184, 101, 11, 0.28);
+  --danger: #C53030;
+  --danger-bg: rgba(197, 48, 48, 0.10);
+  --danger-border: rgba(197, 48, 48, 0.28);
+  --info: #1D6FD8;
+  --purple: #6D48C7;
+  --shadow-sm: 0 1px 2px rgba(15, 30, 43, 0.05);
+  --shadow-md: 0 6px 20px rgba(15, 30, 43, 0.08);
+  --shadow-lg: 0 16px 40px rgba(15, 30, 43, 0.14);
+  --focus-ring: 0 0 0 2.5px rgba(15, 111, 158, 0.32);
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+}
+
+[data-theme="raycast"] {
+  --bg: #080A0D;
+  --rail-bg: #0D1116;
+  --surface: #11161C;
+  --surface-2: #171E26;
+  --surface-3: #1F2833;
+  --border: rgba(210, 228, 245, 0.09);
+  --border-strong: rgba(210, 228, 245, 0.18);
+  --text: #EFF5FB;
+  --text-2: #B8C8D8;
+  --text-3: #8397AA;
+  --text-4: #5C7084;
+  --accent: #1579AD;
+  --accent-hover: #1B8EC9;
+  --accent-ink: #64BCE8;
+  --accent-light: rgba(21, 121, 173, 0.18);
+  --on-accent: #FFFFFF;
+  --success: #34C47C;
+  --success-bg: rgba(52, 196, 124, 0.14);
+  --warning: #E6A23C;
+  --warning-bg: rgba(230, 162, 60, 0.15);
+  --warning-border: rgba(230, 162, 60, 0.34);
+  --danger: #F16A6A;
+  --danger-bg: rgba(241, 106, 106, 0.14);
+  --danger-border: rgba(241, 106, 106, 0.34);
+  --info: #5BA4F8;
+  --purple: #A78BFA;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.6);
+  --focus-ring: 0 0 0 2.5px rgba(100, 188, 232, 0.38);
+}
+
+[data-theme="notion"] {
+  --bg: #F7F6F1;
+  --rail-bg: #F2F0E9;
+  --surface: #FFFEFA;
+  --surface-2: #F1EFE7;
+  --surface-3: #E7E4D9;
+  --border: rgba(45, 38, 24, 0.10);
+  --border-strong: rgba(45, 38, 24, 0.20);
+  --text: #1F1C16;
+  --text-2: #4E483C;
+  --text-3: #766E5E;
+  --text-4: #9C9382;
+  --accent: #0B668F;
+  --accent-hover: #085173;
+  --accent-ink: #085478;
+  --accent-light: rgba(11, 102, 143, 0.10);
+  --on-accent: #FFFFFF;
+  --success: #217648;
+  --success-bg: rgba(33, 118, 72, 0.11);
+  --warning: #A65B08;
+  --warning-bg: rgba(166, 91, 8, 0.11);
+  --warning-border: rgba(166, 91, 8, 0.28);
+  --danger: #B83227;
+  --danger-bg: rgba(184, 50, 39, 0.10);
+  --danger-border: rgba(184, 50, 39, 0.28);
+  --info: #1E64B5;
+  --purple: #6445B5;
+  --shadow-sm: 0 1px 2px rgba(45, 38, 24, 0.05);
+  --shadow-md: 0 6px 18px rgba(45, 38, 24, 0.08);
+  --shadow-lg: 0 16px 38px rgba(45, 38, 24, 0.14);
+  --focus-ring: 0 0 0 2.5px rgba(11, 102, 143, 0.30);
+}
+
+[data-theme="oppo"] {
+  --bg: #F2F7FA;
+  --rail-bg: #F6FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #EDF4F8;
+  --surface-3: #E1ECF3;
+  --border: rgba(14, 52, 74, 0.08);
+  --border-strong: rgba(14, 52, 74, 0.16);
+  --text: #0E2230;
+  --text-2: #3A5468;
+  --text-3: #637E92;
+  --text-4: #8FA7B8;
+  --accent: #0E7AA6;
+  --accent-hover: #0A6388;
+  --accent-ink: #0A6286;
+  --accent-light: rgba(14, 122, 166, 0.11);
+  --on-accent: #FFFFFF;
+  --success: #14824E;
+  --success-bg: rgba(20, 130, 78, 0.11);
+  --warning: #BD680A;
+  --warning-bg: rgba(189, 104, 10, 0.11);
+  --warning-border: rgba(189, 104, 10, 0.28);
+  --danger: #C93636;
+  --danger-bg: rgba(201, 54, 54, 0.10);
+  --danger-border: rgba(201, 54, 54, 0.28);
+  --info: #1A73D9;
+  --purple: #6A49C9;
+  --shadow-sm: 0 1px 3px rgba(14, 52, 74, 0.05);
+  --shadow-md: 0 8px 22px rgba(14, 52, 74, 0.08);
+  --shadow-lg: 0 18px 42px rgba(14, 52, 74, 0.14);
+  --focus-ring: 0 0 0 2.5px rgba(14, 122, 166, 0.32);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 13px; -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font-family: inherit; }
+
+/* ===== 顶部全局导航栏（48px，对齐真实 App.vue） ===== */
+.global-topbar {
+  position: sticky; top: 0; z-index: 60; height: 48px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; gap: 12px;
+}
+.gt-left { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.brand-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px;
+  cursor: pointer; margin-right: 6px; text-decoration: none; color: inherit;
+}
+.brand-logo {
+  width: 20px; height: 20px; border-radius: 5px; background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center; font-weight: 800; font-size: 11px;
+}
+.brand-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.brand-en { font-size: 11px; color: var(--text-3); }
+.gt-tab {
+  height: 30px; padding: 0 11px; border-radius: 8px; border: 0; background: transparent;
+  color: var(--text-2); font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.gt-tab:hover { background: var(--surface-2); color: var(--text); }
+.gt-tab.active { background: var(--accent-light); color: var(--accent-ink); font-weight: 600; }
+.gt-divider { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+.gt-right { display: flex; align-items: center; gap: 8px; }
+.theme-switcher {
+  display: inline-flex; padding: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); gap: 2px;
+}
+.theme-btn {
+  height: 24px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent;
+  color: var(--text-3); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.theme-btn.active { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
+.proto-badge {
+  padding: 3px 8px; border-radius: var(--radius-full); background: var(--accent-light);
+  color: var(--accent-ink); font-size: 11px; font-weight: 700;
+}
+
+/* ===== R07 设置页双栏命令台架构（左栏可折叠 + 自由拖拽调宽 + 右侧自适应） ===== */
+.settings-layout {
+  display: flex; align-items: stretch;
+  height: calc(100vh - 48px); width: 100%; overflow: hidden;
+  --rail-w: 304px;
+}
+.settings-layout.resizing, .settings-layout.resizing * {
+  user-select: none !important; cursor: col-resize !important;
+}
+
+/* 左侧系统控制指挥栏 */
+.settings-rail {
+  width: var(--rail-w); flex: 0 0 var(--rail-w); height: 100%;
+  background: var(--rail-bg); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: width 0.2s ease, flex-basis 0.2s ease, opacity 0.16s ease;
+}
+.settings-layout.resizing .settings-rail { transition: none; }
+.settings-rail.collapsed {
+  width: 0 !important; flex-basis: 0 !important; border-right: 0; opacity: 0; pointer-events: none;
+}
+
+/* 拖拽调宽手柄 RailResizer */
+.rail-resizer {
+  width: 6px; margin-left: -3px; margin-right: -3px; z-index: 20;
+  cursor: col-resize; position: relative; flex-shrink: 0;
+}
+.rail-resizer::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+  transform: translateX(-50%); background: transparent; transition: background 0.14s;
+}
+.rail-resizer:hover::after, .settings-layout.resizing .rail-resizer::after {
+  background: var(--accent);
+}
+.settings-rail.collapsed + .rail-resizer { display: none; }
+
+.rail-topbar {
+  height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+}
+.rail-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rail-ico {
+  width: 26px; height: 26px; border-radius: 7px; background: var(--accent-light); color: var(--accent-ink);
+  display: grid; place-items: center; font-size: 14px; flex-shrink: 0;
+}
+.rail-title-wrap { min-width: 0; display: flex; align-items: center; gap: 6px; }
+.rail-title { font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.rail-ver {
+  padding: 1px 6px; border-radius: var(--radius-full); background: var(--surface-2);
+  border: 1px solid var(--border); color: var(--text-3); font-size: 10.5px; font-weight: 700;
+}
+.rail-icon-btn {
+  width: 28px; height: 28px; border-radius: 7px; border: 1px solid transparent;
+  background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer;
+}
+.rail-icon-btn:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+
+.rail-scroll {
+  flex: 1; overflow-y: auto; padding: 14px 12px 16px;
+  display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;
+}
+
+/* Zone 1: 系统健康北极星卡 */
+.health-card {
+  padding: 12px; border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 65%), var(--surface);
+  box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px;
+}
+.hc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.hc-badge {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--accent-ink);
+}
+.hc-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
+.hc-quota-txt { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.hc-bar { height: 6px; border-radius: var(--radius-full); background: var(--surface-2); overflow: hidden; }
+.hc-bar-fill { height: 100%; width: 18%; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--accent), var(--success)); transition: width 0.25s; }
+.hc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hc-cell {
+  padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+  text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+  transition: border-color 0.14s, background 0.14s;
+}
+.hc-cell:hover { border-color: var(--accent); background: var(--accent-light); }
+.hc-cell span { font-size: 10.5px; color: var(--text-3); display: flex; align-items: center; gap: 4px; }
+.hc-cell b { font-size: 11.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.dot.ok { background: var(--success); }
+.dot.warn { background: var(--warning); }
+.dot.err { background: var(--danger); }
+
+/* Zone 2: 四大设置域导航 */
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-group-label {
+  font-size: 10.5px; font-weight: 700; color: var(--text-3); letter-spacing: 0.04em;
+  padding: 2px 8px 4px; text-transform: uppercase;
+}
+.nav-item {
+  width: 100%; min-height: 34px; padding: 6px 9px; border-radius: 8px;
+  border: 1px solid transparent; background: transparent; color: var(--text-2);
+  font-size: 12.5px; font-weight: 500; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.nav-item.active {
+  background: var(--accent-light); border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent-ink); font-weight: 700;
+}
+.nav-item.danger-item { color: var(--danger); }
+.nav-item.danger-item.active {
+  background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);
+}
+.nav-ico { width: 18px; text-align: center; font-size: 13.5px; flex-shrink: 0; }
+.nav-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-pill {
+  padding: 1px 6px; border-radius: var(--radius-full); font-size: 10.5px; font-weight: 700;
+  background: var(--surface-2); color: var(--text-3); font-variant-numeric: tabular-nums; flex-shrink: 0;
+}
+.nav-item.active .nav-pill { background: var(--surface); color: var(--accent-ink); }
+.nav-pill.warn { background: var(--warning-bg); color: var(--warning); }
+
+/* Zone 3: 底部系统哨兵卡 */
+.rail-footer {
+  padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--rail-bg); flex-shrink: 0;
+}
+.sentinel-card {
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sentinel-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+.sentinel-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sentinel-btn {
+  height: 28px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-2); font-size: 11.5px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.sentinel-btn:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
+
+/* ===== 右侧主舞台（container-type: inline-size 自适应重排） ===== */
+.settings-stage {
+  flex: 1; min-width: 0; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+  container-type: inline-size; container-name: settings-stage;
+}
+
+/* 50px 粘性舞台控制条 */
+.stage-bar {
+  height: 50px; flex-shrink: 0; padding: 0 20px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.stage-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.rail-expand-btn {
+  width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-2); display: none; place-items: center; cursor: pointer; flex-shrink: 0;
+}
+.rail-expand-btn.show { display: grid; }
+.rail-expand-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+.crumb { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.crumb-grp { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.crumb-sep { color: var(--text-4); }
+.crumb-cur { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 全局设置项即时检索 */
+.stage-search-wrap { position: relative; width: 260px; max-width: 38%; flex-shrink: 0; }
+.stage-search-wrap input {
+  width: 100%; height: 32px; padding: 0 42px 0 30px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); font-size: 12px; outline: none; transition: border-color 0.14s, background 0.14s;
+}
+.stage-search-wrap input:focus { border-color: var(--accent); background: var(--surface); box-shadow: var(--focus-ring); }
+.stage-search-wrap .s-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; font-size: 12px; }
+.stage-search-wrap .s-kbd {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-3); font-size: 10px; font-weight: 700; pointer-events: none;
+}
+.search-dropdown {
+  position: absolute; top: 38px; left: 0; right: 0; z-index: 80;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+  box-shadow: var(--shadow-lg); padding: 6px; display: none; flex-direction: column; gap: 2px;
+  max-height: 320px; overflow-y: auto;
+}
+.search-dropdown.open { display: flex; }
+.sd-item {
+  width: 100%; padding: 8px 10px; border-radius: 7px; border: 0; background: transparent;
+  text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.sd-item:hover { background: var(--accent-light); }
+.sd-item b { display: block; font-size: 12.5px; color: var(--text); }
+.sd-item small { font-size: 11px; color: var(--text-3); }
+.sd-tag {
+  padding: 2px 6px; border-radius: 5px; background: var(--surface-2); color: var(--text-3);
+  font-size: 10.5px; font-weight: 600; flex-shrink: 0;
+}
+
+.stage-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.btn {
+  height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); color: var(--text); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); padding: 0 13px; }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.btn.danger { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+.btn.danger:hover:not(:disabled) { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn.sm { height: 26px; padding: 0 8px; font-size: 11.5px; }
+
+/* 主内容滚动区 */
+.stage-scroll { flex: 1; overflow-y: auto; padding: 20px 24px 48px; }
+.stage-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+/* 通用分段切换器 */
+.seg-bar {
+  display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 9px;
+  background: var(--surface-2); border: 1px solid var(--border); gap: 2px; align-self: flex-start;
+}
+.seg-tab {
+  height: 28px; padding: 0 12px; border-radius: 7px; border: 0; background: transparent;
+  color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.seg-tab:hover { color: var(--text); }
+.seg-tab.active { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
+.seg-cnt {
+  padding: 0 5px; border-radius: var(--radius-full); background: var(--surface-2);
+  color: var(--text-3); font-size: 10.5px; font-weight: 700;
+}
+.seg-tab.active .seg-cnt { background: var(--accent-light); color: var(--accent-ink); }
+
+/* 通用设置卡片 */
+.panel-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.panel-card.flash-hit {
+  border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light), var(--shadow-md);
+}
+.panel-card.danger-card {
+  border-color: var(--danger-border);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--danger-bg) 38%, var(--surface)), var(--surface) 70%);
+}
+.pc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pc-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.pc-desc { margin: 3px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.5; }
+
+/* 栅格系统 + @container 自适应重排 */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.split-editor { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr); gap: 16px; align-items: start; }
+.tags-split { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 14px; align-items: start; }
+
+@container settings-stage (max-width: 900px) {
+  .split-editor, .tags-split { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container settings-stage (max-width: 680px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .stage-search-wrap { width: 170px; }
+}
+
+/* 表单控件 */
+.field-row { display: flex; flex-direction: column; gap: 5px; }
+.field-label { font-size: 11.5px; font-weight: 700; color: var(--text-2); display: flex; align-items: center; justify-content: space-between; }
+.in, .ta, .sel {
+  width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 12.5px; outline: none;
+}
+.in:focus, .ta:focus, .sel:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.ta { resize: vertical; line-height: 1.6; }
+
+/* Switch 开关 */
+.switch {
+  position: relative; width: 34px; height: 20px; border-radius: 999px; border: 0;
+  background: var(--surface-3); cursor: pointer; flex-shrink: 0; transition: background 0.16s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.2); transition: transform 0.16s;
+}
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(14px); }
+
+/* 字段编辑器行 */
+.field-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.field-item.hidden-field { opacity: 0.56; }
+.fi-drag { color: var(--text-4); font-size: 12px; cursor: grab; user-select: none; }
+.fi-main { flex: 1; min-width: 0; }
+.fi-name { font-size: 12.5px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.fi-meta { font-size: 11px; color: var(--text-3); }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: var(--radius-full);
+  font-size: 10.5px; font-weight: 700; background: var(--surface-2); color: var(--text-3);
+}
+.badge.ok { background: var(--success-bg); color: var(--success); }
+.badge.warn { background: var(--warning-bg); color: var(--warning); }
+.badge.accent { background: var(--accent-light); color: var(--accent-ink); }
+.badge.danger { background: var(--danger-bg); color: var(--danger); }
+
+/* 资源卡实时预览框 */
+.preview-box {
+  padding: 14px; border-radius: 10px; border: 1px dashed var(--border-strong); background: var(--bg);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.pv-card {
+  padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+  box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 6px;
+}
+.pv-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.pv-kv { font-size: 11.5px; color: var(--text-2); display: flex; align-items: baseline; gap: 6px; }
+.pv-kv span { color: var(--text-3); flex-shrink: 0; }
+
+/* 状态编辑器 */
+.status-row {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.status-swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.12); cursor: pointer; }
+.status-name-in {
+  flex: 1; min-width: 0; border: 1px solid transparent; background: transparent; color: var(--text);
+  font-size: 12.5px; font-weight: 600; padding: 3px 6px; border-radius: 6px; outline: none;
+}
+.status-name-in:focus { background: var(--surface); border-color: var(--accent); }
+
+/* 标签体系双栏 */
+.tag-tree-row {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px;
+  border: 1px solid transparent; cursor: pointer; font-size: 12.5px; color: var(--text-2);
+}
+.tag-tree-row:hover { background: var(--surface-2); color: var(--text); }
+.tag-tree-row.active { background: var(--accent-light); border-color: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--accent-ink); font-weight: 700; }
+.tag-tree-row .t-cnt { margin-left: auto; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tag-card-row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); cursor: pointer;
+}
+.tag-card-row:hover { border-color: var(--accent); background: var(--surface-2); }
+
+/* 统计条 */
+.kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpi-box {
+  padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.kpi-box span { font-size: 11px; color: var(--text-3); }
+.kpi-box b { font-size: 18px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* AI 任务托盘 & 专家卡片 */
+.tray-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.expert-card {
+  padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.expert-card.enabled { border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); background: var(--surface); }
+.expert-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* 表格样式 */
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table th {
+  text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700; color: var(--text-3);
+  border-bottom: 1px solid var(--border); background: var(--surface-2);
+}
+.data-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text-2); vertical-align: middle; }
+.data-table tr:hover td { background: color-mix(in srgb, var(--accent-light) 35%, transparent); }
+.kbd {
+  display: inline-block; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border-strong);
+  background: var(--surface-2); color: var(--text); font-size: 11px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* 更新日志时间线 */
+.cl-item { position: relative; padding-left: 18px; border-left: 2px solid var(--border-strong); padding-bottom: 14px; }
+.cl-item:last-child { padding-bottom: 0; }
+.cl-item::before {
+  content: ""; position: absolute; left: -6px; top: 3px; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--surface); border: 2px solid var(--accent);
+}
+.cl-item.latest::before { background: var(--accent); }
+
+/* 抽屉与弹窗 */
+.drawer-mask {
+  position: fixed; inset: 0; background: rgba(8, 14, 22, 0.36); z-index: 90;
+  display: none; justify-content: flex-end;
+}
+.drawer-mask.open { display: flex; }
+.drawer-panel {
+  width: min(480px, 94vw); height: 100%; background: var(--surface);
+  border-left: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.drawer-head {
+  height: 52px; padding: 0 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+}
+.drawer-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.drawer-close {
+  width: 28px; height: 28px; border-radius: 7px; border: 0; background: transparent;
+  color: var(--text-3); font-size: 18px; cursor: pointer; display: grid; place-items: center;
+}
+.drawer-close:hover { background: var(--surface-2); color: var(--text); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.drawer-foot {
+  padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0;
+}
+
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(8, 14, 22, 0.45); z-index: 100;
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-mask.open { display: flex; }
+.modal-box {
+  width: min(460px, 94vw); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden;
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px);
+  padding: 8px 16px; border-radius: var(--radius-full); background: var(--text); color: var(--surface);
+  font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-lg);
+  opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="global-topbar">
+  <div class="gt-left">
+    <a class="brand-chip" href="javascript:void(0)" onclick="showToast('点击品牌位进入「知源画像洞察」')">
+      <span class="brand-logo">知</span>
+      <span class="brand-name">知源</span>
+      <span class="brand-en">ownway</span>
+    </a>
+    <button class="gt-tab" onclick="showToast('已对齐 R03 调度台')">调度台</button>
+    <button class="gt-tab" onclick="showToast('已对齐 R04 方向台')">方向台</button>
+    <button class="gt-tab" onclick="showToast('已对齐 R06 策展台')">策展台</button>
+    <span class="gt-divider"></span>
+    <button class="gt-tab active">⚙ 设置中心</button>
+  </div>
+  <div class="gt-right">
+    <span class="proto-badge">R07 设置页重构原型</span>
+    <div class="theme-switcher" role="group" aria-label="切换四套正式主题">
+      <button class="theme-btn active" data-set-theme="apple">极简白</button>
+      <button class="theme-btn" data-set-theme="raycast">光速黑</button>
+      <button class="theme-btn" data-set-theme="notion">纸墨白</button>
+      <button class="theme-btn" data-set-theme="oppo">知源蓝</button>
+    </div>
+  </div>
+</header>
+
+<div id="settingsLayout" class="settings-layout">
+  <aside id="rail" class="settings-rail" aria-label="系统控制指挥栏">
+    <div class="rail-topbar">
+      <div class="rail-id">
+        <span class="rail-ico">⚙</span>
+        <div class="rail-title-wrap">
+          <span class="rail-title">设置中心</span>
+          <span class="rail-ver">V4.14.0</span>
+        </div>
+      </div>
+      <button class="rail-icon-btn" title="收起侧栏" onclick="toggleRail()">◧</button>
+    </div>
+
+    <div class="rail-scroll">
+      <section class="health-card" aria-label="系统健康北极星">
+        <div class="hc-head">
+          <span class="hc-badge"><i></i>本机优先 · 存储健康</span>
+          <span class="hc-quota-txt" id="railQuotaText">2.4 MB / 无上限</span>
+        </div>
+        <div class="hc-bar"><div class="hc-bar-fill" id="railQuotaFill"></div></div>
+        <div class="hc-grid" id="railHealthGrid"></div>
+      </section>
+      <nav id="railNav" aria-label="设置分组导航"></nav>
+    </div>
+
+    <div class="rail-footer">
+      <div class="sentinel-card">
+        <div class="sentinel-top">
+          <span><i class="dot ok" style="margin-right:4px"></i>写入正常 · 无异常队列</span>
+          <span id="railBackupAge">6 天前备份</span>
+        </div>
+        <div class="sentinel-acts">
+          <button class="sentinel-btn" onclick="quickExportBackup()">↓ 导出备份</button>
+          <button class="sentinel-btn" onclick="jumpTo('data', 'packet', 'card-checkup')">🩺 数据体检</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="railResizer" class="rail-resizer" title="左右拖动调整侧栏宽度 · 双击复位 304px"></div>
+
+  <main class="settings-stage">
+    <header class="stage-bar">
+      <div class="stage-left">
+        <button id="expandRailBtn" class="rail-expand-btn" title="展开设置指挥栏" onclick="toggleRail()">◧</button>
+        <div class="crumb">
+          <span class="crumb-grp" id="crumbGroup">卡片与体系</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-cur" id="crumbTitle">卡片模型与字段</span>
+        </div>
+      </div>
+
+      <div class="stage-search-wrap" id="globalSearchWrap">
+        <span class="s-ico">⌕</span>
+        <input id="globalSearchInput" type="text" placeholder="搜索任意设置项（如 云同步、回滚、快捷键）…" oninput="onGlobalSearch(this.value)" onfocus="onGlobalSearch(this.value)" />
+        <span class="s-kbd">⌘K</span>
+        <div id="searchDropdown" class="search-dropdown"></div>
+      </div>
+
+      <div class="stage-right" id="stageActions"></div>
+    </header>
+
+    <div class="stage-scroll">
+      <div id="stageInner" class="stage-inner"></div>
+    </div>
+  </main>
+</div>
+
+<div id="drawerMask" class="drawer-mask" onclick="if(event.target===this) closeDrawer()">
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <h3 id="drawerTitle">详情</h3>
+      <button class="drawer-close" onclick="closeDrawer()">×</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+    <div id="drawerFoot" class="drawer-foot"></div>
+  </div>
+</div>
+
+<div id="rollbackModal" class="modal-mask" onclick="if(event.target===this) closeRollbackModal()">
+  <div class="modal-box">
+    <div class="drawer-head">
+      <h3 style="color:var(--danger)">⚠ 一键回滚至初始状态</h3>
+      <button class="drawer-close" onclick="closeRollbackModal()">×</button>
+    </div>
+    <div class="drawer-body">
+      <p style="margin:0;color:var(--text-2);line-height:1.6">
+        此操作将清空本机全部资源卡、任务、选题、好奇心、方向与策展台数据，并恢复默认示例状态。建议先在「数据与同步」中导出数据包备份。
+      </p>
+      <div class="field-row">
+        <label class="field-label">请输入 <b style="color:var(--danger)">回滚</b> 两字以确认执行</label>
+        <input id="rollbackConfirmInput" class="in" placeholder="输入“回滚”" oninput="onRollbackInput(this.value)" />
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn" onclick="closeRollbackModal()">取消</button>
+      <button id="rollbackExecBtn" class="btn danger" disabled onclick="execRollback()">确认回滚</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script>
+// ===== 1. 完整真实口径设置状态模型 =====
+const state = {
+  page: 'cards',
+  railCollapsed: false,
+  cardTab: 'resource',
+  resourcePreviewMode: 'card',
+  dataTab: 'packet',
+  extTab: 'extension',
+  aboutTab: 'about',
+  templateTab: 'daily',
+  backupReminder: true,
+  lastBackupDays: 6,
+  aiConnected: true,
+  aiShowMask: false,
+  aiTrayExpanded: false,
+  cloudAutoSync: true,
+  cloudLastSync: '2 分钟前',
+  extAutoFolder: true,
+  extConfirmPopup: false,
+
+  cardFields: {
+    resource: [
+      { key: 'title', name: '资源标题', type: '内置核心', required: true, visible: true },
+      { key: 'url', name: '原始链接', type: '内置链接', required: false, visible: true },
+      { key: 'sourceType', name: '来源类型', type: '内置枚举', required: false, visible: true },
+      { key: 'tags', name: '关联标签', type: '内置标签', required: false, visible: true },
+      { key: 'summary', name: '一句话核心洞察', type: '内置摘要', required: false, visible: true },
+      { key: 'author', name: '作者 / 机构', type: '自定义文本', required: false, visible: true, custom: true },
+      { key: 'credibility', name: '可信度评级', type: '自定义星级', required: false, visible: false, custom: true }
+    ],
+    task: [
+      { key: 'title', name: '任务名称', type: '内置核心', required: true, visible: true },
+      { key: 'status', name: '任务状态', type: '状态机', required: true, visible: true },
+      { key: 'priority', name: '优先级 (P0–P2)', type: '内置枚举', required: false, visible: true },
+      { key: 'dueDate', name: '截止日期', type: '内置日期', required: false, visible: true },
+      { key: 'projectId', name: '所属方向项目', type: '方向联动', required: false, visible: true }
+    ],
+    topic: [
+      { key: 'title', name: '选题标题', type: '内置核心', required: true, visible: true },
+      { key: 'status', name: '产出阶段', type: '状态机', required: true, visible: true },
+      { key: 'audience', name: '目标读者', type: '自定义文本', required: false, visible: true, custom: true },
+      { key: 'channel', name: '发布渠道', type: '内置标签', required: false, visible: true }
+    ],
+    curiosity: [
+      { key: 'title', name: '好奇心问题', type: '内置核心', required: true, visible: true },
+      { key: 'hypothesis', name: '当前假设', type: '内置长文本', required: false, visible: true },
+      { key: 'trigger', name: '触发场景', type: '自定义文本', required: false, visible: true, custom: true }
+    ],
+    thesis: [
+      { key: 'title', name: 'L1 中心论点', type: '内置核心', required: true, visible: true },
+      { key: 'boundary', name: '适用边界与反例', type: '内置长文本', required: false, visible: true },
+      { key: 'confidence', name: '证据充分度', type: '自定义枚举', required: false, visible: true, custom: true }
+    ],
+    aiInsight: [
+      { key: 'title', name: '洞察标题', type: '只读核心', required: true, visible: true },
+      { key: 'expert', name: '执笔专家', type: '只读元信息', required: false, visible: true },
+      { key: 'scope', name: '诊断范围', type: '只读元信息', required: false, visible: true }
+    ]
+  },
+
+  taskStatuses: [
+    { id: 'ts-1', name: '待开始', color: '#647B8F', isDone: false },
+    { id: 'ts-2', name: '进行中', color: '#0F6F9E', isDone: false },
+    { id: 'ts-3', name: '等待外部', color: '#B8650B', isDone: false },
+    { id: 'ts-4', name: '已完成', color: '#16804A', isDone: true }
+  ],
+
+  topicStatuses: [
+    { id: 'tp-1', name: '构思中', color: '#6D48C7', isDone: false },
+    { id: 'tp-2', name: '大纲与素材', color: '#0F6F9E', isDone: false },
+    { id: 'tp-3', name: '打磨中', color: '#B8650B', isDone: false },
+    { id: 'tp-4', name: '已发布', color: '#16804A', isDone: true }
+  ],
+
+  selectedTagId: 'tg-ai',
+  tagCardFilter: 'all',
+  tagSearch: '',
+  selectedCardIds: new Set(),
+  showMigrateCard: true,
+  tags: [
+    { id: 'tg-ai', name: 'AI 原生产品', parentId: null, expanded: true },
+    { id: 'tg-agent', name: 'Agent 架构', parentId: 'tg-ai', expanded: true },
+    { id: 'tg-ctx', name: '上下文工程', parentId: 'tg-ai', expanded: true },
+    { id: 'tg-ux', name: '工作台交互', parentId: null, expanded: true },
+    { id: 'tg-local', name: '本地优先', parentId: 'tg-ux', expanded: true },
+    { id: 'tg-unclean', name: '未归类_临时', parentId: null, expanded: true }
+  ],
+  taggedCards: [
+    { id: 'c-1', type: 'resource', title: 'Context Engineering for AI Agents (Anthropic)', tagId: 'tg-ctx', updated: '今天 00:42' },
+    { id: 'c-2', type: 'resource', title: 'Local-First Software: You Own Your Data', tagId: 'tg-local', updated: '昨天 19:20' },
+    { id: 'c-3', type: 'task', title: '完成 R07 设置页原型评审并锁定生产改造范围', tagId: 'tg-ux', updated: '今天 01:15' },
+    { id: 'c-4', type: 'topic', title: '《从金字塔原理到 Agent 可读知识包》', tagId: 'tg-agent', updated: '3 天前' },
+    { id: 'c-5', type: 'curiosity', title: '当单源索引超过 10 万条卡片时，本地检索瓶颈在哪里？', tagId: 'tg-ai', updated: '4 天前' },
+    { id: 'c-6', type: 'resource', title: 'Linear Method: Principles for Modern Software', tagId: 'tg-ux', updated: '5 天前' },
+    { id: 'c-7', type: 'resource', title: '随手收藏的 Prompt 笔记片段', tagId: 'tg-unclean', updated: '6 天前' }
+  ],
+
+  aiConfig: {
+    baseUrl: 'https://api.deepseek.com/v1',
+    keyDisplay: '已保存在本机（原型占位）',
+    model: 'deepseek-chat',
+    models: ['deepseek-chat', 'deepseek-reasoner', 'gpt-4.1', 'gemini-2.5-pro'],
+    aboutMe: 'B 端 AI 产品架构师，关注单源上下文工程、高密度桌面工作台交互、以及个人知识库向可执行调度系统的演进。',
+    feedTier: 'std',
+    defaultExpert: 'exp-1',
+    articleGenre: '深度复盘长文'
+  },
+  aiTray: [
+    { id: 'tr-1', title: '本周知识库结构与方向对齐诊断', status: 'running', progress: '68%', time: '进行中' },
+    { id: 'tr-2', title: '批量补全 12 张新采集资源卡摘要', status: 'done', progress: '100%', time: '14 分钟前' },
+    { id: 'tr-3', title: '标签体系冗余检测（发现 1 个临时标签）', status: 'done', progress: '100%', time: '昨天 22:10' }
+  ],
+  experts: [
+    { id: 'exp-1', name: '首席系统架构师', role: '内置专家', enabled: true, style: '冷静克制、直指结构性短板', prompt: '从单源数据模型、信息架构与长期演进成本视角做诊断。', expanded: false },
+    { id: 'exp-2', name: '认知效率教练', role: '内置专家', enabled: true, style: '温和务实、聚焦下一步行动', prompt: '识别精力分散、高优先级任务停滞与复盘断层。', expanded: false },
+    { id: 'exp-3', name: '主编与叙事顾问', role: '内置专家', enabled: false, style: '锐利精炼、强调论据闭环', prompt: '审查选题论证链条是否具备可检验事实与清晰读者价值。', expanded: false }
+  ],
+
+  templates: {
+    daily: {
+      titleFmt: '{{日期}} · 知源每日调度战报',
+      extraQuestion: '今天最值得保留的一条反向信号是什么？',
+      sections: [
+        { id: 's1', name: '今日核心推进', hint: '列出与 L3-L4 主攻方向强对齐的 3 项关键进展' },
+        { id: 's2', name: '断链与阻塞提醒', hint: '标出超过 3 天未推进的 P0 任务或孤立资源' },
+        { id: 's3', name: '明日第一步建议', hint: '给出 1 条 15 分钟内可启动的最小动作' }
+      ]
+    },
+    project: {
+      titleFmt: '{{项目名}} · 阶段性深度诊断',
+      extraQuestion: '当前指标是否真正反映最终结果，还是仅仅在衡量忙碌度？',
+      sections: [
+        { id: 's4', name: '目标与进度校准', hint: '对照里程碑检视进度偏差与关键路径' },
+        { id: 's5', name: '证据与资源覆盖度', hint: '检查关联资源卡与策展台论点是否支撑当前决策' }
+      ]
+    },
+    weekly: {
+      titleFmt: '第 {{周次}} 周 · 知源认知复盘',
+      extraQuestion: '本周哪一笔时间投入产生了最高复利？',
+      sections: [
+        { id: 's6', name: '四卡流转漏斗', hint: '统计采集 → 消化 → 策展 → 成果产出的转化效率' },
+        { id: 's7', name: '下周聚焦减法', hint: '明确下周主动暂停或降级的 2 件事' }
+      ]
+    }
+  },
+
+  attFilter: { q: '', kind: 'all', status: 'all', cardType: 'all' },
+  attachments: [
+    { id: 'at-1', name: '上下文飞轮架构图.png', kind: 'image', size: '420 KB', status: 'ok', cardType: 'thesis', cardTitle: 'L1 中心论点：AI 原生产品壁垒' },
+    { id: 'at-2', name: '单源数据模型对比.pdf', kind: 'pdf', size: '1.2 MB', status: 'ok', cardType: 'resource', cardTitle: 'Local-First Software: You Own Your Data' },
+    { id: 'at-3', name: '四台面交互闭环.png', kind: 'image', size: '680 KB', status: 'ok', cardType: 'topic', cardTitle: '内部工作坊：AI 原生工作台实战' },
+    { id: 'at-4', name: '旧版原型快照_孤儿文件.html', kind: 'html', size: '94 KB', status: 'orphan', cardType: 'none', cardTitle: '无引用（可安全清理）' }
+  ],
+
+  recycleFilter: 'all',
+  recycleItems: [
+    { id: 'rc-1', type: 'resource', title: '已归档：早期竞品调研截图汇总', deletedAt: '今天 00:12' },
+    { id: 'rc-2', type: 'task', title: '测试用临时子任务（验证拖拽）', deletedAt: '昨天 18:40' },
+    { id: 'rc-3', type: 'topic', title: '废弃选题：纯对话机器人 prompt 合集', deletedAt: '3 天前' },
+    { id: 'rc-4', type: 'curiosity', title: '为什么某些插件会阻塞新标签页渲染？', deletedAt: '5 天前' }
+  ]
+};
+
+const SEARCH_INDEX = [
+  { title: '资源卡字段与实时预览', desc: '调整字段顺序、显隐与卡片/列表/看板预览', page: 'cards', sub: 'resource', target: 'card-field-editor', kw: '资源卡 字段 预览 看板 列表 自定义' },
+  { title: '任务状态编辑器', desc: '改名、改色、排序与完成语义（随云同步）', page: 'cards', sub: 'task', target: 'card-status-editor', kw: '任务状态 完成 颜色 排序 task' },
+  { title: '选题状态编辑器', desc: '配置选题看板列与唯一完成态', page: 'cards', sub: 'topic', target: 'card-status-editor', kw: '选题状态 看板 发布 topic' },
+  { title: '两级标签树与 AI 标签体检', desc: '新建子标签、批量补全与整体梳理', page: 'tags', sub: null, target: 'card-tags-main', kw: '标签 树 体检 梳理 归类 tags' },
+  { title: 'AI 模型接入与测试连接', desc: '配置接口地址、访问配置与推理模型列表', page: 'ai', sub: null, target: 'card-ai-conn', kw: 'ai 模型 baseurl 连接 deepseek' },
+  { title: '深度诊断专家团与投料档位', desc: '勾选专家、自建专家与 eco/std/deep 档位', page: 'ai', sub: null, target: 'card-ai-experts', kw: '专家 诊断 投料 执笔 自建' },
+  { title: '洞察报告模板自定义', desc: '按报告类型自定义标题格式、章节与提示语', page: 'insightTemplate', sub: null, target: 'card-tpl-editor', kw: '洞察 模板 战报 周报 章节' },
+  { title: '数据包导出 / 导入与书签导入', desc: '备份提醒、安全回执与数据体检卡', page: 'data', sub: 'packet', target: 'card-checkup', kw: '导出 导入 备份 书签 体检 数据包' },
+  { title: 'IndexedDB 附件管理与孤儿清理', desc: '查看图片/PDF/HTML 附件并打包 ZIP', page: 'data', sub: 'attachments', target: 'card-att-table', kw: '附件 zip 孤儿 清理 图片 pdf' },
+  { title: '云同步与三方冲突合并', desc: '自动同步开关、手动上传拉回与同步历史', page: 'data', sub: 'cloud', target: 'card-cloud-sync', kw: '云同步 supabase 冲突 上传 拉回' },
+  { title: '回收站还原与清空', desc: '找回误删的四类卡片与论证卡', page: 'recycle', sub: null, target: 'card-recycle', kw: '回收站 还原 删除 清空' },
+  { title: '一键回滚至初始状态', desc: '危险操作区：回滚、清空回收站、清 AI 缓存', page: 'reset', sub: null, target: 'card-reset-danger', kw: '回滚 重置 清空 缓存 危险' },
+  { title: '浏览器扩展抓取与快捷键映射', desc: 'Ctrl+Shift+J 快速抓取与 Alt+1…9 策展台快捷键', page: 'extension', sub: 'shortcuts', target: 'card-shortcuts', kw: '扩展 快捷键 chrome alt 抓取' },
+  { title: '关于知源、存储水位与更新日志', desc: 'V4.14.0 更新时间线、使用手册与一封信', page: 'about', sub: 'changelog', target: 'card-about-main', kw: '关于 版本 更新日志 手册 一封信 存储' }
+];
+
+const NAV_GROUPS = [
+  {
+    label: '卡片与体系',
+    items: [
+      { id: 'cards', icon: '🗂', label: '卡片模型与字段', pill: () => '6 类卡' },
+      { id: 'tags', icon: '🏷', label: '标签体系', pill: () => `${state.tags.length} 标签`, warn: () => state.showMigrateCard }
+    ]
+  },
+  {
+    label: 'AI 认知协作者',
+    items: [
+      { id: 'ai', icon: '✦', label: 'AI 引擎与专家团', dot: () => state.aiConnected ? 'ok' : 'warn' },
+      { id: 'insightTemplate', icon: '📝', label: '洞察报告模板', pill: () => '3 模板' }
+    ]
+  },
+  {
+    label: '数据与信任',
+    items: [
+      { id: 'data', icon: '🗄', label: '数据与同步', dot: () => state.cloudAutoSync ? 'ok' : 'warn' },
+      { id: 'recycle', icon: '♻', label: '回收站', pill: () => state.recycleItems.length ? `${state.recycleItems.length}` : '' },
+      { id: 'reset', icon: '⚠', label: '重置与回滚', danger: true }
+    ]
+  },
+  {
+    label: '系统与扩展',
+    items: [
+      { id: 'extension', icon: '🧩', label: '扩展与快捷键' },
+      { id: 'about', icon: 'ℹ', label: '关于与产品文档', pill: () => 'V4.14.0' }
+    ]
+  }
+];
+
+let uid = 200;
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function renderRail() {
+  document.getElementById('railBackupAge').textContent = state.lastBackupDays === 0 ? '刚刚已备份' : `${state.lastBackupDays} 天前备份`;
+  document.getElementById('railHealthGrid').innerHTML = `
+    <button class="hc-cell" onclick="jumpTo('ai', null, 'card-ai-conn')">
+      <span><i class="dot ${state.aiConnected ? 'ok' : 'warn'}"></i>AI 引擎</span>
+      <b>${state.aiConnected ? esc(state.aiConfig.model) : '待配置'}</b>
+    </button>
+    <button class="hc-cell" onclick="jumpTo('data', 'cloud', 'card-cloud-sync')">
+      <span><i class="dot ${state.cloudAutoSync ? 'ok' : 'warn'}"></i>云同步</span>
+      <b>${state.cloudAutoSync ? state.cloudLastSync : '仅本机'}</b>
+    </button>
+    <button class="hc-cell" onclick="jumpTo('data', 'attachments', 'card-att-table')">
+      <span><i class="dot ok"></i>本地附件</span>
+      <b>${state.attachments.length} 个 · 2.4MB</b>
+    </button>
+    <button class="hc-cell" onclick="jumpTo('recycle', null, 'card-recycle')">
+      <span><i class="dot ${state.recycleItems.length ? 'warn' : 'ok'}"></i>回收站</span>
+      <b>${state.recycleItems.length} 项待清</b>
+    </button>
+  `;
+
+  document.getElementById('railNav').innerHTML = NAV_GROUPS.map(g => `
+    <div class="nav-group">
+      <div class="nav-group-label">${g.label}</div>
+      ${g.items.map(it => {
+        const pillVal = it.pill ? it.pill() : '';
+        const dotVal = it.dot ? it.dot() : '';
+        const isWarn = it.warn ? it.warn() : false;
+        return `
+          <button class="nav-item ${state.page === it.id ? 'active' : ''} ${it.danger ? 'danger-item' : ''}" onclick="setPage('${it.id}')">
+            <span class="nav-ico">${it.icon}</span>
+            <span class="nav-txt">${it.label}</span>
+            ${dotVal ? `<i class="dot ${dotVal}"></i>` : ''}
+            ${pillVal ? `<span class="nav-pill ${isWarn ? 'warn' : ''}">${pillVal}</span>` : ''}
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function renderStageBar() {
+  let grpName = '', curLabel = '';
+  NAV_GROUPS.forEach(g => g.items.forEach(it => {
+    if (it.id === state.page) { grpName = g.label; curLabel = it.label; }
+  }));
+  document.getElementById('crumbGroup').textContent = grpName;
+  document.getElementById('crumbTitle').textContent = curLabel;
+
+  const act = document.getElementById('stageActions');
+  if (state.page === 'cards') {
+    act.innerHTML = `<button class="btn primary" onclick="openAddFieldDrawer()">＋ 新增自定义字段</button>`;
+  } else if (state.page === 'tags') {
+    act.innerHTML = `
+      <button class="btn" onclick="showToast('✦ AI 标签体检：发现 1 个待整理临时标签「未归类_临时」')">✦ 标签体检</button>
+      <button class="btn primary" onclick="runTagOrganize()">整体梳理</button>
+    `;
+  } else if (state.page === 'ai') {
+    act.innerHTML = `
+      <button class="btn" onclick="testAiConnection()">⚡ 测试连接</button>
+      <button class="btn primary" onclick="runDeepDiagnosis()">✦ 一键深度诊断</button>
+    `;
+  } else if (state.page === 'insightTemplate') {
+    act.innerHTML = `<button class="btn primary" onclick="addTemplateSection()">＋ 新增章节</button>`;
+  } else if (state.page === 'data') {
+    act.innerHTML = `<button class="btn primary" onclick="quickExportBackup()">↓ 导出知源数据包</button>`;
+  } else if (state.page === 'recycle') {
+    act.innerHTML = `<button class="btn danger" ${state.recycleItems.length ? '' : 'disabled'} onclick="clearRecycleBin()">清空回收站</button>`;
+  } else if (state.page === 'reset') {
+    act.innerHTML = `<button class="btn" onclick="quickExportBackup()">先导出安全备份</button>`;
+  } else if (state.page === 'extension') {
+    act.innerHTML = `<button class="btn" onclick="showToast('已打开浏览器扩展快捷键管理页')">↗ 浏览器快捷键设置</button>`;
+  } else {
+    act.innerHTML = `<button class="btn" onclick="showToast('当前已是最新版本 V4.14.0')">↻ 检查更新</button>`;
+  }
+}
+
+function renderStageBody() {
+  const host = document.getElementById('stageInner');
+  if (state.page === 'cards') host.innerHTML = viewCards();
+  else if (state.page === 'tags') host.innerHTML = viewTags();
+  else if (state.page === 'ai') host.innerHTML = viewAi();
+  else if (state.page === 'insightTemplate') host.innerHTML = viewInsightTemplate();
+  else if (state.page === 'data') host.innerHTML = viewData();
+  else if (state.page === 'recycle') host.innerHTML = viewRecycle();
+  else if (state.page === 'reset') host.innerHTML = viewReset();
+  else if (state.page === 'extension') host.innerHTML = viewExtension();
+  else host.innerHTML = viewAbout();
+}
+
+function viewCards() {
+  const tabs = [
+    { id: 'resource', label: '资源卡' },
+    { id: 'task', label: '任务卡' },
+    { id: 'topic', label: '选题卡' },
+    { id: 'curiosity', label: '好奇心卡' },
+    { id: 'thesis', label: '策展主题卡' },
+    { id: 'aiInsight', label: 'AI 洞察卡' }
+  ];
+  const fields = state.cardFields[state.cardTab] || [];
+  const visCount = fields.filter(f => f.visible).length;
+
+  const editorHtml = `
+    <section id="card-field-editor" class="panel-card">
+      <div class="pc-head">
+        <div>
+          <h3 class="pc-title">字段结构与显隐顺序 <span class="badge accent">${visCount} / ${fields.length} 显示</span></h3>
+          <p class="pc-desc">调整后的顺序与显隐立即同步至调度台、方向台与详情抽屉；核心字段锁定可见。</p>
+        </div>
+        <button class="btn sm" onclick="showToast('已恢复默认字段顺序')">恢复默认</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${fields.map((f, i) => `
+          <div class="field-item ${f.visible ? '' : 'hidden-field'}">
+            <span class="fi-drag" title="排序手柄">⋮⋮</span>
+            <div class="fi-main">
+              <div class="fi-name">${esc(f.name)} ${f.custom ? '<span class="badge accent">自定义</span>' : ''} ${f.required ? '<span class="badge">核心</span>' : ''}</div>
+              <div class="fi-meta">${esc(f.type)} · 键名 <code>${esc(f.key)}</code></div>
+            </div>
+            <button class="btn sm" ${i === 0 ? 'disabled' : ''} onclick="moveField(${i}, -1)" title="上移">↑</button>
+            <button class="btn sm" ${i === fields.length - 1 ? 'disabled' : ''} onclick="moveField(${i}, 1)" title="下移">↓</button>
+            ${f.custom ? `<button class="btn sm danger" onclick="deleteCustomField(${i})">删</button>` : ''}
+            <button class="switch ${f.visible ? 'on' : ''}" ${f.required ? 'disabled title="核心字段不可隐藏"' : ''} onclick="toggleFieldVis(${i})"></button>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `;
+
+  let rightSideHtml = '';
+  if (state.cardTab === 'resource') {
+    const visFields = fields.filter(f => f.visible);
+    const sample = {
+      title: 'Context Engineering for AI Agents (Anthropic)',
+      url: 'https://www.anthropic.com/engineering/effective-context-engineering',
+      sourceType: '官方文档 · Official',
+      tags: '#AI原生产品  #上下文工程',
+      summary: '长程 Agent 的成败取决于高信噪比上下文策展，而非无限堆叠提示词。',
+      author: 'Anthropic Engineering Team',
+      credibility: '★★★★★ 权威一手'
+    };
+    const pvInner = state.resourcePreviewMode === 'list'
+      ? `<div class="pv-card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+          <div style="min-width:0"><div class="pv-title" style="font-size:12.5px">${sample.title}</div><div style="font-size:11px;color:var(--text-3);margin-top:2px">${visFields.filter(f=>f.key!=='title').slice(0,3).map(f=>sample[f.key]||'示例值').join(' · ')}</div></div>
+          <span class="badge accent">列表行</span>
+        </div>`
+      : state.resourcePreviewMode === 'board'
+      ? `<div class="pv-card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="badge accent">看板列 · 精读中</span><span style="font-size:11px;color:var(--text-3)">今天</span></div>
+          <div class="pv-title">${sample.title}</div>
+          ${visFields.filter(f=>f.key!=='title').slice(0,4).map(f=>`<div class="pv-kv"><span>${esc(f.name)}</span><div>${esc(sample[f.key]||'自定义示例值')}</div></div>`).join('')}
+        </div>`
+      : `<div class="pv-card">
+          ${visFields.map(f => f.key === 'title'
+            ? `<div class="pv-title">${sample.title}</div>`
+            : `<div class="pv-kv"><span>${esc(f.name)}</span><div>${esc(sample[f.key] || '自定义示例值')}</div></div>`
+          ).join('')}
+        </div>`;
+
+    rightSideHtml = `
+      <section class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">实时卡片预览</h3>
+            <p class="pc-desc">随左侧字段开关与排序实时联动。</p>
+          </div>
+          <div class="seg-bar">
+            ${[['card','卡片'],['list','列表'],['board','看板']].map(([m, lbl]) => `
+              <button class="seg-tab ${state.resourcePreviewMode===m?'active':''}" onclick="state.resourcePreviewMode='${m}'; renderStageBody()">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="preview-box">${pvInner}</div>
+      </section>
+    `;
+  } else if (state.cardTab === 'task' || state.cardTab === 'topic') {
+    const isTask = state.cardTab === 'task';
+    const list = isTask ? state.taskStatuses : state.topicStatuses;
+    rightSideHtml = `
+      <section id="card-status-editor" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">${isTask ? '任务状态流（TaskStatusEditor）' : '选题阶段流（TopicStatusEditor）'}</h3>
+            <p class="pc-desc">${isTask ? '改名、改色、排序与完成语义随云同步；支持标记完成态。' : '驱动选题看板列与今日完成语义，系统强制保留唯一完成态。'}</p>
+          </div>
+          <button class="btn sm primary" onclick="addStatus('${state.cardTab}')">＋ 新增状态</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${list.map((st, idx) => `
+            <div class="status-row">
+              <span class="status-swatch" style="background:${st.color}" title="点击切换主题色" onclick="cycleStatusColor('${state.cardTab}', ${idx})"></span>
+              <input class="status-name-in" value="${esc(st.name)}" onchange="renameStatus('${state.cardTab}', ${idx}, this.value)" />
+              <button class="btn sm ${st.isDone ? 'primary' : ''}" onclick="toggleStatusDone('${state.cardTab}', ${idx})">${st.isDone ? '✓ 完成态' : '设为完成'}</button>
+              <button class="btn sm" ${idx===0?'disabled':''} onclick="moveStatus('${state.cardTab}', ${idx}, -1)">↑</button>
+              <button class="btn sm" ${idx===list.length-1?'disabled':''} onclick="moveStatus('${state.cardTab}', ${idx}, 1)">↓</button>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  } else {
+    rightSideHtml = `
+      <section class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">模型说明</h3>
+            <p class="pc-desc">${
+              state.cardTab === 'curiosity' ? '好奇心卡用于捕捉尚未形成明确任务的长期疑问，可在调度台一键转为选题或任务。'
+              : state.cardTab === 'thesis' ? '策展主题卡作为策展台 L1 中心论点真身，与左侧北极星卡及画布根节点双向同步。'
+              : 'AI 洞察卡为第五类只读池卡，沉淀深度诊断与复盘结论，避免手动覆盖原始推理快照。'
+            }</p>
+          </div>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><span>当前字段数</span><b>${fields.length}</b></div>
+          <div class="kpi-box"><span>可见字段</span><b>${visCount}</b></div>
+        </div>
+      </section>
+    `;
+  }
+
+  return `
+    <div class="seg-bar" role="tablist">
+      ${tabs.map(t => `
+        <button class="seg-tab ${state.cardTab === t.id ? 'active' : ''}" onclick="state.cardTab='${t.id}'; renderStageBody()">
+          ${t.label} <span class="seg-cnt">${(state.cardFields[t.id]||[]).length}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="split-editor">${editorHtml}${rightSideHtml}</div>
+  `;
+}
+
+function viewTags() {
+  const roots = state.tags.filter(t => !t.parentId);
+  const countTagTree = (tid) => {
+    const childIds = state.tags.filter(x => x.parentId === tid).map(x => x.id);
+    const allIds = new Set([tid, ...childIds]);
+    return state.taggedCards.filter(c => allIds.has(c.tagId)).length;
+  };
+  const activeTag = state.tags.find(t => t.id === state.selectedTagId) || roots[0];
+  const activeChildIds = state.tags.filter(x => x.parentId === activeTag.id).map(x => x.id);
+  const scopeIds = new Set([activeTag.id, ...activeChildIds]);
+  const filteredCards = state.taggedCards.filter(c => {
+    if (!scopeIds.has(c.tagId)) return false;
+    if (state.tagCardFilter !== 'all' && c.type !== state.tagCardFilter) return false;
+    if (state.tagSearch.trim() && !c.title.toLowerCase().includes(state.tagSearch.trim().toLowerCase())) return false;
+    return true;
+  });
+
+  const typeLabel = { resource: '资源', task: '任务', topic: '选题', curiosity: '好奇心' };
+  return `
+    ${state.showMigrateCard ? `
+      <section class="panel-card" style="border-color:var(--warning-border);background:color-mix(in srgb, var(--warning-bg) 40%, var(--surface))">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">🩺 标签治理建议（MigrateReportCard）</h3>
+            <p class="pc-desc">检测到 1 个扁平临时标签 <b>#未归类_临时</b>（1 张卡片）与 2 张缺失二级归属的卡片，可一键运行 AI 整体梳理并保留撤销快照。</p>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn sm primary" onclick="runTagOrganize()">一键梳理</button>
+            <button class="btn sm" onclick="state.showMigrateCard=false; renderAll()">忽略</button>
+          </div>
+        </div>
+      </section>
+    ` : ''}
+
+    <div id="card-tags-main" class="tags-split">
+      <section class="panel-card" style="padding:14px">
+        <div class="pc-head">
+          <h3 class="pc-title">两级标签树</h3>
+          <div style="display:flex;gap:4px">
+            <button class="btn sm" onclick="openNewTagDrawer(null)">＋ 根标签</button>
+            <button class="btn sm" onclick="openNewTagDrawer('${activeTag.parentId || activeTag.id}')">＋ 子标签</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          ${roots.map(r => {
+            const kids = state.tags.filter(k => k.parentId === r.id);
+            return `
+              <div class="tag-tree-row ${state.selectedTagId === r.id ? 'active' : ''}" onclick="state.selectedTagId='${r.id}'; renderStageBody()" ondblclick="openRenameTagDrawer('${r.id}')">
+                <span style="width:14px;text-align:center;color:var(--text-3)">${kids.length ? '▾' : '·'}</span>
+                <span># ${esc(r.name)}</span>
+                <span class="t-cnt">${countTagTree(r.id)}</span>
+              </div>
+              ${kids.map(k => `
+                <div class="tag-tree-row ${state.selectedTagId === k.id ? 'active' : ''}" style="padding-left:26px" onclick="state.selectedTagId='${k.id}'; renderStageBody()" ondblclick="openRenameTagDrawer('${k.id}')">
+                  <span style="color:var(--text-4)">└</span>
+                  <span>${esc(k.name)}</span>
+                  <span class="t-cnt">${countTagTree(k.id)}</span>
+                  <button class="btn sm" style="height:20px;padding:0 5px;font-size:10px" title="提升为根标签" onclick="event.stopPropagation(); promoteTag('${k.id}')">↑根</button>
+                </div>
+              `).join('')}
+            `;
+          }).join('')}
+        </div>
+        <div style="font-size:11px;color:var(--text-3);padding-top:6px;border-top:1px solid var(--border)">
+          提示：双击标签名可重命名；父标签计数自动汇总子树卡片。
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title"># ${esc(activeTag.name)} <span class="badge accent">${filteredCards.length} 张卡片</span></h3>
+            <p class="pc-desc">支持多选批量迁移标签、批量 AI 补全，双击任意行打开右侧详情抽屉。</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn sm" onclick="showToast('已还原至上次梳理前快照')">↶ 还原上次梳理</button>
+            <button class="btn sm primary" onclick="showToast('已为当前标签下 ${filteredCards.length} 张卡片启动 AI 批量补全')">✦ 批量补全</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input class="in" style="max-width:220px;height:28px" placeholder="过滤当前标签卡片…" value="${esc(state.tagSearch)}" oninput="state.tagSearch=this.value; renderStageBody()" />
+          <div class="seg-bar">
+            ${[['all','全部'],['resource','资源'],['task','任务'],['topic','选题'],['curiosity','好奇心']].map(([k, lbl]) => `
+              <button class="seg-tab ${state.tagCardFilter===k?'active':''}" style="height:24px;padding:0 9px" onclick="state.tagCardFilter='${k}'; renderStageBody()">${lbl}</button>
+            `).join('')}
+          </div>
+          ${state.selectedCardIds.size ? `
+            <button class="btn sm primary" onclick="moveSelectedCardsToTag()">移动已选 (${state.selectedCardIds.size}) 到根标签</button>
+          ` : ''}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${filteredCards.length ? filteredCards.map(c => {
+            const checked = state.selectedCardIds.has(c.id);
+            return `
+              <div class="tag-card-row" ondblclick="openCardDetailDrawer('${c.id}')">
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSelectCard('${c.id}')" onclick="event.stopPropagation()" />
+                <span class="badge">${typeLabel[c.type]}</span>
+                <div style="flex:1;min-width:0">
+                  <div style="font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title)}</div>
+                  <div style="font-size:11px;color:var(--text-3)">更新于 ${c.updated}</div>
+                </div>
+                <button class="btn sm" onclick="event.stopPropagation(); openCardDetailDrawer('${c.id}')">详情 ›</button>
+              </div>
+            `;
+          }).join('') : `<div style="padding:24px;text-align:center;color:var(--text-3)">当前筛选条件下暂无卡片</div>`}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function viewAi() {
+  const runningCount = state.aiTray.filter(t => t.status === 'running').length;
+  const shownTray = state.aiTrayExpanded ? state.aiTray : state.aiTray.slice(0, 2);
+  const maskedVal = state.aiShowMask ? state.aiConfig.keyDisplay : '••••••••••••（本机加密存储）';
+
+  return `
+    <section class="panel-card">
+      <div class="pc-head">
+        <div>
+          <h3 class="pc-title">AI 后台任务托盘 <span class="badge ${runningCount ? 'accent' : 'ok'}">${runningCount ? runningCount + ' 运行中' : '全部空闲'}</span></h3>
+          <p class="pc-desc">集中监控深度诊断、批量补全与标签梳理任务，支持随时中止或展开历史。</p>
+        </div>
+        <button class="btn sm" onclick="state.aiTrayExpanded=!state.aiTrayExpanded; renderStageBody()">${state.aiTrayExpanded ? '收起历史' : `展开全部 (${state.aiTray.length})`}</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${shownTray.map(t => `
+          <div class="tray-row">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0">
+              <i class="dot ${t.status === 'running' ? 'warn' : 'ok'}"></i>
+              <span style="font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.title)}</span>
+              <span class="badge ${t.status === 'running' ? 'accent' : ''}">${t.progress}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+              <span style="font-size:11px;color:var(--text-3)">${t.time}</span>
+              ${t.status === 'running' ? `<button class="btn sm danger" onclick="stopTrayTask('${t.id}')">中止</button>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section id="card-ai-conn" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">模型接入配置 <span class="badge ${state.aiConnected ? 'ok' : 'warn'}">${state.aiConnected ? '已连通' : '未连通'}</span></h3>
+            <p class="pc-desc">兼容 OpenAI 协议接口，配置仅保存在本机浏览器扩展存储中。</p>
+          </div>
+          <button class="btn sm" onclick="testAiConnection()">⚡ 测试连接</button>
+        </div>
+        <div class="field-row">
+          <label class="field-label">接口地址（Base URL）</label>
+          <input class="in" value="${esc(state.aiConfig.baseUrl)}" onchange="state.aiConfig.baseUrl=this.value; showToast('已更新接口地址')" />
+        </div>
+        <div class="field-row">
+          <label class="field-label">
+            <span>访问凭据（本机保管）</span>
+            <button class="btn sm" style="height:22px" onclick="state.aiShowMask=!state.aiShowMask; renderStageBody()">${state.aiShowMask ? '隐藏' : '查看占位'}</button>
+          </label>
+          <input class="in" type="text" value="${esc(maskedVal)}" onchange="if(state.aiShowMask){ state.aiConfig.keyDisplay=this.value; showToast('已更新访问凭据'); }" ${state.aiShowMask ? '' : 'readonly'} />
+        </div>
+        <div class="field-row">
+          <label class="field-label">默认推理模型</label>
+          <select class="sel" onchange="state.aiConfig.model=this.value; renderRail(); showToast('已切换模型：'+this.value)">
+            ${state.aiConfig.models.map(m => `<option value="${m}" ${state.aiConfig.model === m ? 'selected' : ''}>${m}</option>`).join('')}
+          </select>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">关于我 · 认知画像锚点</h3>
+            <p class="pc-desc">自动注入每次深度诊断、每日洞察与策展成文，让 AI 真正理解你的角色与长期目标。</p>
+          </div>
+          <button class="btn sm" onclick="showToast('已保存个人画像上下文')">保存画像</button>
+        </div>
+        <textarea class="ta" rows="5" onchange="state.aiConfig.aboutMe=this.value; showToast('画像上下文已更新')">${esc(state.aiConfig.aboutMe)}</textarea>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span style="font-size:11.5px;color:var(--text-3)">上下文投料档位</span>
+          <div class="seg-bar">
+            ${[['eco','省流 eco'],['std','均衡 std'],['deep','深度 deep']].map(([k, lbl]) => `
+              <button class="seg-tab ${state.aiConfig.feedTier===k?'active':''}" style="height:24px;padding:0 10px" onclick="state.aiConfig.feedTier='${k}'; renderStageBody(); showToast('投料档位已切至 ${lbl}')">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="card-ai-experts" class="panel-card">
+      <div class="pc-head">
+        <div>
+          <h3 class="pc-title">深度诊断专家团 <span class="badge accent">${state.experts.filter(e=>e.enabled).length} / ${state.experts.length} 启用</span></h3>
+          <p class="pc-desc">执行一键深度诊断时，系统按已启用专家视角并行审阅四台面数据并生成多维度洞察卡。</p>
+        </div>
+        <button class="btn sm primary" onclick="openNewExpertDrawer()">＋ 自建专家</button>
+      </div>
+      <div class="grid-3">
+        ${state.experts.map((ex, idx) => `
+          <div class="expert-card ${ex.enabled ? 'enabled' : ''}">
+            <div class="expert-head">
+              <div>
+                <div style="font-weight:700;color:var(--text);font-size:13px">${esc(ex.name)}</div>
+                <div style="font-size:11px;color:var(--text-3)">${esc(ex.role)}</div>
+              </div>
+              <button class="switch ${ex.enabled ? 'on' : ''}" onclick="state.experts[${idx}].enabled=!state.experts[${idx}].enabled; renderStageBody()"></button>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-2);line-height:1.5">${esc(ex.style)}</div>
+            <div style="font-size:11px;color:var(--text-3);background:var(--surface-2);padding:6px 8px;border-radius:6px">${esc(ex.prompt)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="panel-card">
+      <div class="pc-head">
+        <div>
+          <h3 class="pc-title">库内 AI 治理与一键成文</h3>
+          <p class="pc-desc">针对存量知识库执行批量补全、摘要校准，或以策展主题为基础输出结构化长文。</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--text-2)">默认成文体裁：</span>
+          <select class="sel" style="width:170px;height:30px;padding:0 8px" onchange="state.aiConfig.articleGenre=this.value; showToast('默认体裁已更新为：'+this.value)">
+            ${['深度复盘长文','产品方案备忘录','公众号洞察专栏','会议汇报大纲'].map(g => `<option ${state.aiConfig.articleGenre===g?'selected':''}>${g}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="showToast('已启动库内缺失摘要与标签扫描（预计 8 张卡）')">✦ 批量补全缺失摘要</button>
+          <button class="btn primary" onclick="showToast('已按「'+state.aiConfig.articleGenre+'」体裁生成策展初稿')">✍ 按当前体裁成文</button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function viewInsightTemplate() {
+  const tpl = state.templates[state.templateTab];
+  return `
+    <div class="seg-bar">
+      ${[['daily','每日调度战报'],['project','项目深度诊断'],['weekly','每周认知复盘']].map(([k, lbl]) => `
+        <button class="seg-tab ${state.templateTab===k?'active':''}" onclick="state.templateTab='${k}'; renderStageBody()">${lbl}</button>
+      `).join('')}
+    </div>
+
+    <div class="split-editor">
+      <section id="card-tpl-editor" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">报告结构与章节编排</h3>
+            <p class="pc-desc">自定义标题变量、固定章节指令与灵魂追问；保存后立即生效于下次生成。</p>
+          </div>
+          <button class="btn sm primary" onclick="addTemplateSection()">＋ 新增章节</button>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label">报告标题格式（支持 {{日期}} / {{项目名}} / {{周次}}）</label>
+          <input class="in" value="${esc(tpl.titleFmt)}" onchange="state.templates[state.templateTab].titleFmt=this.value; renderStageBody()" />
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${tpl.sections.map((s, idx) => `
+            <div class="field-item" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="badge accent">章节 ${idx + 1}</span>
+                <input class="status-name-in" value="${esc(s.name)}" onchange="state.templates[state.templateTab].sections[${idx}].name=this.value; renderStageBody()" />
+                <button class="btn sm danger" onclick="removeTemplateSection(${idx})">删除</button>
+              </div>
+              <input class="in" style="font-size:11.5px" value="${esc(s.hint)}" onchange="state.templates[state.templateTab].sections[${idx}].hint=this.value; renderStageBody()" />
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="field-row">
+          <label class="field-label">文末固定追问（Anti-Echo 反向自检）</label>
+          <input class="in" value="${esc(tpl.extraQuestion)}" onchange="state.templates[state.templateTab].extraQuestion=this.value; renderStageBody()" />
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">生成效果实时预览</h3>
+            <p class="pc-desc">模拟 AI 按当前模板输出的 Markdown 结构骨架。</p>
+          </div>
+          <button class="btn sm" onclick="showToast('已恢复系统默认模板')">恢复默认</button>
+        </div>
+        <div class="preview-box" style="font-size:12px;line-height:1.65;color:var(--text-2)">
+          <div style="font-size:14px;font-weight:800;color:var(--text)"># ${esc(tpl.titleFmt.replace('{{日期}}','2026-12-11').replace('{{项目名}}','知源 R07 设置中心').replace('{{周次}}','50'))}</div>
+          ${tpl.sections.map((s, idx) => `
+            <div>
+              <div style="font-weight:700;color:var(--accent-ink)">${idx + 1}. ${esc(s.name)}</div>
+              <div style="color:var(--text-3);padding-left:12px">↳ ${esc(s.hint)}</div>
+            </div>
+          `).join('')}
+          <div style="padding:8px 10px;border-radius:7px;background:var(--accent-light);color:var(--accent-ink);font-weight:600">
+            ✦ 每日一问：${esc(tpl.extraQuestion)}
+          </div>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function viewData() {
+  const orphanCount = state.attachments.filter(a => a.status === 'orphan').length;
+  const filteredAtt = state.attachments.filter(a => {
+    if (state.attFilter.kind !== 'all' && a.kind !== state.attFilter.kind) return false;
+    if (state.attFilter.status !== 'all' && a.status !== state.attFilter.status) return false;
+    if (state.attFilter.q.trim() && !a.name.toLowerCase().includes(state.attFilter.q.trim().toLowerCase())) return false;
+    return true;
+  });
+
+  let bodyHtml = '';
+  if (state.dataTab === 'packet') {
+    bodyHtml = `
+      <div class="grid-2">
+        <section class="panel-card">
+          <div class="pc-head">
+            <div>
+              <h3 class="pc-title">知源数据包导出 / 导入</h3>
+              <p class="pc-desc">完整包含四类卡片、方向六层、策展画布、自定义字段与标签树，纯 JSON 明文可读。</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" onclick="quickExportBackup()">↓ 导出完整数据包 (.json)</button>
+            <button class="btn" onclick="showToast('已打开本地数据包文件选择器（支持冲突预览）')">↑ 导入数据包</button>
+            <button class="btn" onclick="showToast('已导入浏览器书签 HTML（预览 42 条可转资源卡）')">🔖 导入浏览器书签</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600;color:var(--text);font-size:12.5px">超过 7 天未备份自动提醒</div>
+              <div style="font-size:11px;color:var(--text-3)">当前距上次导出：${state.lastBackupDays === 0 ? '刚刚' : state.lastBackupDays + ' 天前'}</div>
+            </div>
+            <button class="switch ${state.backupReminder ? 'on' : ''}" onclick="state.backupReminder=!state.backupReminder; renderStageBody()"></button>
+          </div>
+        </section>
+
+        <section id="card-checkup" class="panel-card">
+          <div class="pc-head">
+            <div>
+              <h3 class="pc-title">🩺 数据体检卡（DataCheckupCard）</h3>
+              <p class="pc-desc">实时扫描引用完整性、断链卡片、空标题与孤儿附件。</p>
+            </div>
+            <button class="btn sm" onclick="showToast('体检完成：全库 4 项指标均健康，仅发现 1 个孤儿附件')">重新体检</button>
+          </div>
+          <div class="kpi-strip">
+            <div class="kpi-box"><span>有效卡片总数</span><b>186</b></div>
+            <div class="kpi-box"><span>断链引用</span><b style="color:var(--success)">0</b></div>
+            <div class="kpi-box"><span>孤儿附件</span><b style="color:${orphanCount ? 'var(--warning)' : 'var(--success)'}">${orphanCount}</b></div>
+          </div>
+          ${orphanCount ? `<button class="btn sm" onclick="state.dataTab='attachments'; renderStageBody()">前往清理 ${orphanCount} 个孤儿附件 ›</button>` : ''}
+        </section>
+      </div>
+    `;
+  } else if (state.dataTab === 'attachments') {
+    bodyHtml = `
+      <section id="card-att-table" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">本机 IndexedDB 附件库 <span class="badge accent">${state.attachments.length} 项 · 2.4 MB</span></h3>
+            <p class="pc-desc">所有截图、PDF 与离线快照均存放在本机 IndexedDB，不依赖第三方图床。</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn sm" onclick="showToast('正在打包 ${state.attachments.length} 个附件为 zhiyuan-attachments.zip')">📦 打包导出 ZIP</button>
+            <button class="btn sm danger" ${orphanCount ? '' : 'disabled'} onclick="cleanOrphanAttachments()">清理孤儿附件 (${orphanCount})</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input class="in" style="max-width:220px;height:28px" placeholder="搜索附件文件名…" value="${esc(state.attFilter.q)}" oninput="state.attFilter.q=this.value; renderStageBody()" />
+          <div class="seg-bar">
+            ${[['all','全部类型'],['image','图片'],['pdf','PDF'],['html','网页快照']].map(([k, lbl]) => `
+              <button class="seg-tab ${state.attFilter.kind===k?'active':''}" style="height:24px;padding:0 9px" onclick="state.attFilter.kind='${k}'; renderStageBody()">${lbl}</button>
+            `).join('')}
+          </div>
+          <div class="seg-bar">
+            ${[['all','全部状态'],['ok','已引用'],['orphan','孤儿']].map(([k, lbl]) => `
+              <button class="seg-tab ${state.attFilter.status===k?'active':''}" style="height:24px;padding:0 9px" onclick="state.attFilter.status='${k}'; renderStageBody()">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr><th>文件名</th><th>类型</th><th>体积</th><th>引用状态</th><th>所属卡片</th><th style="text-align:right">操作</th></tr>
+          </thead>
+          <tbody>
+            ${filteredAtt.map(a => `
+              <tr>
+                <td style="font-weight:600;color:var(--text)">${esc(a.name)}</td>
+                <td><span class="badge">${a.kind.toUpperCase()}</span></td>
+                <td style="font-variant-numeric:tabular-nums">${a.size}</td>
+                <td><span class="badge ${a.status === 'ok' ? 'ok' : 'warn'}">${a.status === 'ok' ? '正常引用' : '孤儿文件'}</span></td>
+                <td>${esc(a.cardTitle)}</td>
+                <td style="text-align:right">
+                  ${a.status === 'ok'
+                    ? `<button class="btn sm" onclick="openAttachmentOwner('${a.id}')">定位卡片</button>`
+                    : `<button class="btn sm danger" onclick="cleanOrphanAttachments()">删除</button>`}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </section>
+    `;
+  } else {
+    bodyHtml = `
+      <section id="card-cloud-sync" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">云同步（Supabase · 三方冲突合并） <span class="badge ${state.cloudAutoSync ? 'ok' : 'warn'}">${state.cloudAutoSync ? '自动同步中' : '仅本机模式'}</span></h3>
+            <p class="pc-desc">采用三方基线合并策略（本机 / 云端 / 上次基线），字段级无损合并，支持跨设备无缝切换。</p>
+          </div>
+          <button class="switch ${state.cloudAutoSync ? 'on' : ''}" onclick="state.cloudAutoSync=!state.cloudAutoSync; renderAll(); showToast(state.cloudAutoSync?'已开启自动云同步':'已切换为纯本机模式')"></button>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><span>当前账号</span><b style="font-size:14px">beantan@ownway.app</b></div>
+          <div class="kpi-box"><span>上次同步</span><b style="font-size:14px">${state.cloudLastSync}</b></div>
+          <div class="kpi-box"><span>待推送变更</span><b style="color:var(--success)">0 项</b></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" onclick="runCloudSync('both')">↻ 立即双向同步</button>
+          <button class="btn" onclick="runCloudSync('push')">↑ 强制上传本机快照</button>
+          <button class="btn" onclick="runCloudSync('pull')">↓ 从云端拉回覆盖</button>
+        </div>
+      </section>
+    `;
+  }
+
+  return `
+    <div class="seg-bar">
+      ${[['packet','数据包与体检'],['attachments',`本机附件 (${state.attachments.length})`],['cloud','云同步']].map(([k, lbl]) => `
+        <button class="seg-tab ${state.dataTab===k?'active':''}" onclick="state.dataTab='${k}'; renderStageBody()">${lbl}</button>
+      `).join('')}
+    </div>
+    ${bodyHtml}
+  `;
+}
+
+function viewRecycle() {
+  const typeLabel = { resource: '资源卡', task: '任务卡', topic: '选题卡', curiosity: '好奇心卡' };
+  const list = state.recycleItems.filter(r => state.recycleFilter === 'all' || r.type === state.recycleFilter);
+
+  return `
+    <section id="card-recycle" class="panel-card">
+      <div class="pc-head">
+        <div>
+          <h3 class="pc-title">回收站 <span class="badge ${state.recycleItems.length ? 'warn' : 'ok'}">${state.recycleItems.length} 项</span></h3>
+          <p class="pc-desc">误删的资源、任务、选题与好奇心卡会暂存于此，还原后自动恢复原有的标签与方向关联。</p>
+        </div>
+        <button class="btn sm danger" ${state.recycleItems.length ? '' : 'disabled'} onclick="clearRecycleBin()">全部彻底清空</button>
+      </div>
+
+      <div class="seg-bar">
+        ${[['all','全部'],['resource','资源'],['task','任务'],['topic','选题'],['curiosity','好奇心']].map(([k, lbl]) => `
+          <button class="seg-tab ${state.recycleFilter===k?'active':''}" onclick="state.recycleFilter='${k}'; renderStageBody()">${lbl}</button>
+        `).join('')}
+      </div>
+
+      ${list.length ? `
+        <table class="data-table">
+          <thead><tr><th>类型</th><th>卡片标题</th><th>删除时间</th><th style="text-align:right">操作</th></tr></thead>
+          <tbody>
+            ${list.map(r => `
+              <tr>
+                <td><span class="badge">${typeLabel[r.type]}</span></td>
+                <td style="font-weight:600;color:var(--text)">${esc(r.title)}</td>
+                <td>${r.deletedAt}</td>
+                <td style="text-align:right;white-space:nowrap">
+                  <button class="btn sm primary" onclick="restoreRecycle('${r.id}')">还原</button>
+                  <button class="btn sm danger" onclick="purgeRecycle('${r.id}')">彻底删除</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : `<div style="padding:36px;text-align:center;color:var(--text-3)">♻ 回收站非常干净，当前没有已删除卡片</div>`}
+    </section>
+  `;
+}
+
+function viewReset() {
+  return `
+    <section id="card-reset-danger" class="panel-card danger-card">
+      <div class="pc-head">
+        <div>
+          <h3 class="pc-title" style="color:var(--danger)">⚠ 危险操作隔离区（强二次校验）</h3>
+          <p class="pc-desc">以下操作会不可逆地清除本机存储或缓存。强烈建议执行前先点击右上角导出完整备份。</p>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="tray-row" style="background:var(--surface)">
+          <div>
+            <div style="font-weight:700;color:var(--text)">清空 AI 诊断与预览缓存</div>
+            <div style="font-size:11.5px;color:var(--text-3)">仅清除临时推理缓存与会话草稿，不影响已生成的洞察卡与个人数据。</div>
+          </div>
+          <button class="btn" onclick="showToast('已清理 AI 临时缓存（释放 380 KB）')">清理缓存</button>
+        </div>
+
+        <div class="tray-row" style="background:var(--surface)">
+          <div>
+            <div style="font-weight:700;color:var(--text)">彻底清空回收站（当前 ${state.recycleItems.length} 项）</div>
+            <div style="font-size:11.5px;color:var(--text-3)">永久销毁回收站中全部待清卡片，无法找回。</div>
+          </div>
+          <button class="btn danger" ${state.recycleItems.length ? '' : 'disabled'} onclick="clearRecycleBin()">清空回收站</button>
+        </div>
+
+        <div class="tray-row" style="background:var(--surface);border-color:var(--danger-border)">
+          <div>
+            <div style="font-weight:700;color:var(--danger)">一键回滚至初始状态</div>
+            <div style="font-size:11.5px;color:var(--text-3)">重置全部四台面数据、标签树与自定义字段至新装初始状态（需输入“回滚”二次确认）。</div>
+          </div>
+          <button class="btn danger" onclick="openRollbackModal()">一键回滚…</button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function viewExtension() {
+  const shortcuts = [
+    { key: 'Ctrl + Shift + J', scope: '任意网页', desc: '快速抓取当前网页为知源资源卡（Chrome 扩展）' },
+    { key: '⌘ K / Ctrl + K', scope: '设置中心 / 全局', desc: '唤起即时设置检索或全局卡片快速搜索' },
+    { key: 'Alt + 1 … 9', scope: '策展台', desc: '一键切换左侧前 9 个策展主题北极星' },
+    { key: 'Esc', scope: '全局', desc: '关闭当前抽屉、弹窗、搜索下拉或退出多选态' },
+    { key: '双击分隔手柄', scope: '四台面 + 设置页', desc: '将左侧指挥栏宽度一键复位至默认 304px' }
+  ];
+
+  return `
+    <div class="seg-bar">
+      <button class="seg-tab ${state.extTab==='extension'?'active':''}" onclick="state.extTab='extension'; renderStageBody()">浏览器扩展与抓取</button>
+      <button class="seg-tab ${state.extTab==='shortcuts'?'active':''}" onclick="state.extTab='shortcuts'; renderStageBody()">全局快捷键表 (${shortcuts.length})</button>
+    </div>
+
+    ${state.extTab === 'extension' ? `
+      <section class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">Chrome 扩展采集行为 <span class="badge ok">已连接 V4.14.0</span></h3>
+            <p class="pc-desc">配置一键收藏网页时的自动归类策略与弹窗确认行为。</p>
+          </div>
+        </div>
+        <div class="tray-row">
+          <div>
+            <div style="font-weight:600;color:var(--text)">抓取时自动按域名与标题推荐二级标签</div>
+            <div style="font-size:11.5px;color:var(--text-3)">利用本机轻量规则匹配已有标签树，减少后续整理成本。</div>
+          </div>
+          <button class="switch ${state.extAutoFolder ? 'on' : ''}" onclick="state.extAutoFolder=!state.extAutoFolder; renderStageBody()"></button>
+        </div>
+        <div class="tray-row">
+          <div>
+            <div style="font-weight:600;color:var(--text)">采集前弹出字段确认卡片</div>
+            <div style="font-size:11.5px;color:var(--text-3)">关闭后按快捷键即刻静默入库，不打断当前阅读流。</div>
+          </div>
+          <button class="switch ${state.extConfirmPopup ? 'on' : ''}" onclick="state.extConfirmPopup=!state.extConfirmPopup; renderStageBody()"></button>
+        </div>
+      </section>
+    ` : `
+      <section id="card-shortcuts" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">键盘快捷键映射（已从孤儿面板整合回归）</h3>
+            <p class="pc-desc">覆盖浏览器采集、四台面切换与设置中心高频键盘流。</p>
+          </div>
+          <button class="btn sm" onclick="showToast('已复制 chrome://extensions/shortcuts 到剪贴板')">复制扩展快捷键地址</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>快捷键</th><th>生效范围</th><th>功能说明</th></tr></thead>
+          <tbody>
+            ${shortcuts.map(s => `
+              <tr>
+                <td><span class="kbd">${s.key}</span></td>
+                <td><span class="badge">${s.scope}</span></td>
+                <td style="color:var(--text)">${s.desc}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </section>
+    `}
+  `;
+}
+
+function viewAbout() {
+  const logs = [
+    { ver: 'V4.14.0', date: '2026-12-10', latest: true, items: ['R06 策展台双栏命令台重构，论证树画布与北极星全量落地', '调度台 / 方向台 / 策展台新增左栏自由拖拽调宽与右侧 @container 自适应排版'] },
+    { ver: 'V4.13.0', date: '2026-12-06', latest: false, items: ['R05 知源画像洞察页重构，新增可折叠洞察指挥栏与健康诊断矩阵'] },
+    { ver: 'V4.12.0', date: '2026-12-02', latest: false, items: ['R04 方向台双栏重构，六层单源账本与项目塔/全景视图上线'] }
+  ];
+
+  return `
+    <div class="seg-bar">
+      ${[['about','关于与存储水位'],['changelog','更新日志'],['manual','使用手册'],['letter','致使用者的一封信']].map(([k, lbl]) => `
+        <button class="seg-tab ${state.aboutTab===k?'active':''}" onclick="state.aboutTab='${k}'; renderStageBody()">${lbl}</button>
+      `).join('')}
+    </div>
+
+    ${state.aboutTab === 'about' ? `
+      <section id="card-about-main" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">知源 Ownway · 个人 AI 原生知识与行动工作台 <span class="badge accent">V4.14.0</span></h3>
+            <p class="pc-desc">本地优先 · 单源真身 · 可审计的 AI 认知协作系统。</p>
+          </div>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><span>IndexedDB 存储占用</span><b>2.4 MB</b></div>
+          <div class="kpi-box"><span>Extension Local 占用</span><b>148 KB</b></div>
+          <div class="kpi-box"><span>数据主权模式</span><b style="font-size:14px;color:var(--success)">100% 本机可读</b></div>
+        </div>
+      </section>
+    ` : state.aboutTab === 'changelog' ? `
+      <section id="card-about-main" class="panel-card">
+        <div class="pc-head"><h3 class="pc-title">版本演进时间线</h3></div>
+        <div>
+          ${logs.map(l => `
+            <div class="cl-item ${l.latest ? 'latest' : ''}">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                <b style="font-size:13.5px;color:var(--text)">${l.ver}</b>
+                ${l.latest ? '<span class="badge accent">当前版本</span>' : ''}
+                <span style="font-size:11.5px;color:var(--text-3)">${l.date}</span>
+              </div>
+              <ul style="margin:0;padding-left:16px;color:var(--text-2);line-height:1.7">
+                ${l.items.map(it => `<li>${it}</li>`).join('')}
+              </ul>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    ` : state.aboutTab === 'manual' ? `
+      <section id="card-about-main" class="panel-card">
+        <div class="pc-head">
+          <div>
+            <h3 class="pc-title">知源使用手册（快捷导览）</h3>
+            <p class="pc-desc">完整手册位于独立阅读页 <code>/manual</code>，以下为核心工作流章节入口。</p>
+          </div>
+          <button class="btn sm primary" onclick="showToast('正在打开独立阅读页 /manual')">↗ 打开完整手册</button>
+        </div>
+        <div class="grid-2">
+          ${[
+            ['01 · 调度台工作流','用资源、任务、选题、好奇心四类卡片承接每日采集与推进。'],
+            ['02 · 方向台六层对齐','L1 愿景到 L6 任务/成果单源联动，消除孤立忙碌。'],
+            ['03 · 策展台金字塔论证','将碎片素材装配为有证据链、有反例边界的中心论点。'],
+            ['04 · 本机优先与云同步','理解数据包备份、IndexedDB 附件库与三方冲突合并。']
+          ].map(([t, d]) => `
+            <div class="kpi-box" style="cursor:pointer" onclick="showToast('已定位手册章节：${t}')">
+              <b style="font-size:13px">${t}</b>
+              <span style="line-height:1.5">${d}</span>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    ` : `
+      <section id="card-about-main" class="panel-card">
+        <h3 class="pc-title">致每一位认真思考的使用者</h3>
+        <p style="margin:0;color:var(--text-2);line-height:1.85;font-size:13px">
+          我们做知源，不是为了再造一个“什么都能存、存完就吃灰”的收藏夹，而是希望你的每一次阅读、追问、拆解与交付，都在同一个干净、透明、完全属于你自己的本机数据底座上持续复利。AI 在这里不是替你思考的黑盒，而是随时可检验、可定制、可关闭的认知协作者。愿知源陪你把碎片变成方向，把方向变成作品。
+        </p>
+      </section>
+    `}
+  `;
+}
+
+// ===== 3. 交互事件处理器、抽屉、弹窗、拖拽调宽与全局检索 =====
+function renderAll() {
+  renderRail();
+  renderStageBar();
+  renderStageBody();
+}
+
+function setPage(pageId) {
+  state.page = pageId;
+  renderAll();
+  document.querySelector('.stage-scroll').scrollTop = 0;
+}
+
+function jumpTo(pageId, subTab, targetId) {
+  state.page = pageId;
+  if (pageId === 'cards' && subTab) state.cardTab = subTab;
+  if (pageId === 'data' && subTab) state.dataTab = subTab;
+  if (pageId === 'extension' && subTab) state.extTab = subTab;
+  if (pageId === 'about' && subTab) state.aboutTab = subTab;
+  closeSearchDropdown();
+  renderAll();
+  if (targetId) {
+    requestAnimationFrame(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('flash-hit');
+        setTimeout(() => el.classList.remove('flash-hit'), 1500);
+      }
+    });
+  }
+}
+
+function onGlobalSearch(q) {
+  const dd = document.getElementById('searchDropdown');
+  const term = (q || '').trim().toLowerCase();
+  const hits = term
+    ? SEARCH_INDEX.filter(it => (it.title + ' ' + it.desc + ' ' + it.kw).toLowerCase().includes(term))
+    : SEARCH_INDEX.slice(0, 6);
+  if (!hits.length) {
+    dd.innerHTML = `<div style="padding:12px;text-align:center;color:var(--text-3);font-size:12px">未找到与「${esc(q)}」匹配的设置项</div>`;
+  } else {
+    dd.innerHTML = hits.map(h => `
+      <button class="sd-item" onclick="jumpTo('${h.page}', ${h.sub ? `'${h.sub}'` : 'null'}, '${h.target}')">
+        <div>
+          <b>${esc(h.title)}</b>
+          <small>${esc(h.desc)}</small>
+        </div>
+        <span class="sd-tag">直达</span>
+      </button>
+    `).join('');
+  }
+  dd.classList.add('open');
+}
+
+function closeSearchDropdown() {
+  document.getElementById('searchDropdown').classList.remove('open');
+}
+
+// 卡片字段与状态 CRUD
+function moveField(idx, delta) {
+  const arr = state.cardFields[state.cardTab];
+  const next = idx + delta;
+  if (next < 0 || next >= arr.length) return;
+  [arr[idx], arr[next]] = [arr[next], arr[idx]];
+  renderStageBody();
+}
+
+function toggleFieldVis(idx) {
+  const f = state.cardFields[state.cardTab][idx];
+  if (f.required) return;
+  f.visible = !f.visible;
+  renderStageBody();
+}
+
+function deleteCustomField(idx) {
+  const arr = state.cardFields[state.cardTab];
+  const removed = arr.splice(idx, 1)[0];
+  renderStageBody();
+  showToast(`已删除自定义字段「${removed.name}」`);
+}
+
+function openAddFieldDrawer() {
+  openDrawer(
+    '新增自定义字段',
+    `
+      <div class="field-row">
+        <label class="field-label">字段显示名称</label>
+        <input id="nfName" class="in" placeholder="例如：阅读耗时、关联课程" />
+      </div>
+      <div class="field-row">
+        <label class="field-label">字段类型</label>
+        <select id="nfType" class="sel">
+          <option value="自定义文本">自定义文本</option>
+          <option value="自定义枚举">自定义枚举</option>
+          <option value="自定义星级">自定义星级</option>
+          <option value="自定义日期">自定义日期</option>
+        </select>
+      </div>
+    `,
+    `
+      <button class="btn" onclick="closeDrawer()">取消</button>
+      <button class="btn primary" onclick="saveNewField()">保存字段</button>
+    `
+  );
+}
+
+function saveNewField() {
+  const name = (document.getElementById('nfName').value || '').trim();
+  const type = document.getElementById('nfType').value;
+  if (!name) return showToast('请输入字段名称');
+  state.cardFields[state.cardTab].push({
+    key: 'custom_' + (++uid),
+    name,
+    type,
+    required: false,
+    visible: true,
+    custom: true
+  });
+  closeDrawer();
+  renderStageBody();
+  showToast(`已新增字段「${name}」`);
+}
+
+const STATUS_COLORS = ['#647B8F', '#0F6F9E', '#B8650B', '#16804A', '#6D48C7', '#C53030'];
+function getStatusArr(kind) { return kind === 'task' ? state.taskStatuses : state.topicStatuses; }
+
+function cycleStatusColor(kind, idx) {
+  const arr = getStatusArr(kind);
+  const cur = STATUS_COLORS.indexOf(arr[idx].color);
+  arr[idx].color = STATUS_COLORS[(cur + 1) % STATUS_COLORS.length];
+  renderStageBody();
+}
+
+function renameStatus(kind, idx, val) {
+  const arr = getStatusArr(kind);
+  if (val.trim()) arr[idx].name = val.trim();
+  showToast('已更新状态名称（随云同步）');
+}
+
+function toggleStatusDone(kind, idx) {
+  const arr = getStatusArr(kind);
+  if (kind === 'topic') {
+    arr.forEach((s, i) => s.isDone = (i === idx));
+  } else {
+    arr[idx].isDone = !arr[idx].isDone;
+    if (!arr.some(s => s.isDone)) arr[idx].isDone = true;
+  }
+  renderStageBody();
+  showToast('已更新完成语义');
+}
+
+function moveStatus(kind, idx, delta) {
+  const arr = getStatusArr(kind);
+  const next = idx + delta;
+  if (next < 0 || next >= arr.length) return;
+  [arr[idx], arr[next]] = [arr[next], arr[idx]];
+  renderStageBody();
+}
+
+function addStatus(kind) {
+  const arr = getStatusArr(kind);
+  arr.push({ id: kind + '-' + (++uid), name: '新阶段', color: '#0F6F9E', isDone: false });
+  renderStageBody();
+  showToast('已添加新状态，可直接点击名称编辑');
+}
+
+// 标签体系抽屉与批量操作
+function openNewTagDrawer(parentId) {
+  const parent = parentId ? state.tags.find(t => t.id === parentId) : null;
+  openDrawer(
+    parent ? `在 #${parent.name} 下新建子标签` : '新建根标签',
+    `
+      <div class="field-row">
+        <label class="field-label">标签名称</label>
+        <input id="ntName" class="in" placeholder="输入简洁的中文或英文标签名" />
+      </div>
+    `,
+    `
+      <button class="btn" onclick="closeDrawer()">取消</button>
+      <button class="btn primary" onclick="saveNewTag(${parentId ? `'${parentId}'` : 'null'})">创建标签</button>
+    `
+  );
+}
+
+function saveNewTag(parentId) {
+  const name = (document.getElementById('ntName').value || '').trim();
+  if (!name) return showToast('请输入标签名称');
+  const id = 'tg-' + (++uid);
+  state.tags.push({ id, name, parentId: parentId || null, expanded: true });
+  state.selectedTagId = id;
+  closeDrawer();
+  renderAll();
+  showToast(`已创建标签 #${name}`);
+}
+
+function openRenameTagDrawer(tagId) {
+  const tag = state.tags.find(t => t.id === tagId);
+  if (!tag) return;
+  openDrawer(
+    '重命名标签',
+    `
+      <div class="field-row">
+        <label class="field-label">新标签名称</label>
+        <input id="rtName" class="in" value="${esc(tag.name)}" />
+      </div>
+    `,
+    `
+      <button class="btn" onclick="closeDrawer()">取消</button>
+      <button class="btn primary" onclick="saveRenameTag('${tagId}')">保存修改</button>
+    `
+  );
+}
+
+function saveRenameTag(tagId) {
+  const name = (document.getElementById('rtName').value || '').trim();
+  if (!name) return showToast('标签名不能为空');
+  const tag = state.tags.find(t => t.id === tagId);
+  if (tag) tag.name = name;
+  closeDrawer();
+  renderAll();
+  showToast(`标签已重命名为 #${name}`);
+}
+
+function promoteTag(tagId) {
+  const tag = state.tags.find(t => t.id === tagId);
+  if (tag) tag.parentId = null;
+  renderStageBody();
+  showToast(`#${tag.name} 已提升为根标签`);
+}
+
+function toggleSelectCard(cardId) {
+  if (state.selectedCardIds.has(cardId)) state.selectedCardIds.delete(cardId);
+  else state.selectedCardIds.add(cardId);
+  renderStageBody();
+}
+
+function moveSelectedCardsToTag() {
+  const target = state.tags.find(t => !t.parentId);
+  if (!target) return;
+  state.taggedCards.forEach(c => {
+    if (state.selectedCardIds.has(c.id)) c.tagId = target.id;
+  });
+  const cnt = state.selectedCardIds.size;
+  state.selectedCardIds.clear();
+  renderStageBody();
+  showToast(`已将 ${cnt} 张卡片迁移至 #${target.name}`);
+}
+
+function runTagOrganize() {
+  const unclean = state.tags.find(t => t.id === 'tg-unclean');
+  if (unclean) {
+    state.taggedCards.forEach(c => { if (c.tagId === 'tg-unclean') c.tagId = 'tg-ctx'; });
+    state.tags = state.tags.filter(t => t.id !== 'tg-unclean');
+    if (state.selectedTagId === 'tg-unclean') state.selectedTagId = 'tg-ai';
+  }
+  state.showMigrateCard = false;
+  renderAll();
+  showToast('✦ AI 整体梳理完成：临时标签已归并至 #上下文工程（支持一键撤销）');
+}
+
+function openCardDetailDrawer(cardId) {
+  const c = state.taggedCards.find(x => x.id === cardId);
+  if (!c) return;
+  openDrawer(
+    '卡片详情与标签归属',
+    `
+      <div style="font-size:15px;font-weight:700;color:var(--text);line-height:1.45">${esc(c.title)}</div>
+      <div style="font-size:12px;color:var(--text-3)">最近更新：${c.updated}</div>
+      <div class="field-row">
+        <label class="field-label">调整所属标签</label>
+        <select class="sel" onchange="reassignCardTag('${c.id}', this.value)">
+          ${state.tags.map(t => `<option value="${t.id}" ${c.tagId === t.id ? 'selected' : ''}>${t.parentId ? '└ ' : '# '}${esc(t.name)}</option>`).join('')}
+        </select>
+      </div>
+    `,
+    `<button class="btn primary" onclick="closeDrawer()">完成</button>`
+  );
+}
+
+function reassignCardTag(cardId, newTagId) {
+  const c = state.taggedCards.find(x => x.id === cardId);
+  if (c) c.tagId = newTagId;
+  renderStageBody();
+  showToast('已更新卡片所属标签');
+}
+
+// AI、模板、数据、回收站与回滚弹窗
+function testAiConnection() {
+  state.aiConnected = true;
+  renderAll();
+  showToast(`⚡ 连接成功：${state.aiConfig.model}（延迟 310ms）`);
+}
+
+function runDeepDiagnosis() {
+  state.aiTray.unshift({
+    id: 'tr-' + (++uid),
+    title: `深度诊断 · ${state.experts.filter(e => e.enabled).length} 位专家联合审阅`,
+    status: 'running',
+    progress: '15%',
+    time: '刚刚启动'
+  });
+  renderStageBody();
+  showToast('✦ 已加入 AI 后台任务托盘');
+}
+
+function stopTrayTask(id) {
+  state.aiTray = state.aiTray.filter(t => t.id !== id);
+  renderStageBody();
+  showToast('已中止该后台任务');
+}
+
+function openNewExpertDrawer() {
+  openDrawer(
+    '自建诊断专家',
+    `
+      <div class="field-row">
+        <label class="field-label">专家名称</label>
+        <input id="neName" class="in" placeholder="例如：商业化增长顾问" />
+      </div>
+      <div class="field-row">
+        <label class="field-label">语气风格</label>
+        <input id="neStyle" class="in" placeholder="例如：犀利直接、关注 ROI 与验证闭环" />
+      </div>
+      <div class="field-row">
+        <label class="field-label">核心诊断提示词</label>
+        <textarea id="nePrompt" class="ta" rows="4" placeholder="描述这位专家在审阅知识库与项目时重点关注的维度…"></textarea>
+      </div>
+    `,
+    `
+      <button class="btn" onclick="closeDrawer()">取消</button>
+      <button class="btn primary" onclick="saveNewExpert()">保存专家</button>
+    `
+  );
+}
+
+function saveNewExpert() {
+  const name = (document.getElementById('neName').value || '').trim();
+  const style = (document.getElementById('neStyle').value || '').trim() || '专业务实';
+  const prompt = (document.getElementById('nePrompt').value || '').trim() || '结合上下文提出可执行改进建议。';
+  if (!name) return showToast('请输入专家名称');
+  state.experts.push({ id: 'exp-' + (++uid), name, role: '自建专家', enabled: true, style, prompt, expanded: false });
+  closeDrawer();
+  renderStageBody();
+  showToast(`已新增并启用专家「${name}」`);
+}
+
+function addTemplateSection() {
+  state.templates[state.templateTab].sections.push({
+    id: 's-' + (++uid),
+    name: '自定义分析章节',
+    hint: '填写给 AI 的本节输出要求与筛选口径'
+  });
+  renderStageBody();
+  showToast('已新增模板章节');
+}
+
+function removeTemplateSection(idx) {
+  const secs = state.templates[state.templateTab].sections;
+  if (secs.length <= 1) return showToast('至少保留 1 个章节');
+  secs.splice(idx, 1);
+  renderStageBody();
+}
+
+function quickExportBackup() {
+  state.lastBackupDays = 0;
+  renderAll();
+  showToast('↓ 已导出 zhiyuan-backup-2026-12-11.json（186 张卡片 + 标签树）');
+}
+
+function cleanOrphanAttachments() {
+  const before = state.attachments.length;
+  state.attachments = state.attachments.filter(a => a.status !== 'orphan');
+  renderAll();
+  showToast(`已清理 ${before - state.attachments.length} 个孤儿附件`);
+}
+
+function openAttachmentOwner(attId) {
+  const a = state.attachments.find(x => x.id === attId);
+  if (!a) return;
+  showToast(`已定位所属卡片：${a.cardTitle}`);
+}
+
+function runCloudSync(mode) {
+  state.cloudLastSync = '刚刚';
+  renderAll();
+  showToast(mode === 'push' ? '↑ 已上传本机快照至云端' : mode === 'pull' ? '↓ 已从云端拉回最新基线' : '↻ 双向三方合并完成，无冲突');
+}
+
+function restoreRecycle(id) {
+  const item = state.recycleItems.find(x => x.id === id);
+  state.recycleItems = state.recycleItems.filter(x => x.id !== id);
+  renderAll();
+  if (item) showToast(`已还原「${item.title}」`);
+}
+
+function purgeRecycle(id) {
+  state.recycleItems = state.recycleItems.filter(x => x.id !== id);
+  renderAll();
+  showToast('已彻底删除该条记录');
+}
+
+function clearRecycleBin() {
+  state.recycleItems = [];
+  renderAll();
+  showToast('回收站已彻底清空');
+}
+
+function openRollbackModal() {
+  document.getElementById('rollbackConfirmInput').value = '';
+  document.getElementById('rollbackExecBtn').disabled = true;
+  document.getElementById('rollbackModal').classList.add('open');
+}
+
+function closeRollbackModal() {
+  document.getElementById('rollbackModal').classList.remove('open');
+}
+
+function onRollbackInput(val) {
+  document.getElementById('rollbackExecBtn').disabled = val.trim() !== '回滚';
+}
+
+function execRollback() {
+  closeRollbackModal();
+  showToast('✓ 原型演示：强二次校验已通过，模拟回滚至初始状态');
+}
+
+// 通用抽屉
+function openDrawer(title, bodyHtml, footHtml) {
+  document.getElementById('drawerTitle').textContent = title;
+  document.getElementById('drawerBody').innerHTML = bodyHtml;
+  document.getElementById('drawerFoot').innerHTML = footHtml;
+  document.getElementById('drawerMask').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('drawerMask').classList.remove('open');
+}
+
+// 左栏折叠 + 自由拖拽调宽（236–520px，双击复位 304px）
+function toggleRail() {
+  state.railCollapsed = !state.railCollapsed;
+  document.getElementById('rail').classList.toggle('collapsed', state.railCollapsed);
+  document.getElementById('expandRailBtn').classList.toggle('show', state.railCollapsed);
+}
+
+function initRailResizer() {
+  const layout = document.getElementById('settingsLayout');
+  const resizer = document.getElementById('railResizer');
+  const MIN_W = 236, MAX_W = 520, DEF_W = 304;
+  let dragging = false;
+
+  resizer.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    dragging = true;
+    layout.classList.add('resizing');
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const w = Math.max(MIN_W, Math.min(MAX_W, e.clientX));
+    layout.style.setProperty('--rail-w', w + 'px');
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    layout.classList.remove('resizing');
+  });
+
+  resizer.addEventListener('dblclick', () => {
+    layout.style.setProperty('--rail-w', DEF_W + 'px');
+    showToast('左侧设置指挥栏已复位至 304px');
+  });
+}
+
+// 4 套主题实时切换
+document.querySelectorAll('[data-set-theme]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.getAttribute('data-set-theme');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('[data-set-theme]').forEach(b => b.classList.toggle('active', b === btn));
+  });
+});
+
+// 快捷键 ⌘K / Esc 与外部点击关闭搜索下拉
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const inp = document.getElementById('globalSearchInput');
+    inp.focus();
+    inp.select();
+    onGlobalSearch(inp.value);
+  } else if (e.key === 'Escape') {
+    closeSearchDropdown();
+    closeDrawer();
+    closeRollbackModal();
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('globalSearchWrap');
+  if (wrap && !wrap.contains(e.target)) closeSearchDropdown();
+});
+
+initRailResizer();
+renderAll();
+</script>
+</body>
+</html>

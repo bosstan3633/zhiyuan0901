@@ -17,8 +17,10 @@
  *
  * 100% 保留既有抽屉、弹窗、AI 洞察归档、本周资源周报、今日战报宿主与零静态 AI 入口红线。
  */
+defineOptions({ name: 'ProfileInsightsView' })
 import Icon from '@/shared/components/Icon.vue'
 import Modal from '@/shared/components/Modal.vue'
+import { useRailToggleShortcut } from '@/newtab/composables/useRailToggleShortcut'
 import '@/newtab/components/dashboard/dashboard.css'
 import '@/newtab/components/profile/pi-timeline.css'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -98,6 +100,7 @@ function toggleRailCollapsed(): void {
   railCollapsed.value = !railCollapsed.value
   try { localStorage.setItem(RAIL_STORAGE_KEY, railCollapsed.value ? '1' : '0') } catch { /* ignore */ }
 }
+useRailToggleShortcut(toggleRailCollapsed)
 
 /* ===== 四视角状态与深链路由兼容 ===== */
 const PROFILE_LENSES: ProfileLens[] = ['overview', 'analysis', 'timeline', 'lifecycle']

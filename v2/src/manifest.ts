@@ -4,7 +4,7 @@ export default defineManifest({
   manifest_version: 3,
   name: '知源调度台',
   short_name: '知源',
-  version: '4.14.0',
+  version: '4.15.0',
   description: '你在浏览器里的个人调度中台 · 万千可调用，自有我方向 · 本地优先 · Chrome MV3',
   permissions: ['storage', 'unlimitedStorage', 'tabs', 'activeTab', 'commands', 'scripting', 'downloads', 'alarms'],
   host_permissions: ['<all_urls>', 'file:///*'],
@@ -73,6 +73,9 @@ export default defineManifest({
     },
     'open-compass-curation': {
       description: '打开方向树六层全景'
+    },
+    'toggle-rail': {
+      description: '展开/折叠当前页面左侧模块'
     }
   },
   content_scripts: [

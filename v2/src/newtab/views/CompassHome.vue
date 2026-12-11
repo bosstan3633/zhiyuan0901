@@ -53,6 +53,7 @@ import { useResourceOpen } from '@/newtab/composables/useResourceOpen'
 import AssetPreview from '@/shared/components/AssetPreview.vue'
 import RailResizer from '@/shared/components/RailResizer.vue'
 import { useResizableRail } from '@/newtab/composables/useResizableRail'
+import { useRailToggleShortcut } from '@/newtab/composables/useRailToggleShortcut'
 import TodayBattleHost from '../components/dashboard/TodayBattleHost.vue'
 import { useCompassHome, type FocusCell, type HandKind } from './useCompassHome'
 const {
@@ -144,6 +145,7 @@ function toggleRailCollapsed(): void {
   railCollapsed.value = !railCollapsed.value
   if (typeof localStorage !== 'undefined') localStorage.setItem(R03_RAIL_KEY, railCollapsed.value ? '1' : '0')
 }
+useRailToggleShortcut(toggleRailCollapsed)
 function toggleFocusCollapsed(): void {
   focusCollapsed.value = !focusCollapsed.value
   if (typeof localStorage !== 'undefined') localStorage.setItem(R03_FOCUS_KEY, focusCollapsed.value ? '1' : '0')

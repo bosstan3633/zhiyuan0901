@@ -1,33 +1,40 @@
-import { ref, reactive, computed, watch, watchEffect, onMounted, shallowRef } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { wsDisplayNameOf, wsNameById } from '@/shared/utils/wsName'
 import { useRouter, useRoute } from 'vue-router'
 import { useAppStore } from '../stores/app'
-import { saveUIPrefs, loadUIPrefs, getBytesInUse, subscribeSaveError, getLastSaveError, clearLastSaveError, hasUnlimitedStorage, stripRetiredCardKeys, normalizeLegacyCards } from '@/shared/storage/repository'
-import { useConfirm } from '@/shared/components/confirm'
+import { getBytesInUse, subscribeSaveError, getLastSaveError, clearLastSaveError, hasUnlimitedStorage } from '@/shared/storage/repository'
+import { getAssetStats } from '@/shared/storage/assets'
+import { getCloudMeta } from '@/shared/cloud/sync'
 import { showToast } from '@/shared/components/toast'
-import { CHANGELOG, kindGroupsOf } from '../changelog-data'
-import { uid, dateKey, weekStartKey } from '@/shared/utils'
+import { CHANGELOG } from '../changelog-data'
 import { getMutationSeq } from '@/shared/storage/repository'
-import { freshTagsOf, knownTagSet, canonicalTagsOf } from '@/shared/utils/tags'
-import type { FieldDef, AppData, ResourceCard, TaskCard, CuriosityCard, Workspace, Category, TagNode, ID } from '@/shared/models'
-import Drawer from '@/shared/components/Drawer.vue'
-import type { AiJob, AiRow } from '@/shared/ai/job'
-import { aiConfig, loadAiConfig, patchAiConfig, aiReady, type AiDepth } from '@/shared/ai/config'
-import { listModels, testConnection as aiTestConnection, chatStream, extractJson } from '@/shared/ai/llm'
-import { projectCards, projectLibrary, catPathOf as aiCatPathOf } from '@/shared/ai/project'
-import { batchEnrichSystem, diagnosisSystem, allPersonas, personaOverrides, sanitizeRefs, type EnrichSuggestion } from '@/shared/ai/scenarios'
-import { buildTagGovernJob, buildTrashRescueJob, buildTagBlueprintJob, buildTagAssignJob, consumeTagBlueprintAdopted, getTagReviseBackup, restoreTagReviseBackup , reviseSnips } from '@/shared/ai/govern'
-import { buildReviewJob } from '@/shared/ai/select'
-import { withReport } from '@/shared/ai/reports'
-import { listJobStates, clearFinished, type JobState } from '@/shared/ai/runner'
-import { buildDeliverJob } from '@/shared/ai/batchG'
-import { toOpenableUrl, openExternalLink } from '@/shared/utils/link'
-import { recordResourceOpen } from '../stores/compass'
-import { openHtmlAsset } from '@/shared/utils/htmlAsset'
+import { aiConfig, aiReady } from '@/shared/ai/config'
 import { useGlobalSettingsPanels } from './useGlobalSettingsPanels'
 import { taskStatusOf } from '@/shared/utils/taskStatus'
+import { useResizableRail } from '../composables/useResizableRail'
+import { useRailToggleShortcut } from '../composables/useRailToggleShortcut'
 
-export interface NavItem { key: string; icon?: string; label: string; route?: string; mark?: boolean }
+export type CardModelTab = 'resource' | 'task' | 'topic' | 'curiosity' | 'thesis' | 'aiInsight'
+export type DataManagementTab = 'package' | 'assets' | 'cloud'
+export type ExtSubTab = 'extension' | 'shortcuts'
+export type AboutSubTab = 'about' | 'changelog' | 'manual' | 'letter'
+
+export interface NavItem {
+  key: string
+  icon?: string
+  label: string
+  route?: string
+  mark?: boolean
+  danger?: boolean
+}
+export interface SettingsSearchItem {
+  title: string
+  desc: string
+  page: string
+  sub?: string
+  targetId?: string
+  kw: string
+}
 export interface TagNodeLite { id: string; name: string; children?: TagNodeLite[] }
 export interface FlatT { id: string; name: string; depth: number; node: TagNodeLite; parent: TagNodeLite | null }
 export interface TtRow { kind: 'resource' | 'task' | 'curiosity' | 'topic'; id: string; title: string; sub: string; link?: string; desc?: string; status?: string; tags: string[] }
@@ -51,54 +58,116 @@ const store = useAppStore()
 const shortcutsUrl = 'chrome://extensions/shortcuts'
 
 
-// ---- 导航 ----
-/** R146（回退契约 ⑨）：导航项可挂路由出口——回收站是整页（列表+批量操作），设置页内不重复实现一份 */
+// ---- R07 左侧指挥栏折叠 + 自由拖拽调宽 + 全局快捷键联动 ----
+const RAIL_COLLAPSE_KEY = 'zy.settings.railCollapsed'
+function readSessionCollapsed(): boolean {
+  try { return sessionStorage.getItem(RAIL_COLLAPSE_KEY) === '1' } catch { return false }
+}
+const railCollapsed = ref(readSessionCollapsed())
+function toggleRail() {
+  railCollapsed.value = !railCollapsed.value
+  try { sessionStorage.setItem(RAIL_COLLAPSE_KEY, railCollapsed.value ? '1' : '0') } catch {}
+}
+useRailToggleShortcut(toggleRail)
+const railResize = useResizableRail({
+  storageKey: 'zy.railWidth.settings',
+  defaultWidth: 304,
+  minWidth: 236,
+  maxWidth: 520,
+  cssVarName: '--r07-rail-w',
+})
+
+// ---- 导航与子页签状态（4 组 9 项 + 全量历史深链兼容） ----
+const activePage = ref('cards')
+const cardModelTab = ref<CardModelTab>('resource')
+const dataManagementTab = ref<DataManagementTab>('package')
+const dataTabRev = ref(0)
+const extSubTab = ref<ExtSubTab>('extension')
+const aboutSubTab = ref<AboutSubTab>('about')
+const stageScrollEl = ref<HTMLElement | null>(null)
+const flashTargetId = ref('')
+
+const cardModelTabs: { key: CardModelTab; label: string; icon: string }[] = [
+  { key: 'resource', label: '资源卡', icon: 'filetext' },
+  { key: 'task', label: '任务卡', icon: 'checksquare' },
+  { key: 'topic', label: '选题卡', icon: 'bulb' },
+  { key: 'curiosity', label: '好奇心卡', icon: 'bulb' },
+  { key: 'thesis', label: '策展主题卡', icon: 'landmark' },
+  { key: 'aiInsight', label: 'AI 洞察卡', icon: 'sparkle' },
+]
+
+const navGroups: { title: string; items: NavItem[] }[] = [
+  { title: '卡片与体系', items: [
+    { key: 'cards', icon: 'filetext', label: '卡片模型与字段' },
+    { key: 'tags', icon: 'tag', label: '标签体系' },
+  ]},
+  { title: 'AI 认知协作者', items: [
+    { key: 'ai', mark: true, label: 'AI 引擎与专家团' },
+    { key: 'insightTemplate', mark: true, label: '洞察报告模板' },
+  ]},
+  { title: '数据与信任', items: [
+    { key: 'data', icon: 'database', label: '数据与同步' },
+    { key: 'recycle', icon: 'trash', label: '回收站' },
+    { key: 'reset', icon: 'rotateccw', label: '重置与回滚', danger: true },
+  ]},
+  { title: '系统与扩展', items: [
+    { key: 'extension', icon: 'settings', label: '扩展与快捷键' },
+    { key: 'about', icon: 'question', label: '关于与产品文档' },
+  ]},
+]
+
 function onNavClick(item: NavItem) {
   if (item.route) { router.push(item.route); return }
-  if (item.key === 'data') dataManagementTab.value = 'package'
+  if (item.key === 'data') {
+    dataManagementTab.value = 'package'
+    dataTabRev.value++
+  }
   activePage.value = item.key
+  if (stageScrollEl.value) stageScrollEl.value.scrollTop = 0
 }
-// V3.8.9（W9）：默认首屏改为「资源卡」——原「知源仪表盘」退役迁至画像洞察页（/profile），
-// 「资源生命周期」面板同步迁出；R44-6 门禁带退役重指备案改写。
-/** 附件包导入的**中转**：实现随「导出数据」子域搬走了（连附件统计刷新一起），
- *  而驱动它的是导入页那枚 zip input。两个子域不能互相引用（会成环），
- *  所以由宿主当一次转发点：import emit → 这里 → export 的 expose。 */
-const exportRef = ref<{ handleAssetPackImport?: (e: Event) => void } | null>(null)
-function onAssetPack(e: Event) { exportRef.value?.handleAssetPackImport?.(e) }
 
-const activePage = ref('resource')
-type DataManagementTab = 'package' | 'assets' | 'cloud'
-const dataManagementTab = ref<DataManagementTab>('package')
-/** 深链：/settings?page=tags 直达指定面板（TagPicker 空体系引导跳转用） */
+const CARD_MODEL_KEYS = new Set<CardModelTab>(['resource', 'task', 'topic', 'curiosity', 'thesis', 'aiInsight'])
+const ABOUT_SUB_KEYS = new Set<AboutSubTab>(['about', 'changelog', 'manual', 'letter'])
+
+/** 深链：兼容全部历史 ?page=... 参数（resource/task/topic/curiosity/thesis/aiInsight/shortcuts/changelog/manual/letter/import/export/airtable/cloud/data） */
 function pageFromQuery(): string | null {
   const p = route.query.page
   if (typeof p !== 'string') return null
-  // 旧版导入 / 导出 深链统一落到「数据管理」的对应分段。
-  if (p === 'import' || p === 'export' || p === 'airtable') {
-    dataManagementTab.value = p === 'airtable' ? 'cloud' : 'package'
+  if (CARD_MODEL_KEYS.has(p as CardModelTab)) {
+    cardModelTab.value = p as CardModelTab
+    return 'cards'
+  }
+  if (p === 'shortcuts') {
+    extSubTab.value = 'shortcuts'
+    return 'extension'
+  }
+  if (ABOUT_SUB_KEYS.has(p as AboutSubTab)) {
+    aboutSubTab.value = p as AboutSubTab
+    return 'about'
+  }
+  if (p === 'import' || p === 'export' || p === 'airtable' || p === 'cloud') {
+    dataManagementTab.value = (p === 'airtable' || p === 'cloud') ? 'cloud' : 'package'
+    dataTabRev.value++
     return 'data'
   }
   if (p === 'data') {
     const rawTab = route.query.tab
     dataManagementTab.value = rawTab === 'assets' || rawTab === 'cloud' ? rawTab : 'package'
-  }
-  if (p === 'cloud') {
-    dataManagementTab.value = 'cloud'
+    dataTabRev.value++
     return 'data'
   }
   return navGroups.some(g => g.items.some(i => i.key === p && !i.route)) ? p : null
 }
-onMounted(() => {
-  const p = pageFromQuery(); if (p) activePage.value = p
-  // 第卅六轮 REQ-038：关于页容量水位 + 保存错误订阅 + 备份提醒状态
-  refreshStorage()
-  // REQ-048：深链直达导出页时初始化附件统计
-  const unsub = subscribeSaveError((e) => { saveError.value = e })
-  // 卸载时取消订阅（实例可能被路由复用）
-  return () => unsub && unsub()
+
+const activeBreadcrumb = computed(() => {
+  for (const g of navGroups) {
+    const hit = g.items.find(i => i.key === activePage.value)
+    if (hit) return { group: g.title, label: hit.label }
+  }
+  return { group: '设置中心', label: '卡片模型与字段' }
 })
 
-/** 第卅六轮 REQ-038：关于页运行时版本号 + 数据水位 + 错误显示 */
+// ---- 系统健康北极星实时读数 ----
 const runtimeVersion = (() => {
   try {
     const m = (chrome as any)?.runtime?.getManifest?.()
@@ -106,23 +175,62 @@ const runtimeVersion = (() => {
   } catch { return '?' }
 })()
 
-/**
- * S5 / V3.8.38：更新日志展示顺序——**当前版本恒在首位**，其余按数据原序（倒序）。
- * 为什么显式排而不靠数组顺序：数据文件本就倒序，「当前版本在首」目前是巧合；
- * 一旦有人把数组改成正序、或某版本尚未发 tag 就先进表，首位就不再是当前版本，
- * 「当前版本一眼可见」这条验收会静默失效。这里把展示顺序与数据顺序解耦。
- */
 const orderedChangelog = (() => {
   const cur = CHANGELOG.find(e => e.version === runtimeVersion)
   if (!cur) return CHANGELOG
   return [cur, ...CHANGELOG.filter(e => e.version !== runtimeVersion)]
 })()
+
 const bytesInUse = ref(0)
 const unlimitedStorage = ref(hasUnlimitedStorage())
 const saveError = ref(getLastSaveError())
+const assetStats = ref<{ count: number; bytes: number }>({ count: 0, bytes: 0 })
+const cloudStatusText = ref('仅本机')
+const cloudStatusOk = ref(false)
+
 async function refreshStorage() {
   bytesInUse.value = await getBytesInUse()
+  try { assetStats.value = await getAssetStats() } catch {}
+  try {
+    const meta = await getCloudMeta()
+    const signedIn = Boolean(meta?.userId || meta?.refreshToken)
+    const lastSyncAt = Math.max(meta?.lastUploadAt || 0, meta?.lastDownloadAt || 0, meta?.lastAutoSyncAt || 0)
+    cloudStatusOk.value = signedIn && Boolean(meta?.autoSyncEnabled || lastSyncAt > 0)
+    if (!signedIn) cloudStatusText.value = '仅本机'
+    else if (lastSyncAt > 0) {
+      const mins = Math.max(0, Math.round((Date.now() - lastSyncAt) / 60000))
+      cloudStatusText.value = mins < 1 ? '刚刚同步' : mins < 60 ? `${mins} 分钟前` : mins < 1440 ? `${Math.round(mins / 60)} 小时前` : `${Math.round(mins / 1440)} 天前`
+    } else cloudStatusText.value = meta?.autoSyncEnabled ? '自动同步' : '已登录'
+  } catch {}
 }
+
+const quotaPercent = computed(() => {
+  const cap = unlimitedStorage.value ? 20 * 1024 * 1024 : 5 * 1024 * 1024
+  return Math.min(100, Math.max(6, Math.round((bytesInUse.value / cap) * 100)))
+})
+
+const recycleCount = computed(() => {
+  const d = store.data
+  if (!d) return 0
+  return (d.resources || []).filter(x => x.deletedAt).length
+    + (d.tasks || []).filter(x => x.deletedAt).length
+    + (d.curiosities || []).filter(x => x.deletedAt).length
+    + (d.topics || []).filter(x => x.deletedAt).length
+    + (d.aiInsights || []).filter(x => x.deletedAt).length
+})
+
+const tagTotalCount = computed(() => {
+  let n = 0
+  for (const r of store.data?.tagTree || []) {
+    if (!r) continue
+    n++
+    n += (r.children || []).filter(Boolean).length
+  }
+  return n
+})
+
+const aiStatusLabel = computed(() => aiReady.value ? (aiConfig.value.model || '已连通') : '待配置')
+
 function markSaveErrorRead() {
   clearLastSaveError()
   saveError.value = null
@@ -137,50 +245,103 @@ function saveErrorLabel(k: 'quota' | 'serial' | 'unknown'): string {
   return k === 'quota' ? '配额超限' : k === 'serial' ? '序列化失败' : '写入异常'
 }
 
-watch(() => route.query.page, () => { const p = pageFromQuery(); if (p) activePage.value = p })
-const navGroups: { title: string; items: NavItem[] }[] = [
-  // R54-E1（修订第卌四轮五组拍板）：总览 = 知源仪表盘 + 策展台全景并列，「整理」组取消
-  // R178（原型 sns-group-title）：分组对齐设置中心原型——通用与度量 / 卡片与字段 / AI 认知协作者 / 数据与信任 / 系统信息（条目与功能零增减）
-  { title: '通用与度量', items: [
-    // V3.8.9（W9）：知源仪表盘（key: dashboard）与资源生命周期（key: lifecycle）退役——
-    // 前者整体迁画像洞察页 /profile（概览带+复盘段+操作记录），后者迁 /profile §3。R110-LC-3/4 带退役备案改写。
-    // 本组暂空；「通用与度量」语义由画像洞察页承担（/profile）。
-  ]},
-  { title: '卡片与字段', items: [
-    { key: 'resource', icon: 'filetext', label: '资源卡' },
-    { key: 'task', icon: 'checksquare', label: '任务卡' },
-    { key: 'topic', icon: 'bulb', label: '选题卡' },
-    { key: 'curiosity', icon: 'bulb', label: '好奇心卡' },
-    // R62-3：策展主题卡字段组（isThesis 资源卡专用）
-    { key: 'thesis', icon: 'landmark', label: '策展主题卡' },
-    // V4.9.0：AI 洞察卡字段组（第五类池卡；与四类池卡同一套字段体系）
-    { key: 'aiInsight', icon: 'sparkle', label: 'AI 洞察卡' },
-    // 第卌四轮 Q-6：标签管理上移——它服务卡片呈现，与三卡同组
-    { key: 'tags', icon: 'tag', label: '标签管理' },
-  ]},
-  // R178：AI 认知协作者独立成组（原型分组口径）
-  { title: 'AI 认知协作者', items: [
-    // R134-F：AI 助手（接入配置 + 沉睡唤醒 + 一键诊断）· R146/R152：入口徽标统一（真源 AiMark.vue）
-    { key: 'ai', mark: true, label: 'AI 助手' },
-    // V4.9.0：洞察报告模板（用户拍板「卡片的字段和洞察报告的模板设置，需要提供自定义的设置模块」）。
-    // 挂在 ai 之后：它改的是「AI 写报告的结构」，是 AI 助手的下游配置，不是卡片字段那一组。
-    { key: 'insightTemplate', mark: true, label: '洞察报告模板' },
-  ]},
-  { title: '数据与信任', items: [
-    { key: 'data', icon: 'database', label: '数据管理' },
-    // R146-⑨：删除有两条路（回收站可反悔 / 永久删除不可逆），入口必须常驻左栏而不是埋在危险区里
-    { key: 'recycle', icon: 'trash', label: '回收站' },
-    { key: 'reset', icon: 'rotateccw', label: '重置与回滚' },
-  ]},
-  { title: '系统信息', items: [
-    { key: 'extension', icon: 'settings', label: '扩展设置' },
-    { key: 'manual', icon: 'book', label: '使用手册' },
-    { key: 'letter', icon: 'mail', label: '一封信' },
-    // W5（V3.8.5）：产品更新日志——时间线看版本演变
-    { key: 'changelog', icon: 'clipboard', label: '产品更新日志' },
-    { key: 'about', icon: 'question', label: '关于' },
-  ]},
+// ---- 全局设置项即时检索与快捷直达 ----
+const SETTINGS_SEARCH_INDEX: SettingsSearchItem[] = [
+  { title: '资源卡字段与实时预览', desc: '调整字段顺序、显隐与卡片/列表/看板预览', page: 'cards', sub: 'resource', kw: '资源卡 字段 预览 看板 列表 自定义 resource' },
+  { title: '任务卡字段与状态编辑器', desc: '改名、改色、排序与完成语义（随云同步）', page: 'cards', sub: 'task', kw: '任务状态 任务卡 完成 颜色 排序 task' },
+  { title: '选题卡字段与状态编辑器', desc: '配置选题看板列与唯一完成态', page: 'cards', sub: 'topic', kw: '选题状态 选题卡 看板 发布 topic' },
+  { title: '好奇心卡 / 策展主题卡 / AI 洞察卡字段', desc: '切换 6 类卡片模型并配置字段显隐顺序', page: 'cards', sub: 'curiosity', kw: '好奇心 策展主题 洞察卡 字段 curiosity thesis aiInsight' },
+  { title: '两级标签树与 AI 标签体检', desc: '新建子标签、拖拽挂载、批量补全与整体梳理', page: 'tags', kw: '标签 树 体检 梳理 归类 tags' },
+  { title: 'AI 模型接入与测试连接', desc: '配置接口地址、API Key 与默认推理模型', page: 'ai', kw: 'ai 模型 baseurl key 连接 deepseek' },
+  { title: '深度诊断专家团与投料档位', desc: '勾选专家、自建专家与经济/标准/深度档位', page: 'ai', kw: '专家 诊断 投料 执笔 自建 persona' },
+  { title: '洞察报告模板自定义', desc: '按报告类型自定义标题格式、章节与提示语', page: 'insightTemplate', kw: '洞察 模板 战报 周报 章节 template' },
+  { title: '数据包导出 / 导入与书签导入', desc: '完整备份导出、导入恢复与数据体检', page: 'data', sub: 'package', kw: '导出 导入 备份 书签 体检 数据包 backup' },
+  { title: 'IndexedDB 附件管理与孤儿清理', desc: '查看本地图片/PDF/HTML 附件并打包 ZIP', page: 'data', sub: 'assets', kw: '附件 zip 孤儿 清理 图片 pdf assets' },
+  { title: '云同步与三方冲突合并', desc: '自动同步开关、手动上传拉回与同步历史', page: 'data', sub: 'cloud', kw: '云同步 supabase 冲突 上传 拉回 cloud' },
+  { title: '回收站还原与清空', desc: '找回误删的四类卡片与洞察卡', page: 'recycle', kw: '回收站 还原 删除 清空 recycle' },
+  { title: '重置与一键回滚', desc: '危险操作隔离区：回滚至初始状态', page: 'reset', kw: '回滚 重置 清空 危险 reset' },
+  { title: '一键展开/折叠左侧模块快捷键', desc: '自定义快捷键或打开浏览器快捷键管理页', page: 'extension', sub: 'shortcuts', kw: '快捷键 折叠 展开 左侧 侧栏 alt+b shortcuts' },
+  { title: '浏览器扩展抓取设置', desc: '配置网页一键收藏与扩展行为', page: 'extension', sub: 'extension', kw: '扩展 抓取 收藏 chrome extension' },
+  { title: '关于知源、更新日志与使用手册', desc: '查看版本号、存储水位、更新日志与一封信', page: 'about', sub: 'about', kw: '关于 版本 更新日志 手册 一封信 存储 changelog manual letter' },
 ]
+
+const searchQuery = ref('')
+const searchOpen = ref(false)
+const searchWrapEl = ref<HTMLElement | null>(null)
+const searchInputEl = ref<HTMLInputElement | null>(null)
+
+const searchResults = computed(() => {
+  const term = searchQuery.value.trim().toLowerCase()
+  if (!term) return SETTINGS_SEARCH_INDEX.slice(0, 7)
+  return SETTINGS_SEARCH_INDEX.filter(it => `${it.title} ${it.desc} ${it.kw}`.toLowerCase().includes(term))
+})
+
+function jumpToSetting(page: string, sub?: string, targetId?: string) {
+  activePage.value = page
+  if (page === 'cards' && sub && CARD_MODEL_KEYS.has(sub as CardModelTab)) cardModelTab.value = sub as CardModelTab
+  if (page === 'data' && sub && (sub === 'package' || sub === 'assets' || sub === 'cloud')) {
+    dataManagementTab.value = sub
+    dataTabRev.value++
+  }
+  if (page === 'extension' && (sub === 'extension' || sub === 'shortcuts')) extSubTab.value = sub
+  if (page === 'about' && sub && ABOUT_SUB_KEYS.has(sub as AboutSubTab)) aboutSubTab.value = sub as AboutSubTab
+  searchOpen.value = false
+  searchQuery.value = ''
+  nextTick(() => {
+    if (targetId) {
+      const el = document.getElementById(targetId)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        flashTargetId.value = targetId
+        setTimeout(() => { if (flashTargetId.value === targetId) flashTargetId.value = '' }, 1500)
+        return
+      }
+    }
+    if (stageScrollEl.value) stageScrollEl.value.scrollTop = 0
+  })
+}
+
+function openBrowserShortcuts() {
+  try {
+    if ((chrome as any)?.tabs?.create) {
+      (chrome as any).tabs.create({ url: shortcutsUrl })
+      return
+    }
+  } catch {}
+  navigator.clipboard?.writeText(shortcutsUrl).then(
+    () => showToast('已复制 chrome://extensions/shortcuts，请粘贴到地址栏打开'),
+    () => showToast('请在地址栏输入 chrome://extensions/shortcuts 打开'),
+  )
+}
+
+function onDocClick(e: MouseEvent) {
+  if (searchWrapEl.value && !searchWrapEl.value.contains(e.target as Node)) searchOpen.value = false
+}
+function onDocKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && searchOpen.value) {
+    searchOpen.value = false
+    searchInputEl.value?.blur()
+  }
+}
+
+let unsubSaveError: (() => void) | null = null
+onMounted(() => {
+  const p = pageFromQuery(); if (p) activePage.value = p
+  refreshStorage()
+  unsubSaveError = subscribeSaveError((e) => { saveError.value = e }) || null
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('keydown', onDocKeydown)
+})
+onBeforeUnmount(() => {
+  unsubSaveError?.()
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('keydown', onDocKeydown)
+})
+
+watch(() => [route.query.page, route.query.tab], () => {
+  const p = pageFromQuery()
+  if (p) activePage.value = p
+})
 
 // ---- 字段配置 ----
 const fields = computed({
@@ -454,8 +615,12 @@ const ttRows = computed<TtRow[]>(() => {
   const { onTtRowClick, ttAllChecked, toggleTtAll, ttDragId, ttCardDragIds, aiJob, aiJobKey, aiModels, aiBusy, aiMsg, aiMsgKind, aiGenre, aiPersonas, aiPersonaSel, aiPersonaSynced, aiNewP, aiAddPersona, aiRemovePersona, aiEditP, aiPersonaCfg, aiPatchPersona, aiCustomPatch, aiOpenJob, aiTray, aiOpenState, aiTrayClear, aiTagGovern, aiReviseBak, aiTagRevise, aiJobClosed, aiCheckReviseBak, aiRestoreRevise, aiTrashRescue, aiWeeklyReview, aiDeliver, aiErr, aiErrDisplay, aiGuard, aiFetchModels, aiTestConn, aiTogglePersona, aiCatVocab, aiTtEnrich, aiEnrichIds, aiDiagnose, onTtRowDblClick, onTtRowDragStart, onTtRowDragEnd, ttMoveCards, openCardLink, ttRename, ttConfirm, ttCancel, ttRemove, ttDragStart, ttDragEnd, ttDrop, ttUnnest, ttCollectFromCards, activeManualSec } = useGlobalSettingsPanels({ ttTogglePick, ttRows, ttPicked, activePage, gd, store, ttDetail, ttCardDragging, ttDropTarget, ttActiveTag, findTagNode, ttEditing, tagFlat, ttCollapsed, ttFlash, tagTree, tagSubtreeIds, tagDepth, safeChildren })
   return {
     logoUrl, router, route, store, shortcutsUrl,
-    onNavClick, activePage, dataManagementTab, pageFromQuery,
+    railCollapsed, toggleRail, railResize, stageScrollEl, flashTargetId,
+    onNavClick, activePage, cardModelTab, cardModelTabs, dataManagementTab, dataTabRev,
+    extSubTab, aboutSubTab, pageFromQuery, activeBreadcrumb,
     runtimeVersion, orderedChangelog, bytesInUse, unlimitedStorage, saveError,
+    assetStats, cloudStatusText, cloudStatusOk, quotaPercent, recycleCount, tagTotalCount, aiStatusLabel,
+    searchQuery, searchOpen, searchWrapEl, searchInputEl, searchResults, jumpToSetting, openBrowserShortcuts,
     refreshStorage, markSaveErrorRead, formatBytes, saveErrorLabel, navGroups,
     fields, onFieldChange, onFieldNotify, gd, gWsName,
     gCatName, previewMode, previewModes, previewModeLabel, resourcePreviewHtml,
