@@ -30,6 +30,7 @@ const props = defineProps<{
   searchQuery: string
   nodeCount: number
   totalCardCount: number
+  enrichedCardCount?: number
   mirroredCardCount: number
   attachmentCount: number
   assetKindBreakdown: string
@@ -227,14 +228,17 @@ function toggleAllOutlineFold(): void {
             </div>
             <div class="cur-lc-val">{{ nodeCount }}</div>
           </button>
-          <button type="button" class="cur-ledger-cell" title="查看全部论据卡明细（台内 + 镜像）" @click="emit('open-drill', 'total')">
+          <button type="button" class="cur-ledger-cell" title="查看已挂资源卡与 AI 赋能占比" @click="emit('open-drill', 'total')">
             <div class="cur-lc-top">
-              <span class="cur-lc-tag">论据</span>
-              <span>论据卡</span>
+              <span class="cur-lc-tag">资源</span>
+              <span>已挂资源卡</span>
             </div>
             <div class="cur-lc-val">
               <span>{{ totalCardCount }}</span>
-              <small v-if="mirroredCardCount" class="cur-lc-sub">镜 {{ mirroredCardCount }}</small>
+              <small v-if="totalCardCount > 0 && typeof enrichedCardCount === 'number'" class="cur-lc-sub">
+                ✦ {{ Math.round((enrichedCardCount / totalCardCount) * 100) }}%
+              </small>
+              <small v-else-if="mirroredCardCount" class="cur-lc-sub">镜 {{ mirroredCardCount }}</small>
             </div>
           </button>
           <button type="button" class="cur-ledger-cell" :title="assetKindBreakdown ? `佐证附件：${assetKindBreakdown}` : '查看佐证附件明细'" @click="emit('open-drill', 'assets')">
@@ -316,8 +320,9 @@ function toggleAllOutlineFold(): void {
               <span v-else class="cur-ol-dot" aria-hidden="true" />
               <span class="cur-ol-lv" :class="`lv-${row.level}`">L{{ row.level }}</span>
               <span class="cur-ol-name" :title="row.name">{{ row.name }}</span>
-              <span v-if="row.resourceCount + row.topicCount > 0" class="cur-ol-count" :title="`${row.resourceCount} 资源 · ${row.topicCount} 选题`">
-                {{ row.resourceCount + row.topicCount }}
+              <span v-if="row.topicCount > 0" class="cur-ol-legacy-dot" :title="`含 ${row.topicCount} 条历史选题说明（只读保全）`" aria-hidden="true" />
+              <span v-if="row.resourceCount > 0" class="cur-ol-count" :title="`${row.resourceCount} 张关联资源卡`">
+                {{ row.resourceCount }}
               </span>
             </div>
           </div>
@@ -331,7 +336,7 @@ function toggleAllOutlineFold(): void {
         v-if="archivedHintCount > 0"
         type="button"
         class="cur-archived-pill"
-        title="点击前往 设置 › 总览 · 资源生命周期 查看或恢复"
+        title="点击前往 资源盘点 · 生命周期 查看或恢复"
         @click="emit('open-lifecycle')"
       >
         <Icon name="package" :size="12" />

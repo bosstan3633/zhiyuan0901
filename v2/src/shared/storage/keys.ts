@@ -70,7 +70,11 @@ export const LOCAL_KEYS = {
   /** 策展附件远端删除重试队列；只在本地保存对象路径，不保存凭据 */
   CURATION_ASSET_DELETE_QUEUE: 'zy_curation_asset_delete_queue',
   /** 账号操作事件拉取游标；按账号保存最后一条服务端接收时间 */
-  ACCOUNT_EVENT_CURSOR: 'zy_account_event_cursor'
+  ACCOUNT_EVENT_CURSOR: 'zy_account_event_cursor',
+  /** V5 瘦身版：首页默认呈现组（视角或常用夹），本机记忆 */
+  HOME_DEFAULT_GROUP: 'zy_v5_home_default_group',
+  /** V5 瘦身版：首页 Top 10 / AI 激活带 / 左栏宽度与视图布局偏好 */
+  HOME_VIEW_PREFS: 'zy_v5_home_view_prefs'
 } as const
 
 /**

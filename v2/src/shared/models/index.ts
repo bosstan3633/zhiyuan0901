@@ -226,6 +226,14 @@ export interface ResourceCard extends CardBase {
   /** R61：主题卡标记（策展台的中心论点，金字塔 L1 根）——纯界面层呈现，不参与同步列；
    *  卡片归属策展台（workspaceId=台 id），每台最多一张（界面层约束，R62 落） */
   isThesis?: boolean
+  /** V5 瘦身版（可选零迁移）：「它是什么」（description）的写入来源标记 */
+  whatSource?: 'ai' | 'human'
+  /** V5 瘦身版（可选零迁移）：「它有什么用」（usageScenario）的写入来源标记 */
+  useSource?: 'ai' | 'human'
+  /** V5 瘦身版（可选零迁移）：AI 自动追加的标签子集，用于区分人工标签与 AI 标签 */
+  aiTags?: string[]
+  /** V5 瘦身版（可选零迁移）：最近一次 AI 读取链接的出处元数据 */
+  aiProvenance?: { source?: string; date?: string; scope?: string; partial?: boolean }
 }
 
 /**

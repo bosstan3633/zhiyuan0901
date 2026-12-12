@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知源调度台 V5 瘦身版 · 策展台（高保真原型）</title>
+<style>
+  /* ================= 四套主题语义令牌（与首页 / 品牌页 / 设置页同源） ================= */
+  :root {
+    --bg: #F3F6FA;
+    --surface: #FFFFFF;
+    --surface-2: #F7F9FC;
+    --surface-3: #EDF2F7;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text: #0F172A;
+    --text-2: #334155;
+    --text-3: #64748B;
+    --accent: #1579AD;
+    --accent-hover: #0F628E;
+    --accent-light: rgba(21, 121, 173, 0.10);
+    --accent-ink: #0C4F73;
+    --success: #15803D;
+    --success-bg: rgba(21, 128, 61, 0.10);
+    --warning: #B45309;
+    --warning-bg: rgba(180, 83, 9, 0.10);
+    --danger: #BE123C;
+    --danger-bg: rgba(190, 18, 60, 0.09);
+    --canvas-dot: rgba(100, 116, 139, 0.18);
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+
+  .state-radio, .state-check { position: absolute; opacity: 0; pointer-events: none; }
+
+  #theme-apple:checked ~ .app {
+    --bg: #F7F8FA; --surface: #FFFFFF; --surface-2: #F5F6F8; --surface-3: #ECEEF2;
+    --border: #E5E7EB; --border-strong: #D1D5DB; --text: #111827; --text-2: #374151; --text-3: #6B7280;
+    --accent: #0F6F9E; --accent-hover: #0B587E; --accent-light: rgba(15, 111, 158, 0.09); --accent-ink: #0A4D6E;
+  }
+  #theme-notion:checked ~ .app {
+    --bg: #FAF8F5; --surface: #FFFDFB; --surface-2: #F5F1EB; --surface-3: #ECE6DC;
+    --border: #E6DFD5; --border-strong: #D4C9BA; --text: #1F1D1A; --text-2: #4A453E; --text-3: #787166;
+    --accent: #0B668F; --accent-hover: #084E6E; --accent-light: rgba(11, 102, 143, 0.09); --accent-ink: #074461;
+  }
+  #theme-oppo:checked ~ .app {
+    --bg: #0E131A; --surface: #151C26; --surface-2: #1B2431; --surface-3: #222E3E;
+    --border: #263345; --border-strong: #35465E; --text: #F1F5F9; --text-2: #CBD5E1; --text-3: #94A3B8;
+    --accent: #38BDF8; --accent-hover: #0EA5E9; --accent-light: rgba(56, 189, 248, 0.14); --accent-ink: #7DD3FC;
+    --success: #4ADE80; --success-bg: rgba(74, 222, 128, 0.14);
+    --warning: #FBBF24; --warning-bg: rgba(251, 191, 36, 0.14);
+    --danger: #FB7185; --danger-bg: rgba(251, 113, 133, 0.14);
+    --canvas-dot: rgba(148, 163, 184, 0.16);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  .app {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ================= 顶部主导航栏 ================= */
+  .global-nav {
+    height: 48px;
+    padding: 0 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    position: sticky; top: 0; z-index: 40;
+  }
+  .gn-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gn-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--text); }
+  .gn-logo {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  }
+  .gn-ver { font-size: 11px; font-weight: 600; color: var(--accent-ink); background: var(--accent-light); padding: 2px 7px; border-radius: 999px; }
+  .gn-tabs { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
+  .gn-tab {
+    padding: 5px 11px; border-radius: var(--radius-sm);
+    color: var(--text-2); font-size: 12.5px; font-weight: 500; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .gn-tab:hover { background: var(--surface-2); color: var(--text); }
+  .gn-tab.active { background: var(--accent-light); color: var(--accent-ink); font-weight: 600; }
+  .gn-sep { width: 1px; height: 14px; background: var(--border); margin: 0 4px; }
+
+  .gn-right { display: flex; align-items: center; gap: 8px; }
+  .theme-switch {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 2px;
+  }
+  .theme-pill { padding: 3px 8px; border-radius: 6px; font-size: 11.5px; color: var(--text-3); cursor: pointer; user-select: none; }
+  #theme-raycast:checked ~ .app label[for="theme-raycast"],
+  #theme-apple:checked ~ .app label[for="theme-apple"],
+  #theme-notion:checked ~ .app label[for="theme-notion"],
+  #theme-oppo:checked ~ .app label[for="theme-oppo"] {
+    background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm);
+  }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px; border-radius: var(--radius-sm);
+    background: var(--accent); color: #fff; border: 1px solid transparent;
+    font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text-2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn-ghost:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+
+  /* ================= 策展台双栏主体 ================= */
+  .cur-shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    min-height: calc(100vh - 48px);
+  }
+
+  /* 左侧策展指挥栏 */
+  .cur-rail {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: sticky; top: 48px; height: calc(100vh - 48px);
+  }
+  .rail-head {
+    height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .rail-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .rail-ico {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: var(--accent-light); color: var(--accent-ink);
+    display: grid; place-items: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .rail-name { font-size: 13px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail-scroll { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 13px; }
+
+  /* Zone 1：L1 中心论点北极星卡 */
+  .north-star {
+    background: radial-gradient(130% 90% at 0% 0%, var(--accent-light), transparent 70%), var(--surface-2);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+    border-radius: var(--radius-md);
+    padding: 11px 12px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .ns-top { display: flex; align-items: center; justify-content: space-between; }
+  .ns-badge { font-size: 10.5px; font-weight: 700; color: var(--accent-ink); background: var(--accent-light); padding: 2px 7px; border-radius: 999px; }
+  .ns-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4; }
+  .ns-desc { margin: 0; font-size: 11.5px; color: var(--text-2); line-height: 1.45; }
+  .ns-acts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 2px; }
+  .ns-btn {
+    padding: 5px 8px; border-radius: var(--radius-xs);
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-2); font-size: 11.5px; font-weight: 600; text-align: center; cursor: pointer;
+  }
+  .ns-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+  /* Zone 2：策展资源账本 2×2 */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-3); padding: 0 2px; }
+  .ledger-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+  .ledger-cell {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 9px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .ledger-cell span { font-size: 10.5px; color: var(--text-3); }
+  .ledger-cell b { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
+  .ledger-cell b small { font-size: 10.5px; font-weight: 600; color: var(--success); }
+
+  /* Zone 3：L1–L4 论证大纲 */
+  .outline-box {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: 6px; display: flex; flex-direction: column; gap: 2px; margin-top: 6px;
+  }
+  .ol-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 8px; border-radius: var(--radius-xs);
+    font-size: 12px; color: var(--text-2); cursor: pointer;
+  }
+  .ol-row:hover { background: var(--surface); color: var(--text); }
+  .ol-row.active { background: var(--accent-light); color: var(--accent-ink); font-weight: 600; }
+  .ol-row.d1 { padding-left: 18px; }
+  .ol-row.d2 { padding-left: 30px; }
+  .lv-tag {
+    font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: var(--surface-3); color: var(--text-3); flex-shrink: 0;
+  }
+  .lv-tag.l1 { background: var(--accent); color: #fff; }
+  .lv-tag.l2 { background: var(--accent-light); color: var(--accent-ink); }
+  .ol-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ol-cnt { font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .ol-hist-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warning); flex-shrink: 0; }
+
+  /* Zone 4：底部哨兵与台数据 */
+  .rail-foot { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--surface); }
+  .sentinel {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: 9px 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .sentinel-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+  .sentinel-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .sf-btn {
+    padding: 5px 6px; border-radius: var(--radius-xs);
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-2); font-size: 11px; font-weight: 600; text-align: center; cursor: pointer;
+  }
+  .sf-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+  /* ================= 右侧画布舞台 ================= */
+  .cur-stage { display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .stage-bar {
+    height: 50px; padding: 0 18px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    position: sticky; top: 48px; z-index: 20;
+  }
+  .stage-left { display: flex; align-items: center; gap: 10px; }
+  .seg-tabs {
+    display: inline-flex; gap: 2px; padding: 3px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  }
+  .seg-tab { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-3); cursor: pointer; user-select: none; }
+  #lay-pyramid:checked ~ .app label[for="lay-pyramid"],
+  #lay-tree:checked ~ .app label[for="lay-tree"] {
+    background: var(--surface); color: var(--accent-ink); font-weight: 600; box-shadow: var(--shadow-sm);
+  }
+  .stage-search { flex: 1; max-width: 300px; position: relative; }
+  .stage-search input {
+    width: 100%; height: 32px; padding: 0 10px 0 28px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 12px; font-family: inherit;
+  }
+  .stage-search-ico { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: 12px; }
+  .stage-right { display: flex; align-items: center; gap: 7px; }
+
+  /* 画布区（点阵背景 + 金字塔 / 树状双视图切换） */
+  .canvas-area {
+    flex: 1;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    padding: 26px 28px 60px;
+    overflow: auto;
+  }
+
+  .canvas-view { display: none; }
+  #lay-pyramid:checked ~ .app .view-pyramid { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  #lay-tree:checked ~ .app .view-tree { display: flex; align-items: flex-start; gap: 32px; }
+
+  /* 节点卡片样式 */
+  .mind-node {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 9px;
+    position: relative;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .mind-node:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: var(--shadow-md); }
+  .mind-node.is-root {
+    width: 460px; max-width: 100%;
+    border: 1.5px solid var(--accent);
+    background: radial-gradient(120% 90% at 0% 0%, var(--accent-light), transparent 65%), var(--surface);
+  }
+  .mind-node.is-selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+  .mn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mn-head-l { display: flex; align-items: center; gap: 6px; }
+  .mn-type { font-size: 11px; color: var(--text-3); font-weight: 500; }
+  .mn-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.4; }
+  .mn-desc { margin: 0; font-size: 12px; color: var(--text-2); line-height: 1.5; }
+
+  /* 资源卡芯片（V5 强化：显示 AI 赋能态 + 用途摘要） */
+  .res-chips { display: flex; flex-direction: column; gap: 6px; }
+  .res-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 3px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .res-chip:hover { border-color: var(--accent); background: var(--accent-light); }
+  .rc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .rc-title { font-size: 12px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-badge {
+    font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; flex-shrink: 0;
+    background: var(--success-bg); color: var(--success);
+  }
+  .rc-badge.pending { background: var(--warning-bg); color: var(--warning); }
+  .rc-use { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* V5 旧选题卡无损保全：只读历史说明条 */
+  .legacy-note {
+    background: var(--warning-bg);
+    border: 1px dashed color-mix(in srgb, var(--warning) 45%, transparent);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .ln-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ln-tag { font-size: 10.5px; font-weight: 700; color: var(--warning); }
+  .ln-title { font-size: 12px; font-weight: 600; color: var(--text); }
+  .ln-meta { font-size: 11px; color: var(--text-2); }
+
+  .mn-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 4px; border-top: 1px dashed var(--border); }
+  .mn-btn {
+    padding: 4px 8px; border-radius: var(--radius-xs);
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text-2); font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .mn-btn:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
+  .mn-btn.ai { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); background: var(--accent-light); }
+
+  /* 金字塔分支栅格 */
+  .pyr-connector { width: 2px; height: 22px; background: var(--border-strong); margin: -12px auto; }
+  .pyr-row {
+    width: 100%; max-width: 1060px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    align-items: start;
+  }
+  .pyr-col { display: flex; flex-direction: column; gap: 12px; }
+  .l3-indent { margin-left: 18px; border-left: 2px solid var(--border-strong); padding-left: 12px; }
+
+  /* 树状横向布局 */
+  .tree-col { display: flex; flex-direction: column; gap: 14px; min-width: 310px; max-width: 340px; }
+
+  /* 底部画布状态条 */
+  .canvas-status {
+    height: 34px; padding: 0 18px;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 11.5px; color: var(--text-3);
+  }
+
+  /* ================= 关联资源卡弹窗（纯 CSS 触发演示） ================= */
+  .modal-mask {
+    display: none;
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  #open-link-modal:checked ~ .app .modal-mask { display: flex; }
+  .modal-card {
+    width: 580px; max-width: 100%;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .mc-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .mc-head b { font-size: 14px; color: var(--text); }
+  .mc-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .mc-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mc-chip {
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2);
+  }
+  .mc-chip.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent-ink); }
+  .mc-search-row { display: flex; gap: 8px; }
+  .mc-search-row input {
+    flex: 1; height: 34px; padding: 0 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12.5px;
+  }
+  .mc-list { display: flex; flex-direction: column; gap: 6px; max-height: 290px; overflow-y: auto; }
+  .mc-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 11px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .mc-item.picked { border-color: var(--accent); background: var(--accent-light); }
+  .mc-item-main { flex: 1; min-width: 0; }
+  .mc-item-main b { display: block; font-size: 12.5px; color: var(--text); }
+  .mc-item-main p { margin: 2px 0 0; font-size: 11.5px; color: var(--text-2); }
+  .mc-item-main small { display: block; margin-top: 3px; font-size: 10.5px; color: var(--text-3); }
+  .mc-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  @media (max-width: 1024px) {
+    .cur-shell { grid-template-columns: 1fr; }
+    .cur-rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    .pyr-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<input class="state-radio" type="radio" name="theme" id="theme-raycast" checked />
+<input class="state-radio" type="radio" name="theme" id="theme-apple" />
+<input class="state-radio" type="radio" name="theme" id="theme-notion" />
+<input class="state-radio" type="radio" name="theme" id="theme-oppo" />
+
+<input class="state-radio" type="radio" name="layout" id="lay-pyramid" checked />
+<input class="state-radio" type="radio" name="layout" id="lay-tree" />
+
+<input class="state-check" type="checkbox" id="open-link-modal" />
+
+<div class="app">
+  <!-- 顶部主导航 -->
+  <header class="global-nav">
+    <div class="gn-left">
+      <div class="gn-brand">
+        <span class="gn-logo">知</span>
+        <span>知源</span>
+        <span class="gn-ver">V5 瘦身版</span>
+      </div>
+      <nav class="gn-tabs" aria-label="主导航">
+        <a class="gn-tab" href="R09_slim_v5_home_prototype.html">资源库</a>
+        <span class="gn-sep"></span>
+        <a class="gn-tab active" href="javascript:void(0)">✦ JS智能体一体机</a>
+        <a class="gn-tab" href="javascript:void(0)">✦ 我的解决方案库</a>
+        <span class="gn-sep"></span>
+        <a class="gn-tab" href="R10_slim_v5_profile_prototype.html">资源盘点</a>
+        <a class="gn-tab" href="R11_slim_v5_settings_prototype.html">设置 · 判断依据</a>
+      </nav>
+    </div>
+    <div class="gn-right">
+      <div class="theme-switch" role="group" aria-label="切换主题">
+        <label class="theme-pill" for="theme-raycast">知源蓝</label>
+        <label class="theme-pill" for="theme-apple">极简白</label>
+        <label class="theme-pill" for="theme-notion">纸墨白</label>
+        <label class="theme-pill" for="theme-oppo">光速黑</label>
+      </div>
+      <button type="button" class="btn-primary">＋ 采集资源</button>
+    </div>
+  </header>
+
+  <div class="cur-shell">
+    <!-- ================= 左侧策展指挥栏 ================= -->
+    <aside class="cur-rail" aria-label="策展指挥栏">
+      <div class="rail-head">
+        <div class="rail-id">
+          <span class="rail-ico">✦</span>
+          <span class="rail-name">JS 智能体一体机 · 策展台</span>
+        </div>
+        <span style="font-size:11px; color:var(--text-3);">⌘B</span>
+      </div>
+
+      <div class="rail-scroll">
+        <!-- Zone 1：L1 中心论点北极星卡 -->
+        <section class="north-star">
+          <div class="ns-top">
+            <span class="ns-badge">L1 中心论点</span>
+            <span style="font-size:11px; color:var(--accent-ink); font-weight:600;">已挂 2 资源</span>
+          </div>
+          <div class="ns-title">把「本地算力 + 场景智能体」封装成开箱即用的行业交付一体机</div>
+          <p class="ns-desc">先确立可验证的差异化主张，再从资源库调取一手案例、架构基准与定价素材支撑每个分支。</p>
+          <div class="ns-acts">
+            <label class="ns-btn" for="open-link-modal">🔗 关联资源</label>
+            <span class="ns-btn">✎ 编辑论点</span>
+          </div>
+        </section>
+
+        <!-- Zone 2：策展资源账本 2×2 -->
+        <section>
+          <div class="sec-head"><span>策展资源账本</span><span>纯净资源单源</span></div>
+          <div class="ledger-grid">
+            <div class="ledger-cell">
+              <span>论证节点 (L2–4)</span>
+              <b>6</b>
+            </div>
+            <div class="ledger-cell">
+              <span>已挂资源卡</span>
+              <b>9 <small>89%已赋能</small></b>
+            </div>
+            <div class="ledger-cell">
+              <span>佐证附件</span>
+              <b>5</b>
+            </div>
+            <div class="ledger-cell">
+              <span>本台论证卡</span>
+              <b>3</b>
+            </div>
+          </div>
+        </section>
+
+        <!-- Zone 3：L1–L4 实时论证大纲 -->
+        <section>
+          <div class="sec-head"><span>L1–L4 论证大纲</span><span>点击聚焦节点</span></div>
+          <div class="outline-box">
+            <div class="ol-row active">
+              <span class="lv-tag l1">L1</span>
+              <span class="ol-name">行业交付一体机核心主张</span>
+              <span class="ol-cnt">2</span>
+            </div>
+            <div class="ol-row d1">
+              <span class="lv-tag l2">L2</span>
+              <span class="ol-name">1. 客户痛点与本地优先架构</span>
+              <span class="ol-cnt">3</span>
+            </div>
+            <div class="ol-row d2">
+              <span class="lv-tag">L3</span>
+              <span class="ol-name">断网可用与数据主权边界</span>
+              <span class="ol-cnt">2</span>
+            </div>
+            <div class="ol-row d1">
+              <span class="lv-tag l2">L2</span>
+              <span class="ol-name">2. 多智能体编排与工程范式</span>
+              <span class="ol-cnt">2</span>
+            </div>
+            <div class="ol-row d1">
+              <span class="lv-tag l2">L2</span>
+              <span class="ol-name">3. 渠道叙事与定价交付</span>
+              <span class="ol-hist-dot" title="含 1 条历史选题只读说明"></span>
+              <span class="ol-cnt">2</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Zone 4：底部哨兵与交付 -->
+      <div class="rail-foot">
+        <div class="sentinel">
+          <div class="sentinel-top">
+            <span>● 更新于 10 分钟前</span>
+            <span>含 1 条历史说明</span>
+          </div>
+          <div class="sentinel-acts">
+            <span class="sf-btn">⛁ 台数据</span>
+            <span class="sf-btn">🕒 记录</span>
+            <span class="sf-btn">↗ 全开 9</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= 右侧策展画布舞台 ================= -->
+    <main class="cur-stage">
+      <header class="stage-bar">
+        <div class="stage-left">
+          <div class="seg-tabs" role="group" aria-label="切换画布布局">
+            <label class="seg-tab" for="lay-pyramid">▲ 金字塔视图</label>
+            <label class="seg-tab" for="lay-tree">⑂ 树状视图</label>
+          </div>
+          <button type="button" class="btn-ghost">↩ 上一步</button>
+          <button type="button" class="btn-ghost">↪ 下一步</button>
+        </div>
+
+        <div class="stage-search">
+          <span class="stage-search-ico">⌕</span>
+          <input type="text" placeholder="搜索节点、资源卡用途或标签…" />
+        </div>
+
+        <div class="stage-right">
+          <button type="button" class="btn-ghost">✦ 赋能本台待处理 (1)</button>
+          <button type="button" class="btn-ghost">↓ 导出 Markdown</button>
+          <label class="btn-primary" for="open-link-modal">🔗 关联资源卡</label>
+        </div>
+      </header>
+
+      <div class="canvas-area">
+        <!-- ========== 布局 1：金字塔视图 ========== -->
+        <div class="canvas-view view-pyramid">
+          <!-- L1 中心论点 -->
+          <article class="mind-node is-root is-selected">
+            <div class="mn-head">
+              <div class="mn-head-l">
+                <span class="lv-tag l1">L1</span>
+                <span class="mn-type">中心论点 · 论点卡</span>
+              </div>
+              <span style="font-size:11px; color:var(--accent-ink); font-weight:600;">Tab 新建二级分支</span>
+            </div>
+            <div class="mn-title">把「本地算力 + 场景智能体」封装成开箱即用的行业交付一体机</div>
+            <p class="mn-desc">用资源库里的工程实践与标杆案例做底座，直接支撑对外方案稿与渠道一页纸。</p>
+            <div class="res-chips">
+              <div class="res-chip">
+                <div class="rc-top">
+                  <span class="rc-title">差异化产品定位实战框架（五步定位画布）</span>
+                  <span class="rc-badge">✦ 已赋能</span>
+                </div>
+                <div class="rc-use">用途：梳理一体机面向渠道商的核心价值主张与替代方案对照。</div>
+              </div>
+            </div>
+            <div class="mn-foot">
+              <label class="mn-btn" for="open-link-modal">🔗 关联资源卡</label>
+              <span class="mn-btn">＋ 新增二级分支</span>
+            </div>
+          </article>
+
+          <div class="pyr-connector" aria-hidden="true"></div>
+
+          <!-- L2 三大支撑分支 -->
+          <div class="pyr-row">
+            <!-- 分支 1 -->
+            <div class="pyr-col">
+              <article class="mind-node">
+                <div class="mn-head">
+                  <div class="mn-head-l"><span class="lv-tag l2">L2</span><span class="mn-type">1 个子分支</span></div>
+                  <span style="font-size:11px; color:var(--text-3);">3 资源</span>
+                </div>
+                <div class="mn-title">1. 客户痛点与本地优先架构</div>
+                <p class="mn-desc">企业客户最担心核心业务数据外流与断网瘫痪，必须把数据主权写进底层架构。</p>
+                <div class="res-chips">
+                  <div class="res-chip">
+                    <div class="rc-top">
+                      <span class="rc-title">Local-First Software · 七条设计准则</span>
+                      <span class="rc-badge">✦ 已赋能</span>
+                    </div>
+                    <div class="rc-use">用途：评审离线读写与云端三方合并的架构红线。</div>
+                  </div>
+                  <div class="res-chip">
+                    <div class="rc-top">
+                      <span class="rc-title">混合检索与本地增量索引架构笔记</span>
+                      <span class="rc-badge pending">待赋能</span>
+                    </div>
+                    <div class="rc-use">未生成用途 · 点击底部「✦ 赋能本节点」免审核直写</div>
+                  </div>
+                </div>
+                <div class="mn-foot">
+                  <label class="mn-btn" for="open-link-modal">🔗 关联资源</label>
+                  <button type="button" class="mn-btn ai">✦ 赋能本节点 (1)</button>
+                </div>
+              </article>
+
+              <!-- L3 子分支 -->
+              <div class="l3-indent">
+                <article class="mind-node">
+                  <div class="mn-head">
+                    <div class="mn-head-l"><span class="lv-tag">L3</span><span class="mn-type">论证节点</span></div>
+                    <span style="font-size:11px; color:var(--text-3);">1 资源</span>
+                  </div>
+                  <div class="mn-title">断网可用与数据主权边界</div>
+                  <div class="res-chips">
+                    <div class="res-chip">
+                      <div class="rc-top">
+                        <span class="rc-title">IndexedDB 本地附件隔离与打包规范</span>
+                        <span class="rc-badge">✦ 已赋能</span>
+                      </div>
+                      <div class="rc-use">用途：证明客户附件不出内网的交付安全方案。</div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <!-- 分支 2 -->
+            <div class="pyr-col">
+              <article class="mind-node">
+                <div class="mn-head">
+                  <div class="mn-head-l"><span class="lv-tag l2">L2</span><span class="mn-type">论证节点</span></div>
+                  <span style="font-size:11px; color:var(--text-3);">2 资源</span>
+                </div>
+                <div class="mn-title">2. 多智能体编排与工程范式</div>
+                <p class="mn-desc">拒绝过度复杂的黑盒框架，用可观测的路由、并行与评估回路保障工业级稳定。</p>
+                <div class="res-chips">
+                  <div class="res-chip">
+                    <div class="rc-top">
+                      <span class="rc-title">Building Effective Agents · 工程实践指南</span>
+                      <span class="rc-badge">✦ 已赋能</span>
+                    </div>
+                    <div class="rc-use">用途：拆解一体机内部路由与并行执行模式的第一原则。</div>
+                  </div>
+                  <div class="res-chip">
+                    <div class="rc-top">
+                      <span class="rc-title">MCP Protocol Specification · 工具协议</span>
+                      <span class="rc-badge">✦ 已赋能</span>
+                    </div>
+                    <div class="rc-use">用途：统一本地业务系统与知识库插件接入标准。</div>
+                  </div>
+                </div>
+                <div class="mn-foot">
+                  <label class="mn-btn" for="open-link-modal">🔗 关联资源</label>
+                  <span class="mn-btn">＋ 子节点</span>
+                </div>
+              </article>
+            </div>
+
+            <!-- 分支 3（含旧选题卡无损保全的「历史说明（只读）」） -->
+            <div class="pyr-col">
+              <article class="mind-node">
+                <div class="mn-head">
+                  <div class="mn-head-l"><span class="lv-tag l2">L2</span><span class="mn-type">论证节点</span></div>
+                  <span style="font-size:11px; color:var(--text-3);">2 资源 · 1 历史</span>
+                </div>
+                <div class="mn-title">3. 渠道叙事与定价交付</div>
+                <p class="mn-desc">面向行业集成商与区域代理，讲清 30 分钟部署与按场景收费的 ROI 账本。</p>
+                <div class="res-chips">
+                  <div class="res-chip">
+                    <div class="rc-top">
+                      <span class="rc-title">B 端硬件+软件一体机渠道毛利测算模型</span>
+                      <span class="rc-badge">✦ 已赋能</span>
+                    </div>
+                    <div class="rc-use">用途：核对首年交付与续费分润比例。</div>
+                  </div>
+                  <!-- V5 旧选题卡退役后的只读历史说明（无损保住内容与附件） -->
+                  <div class="legacy-note">
+                    <div class="ln-head">
+                      <span class="ln-tag">📜 历史选题说明（只读保全）</span>
+                      <span style="font-size:10.5px; color:var(--text-3);">含 2 个历史附件</span>
+                    </div>
+                    <div class="ln-title">《为什么垂直行业需要一台本地 AI 一体机》发布提纲</div>
+                    <div class="ln-meta">原 V4 选题卡内容与附件已安全只读保留于此，不丢失任何历史素材。</div>
+                  </div>
+                </div>
+                <div class="mn-foot">
+                  <label class="mn-btn" for="open-link-modal">🔗 关联资源</label>
+                  <span class="mn-btn">＋ 子节点</span>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== 布局 2：树状视图（向右展开） ========== -->
+        <div class="canvas-view view-tree">
+          <div class="tree-col">
+            <article class="mind-node is-root is-selected" style="width:100%;">
+              <div class="mn-head"><span class="lv-tag l1">L1</span><span class="mn-type">中心论点</span></div>
+              <div class="mn-title">把「本地算力 + 场景智能体」封装成开箱即用的行业交付一体机</div>
+              <p class="mn-desc">向右展开适合密集梳理多级论据树与拖拽重组。</p>
+            </article>
+          </div>
+          <div class="tree-col">
+            <article class="mind-node">
+              <div class="mn-head"><span class="lv-tag l2">L2</span><span class="mn-type">3 资源</span></div>
+              <div class="mn-title">1. 客户痛点与本地优先架构</div>
+              <div class="rc-use">已挂：Local-First 七条准则、混合检索笔记…</div>
+            </article>
+            <article class="mind-node">
+              <div class="mn-head"><span class="lv-tag l2">L2</span><span class="mn-type">2 资源</span></div>
+              <div class="mn-title">2. 多智能体编排与工程范式</div>
+              <div class="rc-use">已挂：Building Effective Agents、MCP 协议…</div>
+            </article>
+            <article class="mind-node">
+              <div class="mn-head"><span class="lv-tag l2">L2</span><span class="mn-type">2 资源 · 1 历史说明</span></div>
+              <div class="mn-title">3. 渠道叙事与定价交付</div>
+              <div class="rc-use">含 1 条 V4 历史选题只读说明（附件完整保留）</div>
+            </article>
+          </div>
+          <div class="tree-col">
+            <article class="mind-node">
+              <div class="mn-head"><span class="lv-tag">L3</span><span class="mn-type">1 资源</span></div>
+              <div class="mn-title">断网可用与数据主权边界</div>
+              <div class="rc-use">已挂：IndexedDB 本地附件隔离与打包规范</div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <footer class="canvas-status">
+        <span>● <b>6</b> 个论证节点 · <b>9</b> 张关联资源卡（8 张已 AI 赋能）· <b>1</b> 条历史选题只读说明</span>
+        <span>单击资源芯片看详情 · 双击直达原文 · Tab 新建子节点 · Shift+Enter 新建同级</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ================= V5 纯资源卡关联弹窗（去除选题卡，直连常用夹与 AI 语义召回） ================= -->
+  <div class="modal-mask">
+    <div class="modal-card">
+      <div class="mc-head">
+        <b>关联资源卡到「1. 客户痛点与本地优先架构」</b>
+        <label class="btn-ghost" for="open-link-modal">✕ 关闭</label>
+      </div>
+      <div class="mc-body">
+        <div class="mc-filters">
+          <span class="mc-chip active">全部资源 (248)</span>
+          <span class="mc-chip">🔥 高频复用</span>
+          <span class="mc-chip">⚡ AI 工具与工作流</span>
+          <span class="mc-chip">◎ 产品与增长方法论</span>
+          <span class="mc-chip">✦ 仅看已赋能</span>
+        </div>
+        <div class="mc-search-row">
+          <input type="text" placeholder="搜索资源标题、用途说明、域名或标签…" value="本地优先 数据安全" />
+          <button type="button" class="btn-primary">✦ AI 语义召回</button>
+        </div>
+        <div class="mc-list">
+          <div class="mc-item picked">
+            <input type="checkbox" checked style="margin-top:3px; accent-color:var(--accent);" />
+            <div class="mc-item-main">
+              <b>CRDT 离线同步与冲突消解工程权衡</b>
+              <p>用途：对比轻量化三方合并与 CRDT 方案的前端体积与断网合并可靠性。</p>
+              <small>✦ AI 语义命中 · 调用 8 次 · #本地优先 #架构原则</small>
+            </div>
+          </div>
+          <div class="mc-item">
+            <input type="checkbox" style="margin-top:3px; accent-color:var(--accent);" />
+            <div class="mc-item-main">
+              <b>Linear Design System · 高密度桌面应用排版</b>
+              <p>用途：校对知源 V5 与一体机控制台的高密度信息层次与暗色模式对比度。</p>
+              <small>调用 9 次 · 已在其他策展台引用 1 次 · #设计系统</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mc-foot">
+        <label class="btn-ghost" for="open-link-modal">取消</label>
+        <label class="btn-primary" for="open-link-modal">🔗 关联所选资源卡 (1)</label>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

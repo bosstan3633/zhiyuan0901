@@ -22,7 +22,7 @@ import { focusWindowSummary } from '@/shared/analytics/focusUsage'
 import type { CardAnalysisModel } from '@/newtab/views/useCardAnalysis'
 
 export interface ZhiyuanIndexDimension {
-  key: 'capture' | 'recall' | 'curation' | 'closure' | 'rhythm'
+  key: 'capture' | 'recall' | 'curation' | 'closure' | 'rhythm' | 'enrich' | 'tags'
   label: string
   score: number
   max: number

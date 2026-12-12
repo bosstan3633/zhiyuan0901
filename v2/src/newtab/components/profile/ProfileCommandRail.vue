@@ -69,8 +69,10 @@ const weakestDimension = computed<ZhiyuanIndexDimension>(() =>
 const weakestTip = computed(() => {
   const tips: Record<ZhiyuanIndexDimension['key'], string> = {
     capture: '本月优先入池 3–5 张可复用资源，并补齐标签。',
-    recall: '从高价值冷却里挑 3 张，在任务或选题中实际调出一次。',
-    curation: '给待推进任务补有效资源支撑，或把已求证好奇心转成行动。',
+    enrich: '点击「一键 AI 赋能」，免审核自动补齐用途说明与标签。',
+    recall: '从高价值冷却里挑 3 张，在实际工作流中重新调出一次。',
+    tags: '补齐未打标资源，清理孤立标签让词表更聚焦。',
+    curation: '将高频复用资源挂入策展台专题，完成资产到交付的转化。',
     closure: '把三件事安排压到能完成的范围，先关闭已在做的任务。',
     rhythm: '连续 7 天至少完成一次卡片动作，先建立稳定节律。',
   }

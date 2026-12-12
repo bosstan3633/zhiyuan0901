@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知源调度台 V5 瘦身版 · 设置中心（高保真原型）</title>
+<style>
+  /* ================= 四套主题语义令牌（与生产代码完全同源） ================= */
+  :root {
+    --bg: #F3F6FA;
+    --surface: #FFFFFF;
+    --surface-2: #F7F9FC;
+    --surface-3: #EDF2F7;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text: #0F172A;
+    --text-2: #334155;
+    --text-3: #64748B;
+    --accent: #1579AD;
+    --accent-hover: #0F628E;
+    --accent-light: rgba(21, 121, 173, 0.10);
+    --accent-ink: #0C4F73;
+    --success: #15803D;
+    --success-bg: rgba(21, 128, 61, 0.10);
+    --warning: #B45309;
+    --warning-bg: rgba(180, 83, 9, 0.10);
+    --danger: #BE123C;
+    --danger-bg: rgba(190, 18, 60, 0.09);
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+
+  /* 隐藏全部纯 CSS 状态机 radio */
+  .state-radio { position: absolute; opacity: 0; pointer-events: none; }
+
+  /* 主题切换 */
+  #theme-apple:checked ~ .app {
+    --bg: #F7F8FA; --surface: #FFFFFF; --surface-2: #F5F6F8; --surface-3: #ECEEF2;
+    --border: #E5E7EB; --border-strong: #D1D5DB; --text: #111827; --text-2: #374151; --text-3: #6B7280;
+    --accent: #0F6F9E; --accent-hover: #0B587E; --accent-light: rgba(15, 111, 158, 0.09); --accent-ink: #0A4D6E;
+  }
+  #theme-notion:checked ~ .app {
+    --bg: #FAF8F5; --surface: #FFFDFB; --surface-2: #F5F1EB; --surface-3: #ECE6DC;
+    --border: #E6DFD5; --border-strong: #D4C9BA; --text: #1F1D1A; --text-2: #4A453E; --text-3: #787166;
+    --accent: #0B668F; --accent-hover: #084E6E; --accent-light: rgba(11, 102, 143, 0.09); --accent-ink: #074461;
+  }
+  #theme-oppo:checked ~ .app {
+    --bg: #0E131A; --surface: #151C26; --surface-2: #1B2431; --surface-3: #222E3E;
+    --border: #263345; --border-strong: #35465E; --text: #F1F5F9; --text-2: #CBD5E1; --text-3: #94A3B8;
+    --accent: #38BDF8; --accent-hover: #0EA5E9; --accent-light: rgba(56, 189, 248, 0.14); --accent-ink: #7DD3FC;
+    --success: #4ADE80; --success-bg: rgba(74, 222, 128, 0.14);
+    --warning: #FBBF24; --warning-bg: rgba(251, 191, 36, 0.14);
+    --danger: #FB7185; --danger-bg: rgba(251, 113, 133, 0.14);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  .app {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ================= 顶部全局导航栏（与首页 / 品牌页完全统一） ================= */
+  .global-nav {
+    height: 48px;
+    padding: 0 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .gn-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gn-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--text); }
+  .gn-logo {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  }
+  .gn-ver {
+    font-size: 11px; font-weight: 600; color: var(--accent-ink);
+    background: var(--accent-light); padding: 2px 7px; border-radius: 999px;
+  }
+  .gn-tabs { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
+  .gn-tab {
+    padding: 5px 11px; border-radius: var(--radius-sm);
+    color: var(--text-2); font-size: 12.5px; font-weight: 500; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .gn-tab:hover { background: var(--surface-2); color: var(--text); }
+  .gn-tab.active { background: var(--accent-light); color: var(--accent-ink); font-weight: 600; }
+  .gn-sep { width: 1px; height: 14px; background: var(--border); margin: 0 4px; }
+
+  .gn-right { display: flex; align-items: center; gap: 8px; }
+  .theme-switch {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 2px;
+  }
+  .theme-pill {
+    padding: 3px 8px; border-radius: 6px; font-size: 11.5px; color: var(--text-3);
+    cursor: pointer; user-select: none; transition: all .15s;
+  }
+  #theme-raycast:checked ~ .app label[for="theme-raycast"],
+  #theme-apple:checked ~ .app label[for="theme-apple"],
+  #theme-notion:checked ~ .app label[for="theme-notion"],
+  #theme-oppo:checked ~ .app label[for="theme-oppo"] {
+    background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm);
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px; border-radius: var(--radius-sm);
+    background: var(--accent); color: #fff; border: 1px solid transparent;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text-2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn-ghost:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+  .btn-danger {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; border-radius: var(--radius-sm);
+    background: var(--danger-bg); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+
+  /* ================= 设置中心双栏主骨架 ================= */
+  .settings-shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    min-height: calc(100vh - 48px);
+  }
+
+  /* 左侧控制指挥栏 */
+  .s-rail {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 48px;
+    height: calc(100vh - 48px);
+  }
+  .s-rail-head {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .s-rail-id { display: flex; align-items: center; gap: 8px; }
+  .s-rail-ico {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: var(--accent-light); color: var(--accent-ink);
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  .s-rail-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .s-rail-sub { font-size: 11px; color: var(--text-3); }
+
+  .s-rail-scroll { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Zone 1：资源与 AI 就绪北极星卡 */
+  .health-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 11px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .hc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .hc-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot.ok { background: var(--success); }
+  .dot.warn { background: var(--warning); }
+  .dot.accent { background: var(--accent); }
+  .hc-quota { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .hc-bar { height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+  .hc-bar-fill { width: 22%; height: 100%; border-radius: 99px; background: var(--accent); }
+  .hc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .hc-cell {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 7px 8px;
+    display: flex; flex-direction: column; gap: 2px; cursor: pointer;
+    transition: border-color .15s;
+  }
+  .hc-cell:hover { border-color: var(--accent); }
+  .hc-cell span { font-size: 10.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 4px; }
+  .hc-cell b { font-size: 11.5px; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Zone 2：3 域 7 项导航 */
+  .nav-group { display: flex; flex-direction: column; gap: 3px; }
+  .nav-group-title {
+    padding: 4px 8px 3px;
+    font-size: 10.5px; font-weight: 700; color: var(--text-3);
+    letter-spacing: .05em; text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    color: var(--text-2); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; user-select: none; transition: all .14s;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-ico { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+  .nav-txt { flex: 1; min-width: 0; }
+  .nav-pill {
+    font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+    background: var(--surface-3); color: var(--text-3); font-variant-numeric: tabular-nums;
+  }
+  .nav-pill.ok { background: var(--success-bg); color: var(--success); }
+  .nav-pill.warn { background: var(--warning-bg); color: var(--warning); }
+
+  /* 导航激活态（纯 CSS） */
+  #sec-ai:checked ~ .app label[for="sec-ai"],
+  #sec-resource:checked ~ .app label[for="sec-resource"],
+  #sec-tags:checked ~ .app label[for="sec-tags"],
+  #sec-data:checked ~ .app label[for="sec-data"],
+  #sec-ext:checked ~ .app label[for="sec-ext"],
+  #sec-recycle:checked ~ .app label[for="sec-recycle"],
+  #sec-system:checked ~ .app label[for="sec-system"] {
+    background: var(--accent-light);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  /* Zone 3：底部哨兵卡 */
+  .s-rail-foot { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--surface); }
+  .sentinel {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sentinel-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-2); }
+  .sentinel-acts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .sentinel-btn {
+    padding: 5px 8px; border-radius: var(--radius-xs);
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-2); font-size: 11.5px; font-weight: 500;
+    text-align: center; cursor: pointer;
+  }
+  .sentinel-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+  /* ================= 右侧主舞台 ================= */
+  .s-stage { display: flex; flex-direction: column; min-width: 0; }
+  .stage-bar {
+    height: 50px;
+    padding: 0 22px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    position: sticky; top: 48px; z-index: 20;
+  }
+  .stage-crumb { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-3); }
+  .stage-crumb strong { color: var(--text); font-weight: 600; }
+  .stage-search {
+    flex: 1; max-width: 340px;
+    position: relative;
+  }
+  .stage-search input {
+    width: 100%; height: 32px; padding: 0 12px 0 30px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 12px; font-family: inherit;
+    outline: none;
+  }
+  .stage-search input:focus { border-color: var(--accent); background: var(--surface); }
+  .stage-search-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: 12px; }
+  .stage-actions { display: flex; align-items: center; gap: 8px; }
+
+  .stage-body {
+    flex: 1;
+    padding: 20px 24px 48px;
+    max-width: 1140px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* 面板切换控制 */
+  .panel { display: none; flex-direction: column; gap: 16px; }
+  #sec-ai:checked ~ .app .panel-ai { display: flex; }
+  #sec-resource:checked ~ .app .panel-resource { display: flex; }
+  #sec-tags:checked ~ .app .panel-tags { display: flex; }
+  #sec-data:checked ~ .app .panel-data { display: flex; }
+  #sec-ext:checked ~ .app .panel-ext { display: flex; }
+  #sec-recycle:checked ~ .app .panel-recycle { display: flex; }
+  #sec-system:checked ~ .app .panel-system { display: flex; }
+
+  /* 通用卡片与表单 */
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+  .page-head h1 { margin: 0; font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -.01em; }
+  .page-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--text-3); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 14px; align-items: start; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .card-title { font-size: 13.5px; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+  .card-desc { font-size: 11.5px; color: var(--text-3); }
+  .card-body { padding: 15px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+  }
+  .pill.ok { background: var(--success-bg); color: var(--success); border-color: transparent; }
+  .pill.accent { background: var(--accent-light); color: var(--accent-ink); border-color: transparent; }
+  .pill.warn { background: var(--warning-bg); color: var(--warning); border-color: transparent; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; justify-content: space-between; }
+  .field-label small { font-weight: 400; color: var(--text-3); font-size: 11px; }
+  .input, .textarea, .select {
+    width: 100%; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-family: inherit; font-size: 12.5px;
+    padding: 8px 10px; outline: none; transition: border-color .15s, background .15s;
+  }
+  .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); background: var(--surface); }
+  .textarea { resize: vertical; line-height: 1.55; }
+
+  /* 开关行 */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .sr-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .sr-info b { font-size: 12.5px; color: var(--text); font-weight: 600; }
+  .sr-info span { font-size: 11.5px; color: var(--text-3); }
+
+  /* 纯 CSS 交互开关 */
+  .switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; cursor: pointer; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: var(--border-strong); transition: .18s;
+  }
+  .slider:before {
+    content: ""; position: absolute; left: 3px; top: 3px;
+    width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: .18s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider:before { transform: translateX(16px); }
+
+  /* AI 流水线状态带 */
+  .pipeline-banner {
+    background: linear-gradient(135deg, var(--accent-light), color-mix(in srgb, var(--surface) 92%, var(--accent) 8%));
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+    border-radius: var(--radius-md);
+    padding: 13px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .pb-left { display: flex; align-items: center; gap: 11px; }
+  .pb-ico {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 15px; font-weight: 700;
+  }
+  .pb-text b { display: block; font-size: 13.5px; color: var(--text); }
+  .pb-text span { font-size: 12px; color: var(--text-2); }
+  .pb-steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pb-step {
+    padding: 4px 9px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 11.5px; font-weight: 600; color: var(--text-2);
+  }
+  .pb-arrow { color: var(--text-3); font-size: 12px; }
+
+  /* 隐私口径提示条 */
+  .hint-bar {
+    padding: 10px 13px; border-radius: var(--radius-sm);
+    background: var(--surface-2); border-left: 3px solid var(--accent);
+    font-size: 12px; color: var(--text-2);
+  }
+
+  /* 资源卡字段编辑行 */
+  .field-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 11px; border-radius: var(--radius-sm);
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .field-row.core { border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); background: color-mix(in srgb, var(--accent-light) 45%, var(--surface)); }
+  .drag-handle { color: var(--text-3); font-size: 13px; cursor: grab; user-select: none; }
+  .fr-main { flex: 1; min-width: 0; }
+  .fr-main b { font-size: 12.5px; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+  .fr-main small { display: block; font-size: 11px; color: var(--text-3); }
+
+  /* 实时预览分段切换（列表 / 卡片 / 时间轴） */
+  .seg-tabs {
+    display: inline-flex; gap: 2px; padding: 3px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .seg-tab {
+    padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 500;
+    color: var(--text-3); cursor: pointer; user-select: none;
+  }
+  #pv-list:checked ~ .app label[for="pv-list"],
+  #pv-card:checked ~ .app label[for="pv-card"],
+  #pv-timeline:checked ~ .app label[for="pv-timeline"],
+  #dm-pkg:checked ~ .app label[for="dm-pkg"],
+  #dm-assets:checked ~ .app label[for="dm-assets"],
+  #dm-cloud:checked ~ .app label[for="dm-cloud"] {
+    background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm);
+  }
+
+  .pv-pane { display: none; }
+  #pv-list:checked ~ .app .pv-list-pane { display: flex; flex-direction: column; gap: 8px; }
+  #pv-card:checked ~ .app .pv-card-pane { display: flex; flex-direction: column; gap: 10px; }
+  #pv-timeline:checked ~ .app .pv-timeline-pane { display: flex; flex-direction: column; gap: 10px; }
+
+  .dm-pane { display: none; flex-direction: column; gap: 14px; }
+  #dm-pkg:checked ~ .app .dm-pkg-pane { display: flex; }
+  #dm-assets:checked ~ .app .dm-assets-pane { display: flex; }
+  #dm-cloud:checked ~ .app .dm-cloud-pane { display: flex; }
+
+  /* 预览卡样式 */
+  .mock-res-card {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .mock-res-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mock-res-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .mock-kv {
+    display: grid; grid-template-columns: 56px 1fr; gap: 6px;
+    font-size: 12px; padding: 7px 9px; border-radius: var(--radius-xs);
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .mock-kv span { color: var(--text-3); font-weight: 600; }
+  .mock-kv p { margin: 0; color: var(--text-2); }
+  .mock-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag-chip {
+    padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 500;
+    background: var(--surface-3); color: var(--text-2);
+  }
+  .tag-chip.ai { background: var(--accent-light); color: var(--accent-ink); }
+
+  /* 标签树双栏 */
+  .tag-tree-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 10px; border-radius: var(--radius-xs);
+    cursor: pointer; font-size: 12.5px; color: var(--text-2);
+  }
+  .tag-tree-row:hover { background: var(--surface-2); }
+  .tag-tree-row.active { background: var(--accent-light); color: var(--accent-ink); font-weight: 600; }
+  .tag-tree-row.sub { padding-left: 26px; font-size: 12px; }
+  .tag-res-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .tag-res-row b { display: block; font-size: 12.5px; color: var(--text); }
+  .tag-res-row small { font-size: 11px; color: var(--text-3); }
+
+  /* 附件表 */
+  .tbl-head, .tbl-row {
+    display: grid; grid-template-columns: 1.5fr 1.2fr 1.2fr 84px;
+    gap: 10px; align-items: center; padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tbl-head { font-size: 11px; font-weight: 700; color: var(--text-3); background: var(--surface-2); border-radius: var(--radius-xs); border-bottom: 0; }
+  .tbl-row { font-size: 12px; color: var(--text-2); }
+
+  /* 快捷键按键 */
+  .kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; padding: 2px 7px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    box-shadow: 0 1px 0 var(--border-strong);
+    font-size: 11px; font-weight: 700; color: var(--text); font-family: ui-monospace, SFMono-Regular, monospace;
+  }
+
+  /* 响应式 */
+  @media (max-width: 960px) {
+    .settings-shell { grid-template-columns: 1fr; }
+    .s-rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    .grid-2, .grid-3, .grid-split { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 纯 CSS 状态机：主题 -->
+<input class="state-radio" type="radio" name="theme" id="theme-raycast" checked />
+<input class="state-radio" type="radio" name="theme" id="theme-apple" />
+<input class="state-radio" type="radio" name="theme" id="theme-notion" />
+<input class="state-radio" type="radio" name="theme" id="theme-oppo" />
+
+<!-- 纯 CSS 状态机：左侧 7 大设置项（默认聚焦 AI 赋能与判断依据） -->
+<input class="state-radio" type="radio" name="sec" id="sec-ai" checked />
+<input class="state-radio" type="radio" name="sec" id="sec-resource" />
+<input class="state-radio" type="radio" name="sec" id="sec-tags" />
+<input class="state-radio" type="radio" name="sec" id="sec-data" />
+<input class="state-radio" type="radio" name="sec" id="sec-ext" />
+<input class="state-radio" type="radio" name="sec" id="sec-recycle" />
+<input class="state-radio" type="radio" name="sec" id="sec-system" />
+
+<!-- 纯 CSS 状态机：资源卡实时预览视图 -->
+<input class="state-radio" type="radio" name="pv" id="pv-card" checked />
+<input class="state-radio" type="radio" name="pv" id="pv-list" />
+<input class="state-radio" type="radio" name="pv" id="pv-timeline" />
+
+<!-- 纯 CSS 状态机：数据管理子页签 -->
+<input class="state-radio" type="radio" name="dm" id="dm-pkg" checked />
+<input class="state-radio" type="radio" name="dm" id="dm-assets" />
+<input class="state-radio" type="radio" name="dm" id="dm-cloud" />
+
+<div class="app">
+  <!-- 顶部主导航 -->
+  <header class="global-nav">
+    <div class="gn-left">
+      <div class="gn-brand">
+        <span class="gn-logo">知</span>
+        <span>知源</span>
+        <span class="gn-ver">V5 瘦身版</span>
+      </div>
+      <nav class="gn-tabs" aria-label="主导航">
+        <a class="gn-tab" href="R09_slim_v5_home_prototype.html">资源库</a>
+        <span class="gn-sep"></span>
+        <a class="gn-tab" href="javascript:void(0)">✦ JS智能体一体机</a>
+        <a class="gn-tab" href="javascript:void(0)">✦ 我的解决方案库</a>
+        <span class="gn-sep"></span>
+        <a class="gn-tab" href="R10_slim_v5_profile_prototype.html">资源盘点</a>
+        <a class="gn-tab active" href="javascript:void(0)">设置 · 判断依据</a>
+      </nav>
+    </div>
+    <div class="gn-right">
+      <div class="theme-switch" role="group" aria-label="切换主题">
+        <label class="theme-pill" for="theme-raycast">知源蓝</label>
+        <label class="theme-pill" for="theme-apple">极简白</label>
+        <label class="theme-pill" for="theme-notion">纸墨白</label>
+        <label class="theme-pill" for="theme-oppo">光速黑</label>
+      </div>
+      <button type="button" class="btn-primary">＋ 采集资源</button>
+    </div>
+  </header>
+
+  <div class="settings-shell">
+    <!-- ================= 左侧设置指挥栏 ================= -->
+    <aside class="s-rail" aria-label="设置中心导航">
+      <div class="s-rail-head">
+        <div class="s-rail-id">
+          <span class="s-rail-ico">⚙</span>
+          <div>
+            <div class="s-rail-title">设置中心</div>
+            <div class="s-rail-sub">资源卡 × AI 免审核直写</div>
+          </div>
+        </div>
+        <span class="pill accent">V5.0</span>
+      </div>
+
+      <div class="s-rail-scroll">
+        <!-- Zone 1：资源与 AI 就绪北极星卡 -->
+        <section class="health-card" aria-label="系统与 AI 状态">
+          <div class="hc-top">
+            <span class="hc-badge"><i class="dot ok"></i> 本机优先 · 存储健康</span>
+            <span class="hc-quota">1.84 MB / 无上限</span>
+          </div>
+          <div class="hc-bar"><div class="hc-bar-fill"></div></div>
+          <div class="hc-grid">
+            <label class="hc-cell" for="sec-ai">
+              <span><i class="dot ok"></i>AI 引擎</span>
+              <b>deepseek-chat</b>
+            </label>
+            <label class="hc-cell" for="sec-ai">
+              <span><i class="dot accent"></i>自动直写</span>
+              <b>免审核 · 开启</b>
+            </label>
+            <label class="hc-cell" for="sec-data">
+              <span><i class="dot ok"></i>云同步</span>
+              <b>3 分钟前同步</b>
+            </label>
+            <label class="hc-cell" for="sec-recycle">
+              <span><i class="dot warn"></i>回收站</span>
+              <b>4 张资源待清</b>
+            </label>
+          </div>
+        </section>
+
+        <!-- Zone 2：3 大域 7 项精简导航（全面退役任务/选题/好奇心/旧专家团） -->
+        <nav aria-label="设置域">
+          <div class="nav-group">
+            <div class="nav-group-title">AI 赋能与判断依据</div>
+            <label class="nav-item" for="sec-ai">
+              <span class="nav-ico">✦</span>
+              <span class="nav-txt">判断依据与 AI 引擎</span>
+              <span class="nav-pill ok">就绪</span>
+            </label>
+          </div>
+
+          <div class="nav-group" style="margin-top:8px;">
+            <div class="nav-group-title">资源卡与标签体系</div>
+            <label class="nav-item" for="sec-resource">
+              <span class="nav-ico">◫</span>
+              <span class="nav-txt">资源卡字段与视图</span>
+              <span class="nav-pill">8 字段</span>
+            </label>
+            <label class="nav-item" for="sec-tags">
+              <span class="nav-ico">#</span>
+              <span class="nav-txt">两级标签体系</span>
+              <span class="nav-pill">24 标签</span>
+            </label>
+          </div>
+
+          <div class="nav-group" style="margin-top:8px;">
+            <div class="nav-group-title">数据主权与系统</div>
+            <label class="nav-item" for="sec-data">
+              <span class="nav-ico">⛁</span>
+              <span class="nav-txt">数据、附件与云同步</span>
+              <span class="nav-pill ok">已同步</span>
+            </label>
+            <label class="nav-item" for="sec-ext">
+              <span class="nav-ico">⌘</span>
+              <span class="nav-txt">扩展采集与快捷键</span>
+            </label>
+            <label class="nav-item" for="sec-recycle">
+              <span class="nav-ico">⌫</span>
+              <span class="nav-txt">回收站</span>
+              <span class="nav-pill warn">4</span>
+            </label>
+            <label class="nav-item" for="sec-system">
+              <span class="nav-ico">◈</span>
+              <span class="nav-txt">回滚与关于知源</span>
+              <span class="nav-pill">V5</span>
+            </label>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Zone 3：底部系统哨兵卡 -->
+      <div class="s-rail-foot">
+        <div class="sentinel">
+          <div class="sentinel-top">
+            <span><i class="dot ok"></i> 本地单源写入正常</span>
+            <span>248 张资源</span>
+          </div>
+          <div class="sentinel-acts">
+            <label class="sentinel-btn" for="sec-data">↓ 备份数据包</label>
+            <label class="sentinel-btn" for="sec-ext">⌘ 快捷键</label>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= 右侧主舞台 ================= -->
+    <main class="s-stage">
+      <header class="stage-bar">
+        <div class="stage-crumb">
+          <span>设置中心</span>
+          <span>/</span>
+          <strong>资源卡与 AI 赋能总控</strong>
+        </div>
+        <div class="stage-search">
+          <span class="stage-search-ico">⌕</span>
+          <input type="text" placeholder="搜索设置项（判断依据、自动直写、书签导入、云同步、快捷键…）" />
+        </div>
+        <div class="stage-actions">
+          <button type="button" class="btn-ghost">⚡ 测试 AI 连接</button>
+          <button type="button" class="btn-primary">✦ 补齐 6 张待赋能卡</button>
+        </div>
+      </header>
+
+      <div class="stage-body">
+
+        <!-- =======================================================
+             面板 1：判断依据与 AI 引擎（默认首屏）
+             ======================================================= -->
+        <section class="panel panel-ai" aria-label="判断依据与 AI 引擎">
+          <div class="page-head">
+            <div>
+              <h1>判断依据与 AI 引擎</h1>
+              <p>用两段原则告诉 AI 什么资源值得留、在什么场景用；由你触发后，AI 免人工审核直接完成打标、链接理解与场景说明。</p>
+            </div>
+            <span class="pill ok"><i class="dot ok"></i> 模型已连通 · 380ms</span>
+          </div>
+
+          <!-- 免审核自动化流水线横幅 -->
+          <div class="pipeline-banner">
+            <div class="pb-left">
+              <span class="pb-ico">✦</span>
+              <div class="pb-text">
+                <b>V5 资源卡 AI 免审核直写管线已就绪</b>
+                <span>高容错、零打断：自动写入「它是什么 / 有什么用」与匹配标签，完整保留人工笔记与人工标签，随时可单卡重跑。</span>
+              </div>
+            </div>
+            <div class="pb-steps">
+              <span class="pb-step">1. 快捷保存入库</span>
+              <span class="pb-arrow">→</span>
+              <span class="pb-step">2. 公开链接读取</span>
+              <span class="pb-arrow">→</span>
+              <span class="pb-step">3. 免审核直写字段与标签</span>
+              <span class="pb-arrow">→</span>
+              <span class="pb-step">4. 周期盘点激活</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- 左卡：资源判断依据（核心上下文） -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">◈ 资源判断依据</span>
+                <span class="pill accent">与首页实时同步</span>
+              </div>
+              <div class="card-body">
+                <label class="field">
+                  <span class="field-label">
+                    1. 长期看重什么？
+                    <small>愿景、价值观、筛选资料的原则</small>
+                  </span>
+                  <textarea class="textarea" rows="3">偏爱高复用、可落地的工程实践与清晰架构设计，重视一线真实案例与一手文档，拒绝空泛概念堆砌。</textarea>
+                </label>
+
+                <label class="field">
+                  <span class="field-label">
+                    2. 现在在解决什么？
+                    <small>近期战略目标、项目重点或正在研究的问题</small>
+                  </span>
+                  <textarea class="textarea" rows="3">推进知源 V5 瘦身版与 JS 智能体一体机产品方案，重点打磨高密度桌面交互、AI 自动直写管线与 B 端渠道叙事。</textarea>
+                </label>
+
+                <label class="field">
+                  <span class="field-label">
+                    3. 补充个人背景片段（可选）
+                    <small>可粘贴 Obsidian 方向摘要或行业角色，仅本地保存</small>
+                  </span>
+                  <textarea class="textarea" rows="2" placeholder="例：独立产品与 AI 工具构建者，日常使用 Obsidian 管理长期日记与任务，知源专注资源资产沉淀与策展交付。">独立产品与 AI 工具构建者；Obsidian 承接完整日记与任务，知源只留用于资源筛选与复用的核心上下文。</textarea>
+                </label>
+              </div>
+            </div>
+
+            <!-- 右卡：AI 模型接入配置 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">⚡ 模型接入配置</span>
+                <span class="pill ok">仅存本机 zy_ai_v1</span>
+              </div>
+              <div class="card-body">
+                <label class="field">
+                  <span class="field-label">API 地址（baseUrl）<small>支持任意 OpenAI 兼容接口</small></span>
+                  <input class="input" type="text" value="https://api.deepseek.com/v1" />
+                </label>
+                <label class="field">
+                  <span class="field-label">API Key<small>独立加密键存储，绝不随数据包外发</small></span>
+                  <input class="input" type="password" value="sk-••••••••••••••••••••••••••••" />
+                </label>
+                <label class="field">
+                  <span class="field-label">推理模型<small>推荐速度快、性价比高的通用模型</small></span>
+                  <input class="input" type="text" value="deepseek-chat" />
+                </label>
+                <div class="grid-2">
+                  <label class="field">
+                    <span class="field-label">投料深度</span>
+                    <select class="select">
+                      <option>经济档（省 Token · 适合批量）</option>
+                      <option selected>标准档（速度与准确均衡）</option>
+                      <option>深度档（完整正文与 README）</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">批量并发上限</span>
+                    <select class="select">
+                      <option>2 路并行（平稳限流）</option>
+                      <option selected>3 路并行（推荐）</option>
+                      <option>5 路并行（极速直写）</option>
+                    </select>
+                  </label>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+                  <button type="button" class="btn-ghost">↓ 拉取模型列表</button>
+                  <button type="button" class="btn-primary">⚡ 测试连接</button>
+                  <span style="font-size:11.5px; color:var(--success); font-weight:600;">✓ 连通成功 · 响应 380ms</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 第三卡：免审核 AI 自动化与盘点策略 -->
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">✦ 免审核 AI 自动化策略</span>
+              <span class="card-desc">控制网页采集、链接读取、打标与全库周期激活的自动行为</span>
+            </div>
+            <div class="card-body">
+              <div class="grid-2">
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>采集后免审核自动直写</b>
+                    <span>网页浮层或应用内保存资源后，自动后台补齐「它是什么 / 有什么用」与标签，无需人工确认。</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>打开新标签页自动续跑队列</b>
+                    <span>检测上次未完成或失败的待赋能资源卡，自动断点续跑并去重，保证资源库零积压。</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>公开链接与开源 README 自动读取</b>
+                    <span>自动抓取公开网页正文或 GitHub README，标注读取日期与范围；遇登录墙明确提示并保留原笔记。</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>标签直写：优先复用词表 + 保护人工标签</b>
+                    <span>AI 仅追加 2–4 个高置信度标签，绝不删除或覆盖你手动打上的标签。</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <label class="field">
+                  <span class="field-label">首页「今日值得重用」激活周期</span>
+                  <select class="select">
+                    <option selected>每日打开新标签页自动刷新（推荐）</option>
+                    <option>每周一刷新一批</option>
+                    <option>仅手动点击「换一批」刷新</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">单次激活推荐张数</span>
+                  <select class="select">
+                    <option selected>3 张（克制高信噪比）</option>
+                    <option>4 张</option>
+                    <option>6 张</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">高价值冷却判定阈值</span>
+                  <select class="select">
+                    <option>14 天未调出</option>
+                    <option selected>30 天未调出（默认）</option>
+                    <option>60 天未调出</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="hint-bar">
+            <strong>隐私与发送边界：</strong>全库统计与冷却计算全部在本地完成；仅在你触发 AI 赋能或盘点时，将允许读取的标题、链接正文摘要及你的「判断依据」发往你自行配置的模型，本地附件本体与 API Key 永不离开本机。
+          </div>
+        </section>
+
+        <!-- =======================================================
+             面板 2：资源卡字段与视图（彻底退役 6 卡型，聚焦资源卡）
+             ======================================================= -->
+        <section class="panel panel-resource" aria-label="资源卡字段与视图">
+          <div class="page-head">
+            <div>
+              <h1>资源卡字段与视图</h1>
+              <p>精简聚焦资源卡核心信息模型，支持人机双写「它是什么 / 有什么用」，实时预览列表、卡片与时间轴三种视图。</p>
+            </div>
+            <span class="pill accent">旧任务 / 选题 / 好奇心模型已退役</span>
+          </div>
+
+          <div class="grid-split">
+            <!-- 左：字段排序与显隐 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">◫ 资源卡字段列表</span>
+                <span class="card-desc">拖拽调整顺序 · 开关控制首页显示</span>
+              </div>
+              <div class="card-body" style="gap:8px;">
+                <div class="field-row core">
+                  <span class="drag-handle">⋮⋮</span>
+                  <div class="fr-main">
+                    <b>它是什么 <span class="pill accent">人机双写</span></b>
+                    <small>一句话定义该资源的核心定位、类型与来源范围</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="field-row core">
+                  <span class="drag-handle">⋮⋮</span>
+                  <div class="fr-main">
+                    <b>有什么用 <span class="pill accent">人机双写</span></b>
+                    <small>结合你的判断依据，说明适用场景、上手路径与注意边界</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="field-row">
+                  <span class="drag-handle">⋮⋮</span>
+                  <div class="fr-main">
+                    <b>标签（人工 + ✦AI）</b>
+                    <small>区分人工标签与 AI 自动直写标签，点击即可筛选</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="field-row">
+                  <span class="drag-handle">⋮⋮</span>
+                  <div class="fr-main">
+                    <b>原文域名与直达链接</b>
+                    <small>支持双击卡片或点击直达按钮秒开原文</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="field-row">
+                  <span class="drag-handle">⋮⋮</span>
+                  <div class="fr-main">
+                    <b>复用计数与策展引用</b>
+                    <small>显示累计调出次数与当前关联的策展台数量</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="field-row">
+                  <span class="drag-handle">⋮⋮</span>
+                  <div class="fr-main">
+                    <b>入库日期与最近调出</b>
+                    <small>时间轴视图按入库日期自动聚合分组</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="field-row">
+                  <span class="drag-handle">⋮⋮</span>
+                  <div class="fr-main">
+                    <b>AI 读取范围与日期徽标</b>
+                    <small>标明「全文可读 / README / 仅标题」便于判断可信度</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row" style="margin-top:6px;">
+                  <div class="sr-info">
+                    <b>时间轴视图默认每行卡数</b>
+                    <span>与资源库时间轴视图联动（支持 4–6 卡自由切换）</span>
+                  </div>
+                  <select class="select" style="width:120px;">
+                    <option>4 卡 / 行</option>
+                    <option selected>5 卡 / 行</option>
+                    <option>6 卡 / 行</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右：三视图实时预览 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">◉ 实时预览</span>
+                <div class="seg-tabs">
+                  <label class="seg-tab" for="pv-card">卡片视图</label>
+                  <label class="seg-tab" for="pv-list">列表视图</label>
+                  <label class="seg-tab" for="pv-timeline">时间轴</label>
+                </div>
+              </div>
+              <div class="card-body">
+                <!-- 卡片视图预览 -->
+                <div class="pv-pane pv-card-pane">
+                  <div class="mock-res-card">
+                    <div class="mock-res-top">
+                      <span class="mock-res-title">Building Effective Agents · 工程实践指南</span>
+                      <span class="pill ok">✦ 已赋能</span>
+                    </div>
+                    <div class="mock-kv">
+                      <span>它是什么</span>
+                      <p>Anthropic 官方发布的 Agent 工程架构指南（全文可读 · 12-09）。</p>
+                    </div>
+                    <div class="mock-kv">
+                      <span>有什么用</span>
+                      <p>设计知源 V5 自动打标与批量直写管线时作为路由/并行模式的第一原则清单。</p>
+                    </div>
+                    <div class="mock-tags">
+                      <span class="tag-chip">#工作流架构</span>
+                      <span class="tag-chip ai">✦ #工程实践</span>
+                      <span class="tag-chip ai">✦ #编排范式</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-3);">
+                      <span>anthropic.com</span>
+                      <span>调用 14 次 · 策展 2 · 2026-12-09</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 列表视图预览 -->
+                <div class="pv-pane pv-list-pane">
+                  <div class="mock-res-card" style="padding:10px 12px; gap:6px;">
+                    <div class="mock-res-top">
+                      <span class="mock-res-title" style="font-size:12.5px;">Building Effective Agents · 工程实践指南</span>
+                      <span style="font-size:11px; color:var(--text-3);">anthropic.com · 调用 14 次 · 策展 2</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                      <strong>用途：</strong>设计知源 V5 自动打标与批量直写管线时作为路由/并行模式的第一原则清单。
+                    </div>
+                    <div class="mock-tags">
+                      <span class="tag-chip">#工作流架构</span>
+                      <span class="tag-chip ai">✦ #工程实践</span>
+                      <span class="pill ok" style="padding:1px 6px; font-size:10.5px;">✦ 已赋能</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 时间轴视图预览 -->
+                <div class="pv-pane pv-timeline-pane">
+                  <div style="font-size:11.5px; font-weight:700; color:var(--accent-ink);">● 12 月 9 日 · 2 张资源（5 卡网格）</div>
+                  <div class="grid-2" style="gap:8px;">
+                    <div class="mock-res-card" style="padding:10px; gap:6px;">
+                      <span class="mock-res-title" style="font-size:12px;">Building Effective Agents</span>
+                      <span style="font-size:11px; color:var(--text-2);">Agent 编排路由与并行模式第一原则。</span>
+                      <span style="font-size:10.5px; color:var(--text-3);">调用 14 · ✦ 已赋能</span>
+                    </div>
+                    <div class="mock-res-card" style="padding:10px; gap:6px;">
+                      <span class="mock-res-title" style="font-size:12px;">Local-First Software 七条准则</span>
+                      <span style="font-size:11px; color:var(--text-2);">评审本地优先与云端三方合并的校验标准。</span>
+                      <span style="font-size:10.5px; color:var(--text-3);">调用 6 · ✦ 已赋能</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="hint-bar" style="margin-top:4px;">
+                  首页默认交互保持不变：<strong>单击卡片打开精简详情抽屉</strong>，<strong>双击直达原文</strong>，悬停右上角可一键触发单卡 AI 刷新。
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             面板 3：两级标签体系（纯资源卡）
+             ======================================================= -->
+        <section class="panel panel-tags" aria-label="两级标签体系">
+          <div class="page-head">
+            <div>
+              <h1>两级标签体系</h1>
+              <p>资源卡打标与 AI 自动直写的唯一词表来源；拖拽根标签可挂载为子标签，AI 自动直写优先从此词表匹配。</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-ghost">✦ AI 标签秩序体检</button>
+              <button type="button" class="btn-primary">＋ 新建根标签</button>
+            </div>
+          </div>
+
+          <div class="grid-split">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title"># 标签树（24 个）</span>
+                <span class="card-desc">双击改名 · 拖拽设子级</span>
+              </div>
+              <div class="card-body" style="gap:3px;">
+                <div class="tag-tree-row active"><span>▾ #AI工作流</span><span class="nav-pill ok">38 卡</span></div>
+                <div class="tag-tree-row sub"><span>#AI工作流/编排范式</span><span class="nav-pill">16 卡</span></div>
+                <div class="tag-tree-row sub"><span>#AI工作流/提示工程</span><span class="nav-pill">12 卡</span></div>
+                <div class="tag-tree-row"><span>▾ #设计系统</span><span class="nav-pill">29 卡</span></div>
+                <div class="tag-tree-row sub"><span>#设计系统/桌面交互</span><span class="nav-pill">15 卡</span></div>
+                <div class="tag-tree-row sub"><span>#设计系统/色彩与暗色</span><span class="nav-pill">14 卡</span></div>
+                <div class="tag-tree-row"><span>▸ #产品与增长</span><span class="nav-pill">21 卡</span></div>
+                <div class="tag-tree-row"><span>▸ #本地优先架构</span><span class="nav-pill">14 卡</span></div>
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                  <button type="button" class="btn-ghost" style="flex:1;">⤓ 从资源卡收纳裸标签</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">#AI工作流 · 38 张资源卡</span>
+                <button type="button" class="btn-primary" style="padding:4px 10px; font-size:11.5px;">✦ 整组 AI 免审核赋能</button>
+              </div>
+              <div class="card-body" style="gap:8px;">
+                <input class="input" type="text" placeholder="在当前标签下搜索标题、用途或域名…" />
+                <div class="tag-res-row">
+                  <div>
+                    <b>Building Effective Agents · 工程实践指南</b>
+                    <small>anthropic.com · 调用 14 次 · 策展 2 · ✦ 已赋能</small>
+                  </div>
+                  <button type="button" class="btn-ghost" style="padding:4px 8px;">详情</button>
+                </div>
+                <div class="tag-res-row">
+                  <div>
+                    <b>MCP Protocol Specification · 工具编排协议</b>
+                    <small>modelcontextprotocol.io · 调用 9 次 · 策展 1 · ✦ 已赋能</small>
+                  </div>
+                  <button type="button" class="btn-ghost" style="padding:4px 8px;">详情</button>
+                </div>
+                <div class="tag-res-row">
+                  <div>
+                    <b>Spacedesign 浏览器扩展 · 网页设计规范提取</b>
+                    <small>spacedesign.dev · 调用 0 次 · 待 AI 赋能</small>
+                  </div>
+                  <button type="button" class="btn-primary" style="padding:4px 8px;">✦ 直写</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             面板 4：数据、附件与云同步
+             ======================================================= -->
+        <section class="panel panel-data" aria-label="数据、附件与云同步">
+          <div class="page-head">
+            <div>
+              <h1>数据、附件与云同步</h1>
+              <p>数据包备份与书签直入资源池、本地 IndexedDB 附件迁移、Supabase 云端三方合并。</p>
+            </div>
+            <div class="seg-tabs">
+              <label class="seg-tab" for="dm-pkg">数据包与书签</label>
+              <label class="seg-tab" for="dm-assets">本地附件 (14)</label>
+              <label class="seg-tab" for="dm-cloud">云同步</label>
+            </div>
+          </div>
+
+          <!-- 子页签 1：数据包 -->
+          <div class="dm-pane dm-pkg-pane">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">⛁ 知源调度台数据包</span>
+                <span class="pill ok">兼容 V4.15 历史包无损导入</span>
+              </div>
+              <div class="card-body">
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>导出全量数据包（JSON）</b>
+                    <span>包含全部资源卡、常用夹、标签树、策展台与近 5000 条事件；不含 API Key 与附件本体。</span>
+                  </div>
+                  <button type="button" class="btn-primary">↑ 导出数据包</button>
+                </div>
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>导入数据包（按 ID 并集合并）</b>
+                    <span>导入前自动下载一份本机安全备份；V4 方向台旧数据仅做静默封存，不会重新污染 V5 界面。</span>
+                  </div>
+                  <button type="button" class="btn-ghost">选择 JSON 文件</button>
+                </div>
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>30 天未备份自动提醒</b>
+                    <span>上次导出：2 天前 · 当前占用 1.84 MB</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">★ 浏览器书签一键入库</span>
+                <span class="pill accent">导入后可一键 AI 批量直写</span>
+              </div>
+              <div class="card-body">
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>导入 Netscape 书签 HTML</b>
+                    <span>文件夹路径自动转为两级标签，有效链接直接进入资源卡库，导入完成可立刻触发批量 AI 赋能。</span>
+                  </div>
+                  <button type="button" class="btn-primary">选择书签 HTML</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 子页签 2：附件管理 -->
+          <div class="dm-pane dm-assets-pane">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">📎 本地附件（14 个 · 18.6 MB）</span>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn-ghost">导入附件包 ZIP</button>
+                  <button type="button" class="btn-primary">↓ 整体打包下载</button>
+                </div>
+              </div>
+              <div class="card-body" style="gap:0;">
+                <div class="tbl-head"><span>附件名称</span><span>所属卡片</span><span>类型 / 体积</span><span>状态</span></div>
+                <div class="tbl-row">
+                  <b>v5-architecture-diagram.png</b>
+                  <span>知源 V5 架构演进笔记（资源卡）</span>
+                  <span>PNG · 1.2 MB</span>
+                  <span><span class="pill ok">正常</span></span>
+                </div>
+                <div class="tbl-row">
+                  <b>anthropic-agents-guide.pdf</b>
+                  <span>Building Effective Agents（资源卡）</span>
+                  <span>PDF · 3.8 MB</span>
+                  <span><span class="pill ok">正常</span></span>
+                </div>
+                <div class="tbl-row" style="border-bottom:0;">
+                  <b>channel-deck-preview.png</b>
+                  <span>JS 智能体一体机（策展台）</span>
+                  <span>PNG · 2.4 MB</span>
+                  <span><span class="pill ok">正常</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 子页签 3：云同步 -->
+          <div class="dm-pane dm-cloud-pane">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">☁ Supabase 云同步（三方合并）</span>
+                <span class="pill ok"><i class="dot ok"></i> 已登录 · 3 分钟前同步</span>
+              </div>
+              <div class="card-body">
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>自动云同步</b>
+                    <span>资源卡、标签、常用夹与策展台变更后自动增量合并，保护断网离线修改。</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn-primary">⇅ 立即双向同步</button>
+                  <button type="button" class="btn-ghost">查看同步历史</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             面板 5：扩展采集与快捷键
+             ======================================================= -->
+        <section class="panel panel-ext" aria-label="扩展采集与快捷键">
+          <div class="page-head">
+            <div>
+              <h1>扩展采集与快捷键</h1>
+              <p>配置浏览器网页快捷浮层采集与高频键盘导航，保持「先保存、后自动直写」的零阻力采集体验。</p>
+            </div>
+            <button type="button" class="btn-primary">↗ 打开浏览器快捷键页</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><span class="card-title">⤓ 网页快捷浮层采集</span></div>
+              <div class="card-body">
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>浮层保存后立刻触发免审核 AI 直写</b>
+                    <span>在任意网页按快捷键保存资源，后台自动补齐用途说明与标签，不阻塞当前浏览。</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>自动去重提醒</b>
+                    <span>同一 URL 已在资源库中时，浮层直接提示原卡复用次数并支持打开原卡。</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="card-title">⌘ 核心快捷键</span></div>
+              <div class="card-body" style="gap:8px;">
+                <div class="setting-row">
+                  <div class="sr-info"><b>任意网页快速采集当前页</b><span>呼出知源浮层保存资源卡</span></div>
+                  <div><span class="kbd">Alt</span> + <span class="kbd">S</span></div>
+                </div>
+                <div class="setting-row">
+                  <div class="sr-info"><b>展开 / 收起左侧模块</b><span>在资源库、盘点与设置页通用</span></div>
+                  <div><span class="kbd">Alt</span> + <span class="kbd">B</span></div>
+                </div>
+                <div class="setting-row">
+                  <div class="sr-info"><b>全局搜索资源卡</b><span>秒搜标题、用途、域名与标签</span></div>
+                  <div><span class="kbd">⌘</span> + <span class="kbd">K</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             面板 6：回收站
+             ======================================================= -->
+        <section class="panel panel-recycle" aria-label="回收站">
+          <div class="page-head">
+            <div>
+              <h1>回收站</h1>
+              <p>误删的资源卡与策展卡会暂存于此，支持一键还原或彻底清理。</p>
+            </div>
+            <button type="button" class="btn-danger">清空全部（4）</button>
+          </div>
+
+          <div class="card">
+            <div class="card-body" style="gap:8px;">
+              <div class="tag-res-row">
+                <div>
+                  <b>旧版竞品定价调研链接（资源卡）</b>
+                  <small>删除于 2 天前 · 原标签 #产品与增长</small>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-ghost" style="padding:4px 9px;">还原</button>
+                  <button type="button" class="btn-danger" style="padding:4px 9px;">彻底删除</button>
+                </div>
+              </div>
+              <div class="tag-res-row">
+                <div>
+                  <b>2025 临时测试工具合集（资源卡）</b>
+                  <small>删除于 6 天前 · 原标签 #AI工作流</small>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-ghost" style="padding:4px 9px;">还原</button>
+                  <button type="button" class="btn-danger" style="padding:4px 9px;">彻底删除</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             面板 7：回滚与关于知源
+             ======================================================= -->
+        <section class="panel panel-system" aria-label="回滚与关于知源">
+          <div class="page-head">
+            <div>
+              <h1>回滚与关于知源</h1>
+              <p>查看本机存储健康、版本更新日志，以及受保护的重置与一键回滚隔离区。</p>
+            </div>
+            <span class="pill accent">V5.0 · 瘦身旗舰架构</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><span class="card-title">◈ 关于知源调度台 V5</span></div>
+              <div class="card-body">
+                <p style="margin:0; font-size:12.5px; color:var(--text-2); line-height:1.65;">
+                  知源 V5 聚焦「资源卡采集 → 免审核 AI 赋能 → 高频复用与周期激活 → 策展台交付」的纯净闭环。本机优先，数据完全归属你本人。
+                </p>
+                <div class="grid-2">
+                  <div class="setting-row" style="flex-direction:column; align-items:flex-start; gap:3px;">
+                    <span style="font-size:11px; color:var(--text-3);">当前版本</span>
+                    <b style="font-size:14px;">V5.0.0（feat/slim-iteration）</b>
+                  </div>
+                  <div class="setting-row" style="flex-direction:column; align-items:flex-start; gap:3px;">
+                    <span style="font-size:11px; color:var(--text-3);">本机存储占用</span>
+                    <b style="font-size:14px;">1.84 MB · 无上限配额</b>
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn-ghost">查看更新日志</button>
+                  <button type="button" class="btn-ghost">使用手册</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="border-color: color-mix(in srgb, var(--danger) 30%, var(--border));">
+              <div class="card-head">
+                <span class="card-title" style="color:var(--danger);">⚠ 重置与一键回滚（隔离区）</span>
+                <span class="pill warn">高危操作</span>
+              </div>
+              <div class="card-body">
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>先导出安全备份</b>
+                    <span>执行任何重置前，强烈建议先导出完整数据包与附件包。</span>
+                  </div>
+                  <label class="btn-ghost" for="sec-data">去导出</label>
+                </div>
+                <div class="setting-row">
+                  <div class="sr-info">
+                    <b>清空本机数据并重置</b>
+                    <span>将清空本机资源卡、标签与策展台并恢复初始空库状态。</span>
+                  </div>
+                  <button type="button" class="btn-danger">重置本机数据</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -62,7 +62,7 @@ const widthOf = (score: number, max: number): string =>
 
       <div class="zyx-tail">
         <b>读法</b>
-        <p>每个维度先按分项原始分求和，再四舍五入到整数；总分是五个维度最终分之和，范围 0–100。全部数据来自本机卡片、事件、三件事槽位与资源关系表，不联网、不使用账号画像。</p>
+        <p>每个维度先按分项原始分求和，再四舍五入到整数；总分是五个维度最终分之和，范围 0–100。全部数据来自本机资源卡、常用夹、标签与策展台引用记录，不联网、不使用账号画像。</p>
         <div class="zyx-grades">
           <span v-for="band in ZHIYUAN_GRADE_BANDS" :key="band.key">{{ band.rangeLabel }} {{ band.name }}</span>
         </div>

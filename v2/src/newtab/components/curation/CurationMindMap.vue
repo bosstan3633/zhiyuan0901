@@ -9,6 +9,7 @@ import EmptyState from '@/shared/components/EmptyState.vue'
 import { showToast } from '@/shared/components/toast'
 import CurationMindNode from './CurationMindNode.vue'
 import CurationAssetStrip from './CurationAssetStrip.vue'
+import { isResourceEnriched } from '@/shared/ai/resourceAutoEnrich'
 import { setOverlayFsHost } from '@/shared/utils/overlayHost'
 import { useCanvasHandPan } from '@/newtab/composables/useCanvasHandPan'
 import type { Category, ResourceCard, TopicCard, TopicStatusDef } from '@/shared/models'
@@ -47,6 +48,8 @@ const props = defineProps<{
   historyEntries: CurationHistoryEntry[]
   currentHistoryId: string
   hideBar?: boolean
+  enrichingNodeId?: string
+  enrichBusy?: boolean
   remoteDownloader?: (meta: import('@/shared/models').AssetMeta) => Promise<Blob | null>
 }>()
 
@@ -59,6 +62,7 @@ const emit = defineEmits<{
   'update-description': [node: Category, value: string]
   'link-resource': [node: Category]
   'unlink-resource': [nodeId: string, card: ResourceCard]
+  'enrich-node': [nodeId: string]
   'open-resource': [card: ResourceCard]
   'open-resource-link': [card: ResourceCard]
   'open-resource-context': [event: MouseEvent, card: ResourceCard]
@@ -451,6 +455,12 @@ onBeforeUnmount(() => {
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => { /* 卸载后浏览器可能已退出 */ })
 })
 
+const thesisPendingCount = computed(() => props.thesisCards.filter(c => !isResourceEnriched(c)).length)
+
+function cardSummary(card: ResourceCard): string {
+  return (card.usageScenario || card.description || '').trim()
+}
+
 function toggleHelp(): void {
   helpOpen.value = !helpOpen.value
 }
@@ -568,13 +578,22 @@ defineExpose({
             <!-- 需求2：中心论点的关联资源（突出显示 + 可解除关联） -->
             <div v-if="thesis && thesisCards.length" class="thesis-resources">
               <span v-for="card in thesisCards" :key="card.id" class="mind-resource thesis-resource" v-pressable
+                :class="{ 'is-enriched': isResourceEnriched(card) }"
                 :data-rid="card.id"
-                :title="card.title + '；单击打开详情，双击打开链接'"
+                :title="`${card.title}${cardSummary(card) ? '｜' + cardSummary(card) : ''}；单击打开详情，双击打开原文`"
                 @click.stop="emit('open-resource', card)"
                 @dblclick.stop="emit('open-resource-link', card)">
-                <span class="mind-resource-dot" :data-source="card.sourceType || 'personal'"></span>
-                <span class="mind-resource-title">{{ card.title }}</span>
-                <button class="mind-resource-remove" type="button" title="解除与中心论点的关联（资源卡池源卡保留）"
+                <span class="mind-resource-body">
+                  <span class="mind-resource-head">
+                    <span class="mind-resource-dot" :data-source="card.sourceType || 'personal'"></span>
+                    <span class="mind-resource-title">{{ card.title }}</span>
+                    <span class="mind-resource-ai" :class="isResourceEnriched(card) ? 'done' : 'pending'" :title="isResourceEnriched(card) ? '已完成 AI 赋能' : '待 AI 赋能'">
+                      {{ isResourceEnriched(card) ? '✦' : '待赋能' }}
+                    </span>
+                  </span>
+                  <span v-if="cardSummary(card)" class="mind-resource-use">{{ cardSummary(card) }}</span>
+                </span>
+                <button class="mind-resource-remove" type="button" title="解除与中心论点的关联（资源库源卡保留）"
                   aria-label="解除关联" @click.stop="emit('unlink-thesis', card)">×</button>
               </span>
             </div>
@@ -584,7 +603,13 @@ defineExpose({
               </button>
               <button v-if="thesis" class="mind-add mind-resource-cta mind-resource-cta-foot" type="button"
                 @click.stop="emit('link-thesis')">
-                <Icon name="link" :size="13"/> 继续关联资源
+                <Icon name="link" :size="13"/> 关联资源卡
+              </button>
+              <button v-if="thesis && thesisPendingCount > 0" class="mind-add ai-enrich" type="button"
+                :disabled="enrichBusy && enrichingNodeId !== 'root'"
+                title="免人工审核，AI 自动补全中心论点待处理资源"
+                @click.stop="emit('enrich-node', 'root')">
+                <Icon name="sparkle" :size="12"/> {{ enrichingNodeId === 'root' ? '赋能中…' : `赋能 ${thesisPendingCount} 张` }}
               </button>
             </div>
             <CurationAssetStrip v-if="thesis" :assets="thesis.assets || []" node-id="root" selected
@@ -598,6 +623,7 @@ defineExpose({
             <CurationMindNode v-for="node in roots" :key="node.id" :node="node" :nodes="nodes"
               :selected-id="selectedId" :edit-request-id="editRequestId" :edit-request-seq="editRequestSeq"
               :cards-by-cat="cardsByCat" :topics="topics" :topic-statuses="topicStatuses" :search-query="searchQuery"
+              :enriching-node-id="enrichingNodeId" :enrich-busy="enrichBusy"
               :remote-downloader="remoteDownloader"
               :keyboard-drag-source="keyboardDragSource" :keyboard-drag-target="keyboardDragTarget"
               :reveal-id="revealId"
@@ -608,6 +634,7 @@ defineExpose({
               @update-description="(n, v) => emit('update-description', n, v)"
               @link-resource="emit('link-resource', $event)"
               @unlink-resource="(nodeId, card) => emit('unlink-resource', nodeId, card)"
+              @enrich-node="emit('enrich-node', $event)"
               @open-resource="emit('open-resource', $event)"
               @open-resource-link="emit('open-resource-link', $event)"
               @open-resource-context="(e, card) => emit('open-resource-context', e, card)"

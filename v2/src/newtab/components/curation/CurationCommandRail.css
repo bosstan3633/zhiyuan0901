@@ -504,6 +504,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cur-ol-legacy-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-4);
+  opacity: 0.7;
+}
 .cur-ol-count {
   flex: none;
   min-width: 18px;

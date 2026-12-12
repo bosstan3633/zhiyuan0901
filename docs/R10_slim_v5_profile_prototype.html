@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知源调度台 V5 · 知源品牌页（资源盘点与资产驾驶舱）高保真原型</title>
+<style>
+  /* 四套主题变量（与 V5 首页像素级统一，纯 CSS Radio 驱动） */
+  .app-root {
+    --bg: #F2F7FA;
+    --surface: #FFFFFF;
+    --surface-2: #EAF3F8;
+    --surface-3: #E1EEF5;
+    --border: rgba(14, 122, 166, 0.11);
+    --border-strong: rgba(14, 122, 166, 0.24);
+    --ink: #0F2330;
+    --ink-2: #425B6B;
+    --ink-3: #7890A0;
+    --accent: #0E7AA6;
+    --accent-hover: #0B668C;
+    --accent-light: #E2F2F8;
+    --accent-ink: #085E82;
+    --ai-bg: #EEF6FF;
+    --ai-border: rgba(14, 122, 166, 0.20);
+    --ok: #0F8A5F;
+    --ok-bg: #E7F7F0;
+    --warn: #B76E00;
+    --warn-bg: #FFF5E2;
+    --danger: #C93B3B;
+    --heat-0: #E4EFF5;
+    --heat-1: #C2E1EF;
+    --heat-2: #8CC6DF;
+    --heat-3: #4BA3C7;
+    --heat-4: #157AA6;
+    --shadow-sm: 0 1px 2px rgba(15, 35, 48, 0.04);
+    --shadow-md: 0 6px 20px rgba(15, 35, 48, 0.07);
+    --shadow-drawer: -12px 0 36px rgba(15, 35, 48, 0.12);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 15px;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+  }
+
+  #theme-apple:checked ~ .app-root {
+    --bg: #F3F7FA;
+    --surface: #FFFFFF;
+    --surface-2: #EDF4F8;
+    --surface-3: #E3EEF5;
+    --border: rgba(15, 111, 158, 0.10);
+    --border-strong: rgba(15, 111, 158, 0.22);
+    --ink: #111827;
+    --ink-2: #4B5563;
+    --ink-3: #838E9E;
+    --accent: #0F6F9E;
+    --accent-hover: #0C5C84;
+    --accent-light: #E7F4FA;
+    --accent-ink: #0B5F88;
+    --ai-bg: #F0F7FC;
+    --ai-border: rgba(15, 111, 158, 0.19);
+    --heat-0: #E7F0F5;
+    --heat-1: #C6E0EE;
+    --heat-2: #8AC2DE;
+    --heat-3: #4799C2;
+    --heat-4: #0F6F9E;
+  }
+
+  #theme-notion:checked ~ .app-root {
+    --bg: #F7F6F1;
+    --surface: #FFFEFA;
+    --surface-2: #F1EFE7;
+    --surface-3: #E8E5DA;
+    --border: rgba(55, 53, 47, 0.10);
+    --border-strong: rgba(55, 53, 47, 0.20);
+    --ink: #24231F;
+    --ink-2: #57544C;
+    --ink-3: #8A867C;
+    --accent: #0B668F;
+    --accent-hover: #095578;
+    --accent-light: #E7F2F7;
+    --accent-ink: #085678;
+    --ai-bg: #EDF4F7;
+    --ai-border: rgba(11, 102, 143, 0.19);
+    --heat-0: #EAE7DD;
+    --heat-1: #C9DFE9;
+    --heat-2: #8EBFD4;
+    --heat-3: #4A92B2;
+    --heat-4: #0B668F;
+  }
+
+  #theme-raycast:checked ~ .app-root {
+    --bg: #080A0D;
+    --surface: #11161C;
+    --surface-2: #171D25;
+    --surface-3: #1E2631;
+    --border: rgba(168, 221, 245, 0.11);
+    --border-strong: rgba(168, 221, 245, 0.24);
+    --ink: #EDF4F8;
+    --ink-2: #9FB3C3;
+    --ink-3: #6C8090;
+    --accent: #1579AD;
+    --accent-hover: #1D8CC6;
+    --accent-light: rgba(21, 121, 173, 0.22);
+    --accent-ink: #A8DDF5;
+    --ai-bg: rgba(21, 121, 173, 0.14);
+    --ai-border: rgba(168, 221, 245, 0.22);
+    --ok: #36C28F;
+    --ok-bg: rgba(54, 194, 143, 0.14);
+    --warn: #F0B44C;
+    --warn-bg: rgba(240, 180, 76, 0.14);
+    --danger: #F06A6A;
+    --heat-0: #182029;
+    --heat-1: #16374B;
+    --heat-2: #195678;
+    --heat-3: #1E79A8;
+    --heat-4: #3FA6DB;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sr-state { position: fixed; opacity: 0; pointer-events: none; width: 0; height: 0; }
+  button, input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+  button, label.btn-like { cursor: pointer; user-select: none; }
+  button { border: none; background: transparent; }
+
+  /* 主题按钮激活态 */
+  #theme-oppo:checked ~ .app-root label[for="theme-oppo"],
+  #theme-apple:checked ~ .app-root label[for="theme-apple"],
+  #theme-notion:checked ~ .app-root label[for="theme-notion"],
+  #theme-raycast:checked ~ .app-root label[for="theme-raycast"] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* 侧栏折叠 */
+  #toggle-sidebar:checked ~ .app-root .sidebar {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0;
+    overflow: hidden;
+    border-right: none;
+    pointer-events: none;
+  }
+
+  /* 四大盘点视角切换 */
+  .lens-panel { display: none; flex-direction: column; gap: 14px; }
+  #lens-overview:checked ~ .app-root .panel-overview,
+  #lens-quality:checked ~ .app-root .panel-quality,
+  #lens-lifecycle:checked ~ .app-root .panel-lifecycle,
+  #lens-timeline:checked ~ .app-root .panel-timeline {
+    display: flex;
+  }
+
+  #lens-overview:checked ~ .app-root label.lens-btn[for="lens-overview"],
+  #lens-quality:checked ~ .app-root label.lens-btn[for="lens-quality"],
+  #lens-lifecycle:checked ~ .app-root label.lens-btn[for="lens-lifecycle"],
+  #lens-timeline:checked ~ .app-root label.lens-btn[for="lens-timeline"] {
+    background: var(--surface);
+    color: var(--accent-ink);
+    box-shadow: var(--shadow-sm);
+  }
+  #lens-overview:checked ~ .app-root label.lens-btn[for="lens-overview"] .lens-ico,
+  #lens-quality:checked ~ .app-root label.lens-btn[for="lens-quality"] .lens-ico,
+  #lens-lifecycle:checked ~ .app-root label.lens-btn[for="lens-lifecycle"] .lens-ico,
+  #lens-timeline:checked ~ .app-root label.lens-btn[for="lens-timeline"] .lens-ico {
+    background: var(--accent-light);
+    color: var(--accent-ink);
+  }
+
+  #lens-overview:checked ~ .app-root label.seg-tab[for="lens-overview"],
+  #lens-quality:checked ~ .app-root label.seg-tab[for="lens-quality"],
+  #lens-lifecycle:checked ~ .app-root label.seg-tab[for="lens-lifecycle"],
+  #lens-timeline:checked ~ .app-root label.seg-tab[for="lens-timeline"] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* AI 全库盘点结论横幅 */
+  .ai-insight-banner { display: none; }
+  #toggle-ai-banner:checked ~ .app-root .ai-insight-banner { display: flex; }
+
+  /* 沉睡三桶切换 */
+  .bucket-panel { display: none; flex-direction: column; gap: 10px; }
+  #bucket-cooling:checked ~ .app-root .bucket-cooling,
+  #bucket-cold:checked ~ .app-root .bucket-cold,
+  #bucket-archived:checked ~ .app-root .bucket-archived {
+    display: flex;
+  }
+  #bucket-cooling:checked ~ .app-root label[for="bucket-cooling"],
+  #bucket-cold:checked ~ .app-root label[for="bucket-cold"],
+  #bucket-archived:checked ~ .app-root label[for="bucket-archived"] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* 右侧三态抽屉 */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 35, 48, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 40;
+  }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 500px;
+    max-width: 94vw;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-drawer);
+    transform: translateX(100%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+  #drawer-card:checked ~ .app-root .drawer-backdrop,
+  #drawer-index:checked ~ .app-root .drawer-backdrop,
+  #drawer-weekly:checked ~ .app-root .drawer-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #drawer-card:checked ~ .app-root .drawer-card,
+  #drawer-index:checked ~ .app-root .drawer-index,
+  #drawer-weekly:checked ~ .app-root .drawer-weekly {
+    transform: translateX(0);
+  }
+
+  /* 顶栏 */
+  .topbar {
+    height: 50px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    gap: 14px;
+    z-index: 20;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 4px 6px;
+    border-radius: 10px;
+    background: var(--accent-light);
+    border: 1px solid var(--ai-border);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--accent-ink);
+    flex-shrink: 0;
+  }
+  .brand-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), #29A3D4);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .brand-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-ink);
+    background: var(--surface);
+    padding: 1px 6px;
+    border-radius: 99px;
+  }
+  .nav-group { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
+  .nav-pill {
+    padding: 5px 11px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .nav-pill:hover { background: var(--surface-2); color: var(--ink); }
+  .nav-divider { width: 1px; height: 15px; background: var(--border-strong); margin: 0 5px; }
+  .curation-chip {
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .curation-chip:hover { background: var(--surface-2); color: var(--ink); }
+
+  .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .theme-switch { display: inline-flex; background: var(--surface-2); padding: 3px; border-radius: 9px; gap: 2px; }
+  .theme-btn { padding: 4px 8px; border-radius: 6px; font-size: 11.5px; color: var(--ink-2); transition: all 0.15s; }
+  .theme-btn:hover { color: var(--ink); }
+
+  .icon-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.2px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); background: var(--surface-2); }
+  .primary-btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 500;
+    font-size: 12.2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .primary-btn:hover { background: var(--accent-hover); }
+  .mini-btn {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    color: var(--ink-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .mini-btn:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface-2); }
+  .mini-btn.accent { background: var(--accent-light); color: var(--accent-ink); border-color: var(--ai-border); font-weight: 600; }
+  .mini-btn.accent:hover { background: var(--accent); color: #fff; }
+
+  /* 主体双栏 */
+  .workspace { flex: 1; min-height: 0; display: flex; position: relative; overflow: hidden; }
+
+  /* 左侧命令栏（268px） */
+  .sidebar {
+    width: 268px;
+    min-width: 240px;
+    flex-shrink: 0;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    padding: 14px 12px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: width 0.18s ease, padding 0.18s ease, opacity 0.18s ease;
+  }
+  .sidebar-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-right: 2px;
+  }
+
+  /* 北极星卡：知源资产指数 */
+  .index-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 13px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .index-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .index-kicker { font-size: 11px; font-weight: 700; color: var(--accent-ink); letter-spacing: 0.3px; }
+  .index-link { font-size: 11px; color: var(--ink-3); }
+  .index-link:hover { color: var(--accent-ink); }
+
+  .index-score-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .index-num { display: flex; align-items: baseline; gap: 3px; }
+  .index-num strong { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .index-num span { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+  .index-grade-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .index-grade-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent-ink);
+    background: var(--accent-light);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .index-gap { font-size: 10.5px; color: var(--ink-3); }
+
+  .index-dims { display: flex; flex-direction: column; gap: 6px; }
+  .dim-row {
+    display: grid;
+    grid-template-columns: 62px 1fr 34px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--ink-2);
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+  .dim-row:hover { background: var(--surface-2); }
+  .dim-row.is-weak .dim-name { color: var(--warn); font-weight: 600; }
+  .dim-track { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .dim-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+  .dim-row.is-weak .dim-fill { background: var(--warn); }
+  .dim-val { text-align: right; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--ink-3); }
+  .dim-val b { color: var(--ink); }
+
+  .weak-tip {
+    font-size: 11.2px;
+    color: var(--ink-2);
+    background: var(--surface-2);
+    border-left: 2.5px solid var(--warn);
+    padding: 6px 8px;
+    border-radius: 6px;
+    line-height: 1.45;
+  }
+
+  /* 视角导航 */
+  .side-sec-title { font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 0 6px 4px; letter-spacing: 0.3px; }
+  .lens-nav { display: flex; flex-direction: column; gap: 4px; }
+  .lens-btn {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    transition: all 0.14s;
+    color: var(--ink-2);
+  }
+  .lens-btn:hover { background: var(--surface); color: var(--ink); }
+  .lens-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .lens-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .lens-copy { display: flex; flex-direction: column; min-width: 0; }
+  .lens-copy strong { font-size: 12.8px; font-weight: 600; line-height: 1.25; }
+  .lens-copy small { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lens-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-3);
+    background: var(--surface-2);
+    padding: 1px 7px;
+    border-radius: 99px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .lens-badge.warn { color: var(--warn); background: var(--warn-bg); }
+  .lens-badge.ok { color: var(--ok); background: var(--ok-bg); }
+
+  /* 底部哨兵卡 */
+  .sentinel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .sentinel-status {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--warn);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sentinel-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sentinel-btn {
+    height: 28px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.13s;
+  }
+  .sentinel-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+  .sentinel-btn.ai { background: var(--accent-light); color: var(--accent-ink); border-color: var(--ai-border); }
+  .sentinel-btn.ai:hover { background: var(--accent); color: #fff; }
+
+  /* 右侧主舞台 */
+  .stage-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .stage-bar {
+    height: 48px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .stage-readings { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; overflow: hidden; }
+  .reading-pill {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--ink-3);
+    padding: 3px 6px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .reading-pill:hover { background: var(--surface-2); color: var(--ink-2); }
+  .reading-pill b { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .reading-pill.accent b { color: var(--accent-ink); }
+  .reading-sep { width: 1px; height: 13px; background: var(--border-strong); }
+
+  .stage-seg { display: inline-flex; background: var(--surface-2); padding: 3px; border-radius: 9px; gap: 2px; }
+  .seg-tab {
+    padding: 4.5px 11px;
+    border-radius: 7px;
+    font-size: 12.2px;
+    font-weight: 500;
+    color: var(--ink-2);
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+  .seg-tab:hover { color: var(--ink); }
+  .stage-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+  .stage-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 22px 36px; }
+  .stage-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  /* AI 盘点结论横幅 */
+  .ai-insight-banner {
+    background: linear-gradient(135deg, var(--ai-bg), var(--surface));
+    border: 1px solid var(--ai-border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: var(--shadow-sm);
+  }
+  .ai-insight-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ai-insight-title { font-size: 13px; font-weight: 700; color: var(--accent-ink); display: flex; align-items: center; gap: 6px; }
+  .ai-insight-body { font-size: 12.8px; color: var(--ink); line-height: 1.65; }
+  .ai-insight-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+  .ai-insight-meta { font-size: 11.5px; color: var(--ink-3); }
+
+  /* 通用卡片容器 */
+  .mod-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 15px 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mod-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .mod-title-group { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .mod-title { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .mod-sub { font-size: 11.8px; color: var(--ink-3); }
+
+  /* 热力图模块（52 周单行自适应铺满，杜绝右侧留白） */
+  .heatmap-layout { display: grid; grid-template-columns: minmax(0, 1fr) 216px; gap: 16px; align-items: center; }
+  .hm-grid-wrap { width: 100%; overflow: hidden; }
+  .hm-grid {
+    width: 100%;
+    display: grid;
+    grid-template-rows: repeat(7, 1fr);
+    grid-template-columns: repeat(52, minmax(0, 1fr));
+    grid-auto-flow: column;
+    gap: 3px;
+  }
+  .hm-cell { width: 100%; aspect-ratio: 1 / 1; border-radius: 2.5px; background: var(--heat-0); transition: transform 0.1s; }
+  .hm-cell:hover { transform: scale(1.22); outline: 1.5px solid var(--accent); }
+  .hm-cell.l1 { background: var(--heat-1); }
+  .hm-cell.l2 { background: var(--heat-2); }
+  .hm-cell.l3 { background: var(--heat-3); }
+  .hm-cell.l4 { background: var(--heat-4); }
+  .hm-legend { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--ink-3); }
+  .hm-scale { display: inline-flex; align-items: center; gap: 4px; }
+  .hm-scale i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+  .hm-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hm-stat-box { background: var(--surface-2); border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; }
+  .hm-stat-box strong { font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .hm-stat-box span { font-size: 11px; color: var(--ink-3); }
+
+  /* 2+2 资源健康双组对照带 */
+  .health-strip { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 18px; align-items: stretch; }
+  .health-div { background: var(--border); }
+  .health-group { display: flex; flex-direction: column; gap: 10px; }
+  .health-group-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
+  .health-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi-tile {
+    background: var(--surface-2);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 11px 12px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: background 0.14s, transform 0.12s;
+  }
+  .kpi-tile:hover { background: var(--accent-light); transform: translateY(-1px); }
+  .kpi-tile.ok { border-left-color: var(--ok); }
+  .kpi-tile.warn { border-left-color: var(--warn); }
+  .kpi-tile strong { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi-tile.warn strong { color: var(--warn); }
+  .kpi-tile.ok strong { color: var(--ok); }
+  .kpi-tile strong small { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-left: 2px; }
+  .kpi-tile span { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .kpi-tile em { font-size: 11px; color: var(--ink-3); font-style: normal; }
+
+  /* 双列网格 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* 转化漏斗 */
+  .funnel-list { display: flex; flex-direction: column; gap: 10px; }
+  .funnel-row { display: flex; flex-direction: column; gap: 4px; }
+  .funnel-top { display: flex; align-items: center; justify-content: space-between; font-size: 12.2px; }
+  .funnel-top span { color: var(--ink-2); font-weight: 600; }
+  .funnel-top b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .funnel-bar { height: 9px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .funnel-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+
+  /* 列表行 */
+  .row-list { display: flex; flex-direction: column; gap: 7px; }
+  .data-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    transition: all 0.14s;
+  }
+  .data-row:hover { background: var(--surface); border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .data-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .data-row-title { font-size: 12.8px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .data-row:hover .data-row-title { color: var(--accent); }
+  .data-row-sub { font-size: 11.4px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .data-row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.accent { background: var(--accent-light); color: var(--accent-ink); }
+  .pill.muted { background: var(--surface); color: var(--ink-3); border: 1px solid var(--border); }
+
+  /* 常用夹健康条 */
+  .folder-bar-wrap { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .folder-bar { flex: 1; height: 5px; border-radius: 99px; background: var(--surface); overflow: hidden; }
+  .folder-bar-fill { height: 100%; background: var(--ok); border-radius: 99px; }
+
+  /* 标签分布 */
+  .tag-bar-row { display: grid; grid-template-columns: 98px 1fr 44px; align-items: center; gap: 10px; font-size: 12px; }
+  .tag-bar-name { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag-bar-track { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .tag-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+  .tag-bar-cnt { text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+
+  /* 沉睡唤醒卡片 */
+  .wake-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    transition: all 0.14s;
+  }
+  .wake-card:hover { background: var(--surface); border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .wake-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .wake-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wake-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .wake-title:hover { color: var(--accent); }
+  .wake-reason { font-size: 12px; color: var(--ink-2); border-left: 2.5px solid var(--accent); padding-left: 8px; line-height: 1.45; }
+  .wake-ops { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* 时间轴 */
+  .tl-day { display: flex; gap: 14px; }
+  .tl-date-col { width: 88px; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--ink-2); padding-top: 8px; text-align: right; }
+  .tl-items-col { flex: 1; min-width: 0; border-left: 1.5px solid var(--border-strong); padding-left: 14px; padding-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .tl-event {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: 1px solid transparent;
+  }
+  .tl-event:hover { background: var(--surface); border-color: var(--border-strong); }
+
+  /* 抽屉内容 */
+  .drawer-head { padding: 15px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .drawer-head h3 { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 13px; }
+  .core-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .core-box.ai { background: var(--ai-bg); border-color: var(--ai-border); }
+  .core-box-label { font-size: 12px; font-weight: 700; color: var(--accent-ink); display: flex; justify-content: space-between; }
+  .core-box textarea {
+    width: 100%;
+    border: none;
+    background: transparent;
+    resize: vertical;
+    min-height: 58px;
+    outline: none;
+    font-size: 12.8px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .meta-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .meta-box { background: var(--surface-2); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .meta-box span { font-size: 10.8px; color: var(--ink-3); }
+  .meta-box strong { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 1120px) {
+    .heatmap-layout, .health-strip, .grid-2 { grid-template-columns: 1fr; }
+    .health-div { height: 1px; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<!-- 纯 CSS 交互状态机（零外部 JS 依赖，双击即用） -->
+<input class="sr-state" type="radio" name="theme" id="theme-oppo" checked />
+<input class="sr-state" type="radio" name="theme" id="theme-apple" />
+<input class="sr-state" type="radio" name="theme" id="theme-notion" />
+<input class="sr-state" type="radio" name="theme" id="theme-raycast" />
+
+<input class="sr-state" type="checkbox" id="toggle-sidebar" />
+<input class="sr-state" type="checkbox" id="toggle-ai-banner" checked />
+
+<input class="sr-state" type="radio" name="lens" id="lens-overview" checked />
+<input class="sr-state" type="radio" name="lens" id="lens-quality" />
+<input class="sr-state" type="radio" name="lens" id="lens-lifecycle" />
+<input class="sr-state" type="radio" name="lens" id="lens-timeline" />
+
+<input class="sr-state" type="radio" name="bucket" id="bucket-cooling" checked />
+<input class="sr-state" type="radio" name="bucket" id="bucket-cold" />
+<input class="sr-state" type="radio" name="bucket" id="bucket-archived" />
+
+<input class="sr-state" type="radio" name="drawer" id="drawer-none" checked />
+<input class="sr-state" type="radio" name="drawer" id="drawer-card" />
+<input class="sr-state" type="radio" name="drawer" id="drawer-index" />
+<input class="sr-state" type="radio" name="drawer" id="drawer-weekly" />
+
+<div class="app-root">
+  <!-- 顶栏：与 V5 首页 100% 对齐，知源品牌区处于激活态 -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <label class="icon-btn btn-like" for="toggle-sidebar" title="收起/展开左侧命令栏">☰</label>
+      <div class="brand" title="当前所在：知源品牌页 · 资源盘点">
+        <span class="brand-dot">知</span>
+        <span>知源</span>
+        <span class="brand-tag">资源盘点</span>
+      </div>
+      <nav class="nav-group" aria-label="主导航">
+        <button class="nav-pill" type="button">资源库</button>
+        <div class="nav-divider"></div>
+        <button class="curation-chip" type="button">✦ JS智能体一体机</button>
+        <button class="curation-chip" type="button">◈ 我的解决方案库</button>
+        <button class="curation-chip" type="button">❖ 我的原则</button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <div class="theme-switch" role="group" aria-label="四套主题切换">
+        <label class="theme-btn btn-like" for="theme-oppo">知源蓝</label>
+        <label class="theme-btn btn-like" for="theme-apple">极简白</label>
+        <label class="theme-btn btn-like" for="theme-notion">纸墨白</label>
+        <label class="theme-btn btn-like" for="theme-raycast">光速黑</label>
+      </div>
+      <button class="icon-btn" type="button">设置 · 判断依据</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- 左侧命令栏（268px，彻底清除退役模块，聚焦资源资产） -->
+    <aside class="sidebar">
+      <div class="sidebar-scroll">
+        <!-- Zone 1：知源资产指数（5 维资源重构版） -->
+        <section class="index-card" aria-label="知源资产指数">
+          <div class="index-head">
+            <span class="index-kicker">✦ 知源资产指数</span>
+            <label class="index-link btn-like" for="drawer-index">计算明细 ›</label>
+          </div>
+          <div class="index-score-row">
+            <div class="index-num">
+              <strong>82</strong>
+              <span>/ 100</span>
+            </div>
+            <div class="index-grade-wrap">
+              <span class="index-grade-pill">复利加速</span>
+              <span class="index-gap">距资产飞轮 8 分</span>
+            </div>
+          </div>
+          <div class="index-dims">
+            <label class="dim-row btn-like" for="lens-overview">
+              <span class="dim-name">采集活水</span>
+              <span class="dim-track"><span class="dim-fill" style="width:90%"></span></span>
+              <span class="dim-val"><b>18</b>/20</span>
+            </label>
+            <label class="dim-row is-weak btn-like" for="lens-quality">
+              <span class="dim-name">AI 赋能率</span>
+              <span class="dim-track"><span class="dim-fill" style="width:70%"></span></span>
+              <span class="dim-val"><b>14</b>/20</span>
+            </label>
+            <label class="dim-row btn-like" for="lens-lifecycle">
+              <span class="dim-name">高频复用</span>
+              <span class="dim-track"><span class="dim-fill" style="width:85%"></span></span>
+              <span class="dim-val"><b>17</b>/20</span>
+            </label>
+            <label class="dim-row btn-like" for="lens-quality">
+              <span class="dim-name">标签秩序</span>
+              <span class="dim-track"><span class="dim-fill" style="width:85%"></span></span>
+              <span class="dim-val"><b>17</b>/20</span>
+            </label>
+            <label class="dim-row btn-like" for="lens-overview">
+              <span class="dim-name">策展转化</span>
+              <span class="dim-track"><span class="dim-fill" style="width:80%"></span></span>
+              <span class="dim-val"><b>16</b>/20</span>
+            </label>
+          </div>
+          <div class="weak-tip">
+            当前最短板：<b>AI 赋能率（14/20）</b>。点击下方「补齐待赋能」可一次直写 4 张，预计直接提分 +4。
+          </div>
+        </section>
+
+        <!-- Zone 2：四大资源盘点视角 -->
+        <section>
+          <div class="side-sec-title">盘点视角</div>
+          <div class="lens-nav">
+            <label class="lens-btn btn-like" for="lens-overview">
+              <div class="lens-l">
+                <span class="lens-ico">◈</span>
+                <span class="lens-copy">
+                  <strong>资产总览</strong>
+                  <small>年度脉搏 · 健康对照 · 转化漏斗</small>
+                </span>
+              </div>
+              <span class="lens-badge">146d</span>
+            </label>
+            <label class="lens-btn btn-like" for="lens-quality">
+              <div class="lens-l">
+                <span class="lens-ico">✦</span>
+                <span class="lens-copy">
+                  <strong>赋能与标签体检</strong>
+                  <small>AI 覆盖率 · 常用夹 · 标签熵</small>
+                </span>
+              </div>
+              <span class="lens-badge warn">4 待补</span>
+            </label>
+            <label class="lens-btn btn-like" for="lens-lifecycle">
+              <div class="lens-l">
+                <span class="lens-ico">◐</span>
+                <span class="lens-copy">
+                  <strong>沉睡与生命周期</strong>
+                  <small>高价值唤醒 · 零打开冷库</small>
+                </span>
+              </div>
+              <span class="lens-badge warn">4 冷却</span>
+            </label>
+            <label class="lens-btn btn-like" for="lens-timeline">
+              <div class="lens-l">
+                <span class="lens-ico">◷</span>
+                <span class="lens-copy">
+                  <strong>近 30 天动态</strong>
+                  <small>入库 · AI 赋能 · 策展引用</small>
+                </span>
+              </div>
+              <span class="lens-badge">14</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <!-- Zone 3：资源哨兵底栏 -->
+      <div class="sentinel-card">
+        <div class="sentinel-status">● 4 张待 AI 赋能 · 4 张高价值冷却</div>
+        <div class="sentinel-ops">
+          <label class="sentinel-btn ai btn-like" for="lens-quality">✦ 补齐待赋能</label>
+          <label class="sentinel-btn btn-like" for="drawer-weekly">↓ 导出盘点</label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主舞台 -->
+    <div class="stage-wrap">
+      <!-- 48px 轻量舞台控制栏 -->
+      <header class="stage-bar">
+        <div class="stage-readings">
+          <label class="reading-pill btn-like" for="lens-overview"><span>在库资源</span><b>168</b></label>
+          <span class="reading-sep"></span>
+          <label class="reading-pill accent btn-like" for="lens-quality"><span>AI 赋能率</span><b>76%</b></label>
+          <span class="reading-sep"></span>
+          <label class="reading-pill btn-like" for="lens-timeline"><span>30 天调出</span><b>312 次</b></label>
+          <span class="reading-sep"></span>
+          <label class="reading-pill btn-like" for="lens-overview"><span>策展引用率</span><b>41%</b></label>
+        </div>
+
+        <div class="stage-seg" role="tablist" aria-label="盘点视角分段切换">
+          <label class="seg-tab btn-like" for="lens-overview">资产总览</label>
+          <label class="seg-tab btn-like" for="lens-quality">赋能与标签</label>
+          <label class="seg-tab btn-like" for="lens-lifecycle">沉睡唤醒</label>
+          <label class="seg-tab btn-like" for="lens-timeline">动态时间轴</label>
+        </div>
+
+        <div class="stage-actions">
+          <label class="primary-btn btn-like" for="toggle-ai-banner">✦ AI 全库盘点</label>
+          <label class="icon-btn btn-like" for="drawer-weekly">资源周报</label>
+        </div>
+      </header>
+
+      <div class="stage-scroll">
+        <div class="stage-inner">
+          <!-- AI 全库盘点结论横幅（点击右上角按钮可展开/收起） -->
+          <section class="ai-insight-banner">
+            <div class="ai-insight-head">
+              <span class="ai-insight-title">✦ AI 全库资源盘点结论（结合你的「资源判断依据」）</span>
+              <label class="mini-btn btn-like" for="toggle-ai-banner">收起 ✕</label>
+            </div>
+            <div class="ai-insight-body">
+              全库 <b>168 张</b>有效资源卡中，已完成 AI 赋能 <b>128 张（76%）</b>，近 30 天累计调出 <b>312 次</b>。结合你当前重点「知源 V5 瘦身与 JS 智能体一体机方案」，发现 <b>4 张高复用旧卡已沉睡超过 25 天</b>（含《差异化产品定位实战框架》《Local-First 七条设计准则》），建议优先唤醒；另有 <b>4 张近 7 日新采集资源待赋能</b>，一键直写即可把资产指数推升至 <b>86 分</b>。
+            </div>
+            <div class="ai-insight-foot">
+              <span class="ai-insight-meta">本地全量统计 + 少量高匹配候选精读 · 无需人工确认审核</span>
+              <div style="display:flex;gap:6px;">
+                <label class="mini-btn accent btn-like" for="lens-quality">去补齐待赋能 (4) ›</label>
+                <label class="mini-btn btn-like" for="lens-lifecycle">去唤醒冷却卡 (4) ›</label>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 视角 1：资产总览 ==================== -->
+          <div class="lens-panel panel-overview">
+            <!-- 模块 1：年度资源脉搏热力图 -->
+            <section class="mod-card">
+              <div class="mod-head">
+                <div class="mod-title-group">
+                  <h2 class="mod-title">年度资源脉搏</h2>
+                  <span class="mod-sub">采集入库 · AI 赋能写入 · 高频调出综合活跃度（近 26 周）</span>
+                </div>
+                <span class="pill accent">连续活跃 18 天</span>
+              </div>
+              <div class="heatmap-layout">
+                <div>
+                  <div class="hm-grid-wrap">
+                    <div class="hm-grid" aria-label="年度资源活跃度热力图（近 52 周单行铺满）">
+                      <!-- 52 周 × 7 天 = 364 格完整年度分布 -->
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l1"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span><span class="hm-cell"></span>
+                      <span class="hm-cell l2"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l3"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l1"></span>
+                      <span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="hm-cell l4"></span><span class="hm-cell l3"></span><span class="hm-cell l2"></span><span class="hm-cell l2"></span>
+                    </div>
+                  </div>
+                  <div class="hm-legend">
+                    <span>近 52 周（全年）· 累计活跃 146 天</span>
+                    <span class="hm-scale">低 <i style="background:var(--heat-0)"></i><i style="background:var(--heat-1)"></i><i style="background:var(--heat-2)"></i><i style="background:var(--heat-3)"></i><i style="background:var(--heat-4)"></i> 高</span>
+                  </div>
+                </div>
+                <div class="hm-stats-grid">
+                  <div class="hm-stat-box"><strong>168</strong><span>在库有效资源</span></div>
+                  <div class="hm-stat-box"><strong>23</strong><span>近 30 天新增</span></div>
+                  <div class="hm-stat-box"><strong>312</strong><span>近 30 天调出</span></div>
+                  <div class="hm-stat-box"><strong>69</strong><span>已入策展台</span></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 模块 2：2+2 资源健康双组对照带（零退役残留） -->
+            <section class="mod-card">
+              <div class="health-strip">
+                <div class="health-group">
+                  <div class="health-group-head">
+                    <span>资产质量 · AI 赋能与秩序</span>
+                    <span>点击直达快修</span>
+                  </div>
+                  <div class="health-pair">
+                    <label class="kpi-tile ok btn-like" for="lens-quality">
+                      <strong>76<small>%</small></strong>
+                      <span>AI 赋能覆盖率</span>
+                      <em>128 / 168 张 · 4 张待补齐</em>
+                    </label>
+                    <label class="kpi-tile btn-like" for="lens-quality">
+                      <strong>91<small>%</small></strong>
+                      <span>标签完整率</span>
+                      <em>均卡 3.4 标签 · 熵值健康</em>
+                    </label>
+                  </div>
+                </div>
+                <div class="health-div"></div>
+                <div class="health-group">
+                  <div class="health-group-head">
+                    <span>资产活水 · 唤醒与策展转化</span>
+                    <span>点击直达唤醒</span>
+                  </div>
+                  <div class="health-pair">
+                    <label class="kpi-tile warn btn-like" for="lens-lifecycle">
+                      <strong>4<small>张</small></strong>
+                      <span>高价值冷却待唤醒</span>
+                      <em>历史高频复用 · 沉睡 ≥20 天</em>
+                    </label>
+                    <label class="kpi-tile ok btn-like" for="lens-overview">
+                      <strong>41<small>%</small></strong>
+                      <span>策展台转化引用率</span>
+                      <em>已支撑 3 个核心策展专题</em>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 模块 3：转化漏斗 + 常用夹健康度 -->
+            <div class="grid-2">
+              <section class="mod-card">
+                <div class="mod-head">
+                  <div class="mod-title-group">
+                    <h3 class="mod-title">资源资产转化漏斗</h3>
+                    <span class="mod-sub">从「存进来」到「用起来」</span>
+                  </div>
+                </div>
+                <div class="funnel-list">
+                  <div class="funnel-row">
+                    <div class="funnel-top"><span>1. 采集入库（在库资源）</span><b>168 张 · 100%</b></div>
+                    <div class="funnel-bar"><div class="funnel-fill" style="width:100%"></div></div>
+                  </div>
+                  <div class="funnel-row">
+                    <div class="funnel-top"><span>2. 完成 AI 赋能（是什么 + 有什么用）</span><b>128 张 · 76%</b></div>
+                    <div class="funnel-bar"><div class="funnel-fill" style="width:76%"></div></div>
+                  </div>
+                  <div class="funnel-row">
+                    <div class="funnel-top"><span>3. 实际复用（调用 ≥ 2 次）</span><b>104 张 · 62%</b></div>
+                    <div class="funnel-bar"><div class="funnel-fill" style="width:62%;background:var(--ok)"></div></div>
+                  </div>
+                  <div class="funnel-row">
+                    <div class="funnel-top"><span>4. 策展转化（已关联策展节点）</span><b>69 张 · 41%</b></div>
+                    <div class="funnel-bar"><div class="funnel-fill" style="width:41%;background:var(--ok)"></div></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="mod-card">
+                <div class="mod-head">
+                  <div class="mod-title-group">
+                    <h3 class="mod-title">常用夹资产健康度</h3>
+                    <span class="mod-sub">支持整夹免审核直写补齐</span>
+                  </div>
+                </div>
+                <div class="row-list">
+                  <div class="data-row">
+                    <div class="data-row-main">
+                      <div class="data-row-title">⚡ AI 工具与工作流（42 张）</div>
+                      <div class="folder-bar-wrap">
+                        <div class="folder-bar"><div class="folder-bar-fill" style="width:95%"></div></div>
+                        <span class="data-row-sub">赋能 95%</span>
+                      </div>
+                    </div>
+                    <div class="data-row-right">
+                      <label class="mini-btn accent btn-like" for="lens-quality">✦ 补齐 2 张</label>
+                    </div>
+                  </div>
+                  <div class="data-row">
+                    <div class="data-row-main">
+                      <div class="data-row-title">◎ 产品与增长方法论（54 张）</div>
+                      <div class="folder-bar-wrap">
+                        <div class="folder-bar"><div class="folder-bar-fill" style="width:96%"></div></div>
+                        <span class="data-row-sub">赋能 96%</span>
+                      </div>
+                    </div>
+                    <div class="data-row-right"><span class="pill ok">健康</span></div>
+                  </div>
+                  <div class="data-row">
+                    <div class="data-row-main">
+                      <div class="data-row-title">❖ 设计系统与交互（31 张）</div>
+                      <div class="folder-bar-wrap">
+                        <div class="folder-bar"><div class="folder-bar-fill" style="width:90%"></div></div>
+                        <span class="data-row-sub">赋能 90%</span>
+                      </div>
+                    </div>
+                    <div class="data-row-right">
+                      <label class="mini-btn accent btn-like" for="lens-quality">✦ 补齐 1 张</label>
+                    </div>
+                  </div>
+                  <div class="data-row">
+                    <div class="data-row-main">
+                      <div class="data-row-title">⌘ 开源项目精选（41 张）</div>
+                      <div class="folder-bar-wrap">
+                        <div class="folder-bar"><div class="folder-bar-fill" style="width:97%"></div></div>
+                        <span class="data-row-sub">赋能 97%</span>
+                      </div>
+                    </div>
+                    <div class="data-row-right">
+                      <label class="mini-btn accent btn-like" for="lens-quality">✦ 补齐 1 张</label>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- 模块 4：近 30 天高频复用 Top 5 -->
+            <section class="mod-card">
+              <div class="mod-head">
+                <div class="mod-title-group">
+                  <h3 class="mod-title">高频复用资产 Top 5</h3>
+                  <span class="mod-sub">点击任意行打开右侧精简详情抽屉，可直接编辑人机双写字段</span>
+                </div>
+                <span class="pill muted">近 30 天核心引擎</span>
+              </div>
+              <div class="row-list">
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">1. Building Effective Agents · 工程实践指南</div>
+                    <div class="data-row-sub">设计知源 V5 自动打标/五段式管线，以及评审 JS 智能体一体机编排架构时的第一原则清单</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill ok">✦ 已赋能</span>
+                    <span class="pill accent">调用 14 次</span>
+                    <span class="pill muted">策展 2</span>
+                  </div>
+                </label>
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">2. Linear Design System · 高密度桌面应用的克制排版与色彩层次</div>
+                    <div class="data-row-sub">校准知源 V5 四套主题变量、卡片间距与抽屉排版层次时对照检视</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill ok">✦ 已赋能</span>
+                    <span class="pill accent">调用 9 次</span>
+                    <span class="pill muted">策展 1</span>
+                  </div>
+                </label>
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">3. 差异化产品定位实战框架（五步定位画布笔记）</div>
+                    <div class="data-row-sub">梳理 V5 瘦身版对外一句话定位与一体机渠道商一页纸的核心画布</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill warn">沉睡 28 天</span>
+                    <span class="pill accent">调用 7 次</span>
+                    <span class="pill muted">策展 1</span>
+                  </div>
+                </label>
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">4. Local-First Software · 本地优先架构的七条设计准则</div>
+                    <div class="data-row-sub">评审知源 V5 旧数据保全、云端三方合并边界与多标签页同步一致性</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill warn">沉睡 35 天</span>
+                    <span class="pill accent">调用 6 次</span>
+                    <span class="pill muted">策展 1</span>
+                  </div>
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================== 视角 2：赋能与标签体检 ==================== -->
+          <div class="lens-panel panel-quality">
+            <section class="mod-card">
+              <div class="mod-head">
+                <div class="mod-title-group">
+                  <h2 class="mod-title">待 AI 赋能快修队列（4 张）</h2>
+                  <span class="mod-sub">免人工确认直写：自动补齐「它是什么」「它有什么用」与 2–4 个精准标签</span>
+                </div>
+                <label class="primary-btn btn-like" for="drawer-card">✦ 一键批量赋能全部 (4)</label>
+              </div>
+              <div class="row-list">
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">Spacedesign 浏览器扩展：一键整理网页设计规范与主题变量</div>
+                    <div class="data-row-sub">spacedesign.dev · 常用夹：设计系统与交互 · 缺少用途说明与 AI 标签</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill warn">待赋能</span>
+                    <span class="mini-btn accent">✦ 单卡直写</span>
+                  </div>
+                </label>
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">Captae · macOS 本地音视频素材整理与字幕工具库</div>
+                    <div class="data-row-sub">github.com · 常用夹：开源项目精选 · 仅含 1 个人工标签</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill warn">待赋能</span>
+                    <span class="mini-btn accent">✦ 单卡直写</span>
+                  </div>
+                </label>
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">混合检索与本地增量索引：轻量知识库工程手记</div>
+                    <div class="data-row-sub">engineering.blog · 常用夹：AI 工具与工作流 · 网页浮层快捷采集</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill warn">待赋能</span>
+                    <span class="mini-btn accent">✦ 单卡直写</span>
+                  </div>
+                </label>
+                <label class="data-row btn-like" for="drawer-card">
+                  <div class="data-row-main">
+                    <div class="data-row-title">Browser Extension Manifest V3 后台休眠与本地存储实践</div>
+                    <div class="data-row-sub">developer.chrome.com · 常用夹：AI 工具与工作流 · 未打标</div>
+                  </div>
+                  <div class="data-row-right">
+                    <span class="pill warn">未打标</span>
+                    <span class="mini-btn accent">✦ 单卡直写</span>
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            <div class="grid-2">
+              <section class="mod-card">
+                <div class="mod-head">
+                  <div class="mod-title-group">
+                    <h3 class="mod-title">高频标签分布 Top 8</h3>
+                    <span class="mod-sub">全库共 46 个标签 · 均卡 3.4 个</span>
+                  </div>
+                </div>
+                <div class="row-list">
+                  <div class="tag-bar-row"><span class="tag-bar-name">#工作流架构</span><div class="tag-bar-track"><div class="tag-bar-fill" style="width:92%"></div></div><span class="tag-bar-cnt">34 卡</span></div>
+                  <div class="tag-bar-row"><span class="tag-bar-name">#设计系统</span><div class="tag-bar-track"><div class="tag-bar-fill" style="width:76%"></div></div><span class="tag-bar-cnt">28 卡</span></div>
+                  <div class="tag-bar-row"><span class="tag-bar-name">#产品定位</span><div class="tag-bar-track"><div class="tag-bar-fill" style="width:65%"></div></div><span class="tag-bar-cnt">24 卡</span></div>
+                  <div class="tag-bar-row"><span class="tag-bar-name">#本地优先</span><div class="tag-bar-track"><div class="tag-bar-fill" style="width:52%"></div></div><span class="tag-bar-cnt">19 卡</span></div>
+                  <div class="tag-bar-row"><span class="tag-bar-name">#工程实践</span><div class="tag-bar-track"><div class="tag-bar-fill" style="width:46%"></div></div><span class="tag-bar-cnt">17 卡</span></div>
+                  <div class="tag-bar-row"><span class="tag-bar-name">#AI编排</span><div class="tag-bar-track"><div class="tag-bar-fill" style="width:41%"></div></div><span class="tag-bar-cnt">15 卡</span></div>
+                </div>
+              </section>
+
+              <section class="mod-card">
+                <div class="mod-head">
+                  <div class="mod-title-group">
+                    <h3 class="mod-title">标签秩序体检</h3>
+                    <span class="mod-sub">信息熵 0.84（结构清晰）</span>
+                  </div>
+                  <span class="pill ok">秩序良好</span>
+                </div>
+                <div class="row-list">
+                  <div class="data-row">
+                    <div class="data-row-main">
+                      <div class="data-row-title">孤立标签（仅挂 1 张卡）</div>
+                      <div class="data-row-sub">#旧版原型、#临时摘录 等 5 个标签可由 AI 自动归一</div>
+                    </div>
+                    <span class="pill muted">5 个</span>
+                  </div>
+                  <div class="data-row">
+                    <div class="data-row-main">
+                      <div class="data-row-title">人工标签保护机制</div>
+                      <div class="data-row-sub">AI 赋能仅追加新标签，永不覆盖或删除你的手动标签</div>
+                    </div>
+                    <span class="pill ok">已启用</span>
+                  </div>
+                  <div class="data-row">
+                    <div class="data-row-main">
+                      <div class="data-row-title">链接读取完整度</div>
+                      <div class="data-row-sub">公开全文可读 149 张 · 需登录/部分读取 19 张（已标注）</div>
+                    </div>
+                    <span class="pill accent">89%</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- ==================== 视角 3：沉睡与生命周期 ==================== -->
+          <div class="lens-panel panel-lifecycle">
+            <section class="mod-card">
+              <div class="mod-head">
+                <div class="mod-title-group">
+                  <h2 class="mod-title">沉睡与生命周期治理</h2>
+                  <span class="mod-sub">冷却阈值：20 天未调出 · 结合当前重点给出唤醒理由</span>
+                </div>
+                <div class="stage-seg">
+                  <label class="seg-tab btn-like" for="bucket-cooling">高价值冷却 (4)</label>
+                  <label class="seg-tab btn-like" for="bucket-cold">从未打开冷库 (3)</label>
+                  <label class="seg-tab btn-like" for="bucket-archived">已归档 (5)</label>
+                </div>
+              </div>
+
+              <!-- 桶 1：高价值冷却 -->
+              <div class="bucket-panel bucket-cooling">
+                <div class="wake-card">
+                  <div class="wake-main">
+                    <div class="wake-top">
+                      <label class="wake-title btn-like" for="drawer-card">差异化产品定位实战框架（五步定位画布笔记）</label>
+                      <span class="pill warn">沉睡 28 天</span>
+                      <span class="pill accent">历史调用 7 次</span>
+                    </div>
+                    <div class="wake-reason"><b>为何现在值得再看：</b>与你当前重点「知源 V5 定位与一体机销售材料」高度契合，今天可直接复用五步画布校对对外一句话介绍。</div>
+                  </div>
+                  <div class="wake-ops">
+                    <label class="mini-btn accent btn-like" for="drawer-card">↗ 打开并唤醒</label>
+                    <button class="mini-btn" type="button">归档</button>
+                  </div>
+                </div>
+
+                <div class="wake-card">
+                  <div class="wake-main">
+                    <div class="wake-top">
+                      <label class="wake-title btn-like" for="drawer-card">Local-First Software · 本地优先架构的七条设计准则</label>
+                      <span class="pill warn">沉睡 35 天</span>
+                      <span class="pill accent">历史调用 6 次</span>
+                    </div>
+                    <div class="wake-reason"><b>为何现在值得再看：</b>V5 旧模块退役与云端三方合并边界评审前，值得重温文末七条数据主权检查表。</div>
+                  </div>
+                  <div class="wake-ops">
+                    <label class="mini-btn accent btn-like" for="drawer-card">↗ 打开并唤醒</label>
+                    <button class="mini-btn" type="button">归档</button>
+                  </div>
+                </div>
+
+                <div class="wake-card">
+                  <div class="wake-main">
+                    <div class="wake-top">
+                      <label class="wake-title btn-like" for="drawer-card">B 端渠道伙伴赋能一页纸设计模板</label>
+                      <span class="pill warn">沉睡 24 天</span>
+                      <span class="pill accent">历史调用 5 次</span>
+                    </div>
+                    <div class="wake-reason"><b>为何现在值得再看：</b>适合作为 JS 智能体一体机面向代理商的产品价值页结构参考。</div>
+                  </div>
+                  <div class="wake-ops">
+                    <label class="mini-btn accent btn-like" for="drawer-card">↗ 打开并唤醒</label>
+                    <button class="mini-btn" type="button">归档</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 桶 2：从未打开冷库 -->
+              <div class="bucket-panel bucket-cold">
+                <div class="wake-card">
+                  <div class="wake-main">
+                    <div class="wake-top">
+                      <label class="wake-title btn-like" for="drawer-card">CSS Grid Subgrid 复杂仪表盘排版案例集</label>
+                      <span class="pill muted">入库 42 天 · 0 次打开</span>
+                    </div>
+                    <div class="wake-reason">采集后从未调用，若已不需要可一键归档，保持资源库轻盈。</div>
+                  </div>
+                  <div class="wake-ops">
+                    <label class="mini-btn accent btn-like" for="drawer-card">看详情</label>
+                    <button class="mini-btn" type="button">移入归档</button>
+                  </div>
+                </div>
+                <div class="wake-card">
+                  <div class="wake-main">
+                    <div class="wake-top">
+                      <label class="wake-title btn-like" for="drawer-card">2025 开源向量数据库基准测试汇总</label>
+                      <span class="pill muted">入库 51 天 · 0 次打开</span>
+                    </div>
+                    <div class="wake-reason">当前技术栈已选定本地轻量索引，此卡可安全归档。</div>
+                  </div>
+                  <div class="wake-ops">
+                    <label class="mini-btn accent btn-like" for="drawer-card">看详情</label>
+                    <button class="mini-btn" type="button">移入归档</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 桶 3：已归档 -->
+              <div class="bucket-panel bucket-archived">
+                <div class="data-row">
+                  <div class="data-row-main">
+                    <div class="data-row-title">旧版 Vue 2 迁移注意事项（已归档）</div>
+                    <div class="data-row-sub">归档于 2026-10-18 · 随时可一键恢复至在库资源</div>
+                  </div>
+                  <button class="mini-btn" type="button">恢复在库</button>
+                </div>
+                <div class="data-row">
+                  <div class="data-row-main">
+                    <div class="data-row-title">早期竞品截图合集（已归档）</div>
+                    <div class="data-row-sub">归档于 2026-09-30 · 随时可一键恢复至在库资源</div>
+                  </div>
+                  <button class="mini-btn" type="button">恢复在库</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================== 视角 4：近 30 天动态 ==================== -->
+          <div class="lens-panel panel-timeline">
+            <section class="mod-card">
+              <div class="mod-head">
+                <div class="mod-title-group">
+                  <h2 class="mod-title">近 30 天资源动态时间轴</h2>
+                  <span class="mod-sub">纯净记录资源卡新入库、AI 免审核赋能写入与策展台引用（零任务/选题噪音）</span>
+                </div>
+              </div>
+
+              <div class="tl-day">
+                <div class="tl-date-col">今天 · 12-11</div>
+                <div class="tl-items-col">
+                  <label class="tl-event btn-like" for="drawer-card">
+                    <div class="data-row-main">
+                      <div class="data-row-title">网页快捷采集：Spacedesign 浏览器扩展</div>
+                      <div class="data-row-sub">自动归入常用夹「设计系统与交互」 · 待 AI 赋能</div>
+                    </div>
+                    <span class="pill accent">新入库</span>
+                  </label>
+                  <label class="tl-event btn-like" for="drawer-card">
+                    <div class="data-row-main">
+                      <div class="data-row-title">AI 免审核赋能写入：Building Effective Agents · 工程实践指南</div>
+                      <div class="data-row-sub">自动补齐「它是什么」「它有什么用」并追加 3 个标签</div>
+                    </div>
+                    <span class="pill ok">✦ AI 赋能</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="tl-day">
+                <div class="tl-date-col">昨天 · 12-10</div>
+                <div class="tl-items-col">
+                  <label class="tl-event btn-like" for="drawer-card">
+                    <div class="data-row-main">
+                      <div class="data-row-title">策展台引用：Linear Design System → 「我的原则」</div>
+                      <div class="data-row-sub">已挂接至「高密度界面克制原则」节点</div>
+                    </div>
+                    <span class="pill ok">策展转化</span>
+                  </label>
+                  <label class="tl-event btn-like" for="drawer-card">
+                    <div class="data-row-main">
+                      <div class="data-row-title">应用内采集：Captae · macOS 本地音视频素材整理工具库</div>
+                      <div class="data-row-sub">已打人工标签 #音视频工具</div>
+                    </div>
+                    <span class="pill accent">新入库</span>
+                  </label>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遮罩层（点击关闭抽屉） -->
+  <label class="drawer-backdrop" for="drawer-none" aria-label="关闭抽屉"></label>
+
+  <!-- 抽屉 1：精简资源卡详情（人机双写） -->
+  <aside class="drawer drawer-card" aria-label="资源卡详情">
+    <div class="drawer-head">
+      <h3>Local-First Software · 本地优先架构的七条设计准则</h3>
+      <label class="mini-btn btn-like" for="drawer-none">✕</label>
+    </div>
+    <div class="drawer-body">
+      <div class="meta-grid-4">
+        <div class="meta-box"><span>累计调用</span><strong>6 次</strong></div>
+        <div class="meta-box"><span>最近调用</span><strong>35 天前</strong></div>
+        <div class="meta-box"><span>当前状态</span><strong style="color:var(--warn)">冷却待唤醒</strong></div>
+        <div class="meta-box"><span>入库日期</span><strong>09-20</strong></div>
+      </div>
+
+      <div class="core-box">
+        <div class="core-box-label"><span>它是什么（人机双写 · 点击即改）</span><span style="color:var(--ink-3);font-weight:500;">全文可读</span></div>
+        <textarea>提出以本地数据库为第一真相、云端仅作同步与备份通道的软件设计范式，兼顾瞬时响应与长期数据主权。</textarea>
+      </div>
+
+      <div class="core-box ai">
+        <div class="core-box-label"><span>它有什么用（结合你的资源判断依据）</span><span style="color:var(--ok);font-weight:600;">✦ AI 已直写</span></div>
+        <textarea>评审知源 V5 旧数据保全、云端三方合并边界与多标签页同步一致性时作为底层校验标准。
+上手：1. 核对文末七条检查表；2. 重点审视断网读写与冲突无损合并逻辑。</textarea>
+      </div>
+
+      <div class="core-box">
+        <div class="core-box-label"><span>已经用在了哪里</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="pill muted">常用夹：⌘ 开源项目精选</span>
+          <span class="pill muted">常用夹：◎ 产品与增长方法论</span>
+          <span class="pill accent">策展台：❖ 我的原则</span>
+        </div>
+      </div>
+
+      <div class="core-box">
+        <div class="core-box-label"><span>标签（人工标签 + AI 自动标签）</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="pill muted">#架构原则</span>
+          <span class="pill accent">✦ #本地优先</span>
+          <span class="pill accent">✦ #三方合并</span>
+          <span class="pill accent">✦ #数据主权</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 抽屉 2：知源资产指数五维计算明细 -->
+  <aside class="drawer drawer-index" aria-label="知源资产指数计算明细">
+    <div class="drawer-head">
+      <h3>知源资产指数 · 五维计算口径（82 / 100）</h3>
+      <label class="mini-btn btn-like" for="drawer-none">✕</label>
+    </div>
+    <div class="drawer-body">
+      <div class="core-box ai">
+        <div class="core-box-label"><span>设计原则：100% 围绕资源资产全生命周期</span></div>
+        <div style="font-size:12.4px;color:var(--ink-2);line-height:1.6;">
+          全面移除原 V4 的「行动闭环（今日三件事）」与「任务支撑 / 好奇心转化」，改为五个每项 20 分的资源资产健康维度。
+        </div>
+      </div>
+      <div class="core-box"><div class="core-box-label"><span>1. 采集活水（18 / 20）</span></div><div style="font-size:12px;color:var(--ink-2);">近 30 天新增资源节奏与有效留存率（当前新增 23 张）。</div></div>
+      <div class="core-box"><div class="core-box-label"><span>2. AI 赋能率（14 / 20 · 当前短板）</span></div><div style="font-size:12px;color:var(--ink-2);">已完成「它是什么 + 它有什么用」双字段写入的资源占比（76%）。补齐剩余 4 张后将提升至 18/20。</div></div>
+      <div class="core-box"><div class="core-box-label"><span>3. 高频复用（17 / 20）</span></div><div style="font-size:12px;color:var(--ink-2);">累计调用 ≥ 2 次且近 30 天活跃打开的资源占比（62%）。</div></div>
+      <div class="core-box"><div class="core-box-label"><span>4. 标签秩序（17 / 20）</span></div><div style="font-size:12px;color:var(--ink-2);">已打标率（91%）与标签信息熵健康度（0.84）。</div></div>
+      <div class="core-box"><div class="core-box-label"><span>5. 策展转化（16 / 20）</span></div><div style="font-size:12px;color:var(--ink-2);">已被关联进策展台专题节点的资源占比（41%）。</div></div>
+    </div>
+  </aside>
+
+  <!-- 抽屉 3：资源周报 -->
+  <aside class="drawer drawer-weekly" aria-label="资源盘点周报">
+    <div class="drawer-head">
+      <h3>资源盘点周报（2026-12-05 ~ 12-11）</h3>
+      <label class="mini-btn btn-like" for="drawer-none">✕</label>
+    </div>
+    <div class="drawer-body">
+      <div class="meta-grid-4">
+        <div class="meta-box"><span>本周新增</span><strong>6 张</strong></div>
+        <div class="meta-box"><span>AI 赋能</span><strong>5 张</strong></div>
+        <div class="meta-box"><span>本周调出</span><strong>78 次</strong></div>
+        <div class="meta-box"><span>新入策展</span><strong>3 张</strong></div>
+      </div>
+      <div class="core-box ai">
+        <div class="core-box-label"><span>AI 本周盘点摘要</span></div>
+        <div style="font-size:12.5px;line-height:1.65;color:var(--ink);">
+          本周你的资源重心集中在 <b>#工作流架构</b> 与 <b>#设计系统</b>。复用最高的是《Building Effective Agents》，已被 2 个策展专题引用。下周建议优先唤醒沉睡 28 天的《差异化产品定位实战框架》，支撑一体机材料定稿。
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="primary-btn" type="button">复制 Markdown 周报</button>
+        <label class="icon-btn btn-like" for="drawer-none">关闭</label>
+      </div>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

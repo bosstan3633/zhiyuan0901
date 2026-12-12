@@ -4,6 +4,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import CurationMindNode from './CurationMindNode.vue'
 import CurationAssetStrip from './CurationAssetStrip.vue'
+import { isResourceEnriched } from '@/shared/ai/resourceAutoEnrich'
 import type { Category, ResourceCard, TopicCard, TopicStatusDef } from '@/shared/models'
 
 const props = defineProps<{
@@ -23,6 +24,8 @@ const props = defineProps<{
   dropTarget: string
   dropInvalid: boolean
   dropHint: string
+  enrichingNodeId?: string
+  enrichBusy?: boolean
   remoteDownloader?: (meta: import('@/shared/models').AssetMeta) => Promise<Blob | null>
 }>()
 
@@ -34,6 +37,7 @@ const emit = defineEmits<{
   'update-description': [node: Category, value: string]
   'link-resource': [node: Category]
   'unlink-resource': [nodeId: string, card: ResourceCard]
+  'enrich-node': [nodeId: string]
   'open-resource': [card: ResourceCard]
   'open-resource-link': [card: ResourceCard]
   'open-resource-context': [event: MouseEvent, card: ResourceCard]
@@ -89,14 +93,18 @@ function cards(): ResourceCard[] {
   return props.cardsByCat.get(props.node.id) || []
 }
 
+function pendingCount(): number {
+  return cards().filter(c => !isResourceEnriched(c)).length
+}
+
+function cardSummary(card: ResourceCard): string {
+  return (card.usageScenario || card.description || '').trim()
+}
+
 function linkedTopics(): TopicCard[] {
   const ids = new Set(props.node.linkedTopicIds || [])
   if (!ids.size) return []
   return props.topics.filter(topic => ids.has(topic.id) && !topic.deletedAt)
-}
-
-function topicStatus(topic: TopicCard): TopicStatusDef | undefined {
-  return props.topicStatuses.find(status => status.id === topic.statusId) || props.topicStatuses[0]
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -117,6 +125,7 @@ function cardMatches(card: ResourceCard): boolean {
   if (!q) return false
   return [
     card.title,
+    card.usageScenario,
     card.description,
     ...(card.tags || []),
     SOURCE_LABELS[card.sourceType || ''] || '',
@@ -229,7 +238,7 @@ function shiftSibling(dir: -1 | 1): void {
 
 function focusCard(e: MouseEvent): void {
   const target = e.target as HTMLElement | null
-  if (target?.closest('button,input,textarea,a,.mind-resource,.mind-topic,.mind-drag,.mind-resource-remove')) return
+  if (target?.closest('button,input,textarea,a,.mind-resource,.mind-legacy-topic,.mind-drag,.mind-resource-remove')) return
   ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
   emit('select', props.node.id)
 }
@@ -273,7 +282,7 @@ function onDragHandleKeydown(e: KeyboardEvent): void {
 
 function dragStart(e: DragEvent): void {
   const target = e.target as HTMLElement | null
-  if (target?.closest('button,input,textarea,a,.mind-resource,.mind-topic,.mind-resource-remove')) {
+  if (target?.closest('button,input,textarea,a,.mind-resource,.mind-legacy-topic,.mind-resource-remove')) {
     if (!target.closest('.mind-drag')) {
       e.preventDefault()
       return
@@ -375,39 +384,54 @@ onBeforeUnmount(() => {
       </span>
       <div v-if="!cards().length && !linkedTopics().length" class="mind-resource-empty">
         <button class="mind-resource-cta" type="button"
-          title="关联资源卡或选题卡"
+          title="从资源库关联资源卡到本节点"
           @click.stop="emit('link-resource', node)">
-          <Icon name="link" :size="12"/> 关联卡片
+          <Icon name="link" :size="12"/> 关联资源卡
         </button>
       </div>
       <div v-if="cards().length || linkedTopics().length" class="mind-resources">
-        <span v-for="topic in linkedTopics()" :key="topic.id" class="mind-topic" v-pressable
-          :style="{ '--topic-status': topicStatus(topic)?.color || 'var(--accent)' }"
-          :title="topic.title + '；打开选题卡详情'"
-          @click.stop="emit('open-topic', topic)">
-          <span class="mind-topic-kind">成果</span>
-          <span class="mind-resource-title">{{ topic.title }}</span>
-          <span class="mind-topic-status">{{ topicStatus(topic)?.name || '构思中' }}</span>
-          <button class="mind-resource-remove" type="button" title="解除与当前节点的关联（选题卡本体保留）"
-            aria-label="解除选题关联" @click="onTopicRemove($event, topic)">×</button>
-        </span>
         <span v-for="card in cards()" :key="card.id" class="mind-resource" v-pressable
-          :class="{ 'search-hit': cardMatches(card) }"
+          :class="{ 'search-hit': cardMatches(card), 'is-enriched': isResourceEnriched(card) }"
           :data-rid="card.id"
-          :title="card.title + '；单击打开详情，双击打开链接，右键打开卡片菜单'"
+          :title="`${card.title}${cardSummary(card) ? '｜' + cardSummary(card) : ''}；单击打开详情，双击打开原文，右键打开菜单`"
           @click.stop="onResourceClick(card)"
           @dblclick.stop="onResourceDblClick(card)"
           @contextmenu.prevent.stop="emit('open-resource-context', $event, card)">
-          <span class="mind-resource-dot" :data-source="card.sourceType || 'personal'"></span>
-          <span class="mind-resource-title">{{ card.title }}</span>
-          <button class="mind-resource-remove" type="button" title="解除与当前节点的关联（资源卡池源卡保留）"
+          <span class="mind-resource-body">
+            <span class="mind-resource-head">
+              <span class="mind-resource-dot" :data-source="card.sourceType || 'personal'"></span>
+              <span class="mind-resource-title">{{ card.title }}</span>
+              <span class="mind-resource-ai" :class="isResourceEnriched(card) ? 'done' : 'pending'" :title="isResourceEnriched(card) ? '已完成 AI 赋能' : '待 AI 赋能'">
+                {{ isResourceEnriched(card) ? '✦' : '待赋能' }}
+              </span>
+            </span>
+            <span v-if="cardSummary(card)" class="mind-resource-use">{{ cardSummary(card) }}</span>
+          </span>
+          <button class="mind-resource-remove" type="button" title="解除与当前节点的关联（资源库源卡保留）"
             aria-label="解除关联" @click="onResourceRemove($event, card)">×</button>
+        </span>
+        <span v-for="topic in linkedTopics()" :key="topic.id" class="mind-legacy-topic" v-pressable
+          :title="`${topic.title}（历史选题说明 · 只读保全，点击查看完整说明与附件）`"
+          @click.stop="emit('open-topic', topic)">
+          <span class="mind-legacy-head">
+            <span class="mind-legacy-badge">历史说明 · 只读</span>
+            <span class="mind-resource-title">{{ topic.title }}</span>
+          </span>
+          <span v-if="topic.description" class="mind-legacy-desc">{{ topic.description }}</span>
+          <button class="mind-resource-remove" type="button" title="解除与当前节点的关联（历史选题数据仍完整保全）"
+            aria-label="解除历史说明关联" @click="onTopicRemove($event, topic)">×</button>
         </span>
       </div>
       <div v-if="cards().length || linkedTopics().length" class="mind-node-foot">
         <button class="mind-add mind-resource-cta mind-resource-cta-foot" type="button"
           @click.stop="emit('link-resource', node)">
-          <Icon name="link" :size="13"/> 继续关联卡片
+          <Icon name="link" :size="13"/> 关联资源卡
+        </button>
+        <button v-if="pendingCount() > 0" class="mind-add ai-enrich" type="button"
+          :disabled="enrichBusy && enrichingNodeId !== node.id"
+          title="免人工审核，AI 自动补全本节点待处理资源的「它是什么」「有什么用」与标签"
+          @click.stop="emit('enrich-node', node.id)">
+          <Icon name="sparkle" :size="12"/> {{ enrichingNodeId === node.id ? '赋能中…' : `赋能 ${pendingCount()} 张` }}
         </button>
         <button v-if="selectedId === node.id" class="mind-add danger" type="button"
           title="删除整棵分支（移入回收站）"
@@ -439,6 +463,7 @@ onBeforeUnmount(() => {
         :selected-id="selectedId" :edit-request-id="editRequestId" :edit-request-seq="editRequestSeq"
         :cards-by-cat="cardsByCat" :search-query="searchQuery"
         :topics="topics" :topic-statuses="topicStatuses"
+        :enriching-node-id="enrichingNodeId" :enrich-busy="enrichBusy"
         :remote-downloader="remoteDownloader"
         :keyboard-drag-source="keyboardDragSource" :keyboard-drag-target="keyboardDragTarget"
         :reveal-id="revealId"
@@ -449,6 +474,7 @@ onBeforeUnmount(() => {
         @update-description="(n, v) => emit('update-description', n, v)"
         @link-resource="emit('link-resource', $event)"
         @unlink-resource="(nodeId, card) => emit('unlink-resource', nodeId, card)"
+        @enrich-node="emit('enrich-node', $event)"
         @open-resource="emit('open-resource', $event)"
         @open-resource-link="emit('open-resource-link', $event)"
         @open-resource-context="(e, card) => emit('open-resource-context', e, card)"

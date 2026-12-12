@@ -1,68 +1,140 @@
 <script setup lang="ts">
 /**
- * 第卅七轮 REQ-042：资源卡可编辑详情抽屉（搜索单击触发）
- * - 由 zy-open-drawer 总线（kind='res'）触发打开
- * - 容器改用共享 Drawer.vue（圆角/动效/遮罩与 ProjectDetailDrawer 同款）
- * - 第卅九轮 V2.15.0：编辑表单主体抽至共享 ResourceEditForm.vue（与 Workspace 内联抽屉合一）
- *   宿主保留：Drawer 容器 / 开关态 / 使用记录重点块(before-note 插槽) / footer 动作
+ * 知源调度台 V5 瘦身版 · 精简重构资源卡详情抽屉
  *
- * R167（OPPO 质感 · 模块化重排）三处结构变更：
- *  ① **主标题搬进抽屉头**（Drawer 的 title 插槽）——原状是头部一份只读、正文一份 textarea，
- *     同屏两处标题且头部那份长标题被截断；现在全抽屉只有一处标题，且就地可编辑。
- *  ② **AI 入口从标题行降到正文首行**：只保留单卡全字段优化，链接是 http(s) 时才抓正文。
- *     资源侧不提供反向关联任务入口；挂载关系只在任务侧和策展节点侧建立。
- *  ③ 抽屉宽 460 → 520：上半部收紧后腾出的高度给「我的注解」这块焦点区。
+ * 围绕 5 个核心问题极简呈现：
+ * 1. 调用次数与状态脉搏（累计打开 / 最近打开 / 当前状态 / 入库日期）
+ * 2. 它是什么（description —— 人与 AI 均可随时写入，标注写入来源）
+ * 3. 它有什么用（usageScenario —— 人与 AI 均可随时写入，标注写入来源）
+ * 4. 已经用在了哪里（常用夹镜像 + 已用于策展台，支持一键关联）
+ * 5. 标签（区分人工标签与 AI 标签，回车新增）
+ *
+ * AI 写入坚持免人工审核直写，并保留会话级「↶ 撤销 AI」容错保护。
  */
-import Icon from '@/shared/components/Icon.vue'
-import { computed, reactive, ref, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Drawer from '@/shared/components/Drawer.vue'
-import ResourceEditForm from './ResourceEditForm.vue'
+import DetailTitle from './DetailTitle.vue'
 import ArmDeleteButton from '@/shared/components/ArmDeleteButton.vue'
+import Icon from '@/shared/components/Icon.vue'
 import { showToast } from '@/shared/components/toast'
 import { useAppStore } from '../stores/app'
-import { onOpenDrawer, consumePendingDrawer, emitDrawerClosed, type DrawerPayload } from '@/shared/utils/bus'
+import {
+  consumePendingDrawer,
+  emitDrawerClosed,
+  onOpenDrawer,
+  type DrawerPayload,
+} from '@/shared/utils/bus'
 import { recordResourceOpen } from '@/shared/storage/stats'
-import { projectCardToBoard } from '@/shared/storage/hub'
 import { togglePinOf } from '@/newtab/composables/useResourcePin'
 import { useResourceOpen } from '@/newtab/composables/useResourceOpen'
-import type { AppData } from '@/shared/models'
-import { CURATION_WS_ID } from '@/shared/models'
-import type { ResourceCard } from '@/shared/models'
-import ThesisBlock from '@/newtab/components/ThesisBlock.vue'
-// R167：主标题与 AI 入口条都换成共享件（两宿主同源）；AI 依赖零静态引用这条由
-// ResourceAiStrip 内部守住（懒评审抽屉 + 点击时 dynamic import），本宿主不再自己拉 AI 栈。
-import DetailTitle from './DetailTitle.vue'
-import ResourceAiStrip from './ResourceAiStrip.vue'
+import { folderIdsOfResource, resourceFoldersOf } from '@/shared/storage/resourceFolders'
+import { wsDisplayNameOf } from '@/shared/utils/wsName'
+import {
+  autoEnrichResourceCard,
+  dormantDaysOf,
+  hasUndoSnapshot,
+  isResourceEnriched,
+  undoResourceAiEnrich,
+} from '@/shared/ai/resourceAutoEnrich'
+import type { AppData, ResourceCard } from '@/shared/models'
 import ResourceMirrorModal from './ResourceMirrorModal.vue'
 import ResourceFolderBatchModal from './compass/ResourceFolderBatchModal.vue'
 
 const store = useAppStore()
+const router = useRouter()
 const resourceData = computed<AppData>(() => store.data as AppData)
-const { openResourceLink } = useResourceOpen({
-  store,
-  d: resourceData,
-})
+const { openResourceLink } = useResourceOpen({ store, d: resourceData })
 
 const open = ref(false)
 const resId = ref<string | null>(null)
 const highlight = ref(false)
+const aiRunning = ref(false)
+const undoAvailable = ref(false)
+const tagInput = ref('')
+const mirrorOpen = ref(false)
+const folderOpen = ref(false)
 let deleting = false
 
 const editing = reactive<ResourceCard>(emptyResource())
 
 function emptyResource(): ResourceCard {
-  return { id: '', kind: 'resource', title: '', linkType: 'url', link: '', workspaceId: '', categoryId: '', description: '', tags: [], customFields: {}, pinned: false, callCount: 0, createdAt: 0, updatedAt: 0, assets: [] }
+  return {
+    id: '',
+    kind: 'resource',
+    title: '',
+    linkType: 'url',
+    link: '',
+    workspaceId: '',
+    categoryId: '',
+    description: '',
+    usageScenario: '',
+    tags: [],
+    customFields: {},
+    pinned: false,
+    callCount: 0,
+    createdAt: 0,
+    updatedAt: 0,
+    assets: [],
+  }
 }
 
-/** R162（同 useResourceDrawer）：单例 reactive 复用先清键——否则上一张卡的 assets 会残留给下一张卡 */
 function resetEditing(src: ResourceCard): void {
   for (const k of Object.keys(editing)) delete (editing as unknown as Record<string, unknown>)[k]
   Object.assign(editing, JSON.parse(JSON.stringify(src)))
 }
 
-const resource = computed(() => {
+const resource = computed<ResourceCard | null>(() => {
   if (!resId.value || !store.data) return null
   return store.data.resources.find(r => r.id === resId.value) || null
+})
+
+const enriched = computed(() => (resource.value ? isResourceEnriched(resource.value) : false))
+
+const statusText = computed(() => {
+  const r = resource.value
+  if (!r) return '正常在库'
+  const dormant = dormantDaysOf(r)
+  if (dormant >= 20) return '冷却待唤醒'
+  if ((r.callCount || 0) >= 3) return '高频常用'
+  return '正常在库'
+})
+
+const lastOpenLabel = computed(() => {
+  const ts = resource.value?.lastCalledAt
+  if (!ts) return '从未调出'
+  const diffMin = Math.floor((Date.now() - ts) / 60000)
+  if (diffMin < 1) return '刚刚'
+  if (diffMin < 60) return `${diffMin} 分钟前`
+  const diffHr = Math.floor(diffMin / 60)
+  if (diffHr < 24) return `${diffHr} 小时前`
+  const diffDay = Math.floor(diffHr / 24)
+  return `${diffDay} 天前`
+})
+
+const createdShort = computed(() => {
+  const ts = resource.value?.createdAt
+  if (!ts) return '—'
+  const d = new Date(ts)
+  return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+})
+
+const linkedFolders = computed(() => {
+  if (!store.data || !resId.value) return []
+  const ids = folderIdsOfResource(store.data, resId.value)
+  return resourceFoldersOf(store.data).filter(f => ids.has(f.id))
+})
+
+const linkedCurations = computed(() => {
+  if (!store.data || !resId.value) return []
+  const wsIds = new Set(
+    (store.data.curationProjections || [])
+      .filter(p => p.cardId === resId.value && p.targetWsId)
+      .map(p => p.targetWsId as string)
+  )
+  return (store.data.workspaces || [])
+    .filter(w => !w.archived && wsIds.has(w.id))
+    .map(w => ({ id: w.id, name: wsDisplayNameOf(w) }))
 })
 
 function openFromId(id: string) {
@@ -71,17 +143,12 @@ function openFromId(id: string) {
   if (!r || !data) return
   resId.value = id
   resetEditing(r)
+  undoAvailable.value = hasUndoSnapshot(id)
   open.value = true
   highlight.value = true
-  /* R2-⑤（★口径合一）：此前 App 级抽屉只在「↗ 打开链接」时记调出，而内联抽屉宿主
-     （useResourceDrawer.openResource:191-198）把「单击打开详情」就算一次调用——同一个用户动作
-     两个宿主两套口径，池卡（唯一走本抽屉的卡群）因此系统性不进热力图/复盘的「调出」维度。
-     现两宿主合一：打开详情即一次调出。落盘随下一次保存带出（热度小载荷通道 persistHot 另有一个
-     既存缺陷：hotStats 摘走 set 丢了 StorageArea 接收者 → Illegal invocation 被静默 catch 吞掉，
-     本轮已定位、单独一轮修，修好后这里就是 250ms 内落盘）。 */
   recordResourceOpen(data, r)
   store.persistHot()
-  setTimeout(() => { highlight.value = false }, 1800)
+  setTimeout(() => { highlight.value = false }, 1600)
 }
 
 function close() {
@@ -91,62 +158,139 @@ function close() {
   highlight.value = false
 }
 
-function save() {
-  if (!editing.title.trim()) { showToast('请输入标题'); return }
-  editing.updatedAt = Date.now()
-  if (!store.data) return
-  const idx = store.data.resources.findIndex(r => r.id === editing.id)
-  if (idx >= 0) store.data.resources[idx] = { ...editing }
+function syncToStore(quiet = false) {
+  if (!store.data || !editing.id) return
+  const live = store.data.resources.find(r => r.id === editing.id)
+  if (!live) return
+  live.title = editing.title.trim() || live.title
+  live.link = editing.link
+  live.description = editing.description
+  live.usageScenario = editing.usageScenario
+  live.whatSource = editing.whatSource
+  live.useSource = editing.useSource
+  live.tags = [...(editing.tags || [])]
+  live.aiTags = editing.aiTags ? [...editing.aiTags] : undefined
+  live.updatedAt = Date.now()
   store.persist()
-  close()
-  showToast('已保存')
+  if (!quiet) showToast('已保存')
 }
 
-function remove() {
+function onWhatInput(e: Event) {
+  const val = (e.target as HTMLTextAreaElement).value
+  editing.description = val
+  editing.whatSource = val.trim() ? 'human' : undefined
+  syncToStore(true)
+}
+
+function onUseInput(e: Event) {
+  const val = (e.target as HTMLTextAreaElement).value
+  editing.usageScenario = val
+  editing.useSource = val.trim() ? 'human' : undefined
+  syncToStore(true)
+}
+
+function saveAndClose() {
+  if (!editing.title.trim()) {
+    showToast('请输入资源标题')
+    return
+  }
+  syncToStore(false)
+  close()
+}
+
+async function runDirectAiWrite() {
+  if (!store.data || !resource.value || aiRunning.value) return
+  aiRunning.value = true
+  const res = await autoEnrichResourceCard(store.data, resource.value)
+  aiRunning.value = false
+  if (res.needConfig) {
+    showToast('请先在全局设置配置 AI 模型', {
+      label: '去配置',
+      cb: () => { close(); router.push('/settings?page=ai') },
+    })
+    return
+  }
+  if (!res.ok) {
+    showToast(`AI 写入失败：${res.error || '未知错误'}`)
+    return
+  }
+  store.persist()
+  resetEditing(resource.value)
+  undoAvailable.value = hasUndoSnapshot(resource.value.id)
+  showToast('✦ 已免审核直接写入「它是什么」「它有什么用」与标签')
+}
+
+function undoAiWrite() {
+  if (!resource.value) return
+  const ok = undoResourceAiEnrich(resource.value)
+  if (!ok) {
+    showToast('没有可撤销的 AI 写入记录')
+    return
+  }
+  store.persist()
+  resetEditing(resource.value)
+  undoAvailable.value = false
+  showToast('已撤销上次 AI 写入')
+}
+
+function addManualTag() {
+  const clean = tagInput.value.trim().replace(/^#/, '')
+  tagInput.value = ''
+  if (!clean) return
+  if (!(editing.tags || []).includes(clean)) {
+    editing.tags = [...(editing.tags || []), clean]
+    syncToStore(true)
+  }
+}
+
+function removeTag(tag: string) {
+  editing.tags = (editing.tags || []).filter(t => t !== tag)
+  if (editing.aiTags) editing.aiTags = editing.aiTags.filter(t => t !== tag)
+  syncToStore(true)
+}
+
+function removeCard() {
   if (deleting || !store.data) return
-  const idx = store.data.resources.findIndex(r => r.id === editing.id)
-  if (idx < 0) { close(); return }
+  const target = store.data.resources.find(r => r.id === editing.id)
+  if (!target) { close(); return }
   deleting = true
-  const target = store.data.resources[idx]
   const old = target.deletedAt
   target.deletedAt = Date.now()
   store.persist()
   close()
-  showToast(`已删除「${target.title.slice(0, 20)}」`, { label: '撤销', cb: () => {
-    const cur = store.data?.resources.find(x => x.id === editing.id)
-    if (cur) { cur.deletedAt = old; store.persist() }
-    deleting = false
-  } })
+  showToast(`已删除「${target.title.slice(0, 20)}」`, {
+    label: '撤销',
+    cb: () => {
+      const cur = store.data?.resources.find(x => x.id === editing.id)
+      if (cur) { cur.deletedAt = old; store.persist() }
+      deleting = false
+    },
+  })
   setTimeout(() => { deleting = false }, 4000)
 }
 
 function openLink() {
-  if (!store.data) return
-  openResourceLink(editing)
+  if (!store.data || !resource.value) return
+  openResourceLink(resource.value)
 }
 
-/** ★W17-C07：抽屉头部图钉——置顶切换立即写库生效，不依赖底部「保存」。
- *  ★陷阱：editing 是源卡的深拷贝，save() 会用整份 editing 覆盖库内记录；
- *  只改库内对象不同步 editing.pinned，用户随后点保存会把置顶状态覆盖回去 ⇒ 两处同改。 */
+function copyLink() {
+  if (!editing.link) { showToast('链接为空'); return }
+  navigator.clipboard?.writeText(editing.link).then(() => showToast('链接已复制')).catch(() => {})
+}
+
 function togglePinnedHere() {
   const src = resource.value
   if (!src) return
   const { label } = togglePinOf({ card: src, draft: editing, persist: () => store.persist() })
   showToast(label)
 }
-function copyLink() {
-  if (!editing.link) { showToast('链接为空'); return }
-  navigator.clipboard?.writeText(editing.link).then(() => showToast('链接已复制')).catch(() => {})
-}
 
-/* ★W17-C06（2026-10-20 用户拍板）：镜像入口统一到共享弹窗 ResourceMirrorModal。
-   原先本抽屉是「行内选台下拉 + 一枚动作」，与资源卡池的行内浮层各写一套，且都已镜像时还提示成功。
-   现在两个宿主（本抽屉 / 资源卡池）共用同一个多选弹窗：勾选=镜像、取消勾选=移出、可多选。 */
-const mirrorOpen = ref(false)
-const folderOpen = ref(false)
-
-function fmtTs(ts?: number): string {
-  return ts ? new Date(ts).toLocaleString('zh-CN', { hour12: false }) : '—'
+function sourceBadgeInfo(source?: 'ai' | 'human', hasVal?: boolean): { text: string; cls: string } {
+  if (source === 'ai') return { text: '✦ AI 写入 · 可直接改', cls: 'ai' }
+  if (source === 'human') return { text: '✎ 人工编辑', cls: 'human' }
+  if (hasVal) return { text: '已填写 · 可直接改', cls: '' }
+  return { text: '空白 · 可直接写或点 AI', cls: '' }
 }
 
 function onBus(p: DrawerPayload) {
@@ -154,136 +298,455 @@ function onBus(p: DrawerPayload) {
   openFromId(p.id)
 }
 
-// ---- 单卡 AI 全字段优化入口已收进共享 ResourceAiStrip ----
-/** 采纳后把表单同步成已落库的值（抽屉还开着，不能显示旧字） */
-function syncForm(): void {
-  const live = resource.value
-  if (!live) return
-  editing.title = live.title
-  editing.description = live.description
-  editing.usageScenario = live.usageScenario
-  editing.tags = [...(live.tags || [])]
-  editing.sourceType = live.sourceType
-  editing.categoryId = live.categoryId
-  editing.customFields = { ...(live.customFields || {}) }
-  editing.aiTouchedAt = live.aiTouchedAt
-}
-
 let unsub: (() => void) | null = null
-onMounted(() => { unsub = onOpenDrawer(onBus); const p = consumePendingDrawer('res'); if (p) onBus(p) })
-onUnmounted(() => { unsub?.(); unsub = null })
-
-watch(() => resource.value?.id, (n) => {
-  if (open.value && n) highlight.value = true
+onMounted(() => {
+  unsub = onOpenDrawer(onBus)
+  const pending = consumePendingDrawer('res')
+  if (pending) onBus(pending)
 })
-
-/** 抽屉头的 kicker：说清这张卡在哪、归哪类，头部就不再重复放标题 */
-const kicker = computed(() => {
-  const c = resource.value
-  if (!c) return '资源卡'
-  const ws = (store.data?.workspaces || []).find(w => w.id === c.workspaceId)
-  const cat = (store.data?.categories || []).find(x => x.id === c.categoryId)
-  return ['资源卡', ws ? (ws.id === 'zy-curation' ? '资源卡池' : '策展台镜像') : '资源卡池', cat?.name].filter(Boolean).join('· ')
+onUnmounted(() => {
+  unsub?.()
+  unsub = null
 })
 </script>
 
 <template>
-  <Drawer :open="open" width="520px" @close="close">
-    <!-- R167 ①：主标题只在这里出现一次（就地可编辑，回车/Ctrl+↩ 皆保存） -->
+  <Drawer :open="open" width="540px" @close="close">
     <template #title>
-      <DetailTitle :model-value="editing.title" :kicker="kicker" :highlight="highlight" placeholder="资源卡标题..."
-        @update:model-value="editing.title = $event" @enter="save" />
+      <DetailTitle
+        :model-value="editing.title"
+        kicker="资源卡详情"
+        :highlight="highlight"
+        placeholder="资源卡标题..."
+        @update:model-value="editing.title = $event; syncToStore(true)"
+        @enter="saveAndClose"
+      />
     </template>
     <template #title-extra>
-      <!-- ★W17-C07：置顶从只读文字改为可点按钮（可置顶、可取消） -->
-      <button class="ds-ib ds-pin-btn" :class="{ on: editing.pinned }"
-        :title="editing.pinned ? '已置顶，点击取消' : '置顶（排到池内最前）'"
-        @click.stop="togglePinnedHere"><Icon name="pin" :size="13"/></button>
-      <span v-if="editing.starred" class="ds-ai-when">星标</span>
+      <button
+        type="button"
+        class="ds-ib ds-pin-btn"
+        :class="{ on: editing.pinned }"
+        :title="editing.pinned ? '已置顶，点击取消' : '置顶资源卡'"
+        @click.stop="togglePinnedHere"
+      >
+        <Icon name="pin" :size="13" />
+      </button>
     </template>
 
-    <!-- R167 ②：AI 入口一行两格（正文首行），与 Workspace 内联抽屉同一组件（一份承诺） -->
-    <ResourceAiStrip :card="resource" :on-adopted="syncForm" />
+    <div class="v5d-wrap">
+      <!-- 顶部 AI 免审核直写动作条 + 链接直达 -->
+      <div class="v5d-ai-bar">
+        <div class="v5d-ai-left">
+          <span class="v5d-pill" :class="aiRunning ? 'running' : (enriched ? 'ready' : 'pending')">
+            {{ aiRunning ? '✦ AI 写入中...' : (enriched ? '✦ AI 已赋能' : '待 AI 赋能') }}
+          </span>
+          <span v-if="editing.aiProvenance?.scope" class="v5d-prov">
+            {{ editing.aiProvenance.scope }}
+          </span>
+        </div>
+        <div class="v5d-ai-right">
+          <button
+            v-if="undoAvailable"
+            type="button"
+            class="v5d-btn"
+            @click="undoAiWrite"
+          >
+            ↶ 撤销 AI
+          </button>
+          <button
+            type="button"
+            class="v5d-btn accent"
+            :disabled="aiRunning"
+            @click="runDirectAiWrite"
+          >
+            {{ aiRunning ? '写入中...' : (enriched ? '↻ 重跑 AI 写入' : '✦ AI 写入') }}
+          </button>
+        </div>
+      </div>
 
-    <ResourceEditForm
-      :model="editing"
-      height-key="res-drawer-note"
-      @save="save"
-    >
-      <template #link-actions>
-        <button class="ds-ib" title="打开链接" @click="openLink"><Icon name="external" :size="13"/></button>
-        <button class="ds-ib" title="复制链接" @click="copyLink">⧉</button>
-        <!-- ★W15-T3（用户拍板 2026-10-16）：镜像到策展台从「关联与凭证」面板提到**链接工具行常驻** ——
-             原入口埋在属性区里，用户找不到（列表侧同期补了行内 🪞，两处同口径 projectCardToBoard）。 -->
-        <template v-if="(store.data?.workspaces || []).some(w => w.kind !== 'resource' && w.id !== CURATION_WS_ID && !w.archived)">
-          <button class="ds-ib" title="镜像到策展台（可多选，取消勾选即移出）" @click="mirrorOpen = true"><Icon name="mirror" :size="13"/></button>
-        </template>
-        <button class="ds-ib" title="加入常用夹（独立资源镜像，不移动源卡）" @click="folderOpen = true"><Icon name="folder" :size="13"/></button>
-      </template>
-      <!-- 使用记录：紧凑 Bento 单行指标带，一眼可读且留足主体编辑空间 -->
-      <template #before-note>
-        <section class="ds-pnl rd-usage" aria-label="使用记录">
-          <div class="rd-usage-body">
-            <div class="rd-usage-num">
-              <span class="rd-usage-label">使用记录</span>
-              <b>{{ resource?.callCount || 0 }}</b>
-              <span>次打开</span>
-            </div>
-            <div class="rd-usage-when">
-              <span class="k">最近打开</span>
-              <span class="v" :class="{ none: !resource?.lastCalledAt }">{{ resource?.lastCalledAt ? fmtTs(resource.lastCalledAt) : '暂无记录' }}</span>
-            </div>
+      <div class="v5d-url-bar">
+        <input
+          v-model="editing.link"
+          type="text"
+          class="v5d-url-input"
+          placeholder="输入资源链接（URL / 本地路径 / obsidian://）"
+          @change="syncToStore(true)"
+        />
+        <button type="button" class="v5d-btn accent" @click="openLink">↗ 打开原文</button>
+        <button type="button" class="v5d-btn" @click="copyLink">复制</button>
+      </div>
+
+      <!-- 1. 调用次数与状态脉搏 -->
+      <div class="v5d-kpi">
+        <div class="v5d-kpi-cell">
+          <span class="v5d-kpi-k">累计打开</span>
+          <span class="v5d-kpi-v">{{ resource?.callCount || 0 }} 次</span>
+        </div>
+        <div class="v5d-kpi-cell">
+          <span class="v5d-kpi-k">最近打开</span>
+          <span class="v5d-kpi-v">{{ lastOpenLabel }}</span>
+        </div>
+        <div class="v5d-kpi-cell">
+          <span class="v5d-kpi-k">当前状态</span>
+          <span class="v5d-kpi-v">{{ statusText }}</span>
+        </div>
+        <div class="v5d-kpi-cell">
+          <span class="v5d-kpi-k">入库日期</span>
+          <span class="v5d-kpi-v">{{ createdShort }}</span>
+        </div>
+      </div>
+
+      <!-- 2. 它是什么（人 / AI 双端随时可写） -->
+      <section class="v5d-card">
+        <div class="v5d-card-head">
+          <span class="v5d-card-label">它是什么</span>
+          <span
+            class="v5d-source"
+            :class="sourceBadgeInfo(editing.whatSource, Boolean(editing.description?.trim())).cls"
+          >
+            {{ sourceBadgeInfo(editing.whatSource, Boolean(editing.description?.trim())).text }}
+          </span>
+        </div>
+        <textarea
+          class="v5d-textarea"
+          :value="editing.description || ''"
+          rows="3"
+          placeholder="直接写下这个资源的核心定位，或点击上方「✦ AI 写入」自动生成..."
+          @input="onWhatInput"
+        />
+      </section>
+
+      <!-- 3. 它有什么用（人 / AI 双端随时可写） -->
+      <section class="v5d-card accent-card">
+        <div class="v5d-card-head">
+          <span class="v5d-card-label">它有什么用</span>
+          <span
+            class="v5d-source"
+            :class="sourceBadgeInfo(editing.useSource, Boolean(editing.usageScenario?.trim())).cls"
+          >
+            {{ sourceBadgeInfo(editing.useSource, Boolean(editing.usageScenario?.trim())).text }}
+          </span>
+        </div>
+        <textarea
+          class="v5d-textarea"
+          :value="editing.usageScenario || ''"
+          rows="4"
+          placeholder="写下它在什么场景值得用、怎么开始上手，或点击上方「✦ AI 写入」结合你的判断依据自动提炼..."
+          @input="onUseInput"
+        />
+      </section>
+
+      <!-- 4. 已经用在了哪里 -->
+      <section class="v5d-card">
+        <div class="v5d-card-head">
+          <span class="v5d-card-label">已经用在了哪里</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="v5d-btn" @click="folderOpen = true">＋ 常用夹</button>
+            <button type="button" class="v5d-btn" @click="mirrorOpen = true">＋ 策展台</button>
           </div>
-        </section>
-      </template>
-      <!-- 宿主差异内容：落在「关联与凭证」面板内 -->
-      <template #extra>
-        <ThesisBlock v-if="resource?.isThesis" :text="editing.description" :ws-id="editing.workspaceId" />
-      </template>
-    </ResourceEditForm>
+        </div>
+        <div class="v5d-where-row">
+          <span class="v5d-where-k">常用夹镜像</span>
+          <div class="v5d-chips">
+            <span v-for="f in linkedFolders" :key="f.id" class="v5d-chip">◇ {{ f.name }}</span>
+            <span v-if="!linkedFolders.length" class="v5d-empty">暂未加入常用夹</span>
+          </div>
+        </div>
+        <div class="v5d-where-row">
+          <span class="v5d-where-k">已用于策展台</span>
+          <div class="v5d-chips">
+            <span v-for="c in linkedCurations" :key="c.id" class="v5d-chip curation">✦ {{ c.name }}</span>
+            <span v-if="!linkedCurations.length" class="v5d-empty">暂未关联策展台</span>
+          </div>
+        </div>
+      </section>
 
-    <!-- R165-A：页脚收敛两钮——删除（二次确认）+ 保存（Ctrl+↩）；其余动作已贴对象/进正文 -->
+      <!-- 5. 标签 -->
+      <section class="v5d-card">
+        <div class="v5d-card-head">
+          <span class="v5d-card-label">标签</span>
+          <span class="v5d-empty">回车新增人工标签</span>
+        </div>
+        <div class="v5d-tag-editor">
+          <span
+            v-for="t in (editing.tags || [])"
+            :key="t"
+            class="v5d-tag"
+            :class="{ ai: editing.aiTags?.includes(t) }"
+          >
+            {{ editing.aiTags?.includes(t) ? '✦ ' : '' }}#{{ t }}
+            <button type="button" class="v5d-tag-del" title="移除标签" @click="removeTag(t)">×</button>
+          </span>
+          <input
+            v-model="tagInput"
+            type="text"
+            class="v5d-tag-input"
+            placeholder="＋ 新增人工标签"
+            @keydown.enter.prevent="addManualTag"
+          />
+        </div>
+      </section>
+    </div>
+
     <template #footer>
-      <ArmDeleteButton @confirm="remove" />
-      <button class="red-save" @click="save"><Icon name="check" :size="13"/> 保存<span class="red-kbd">Ctrl+<Icon name="arrowleft" :size="13"/></span></button>
+      <ArmDeleteButton @confirm="removeCard" />
+      <button type="button" class="v5d-save" @click="saveAndClose">
+        <Icon name="check" :size="13" /> 完成并关闭
+      </button>
     </template>
   </Drawer>
 
-  <!-- ★W17-C06：与资源卡池同一枚镜像弹窗（一份实现） -->
   <ResourceMirrorModal :open="mirrorOpen" :card-id="resId" :card-title="editing.title" @close="mirrorOpen = false" />
   <ResourceFolderBatchModal :open="folderOpen" :card-ids="resId ? [resId] : []" @close="folderOpen = false" />
 </template>
 
 <style scoped>
-/* 抽屉头里的主标题由 DetailTitle（detail-sheet.css 的 .ds-h1）承担，宿主不再补样式 */
-/* 使用记录：紧凑建筑级单行指标带 */
-.rd-usage {
-  padding: 10px 14px !important;
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--work-border));
-  background:
-    radial-gradient(300px 90px at 0% 50%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
-    var(--surface);
-  box-shadow: inset 3px 0 0 var(--accent), var(--shadow-sm);
+.v5d-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.rd-usage-body { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
-.rd-usage-num { display: flex; align-items: baseline; gap: 7px; }
-.rd-usage-label { font-size: var(--fs-caption); font-weight: 700; color: var(--text-3); letter-spacing: .04em; }
-.rd-usage-num b { font-size: 20px; font-weight: 700; line-height: 1; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
-.rd-usage-num span:last-child { font-size: var(--fs-caption); color: var(--text-3); font-weight: 500; }
-.rd-usage-when { margin-left: auto; display: flex; align-items: baseline; gap: 8px; text-align: right; }
-.rd-usage-when .k { font-size: var(--fs-micro); color: var(--text-3); }
-.rd-usage-when .v { font-size: var(--fs-caption); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.rd-usage-when .v.none { font-weight: 400; color: var(--text-4); }
-.red-save {
-  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 38px; padding: 8px 16px; border-radius: var(--radius-sm);
-  border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
-  font-size: var(--fs-body); font-weight: 600; cursor: pointer;
-  box-shadow: var(--shadow-sm); transition: background var(--dur-fast), border-color var(--dur-fast); white-space: nowrap;
+.v5d-ai-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.red-save:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.red-save:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.red-kbd { font-size: var(--fs-tiny); opacity: .78; margin-left: 4px; font-weight: 400; }
-.ds-pin-btn.on { color: var(--accent-ink); background: var(--accent-light); border-color: var(--accent); }
-.ds-pin-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.v5d-ai-left,
+.v5d-ai-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.v5d-pill {
+  font-size: var(--fs-caption);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+}
+.v5d-pill.ready { background: var(--tag-ok-bg); color: var(--tag-ok-text); }
+.v5d-pill.pending { background: var(--tag-warn-bg); color: var(--tag-warn-text); }
+.v5d-pill.running { background: var(--accent-light); color: var(--accent-ink); }
+.v5d-prov {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+.v5d-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.v5d-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.v5d-btn.accent {
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+  font-weight: 600;
+}
+.v5d-btn.accent:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.v5d-url-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+.v5d-url-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sub);
+  outline: none;
+}
+.v5d-kpi {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.v5d-kpi-cell {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.v5d-kpi-k {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+.v5d-kpi-v {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--text);
+}
+.v5d-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v5d-card:focus-within {
+  border-color: var(--accent);
+}
+.v5d-card.accent-card {
+  background: linear-gradient(180deg, var(--accent-light), var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+}
+.v5d-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v5d-card-label {
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+.v5d-source {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  background: var(--surface-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+}
+.v5d-source.ai { background: var(--accent-light); color: var(--accent-ink); }
+.v5d-source.human { background: var(--tag-ok-bg); color: var(--tag-ok-text); }
+.v5d-textarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  resize: vertical;
+  min-height: 60px;
+  font-family: inherit;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--text);
+  outline: none;
+}
+.v5d-where-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.v5d-where-k {
+  font-size: var(--fs-sub);
+  color: var(--text-3);
+}
+.v5d-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.v5d-chip {
+  font-size: var(--fs-sub);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.v5d-chip.curation {
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.v5d-empty {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+.v5d-tag-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.v5d-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 8px;
+  border-radius: 6px;
+  font-size: var(--fs-sub);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.v5d-tag.ai {
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+.v5d-tag-del {
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 13px;
+  cursor: pointer;
+  line-height: 1;
+}
+.v5d-tag-del:hover {
+  color: var(--danger);
+}
+.v5d-tag-input {
+  width: 126px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-sub);
+  outline: none;
+}
+.v5d-tag-input:focus {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.v5d-save {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.v5d-save:hover {
+  background: var(--accent-hover);
+}
+.ds-pin-btn.on {
+  color: var(--accent-ink);
+  background: var(--accent-light);
+  border-color: var(--accent);
+}
 </style>

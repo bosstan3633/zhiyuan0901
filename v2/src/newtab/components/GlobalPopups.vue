@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <!-- 全局搜索 -->
   <div class="gp-overlay" :class="{open: activePanel==='search'}" @click.self="closeAll">
     <div class="gp-panel">
@@ -12,7 +12,7 @@
             <span class="gp-chip-x" v-pressable aria-label="清除筛选" @click="clearFilter">×</span>
           </span>
           <input ref="searchInput" type="text" class="gp-search-input" v-model="searchQueryRaw"
-            placeholder="搜索全部卡片…" autocomplete="off" spellcheck="false"
+            placeholder="搜索资源卡与策展台…" autocomplete="off" spellcheck="false"
             @keydown="onSearchKeydown">
         </div>
         <button class="gp-search-esc" @click="closeAll">Esc</button>
@@ -25,19 +25,11 @@
       </div>
       <!-- R146-d：tab 去 emoji 图标（实测带图标在窄屏逐字换行成两行）+ nowrap 锁死 -->
       <div class="gp-type-tabs" role="tablist" aria-label="搜索类型">
-        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='all'" :class="{active: currentType==='all'}" @click="setType('all')">搜全部 <span class="gp-tt-count">{{ counts.all }}</span></div>
+        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='all'" :class="{active: currentType==='all'}" @click="setType('all')">搜全部 <span class="gp-tt-count">{{ counts.res + counts.ws }}</span></div>
         <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='res'" :class="{active: currentType==='res'}" @click="setType('res')">资源卡 <span class="gp-tt-count">{{ counts.res }}</span></div>
-        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='task'" :class="{active: currentType==='task'}" @click="setType('task')">任务 <span class="gp-tt-count">{{ counts.task }}</span></div>
-        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='curio'" :class="{active: currentType==='curio'}" @click="setType('curio')">好奇心 <span class="gp-tt-count">{{ counts.curio }}</span></div>
-        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='topic'" :class="{active: currentType==='topic'}" @click="setType('topic')">选题卡 <span class="gp-tt-count">{{ counts.topic }}</span></div>
-        <!-- R49-G：策展台（分类树定位）/ 项目（直达项目详情）双类型 -->
         <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='ws'" :class="{active: currentType==='ws'}" @click="setType('ws')">策展台 <span class="gp-tt-count">{{ counts.ws }}</span></div>
-        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='proj'" :class="{active: currentType==='proj'}" @click="setType('proj')">项目 <span class="gp-tt-count">{{ counts.proj }}</span></div>
-        <!-- V4.9.1：AI 洞察卡（第五类池卡）此前搜不到；单列一枚 tab，避免混进资源卡口径 -->
-        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='aiInsight'" :class="{active: currentType==='aiInsight'}" @click="setType('aiInsight')">AI 洞察 <span class="gp-tt-count">{{ counts.aiInsight }}</span></div>
-        <!-- R150：AI 检索（自然语言 → 三类卡语义召回，只读；跑动中再点=取消；键入路径零 AI） -->
         <div class="gp-type-tab gp-ai-tab" role="tab" v-pressable :aria-selected="!!aiSearch" :class="{active: !!aiSearch, busy: aiBusy}" @click="aiSearchRun(false)"
-          :title="aiBusy ? '点击取消本次 AI 检索（不写任何数据）' : 'AI 读懂你这句话，从库内资源卡/任务/好奇卡里按相关度取一批投料，挑出真正贴合的（只读不改数据；结果出来后会写明扫了多少张/库内共多少张；再点=清除）'">
+          :title="aiBusy ? '点击取消本次 AI 检索（不写任何数据）' : 'AI 语义召回：从资源库中按相关度挑出最贴合的资源卡（只读不改数据）'">
           <AiEntryButton variant="inline" :spin="aiBusy" :label="aiBusy ? aiProgress : 'AI 检索'" />
         </div>
       </div>

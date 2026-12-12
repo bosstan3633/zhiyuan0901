@@ -290,6 +290,88 @@
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
+.cur-enrich-cta {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.cur-enrich-cta:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+.legacy-topic-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.legacy-topic-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+}
+.legacy-topic-text {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-sub);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.legacy-topic-empty {
+  color: var(--text-4);
+  font-size: var(--fs-caption);
+}
+.legacy-topic-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.legacy-topic-tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--fs-tiny);
+}
+.legacy-topic-assets-title {
+  margin-bottom: 6px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.legacy-topic-asset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.legacy-topic-asset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+.legacy-topic-asset-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--accent-light);
+}
 
 @container curation-stage (max-width: 960px) {
   .cur-stage-sel { display: none; }

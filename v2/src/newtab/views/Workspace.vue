@@ -21,6 +21,7 @@
       :search-query="debouncedQuery"
       :node-count="mind.nodeCount.value"
       :total-card-count="metrics.total"
+      :enriched-card-count="boardEnrichedCount"
       :mirrored-card-count="metrics.mirrored"
       :attachment-count="metrics.attachmentCount"
       :asset-kind-breakdown="assetKindBreakdown"
@@ -44,7 +45,7 @@
       @toggle-import-menu="toggleImportMenu"
       @open-history="historyLogOpen = true"
       @open-all-resources="openAllCurationResources"
-      @open-lifecycle="router.push('/profile#lifecycle')"
+      @open-lifecycle="router.push('/profile?lens=lifecycle')"
     />
 
     <!-- 拖拽调宽手柄 -->
@@ -171,6 +172,18 @@
           </button>
 
           <button
+            v-if="boardPendingCount > 0 || boardEnrichBusy"
+            type="button"
+            class="cur-bar-btn cur-enrich-cta"
+            :class="{ on: boardEnrichBusy }"
+            :title="boardEnrichBusy ? '点击停止本台 AI 批量赋能' : '免人工审核，AI 自动补全本台待处理资源的「它是什么」「有什么用」与标签'"
+            @click="onEnrichBoardPending"
+          >
+            <Icon name="sparkle" :size="12" />
+            <span>{{ boardEnrichBusy ? `赋能中 ${boardEnrichProgress.done}/${boardEnrichProgress.total}` : `赋能待处理 (${boardPendingCount})` }}</span>
+          </button>
+
+          <button
             type="button"
             class="cur-share-cta"
             title="分享为高清长图或自包含 HTML"
@@ -215,6 +228,8 @@
         :redo-label="history.redoLabel.value"
         :history-entries="history.historyEntries.value"
         :current-history-id="history.currentHistoryId.value"
+        :enriching-node-id="enrichingNodeId"
+        :enrich-busy="boardEnrichBusy"
         :remote-downloader="downloadNodeAsset"
         @update:layout="mind.setLayout"
         @select="mind.selectNode"
@@ -227,6 +242,7 @@
         @reorder-sibling="onMindReorder"
         @link-resource="openLinkCards"
         @unlink-resource="onUnlinkResource"
+        @enrich-node="onEnrichNode"
         @open-resource="onCardClick"
         @open-resource-link="openResourceLink"
         @open-resource-context="openResCtx"
@@ -406,11 +422,46 @@
 
     <LinkCardsModal
       :open="!!linkCardsModal" :cat-name="linkCardsModal?.catName || ''" :picked="linkCardsModal?.picked"
-      :q="linkCardsQ" :filter="linkCardsFilter" :list="linkShowList"
+      :q="linkCardsQ" :filter="linkCardsFilter" :folder-id="linkCardsFolderId" :folders="linkFolderOptions" :list="linkShowList"
       :ai-busy="linkAiBusy" :ai-on="linkAiOn" :ai-hits="linkAiHits" :ai-fed="linkAiFed" :ai-took="linkAiTook"
       :ai-scope="linkAiScope" :ai-note="linkAiNote"
-      @update:q="linkCardsQ = $event" @update:filter="linkCardsFilter = $event" @toggle-pick="toggleLinkPick"
+      @update:q="linkCardsQ = $event" @update:filter="linkCardsFilter = $event" @update:folder-id="linkCardsFolderId = $event" @toggle-pick="toggleLinkPick"
       @confirm="onConfirmLinkCards" @close="linkCardsModal = null" @ai-run="linkAiRun" />
+
+    <!-- V5 历史选题说明只读保全弹窗（原选题模块已退役，无损保留历史文字与附件） -->
+    <Modal :open="!!legacyTopicModal" :title="legacyTopicModal?.title || '历史选题说明'" width="min(520px, 92vw)" @close="legacyTopicModal = null">
+      <div v-if="legacyTopicModal" class="legacy-topic-body">
+        <div class="legacy-topic-banner">
+          <Icon name="package" :size="13" />
+          <span>历史选题数据已无损保全为只读说明，不再新建或跳转旧选题模块。</span>
+        </div>
+        <div v-if="legacyTopicModal.description" class="legacy-topic-text">{{ legacyTopicModal.description }}</div>
+        <div v-else class="legacy-topic-empty">该历史选题未填写文字说明。</div>
+        <div v-if="legacyTopicModal.tags?.length" class="legacy-topic-tags">
+          <span v-for="tag in legacyTopicModal.tags" :key="tag" class="legacy-topic-tag">#{{ tag }}</span>
+        </div>
+        <div v-if="legacyTopicModal.assets?.length" class="legacy-topic-assets">
+          <div class="legacy-topic-assets-title">保全附件（{{ legacyTopicModal.assets.length }}）</div>
+          <div class="legacy-topic-asset-list">
+            <button
+              v-for="asset in legacyTopicModal.assets"
+              :key="asset.id"
+              type="button"
+              class="legacy-topic-asset-btn"
+              @click="openNodeAssetPreview(asset, legacyTopicModal.id)"
+            >
+              <Icon name="paperclip" :size="12" />
+              <span>{{ asset.name }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <div class="modal-footer-row">
+          <button class="dr-footer-btn primary" @click="legacyTopicModal = null">关闭</button>
+        </div>
+      </template>
+    </Modal>
 
     <Modal :open="mirrorOpen" :title="`镜像「${mirrorTarget?.title.slice(0, 20) || ''}…」到策展台`" width="min(460px, 92vw)" @close="mirrorOpen = false">
       <template #title><Icon name="satellite" :size="14"/> 镜像「{{ mirrorTarget?.title.slice(0, 20) }}…」到策展台</template>
@@ -547,7 +598,7 @@ import { buildCatIndex, buildBucketIndex } from '@/shared/utils/catIndex'
 import { toOpenableUrl } from '@/shared/utils/link'
 import { type AssetMeta, type ResourceCard, type TopicCard, type Category } from '@/shared/models'
 import { uid } from '@/shared/utils'
-import { emitOpenDrawer } from '@/shared/utils/bus'
+import { isResourceEnriched, runAutoEnrichQueue } from '@/shared/ai/resourceAutoEnrich'
 import { getAssetBlob, putAsset, deleteAsset } from '@/shared/storage/assets'
 import { ASSET_KIND_MB, guessAssetKind } from '@/shared/utils/assetKind'
 import { deleteCurationAsset, downloadCurationAsset, retryPendingCurationAssetDeletes, retryPendingCurationAssets, uploadCurationAsset } from '@/shared/cloud/sync'
@@ -1057,19 +1108,21 @@ function onUnlinkResource(nodeId: string, card: ResourceCard): void {
   showToast('已解除节点关联；资源卡仍在资源卡池')
 }
 
+const legacyTopicModal = ref<TopicCard | null>(null)
+
 function onOpenCurationTopic(topic: TopicCard): void {
-  emitOpenDrawer({ kind: 'topic', id: topic.id })
+  legacyTopicModal.value = topic
 }
 
 function onUnlinkCurationTopic(nodeId: string, topic: TopicCard): void {
   const category = d.value.categories.find(node => node.id === nodeId)
   if (!category?.linkedTopicIds?.includes(topic.id)) return
-  history.record('解除策展选题关联', () => {
+  history.record('解除历史选题说明关联', () => {
     category.linkedTopicIds = (category.linkedTopicIds || []).filter(id => id !== topic.id)
     if (!category.linkedTopicIds.length) category.linkedTopicIds = undefined
     store.persist()
   })
-  showToast('已解除节点关联；选题卡本体仍保留在选题卡池')
+  showToast('已解除节点关联；历史选题说明数据仍完整保全')
 }
 
 function onMindCreateChild(id: string): void {
@@ -1380,15 +1433,98 @@ const {
   navigate: (id) => router.push(`/workspace/${id}`),
 })
 
-// ===== 画布辅助域：模板导入 / 关联资源 / 全屏（旧金字塔视图已退出宿主）=====
+// ===== 画布辅助域：模板导入 / 纯资源卡关联 / AI 免审核直写 =====
 const {
   pyramidImportOpen, confirmPyramidImport,
-  linkCardsModal, linkCardsQ, linkCardsFilter, openLinkCards, toggleLinkPick, confirmLinkCards,
+  linkCardsModal, linkCardsQ, linkCardsFilter, linkCardsFolderId, linkFolderOptions, openLinkCards, toggleLinkPick, confirmLinkCards,
   linkAiBusy, linkAiHits, linkAiFed, linkAiTook, linkAiOn, linkAiScope, linkAiNote, linkAiRun, linkShowList, linkAiHitOf,
 } = usePyramid({ store, d, workspaceId, thesisCard, mind })
 
 function onConfirmLinkCards(): void {
   history.record('关联资源卡', () => confirmLinkCards())
+}
+
+const boardEnrichBusy = ref(false)
+const enrichingNodeId = ref('')
+const boardEnrichProgress = ref({ done: 0, total: 0 })
+let boardEnrichCtl: AbortController | null = null
+
+function resolveLiveSourceCard(card: ResourceCard): ResourceCard | null {
+  const sourceId = isMirrorView(card) ? card.__mirrorSourceId : card.id
+  return d.value.resources.find(r => r.id === sourceId && !r.deletedAt) || null
+}
+
+const boardLinkedUniqueCards = computed<ResourceCard[]>(() => {
+  const map = new Map<string, ResourceCard>()
+  const collect = (list: ResourceCard[]) => {
+    for (const c of list) {
+      const live = resolveLiveSourceCard(c)
+      if (live && !map.has(live.id)) map.set(live.id, live)
+    }
+  }
+  collect(mind.thesisCards.value)
+  for (const list of mind.cardsByCat.value.values()) collect(list)
+  return [...map.values()]
+})
+
+const boardEnrichedCount = computed(() => boardLinkedUniqueCards.value.filter(isResourceEnriched).length)
+const boardPendingCards = computed(() => boardLinkedUniqueCards.value.filter(c => !isResourceEnriched(c)))
+const boardPendingCount = computed(() => boardPendingCards.value.length)
+
+async function runCurationEnrich(cards: ResourceCard[], scopeNodeId: string): Promise<void> {
+  if (boardEnrichBusy.value) {
+    boardEnrichCtl?.abort()
+    return
+  }
+  const unique: ResourceCard[] = []
+  const seen = new Set<string>()
+  for (const c of cards) {
+    const live = resolveLiveSourceCard(c)
+    if (live && !isResourceEnriched(live) && !seen.has(live.id)) {
+      seen.add(live.id)
+      unique.push(live)
+    }
+  }
+  if (!unique.length) {
+    showToast('当前范围内没有待赋能的资源卡')
+    return
+  }
+  boardEnrichBusy.value = true
+  enrichingNodeId.value = scopeNodeId
+  boardEnrichProgress.value = { done: 0, total: unique.length }
+  const ctl = new AbortController()
+  boardEnrichCtl = ctl
+  try {
+    const res = await runAutoEnrichQueue(d.value, unique, {
+      signal: ctl.signal,
+      onProgress: (p) => { boardEnrichProgress.value = { done: p.done + 1, total: p.total } },
+      onCardDone: (r) => { if (r.ok) store.persist() },
+    })
+    if (res.needConfig) {
+      showToast('尚未配置 AI 模型，请先前往 设置 → 判断依据与 AI 引擎 完成配置')
+      return
+    }
+    if (res.stopped) {
+      showToast(`已停止 AI 赋能（已完成 ${res.success} 张）`)
+    } else if (res.failed > 0) {
+      showToast(`已完成 ${res.success} 张资源卡 AI 赋能，${res.failed} 张失败`)
+    } else {
+      showToast(`✓ 已免审核直写 ${res.success} 张资源卡的用途说明与标签`)
+    }
+  } finally {
+    if (boardEnrichCtl === ctl) boardEnrichCtl = null
+    boardEnrichBusy.value = false
+    enrichingNodeId.value = ''
+  }
+}
+
+function onEnrichNode(nodeId: string): void {
+  const list = nodeId === 'root' ? mind.thesisCards.value : (mind.cardsByCat.value.get(nodeId) || [])
+  void runCurationEnrich(list, nodeId)
+}
+
+function onEnrichBoardPending(): void {
+  void runCurationEnrich(boardPendingCards.value, 'board')
 }
 
 // ===== 页头导入菜单 =====
@@ -1504,6 +1640,7 @@ onMounted(() => {
 })
 // R112：同时补一次热度落盘（组件真正卸载时，节流中的待写数据不能丢）
 onUnmounted(() => {
+  boardEnrichCtl?.abort()
   flushWsOpenPersist()
   if (searchDebounceTimer) { clearTimeout(searchDebounceTimer); searchDebounceTimer = null }
   if (canvasPasteFallbackTimer) { clearTimeout(canvasPasteFallbackTimer); canvasPasteFallbackTimer = null }

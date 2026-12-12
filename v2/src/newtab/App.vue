@@ -64,17 +64,9 @@ const topicDrawerMounted = ref(false)
 const curioDrawerMounted = ref(false)
 // R160（P1）：抽屉未挂载时首个 bus 事件先挂载 + 暂存（抽屉挂载后自取自开）
 onOpenDrawer((p) => {
-  if (p.kind === 'topic') {
-    topicDrawerMounted.value = true
-    setPendingDrawer(p)
-  } else if (p.kind === 'res') {
+  if (p.kind === 'res') {
     detailDrawerMounted.value = true
     setPendingDrawer(p)
-  } else if (p.kind === 'curio' && route.name !== 'settings' && !route.path.startsWith('/deck')) {
-    if (!curioDrawerMounted.value) {
-      curioDrawerMounted.value = true
-      setPendingDrawer(p)
-    }
   }
 })
 
@@ -166,15 +158,9 @@ function toggleDeckLibrary(event: MouseEvent): void {
 
 function navigate(path: string) { router.push(path) }
 
-/** 浏览器快捷键打开今日战报：先确保落在调度台，再由战报宿主消费一次性事件。 */
+/** V5 瘦身版：原今日战报快捷键温和落回资源盘点页。 */
 function openTodayBattleView(): void {
-  const reveal = () => {
-    window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('zy:open-today-battle'))
-    }, 120)
-  }
-  if (route.path === '/') reveal()
-  else void router.push('/').finally(reveal)
+  if (route.path !== '/profile') void router.push('/profile')
 }
 
 
@@ -409,12 +395,9 @@ function isQuestionKey(e: KeyboardEvent): boolean {
 }
 
 function switchToIndex(n: number) {
-  // V3.7.0（R179）拍板改口径：**Alt+1 调度台（落地首页）/ Alt+2 方向台 / Alt+3.. 用户策展台**
-  // （台签顺序计数，拖拽改序后数字键跟随顺序，不绑定具体台）。
-  // 旧口径 R117（1=调度台 / 2=方向台 / 3=资源台 / 4+ 策展台）随资源台退役废止，策展台顺延到 3 号位。
+  // V5 瘦身版：方向台退役，Alt+1 资源库 / Alt+2.. 用户策展台
   if (n === 1) { navigate('/'); return }
-  if (n === 2) { openCompass(); return }
-  const ws = store.workspaces[n - 3]
+  const ws = store.workspaces[n - 2]
   if (ws) navigate(`/workspace/${ws.id}`)
   else showToast(`没有第 ${n} 号台（当前共 ${store.workspaces.length} 个策展台）`)
 }
@@ -526,10 +509,7 @@ onMounted(async () => {
     if (msg?.type === 'zy-ping') { sendResponse({ ok: true }); return true }
     if (msg?.type === 'zy-where') { sendResponse({ path: route.path }); return true }
     if (msg?.type === 'zy-open-search') gpOpen('search')
-    else if (msg?.type === 'zy-open-capture') gpOpen('capture')
-    else if (msg?.type === 'zy-open-curiosity') gpOpen('curio')
-    else if (msg?.type === 'zy-open-task-capture') gpOpen('taskcapture')
-    else if (msg?.type === 'zy-open-topic-capture') gpOpen('topiccapture')
+    else if (msg?.type === 'zy-open-capture' || msg?.type === 'zy-open-curiosity' || msg?.type === 'zy-open-task-capture' || msg?.type === 'zy-open-topic-capture') gpOpen('capture')
     else if (msg?.type === 'zy-sync-cloud-now') window.dispatchEvent(new CustomEvent('zy:sync-cloud-now'))
     else if (msg?.type === 'zy-open-today-battle') openTodayBattleView()
     else if (msg?.type === 'zy-toggle-rail') window.dispatchEvent(new CustomEvent('zy:toggle-rail'))
@@ -561,18 +541,14 @@ onMounted(async () => {
     else if (msg?.type === 'zy-toast' && msg.text) {
       showToast(String(msg.text))
     }
-    // R4-Fb：不可注入页的降级出口——background 把用户带进应用后请求开对应面板（采集 / 好奇 / 任务）
+    // V5 瘦身版：所有快速采集降级出口统一拉起资源快速采集面板
     else if (msg?.type === 'zy-quick-panel') {
       const p = String(msg.panel || '')
-      if (p === 'capture' || p === 'curio' || p === 'taskcapture' || p === 'topiccapture') gpOpen(p)
+      if (p === 'capture' || p === 'curio' || p === 'taskcapture' || p === 'topiccapture') gpOpen('capture')
     }
   })
-  // R67-F4：background 开的新页带模块直达标记（?zy-anchor=curiosity|project）→ 视图挂载后定位闪烁
-  const zyAnchor = new URLSearchParams(location.search).get('zy-anchor')
-  if (zyAnchor) setTimeout(() => window.dispatchEvent(new CustomEvent('zy-goto-anchor', { detail: zyAnchor })), 900)
-  // R4-Fb：一个已开的新标签页都没有时，background 直接开 ?zy-panel=<capture|curio|taskcapture>
   const zyPanel = new URLSearchParams(location.search).get('zy-panel')
-  if (zyPanel === 'capture' || zyPanel === 'curio' || zyPanel === 'taskcapture' || zyPanel === 'topiccapture') setTimeout(() => gpOpen(zyPanel), 700)
+  if (zyPanel === 'capture' || zyPanel === 'curio' || zyPanel === 'taskcapture' || zyPanel === 'topiccapture') setTimeout(() => gpOpen('capture'), 700)
   // 浏览器快捷键：无已开知源页时由 background 带一次性动作打开。
   const zyAction = new URLSearchParams(location.search).get('zy-action')
   if (zyAction === 'sync-cloud') {
@@ -630,19 +606,15 @@ const backupReminderDot = computed(() => {
     <header class="topbar">
       <div class="topbar-inner" :class="topbarAlign">
       <nav class="tabs">
-        <!-- 品牌位 = logo + 知源 ownway。
-             W5（V3.8.5）#6：点击 = 打开今日战报（脉冲动画 + HeatmapModule 消费请求） -->
-        <div class="brand-chip" :class="{ pulsing: brandPulse, active: activeTab === 'profile' }" title="画像洞察 · 点击查看我的画像与洞察"
+        <!-- 品牌位 = logo + 知源 ownway；V5 点击进入「资源盘点」 -->
+        <div class="brand-chip" :class="{ pulsing: brandPulse, active: activeTab === 'profile' }" title="资源盘点 · 点击查看资源库盘点与健康度"
           role="button" tabindex="0" @click="onBrandClick" @keydown.enter.prevent="onBrandClick" @keydown.space.prevent="onBrandClick">
           <img :src="logoUrl" class="brand-logo" alt="知源 ownway" />
           <span class="brand-name">知源</span>
           <span class="brand-en">ownway</span>
         </div>
-        <!-- 固定页：调度台 / 方向台（V3.7.0 R179：资源台退役，资源卡管理收敛到调度台「3张卡」） -->
-        <div class="tab" v-pressable :class="{active: activeTab === 'home'}" @click="navigate('/')">调度台</div>
-        <div class="tab" v-pressable :class="{active: activeTab === 'compass'}" @click="openCompass">
-          <Icon name="compass" :size="15" />方向台
-        </div>
+        <!-- V5 瘦身版：方向台退役，首页收敛为「资源库」 -->
+        <div class="tab" v-pressable :class="{active: activeTab === 'home'}" @click="navigate('/')">资源库</div>
 
         <div class="tab-divider" />
 
@@ -746,7 +718,7 @@ const backupReminderDot = computed(() => {
              R148-P1a：设置页与回收站纳入缓存——设置页 3500+ 行、挂载即算 lcCards/gFlat/tagUsage，
              每次进都全量重挂是"切模块卡"的主要来源之一（实测冷挂 190ms / 二挂 101ms） -->
         <router-view v-slot="{ Component }">
-          <keep-alive include="CompassHomeView,CompassDeckView,WorkspaceView,CompassTreeView,ProjectCurationView,GlobalSettingsView,ProfileInsightsView">
+          <keep-alive include="ResourceLibraryHomeView,CompassHomeView,CompassDeckView,WorkspaceView,GlobalSettingsView,ProfileInsightsView">
             <component :is="Component" />
           </keep-alive>
         </router-view>
