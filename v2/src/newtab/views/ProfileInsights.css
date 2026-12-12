@@ -763,6 +763,10 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 .hm-cell.future {
+  background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+  cursor: default;
+}
+.hm-cell.outside {
   background: transparent;
   cursor: default;
   pointer-events: none;

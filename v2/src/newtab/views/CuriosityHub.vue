@@ -13,7 +13,7 @@ import { computed, ref } from 'vue'
 import Icon from '@/shared/components/Icon.vue'
 import Modal from '@/shared/components/Modal.vue'
 import { showToast } from '@/shared/components/toast'
-import { emitOpenDrawer } from '@/shared/utils/bus'
+import { emitOpenDrawer, emitOpenPanel } from '@/shared/utils/bus'
 import { useAppStore } from '../stores/app'
 import { CURIOSITY_STATUS, useCuriosity, type CuriStatus } from '../stores/curiosity'
 import { isHubWs, projectCardToBoard } from '@/shared/storage/hub'
@@ -22,10 +22,8 @@ import CuriosityWorkbench from '../components/compass/CuriosityWorkbench.vue'
 import type { CuriosityCard, ResourceCard } from '@/shared/models'
 
 const store = useAppStore()
-const { curiosities, add: addCuriosity, update: updateCuriosity, setStatus } = useCuriosity()
+const { curiosities, setStatus } = useCuriosity()
 
-const quickText = ref('')
-const quickTags = ref('')
 const convertOpen = ref(false)
 const convertTarget = ref<CuriosityCard | null>(null)
 const selectedWsId = ref('')
@@ -53,23 +51,9 @@ const targetNodes = computed(() => {
   return (store.data.categories || []).filter(c => c.workspaceId === selectedWsId.value && !c.deletedAt)
 })
 
-function quickAdd(): void {
-  const q = quickText.value.trim()
-  if (!q) {
-    showToast('先输入一个问题、灵感或待求证的念头')
-    return
-  }
-  const tags = quickTags.value
-    .split(/[,，\s]+/)
-    .map(s => s.trim().replace(/^#/, ''))
-    .filter(Boolean)
-  const created = addCuriosity(q)
-  if (created && tags.length) {
-    updateCuriosity(created.id, { tags })
-  }
-  quickText.value = ''
-  quickTags.value = ''
-  showToast('已记入好奇心池')
+/** 复用退役前的完整「好奇心快速采集」弹窗（支持自动捕获网页来源与快捷键习惯） */
+function openLegacyCurioCapture(): void {
+  emitOpenPanel({ name: 'curio' })
 }
 
 function openConvertModal(card: CuriosityCard): void {
@@ -113,7 +97,6 @@ function convertToResource(card: CuriosityCard, linkToCuration = false): void {
     linkedDesc = `，并已关联到策展台「${ws ? wsDisplayNameOf(ws) : '目标专题'}」`
   }
 
-  // 标记为已求证/已沉淀，保留原好奇心卡不丢失，方便回溯
   if (card.status !== 'done') {
     setStatus(card.id, 'done')
   } else {
@@ -135,46 +118,30 @@ function convertToResource(card: CuriosityCard, linkToCuration = false): void {
         <h1 class="ch-title">采集 · 沉淀 · 转化</h1>
         <p class="ch-sub">捕捉尚未成形的问题与灵感，在池内持续求证沉淀，成熟后一键转化为资源卡或关联进策展台。</p>
       </div>
-      <div class="ch-stats">
-        <div class="ch-stat">
-          <strong>{{ liveCurios.length }}</strong>
-          <span>在池好奇心</span>
+      <div class="ch-header-right">
+        <div class="ch-stats">
+          <div class="ch-stat">
+            <strong>{{ liveCurios.length }}</strong>
+            <span>在池好奇心</span>
+          </div>
+          <div class="ch-stat">
+            <strong>{{ statusCounts.todo }}</strong>
+            <span>{{ CURIOSITY_STATUS.todo.label }}</span>
+          </div>
+          <div class="ch-stat">
+            <strong>{{ statusCounts.doing }}</strong>
+            <span>{{ CURIOSITY_STATUS.doing.label }}</span>
+          </div>
+          <div class="ch-stat settled">
+            <strong>{{ statusCounts.done }}</strong>
+            <span>{{ CURIOSITY_STATUS.done.label }}</span>
+          </div>
         </div>
-        <div class="ch-stat">
-          <strong>{{ statusCounts.todo }}</strong>
-          <span>{{ CURIOSITY_STATUS.todo.label }}</span>
-        </div>
-        <div class="ch-stat">
-          <strong>{{ statusCounts.doing }}</strong>
-          <span>{{ CURIOSITY_STATUS.doing.label }}</span>
-        </div>
-        <div class="ch-stat settled">
-          <strong>{{ statusCounts.done }}</strong>
-          <span>{{ CURIOSITY_STATUS.done.label }}</span>
-        </div>
+        <button type="button" class="ch-add-btn" @click="openLegacyCurioCapture">
+          <Icon name="plus" :size="14" /> 采集好奇心
+        </button>
       </div>
     </header>
-
-    <!-- 快捷采集栏 -->
-    <section class="ch-capture-bar" aria-label="快速记录好奇心">
-      <input
-        v-model="quickText"
-        class="ch-input"
-        type="text"
-        placeholder="记下一个问题、直觉或待验证的线索…（回车即入池）"
-        @keydown.enter.prevent="quickAdd"
-      />
-      <input
-        v-model="quickTags"
-        class="ch-tags-input"
-        type="text"
-        placeholder="标签（空格或逗号分隔，可选）"
-        @keydown.enter.prevent="quickAdd"
-      />
-      <button type="button" class="ch-add-btn" @click="quickAdd">
-        <Icon name="plus" :size="14" /> 记入池中
-      </button>
-    </section>
 
     <!-- 可转化快捷带（展示已沉淀/探索中条目，一键转资源卡或入策展台） -->
     <section v-if="liveCurios.length" class="ch-convert-strip" aria-label="沉淀与转化">

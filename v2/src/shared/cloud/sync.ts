@@ -85,8 +85,11 @@ const META_KEY = K.CLOUD_META
 const LOCK_KEY = K.CLOUD_SYNC_LOCK
 const BASELINE_KEY = K.CLOUD_SYNC_BASE
 const REVISION_CONFLICT_MAX_RETRIES = 2
-const CLOUD_SYNC_SCOPE_VERSION = 4
+const CLOUD_SYNC_SCOPE_VERSION = 5
 const ACCOUNT_EVENT_CACHE_TTL_MS = 15_000
+
+/** 缓存最近一次拉取的原始云端快照（含 V4.x 全量字段），供 uploadNow 无损合并写回复用，避免重复拉取导致超时。 */
+let lastRawRemoteCache: { userId: string; revision: number; state: SnapshotState } | null = null
 
 async function readMeta(): Promise<CloudMeta | null> {
   try {
@@ -434,6 +437,7 @@ export async function checkRemote(localSnapshot: SnapshotState): Promise<CloudCh
   const rem = rows[0]
   const rawRemoteState = (rem.state as SnapshotState) || null
   if (!rawRemoteState?.data || rawRemoteState.data.version !== 2) throw new Error('云端快照格式不兼容')
+  lastRawRemoteCache = { userId: meta.userId, revision: rem.revision, state: rawRemoteState }
   const remoteState = sanitizeCloudSnapshot({
     data: rawRemoteState.data,
     ui: rawRemoteState.ui || null,
@@ -680,16 +684,24 @@ export async function uploadNow(
       }
     }
 
-    // V5.0.0：写回云端时保留云端原有的 V4.x 非资源/非策展字段，避免覆盖丢失老数据
+    // V5.1：写回云端时保留云端原有的 V4.x 退役字段；优先复用 checkRemote 缓存的原始远端快照，避免额外大请求超时
     let rawRemoteForMerge: SnapshotState | null = usingPreloadedRemote ? null : remoteState
     if (usingPreloadedRemote) {
-      const freshRows = await cloud.getSnapshot(env, token, meta.userId)
-      if (freshRows[0]?.state) rawRemoteForMerge = freshRows[0].state as SnapshotState
+      if (lastRawRemoteCache && lastRawRemoteCache.userId === meta.userId && lastRawRemoteCache.revision === remote.revision) {
+        rawRemoteForMerge = lastRawRemoteCache.state
+      } else {
+        const freshRows = await cloud.getSnapshot(env, token, meta.userId)
+        if (freshRows[0]?.state) {
+          rawRemoteForMerge = freshRows[0].state as SnapshotState
+          lastRawRemoteCache = { userId: meta.userId, revision: freshRows[0].revision, state: rawRemoteForMerge }
+        }
+      }
     }
     const payloadToUpload = mergeV5IntoRawRemote(candidate, rawRemoteForMerge)
     const upd = await cloud.updateSnapshot(env, token, meta.userId, remote.revision, payloadToUpload)
     if (upd.length) {
       const rev = upd[0].revision
+      lastRawRemoteCache = { userId: meta.userId, revision: rev, state: payloadToUpload }
       const manifest = buildSyncManifest(candidate, rev, fingerprint)
       await writeMeta({
         revision: rev,

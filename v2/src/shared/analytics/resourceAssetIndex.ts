@@ -146,6 +146,7 @@ export interface ResourceHeatmapCell {
   level: 0 | 1 | 2 | 3 | 4
   isToday: boolean
   isFuture: boolean
+  isOutsideYear: boolean
 }
 
 export interface ResourceHeatmapMonthLabel {
@@ -154,6 +155,7 @@ export interface ResourceHeatmapMonthLabel {
 }
 
 export interface ResourceHeatmapSummary {
+  year: number
   cells: ResourceHeatmapCell[]
   weekCols: number
   monthLabels: ResourceHeatmapMonthLabel[]
@@ -172,10 +174,9 @@ function toDayKey(ts: number): string {
 }
 
 /**
- * 构建近 52 周完整日历对齐（周一至周日）资源脉搏热力图数据：
- * 合并统计资源入库（createdAt）、AI 赋能写入（aiTouchedAt）、最近调出（lastCalledAt）、
- * 好奇心记录（curiosities）与事件日志（resource/curiosity）。
- * 按完整自然周列对齐，补齐月份与星期刻度，精确高亮今日。
+ * 构建当前自然年完整全年（1月1日 ~ 12月31日）资源与好奇心脉搏热力图数据：
+ * 按自然周（周一至周日）完整铺满全年 52/53 列，未来日期正常渲染为底格以呈现完整全年全貌，
+ * 精确高亮今日格子，并计算 1月~12月 完整月份刻度。
  */
 export function buildAnnualResourceHeatmap(
   data: AppData,
@@ -215,67 +216,71 @@ export function buildAnnualResourceHeatmap(
   today.setHours(0, 0, 0, 0)
   const todayTs = today.getTime()
   const todayKey = toDayKey(todayTs)
-  // 周一=0 .. 周日=6
-  const todayDow = (today.getDay() + 6) % 7
-  // 当前周的周一，再往前回推 51 周 = 共 52 个完整自然周列（最右列含今日）
-  const thisWeekMonTs = todayTs - todayDow * 86_400_000
-  const weekCols = 52
-  const startTs = thisWeekMonTs - (weekCols - 1) * 7 * 86_400_000
-  const totalSlots = weekCols * 7
+  const year = today.getFullYear()
+
+  // 当前自然年 1月1日 ~ 12月31日，按周一(0)~周日(6)完整对齐首尾周
+  const jan1 = new Date(year, 0, 1)
+  const dec31 = new Date(year, 11, 31)
+  const jan1Dow = (jan1.getDay() + 6) % 7
+  const dec31Dow = (dec31.getDay() + 6) % 7
+  const startTs = jan1.getTime() - jan1Dow * 86_400_000
+  const endTs = dec31.getTime() + (6 - dec31Dow) * 86_400_000
+  const totalSlots = Math.round((endTs - startTs) / 86_400_000) + 1
+  const weekCols = Math.ceil(totalSlots / 7)
 
   const cells: ResourceHeatmapCell[] = []
   const monthLabels: ResourceHeatmapMonthLabel[] = []
-  let lastMonthCol = -10
-  let lastMonthNum = -1
+  const seenMonths = new Set<number>()
 
   let activeDays = 0
   let longest = 0
   let run = 0
 
-  for (let i = 0; i < totalSlots; i++) {
+  for (let i = 0; i < weekCols * 7; i++) {
     const ts = startTs + i * 86_400_000
     const dt = new Date(ts)
     const col = Math.floor(i / 7)
-    const row = i % 7
     const day = toDayKey(ts)
+    const isOutsideYear = dt.getFullYear() !== year
     const isFuture = ts > todayTs
     const isToday = day === todayKey
-    const count = isFuture ? 0 : (counts.get(day) || 0)
+    const count = isOutsideYear || isFuture ? 0 : (counts.get(day) || 0)
     const level: 0 | 1 | 2 | 3 | 4 =
       count === 0 ? 0
         : count <= 1 ? 1
           : count <= 3 ? 2
             : count <= 6 ? 3
               : 4
-    cells.push({ day, count, level, isToday, isFuture })
+    cells.push({ day, count, level, isToday, isFuture, isOutsideYear })
 
-    const m = dt.getMonth() + 1
-    if (row === 0 && m !== lastMonthNum && col - lastMonthCol >= 3) {
-      monthLabels.push({ col, label: `${m}月` })
-      lastMonthCol = col
-      lastMonthNum = m
-    }
-
-    if (!isFuture) {
-      if (count > 0) {
-        activeDays++
-        run++
-        if (run > longest) longest = run
-      } else {
-        run = 0
+    if (!isOutsideYear) {
+      const m = dt.getMonth() + 1
+      if (dt.getDate() === 1 && !seenMonths.has(m)) {
+        seenMonths.add(m)
+        monthLabels.push({ col, label: `${m}月` })
+      }
+      if (!isFuture) {
+        if (count > 0) {
+          activeDays++
+          run++
+          if (run > longest) longest = run
+        } else {
+          run = 0
+        }
       }
     }
   }
 
   let currentStreak = 0
-  const validCells = cells.filter(c => !c.isFuture)
-  for (let i = validCells.length - 1; i >= 0; i--) {
-    if (validCells[i].count > 0) currentStreak++
-    else if (i === validCells.length - 1) continue
+  const pastCells = cells.filter(c => !c.isOutsideYear && !c.isFuture)
+  for (let i = pastCells.length - 1; i >= 0; i--) {
+    if (pastCells[i].count > 0) currentStreak++
+    else if (i === pastCells.length - 1) continue
     else break
   }
 
   return {
+    year,
     cells,
     weekCols,
     monthLabels,

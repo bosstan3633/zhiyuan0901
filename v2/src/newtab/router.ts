@@ -7,7 +7,7 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('./views/ResourceLibraryHome.vue'),
-      meta: { title: '知源调度台 · 资源库' }
+      meta: { title: '知源调度台 · 资源池' }
     },
     {
       path: '/curiosity',

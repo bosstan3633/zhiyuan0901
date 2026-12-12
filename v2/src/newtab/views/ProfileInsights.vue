@@ -237,13 +237,68 @@ const todayReportStats = computed(() => {
 
 const dayDrawerItems = computed(() => (dayDrawerDate.value ? collectActivitiesForDay(dayDrawerDate.value) : []))
 
-function onHeatmapCellClick(cell: { day: string; isToday: boolean; isFuture: boolean }): void {
-  if (cell.isFuture) return
+function onHeatmapCellClick(cell: { day: string; isToday: boolean; isFuture: boolean; isOutsideYear?: boolean }): void {
+  if (cell.isFuture || cell.isOutsideYear) return
   if (cell.isToday) {
     todayReportOpen.value = true
   } else {
     dayDrawerDate.value = cell.day
   }
+}
+
+/* ===== V5.1.1：画像页好奇心卡全维度分析与侧滑抽屉 ===== */
+type CurioDrawerScope = 'all' | 'todo' | 'doing' | 'done' | 'shelf' | 'supported'
+const curioDrawerScope = ref<CurioDrawerScope | null>(null)
+
+const liveCuriosities = computed(() =>
+  (gd.value.curiosities || [])
+    .filter(c => !c.deletedAt && !c.lifecycleArchived)
+    .slice()
+    .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
+)
+
+const curioAnalysis = computed(() => {
+  const list = liveCuriosities.value
+  const d30 = Date.now() - 30 * 86_400_000
+  let todo = 0
+  let doing = 0
+  let done = 0
+  let shelf = 0
+  let recent30 = 0
+  const supportedSet = new Set((gd.value.curioSupportLinks || []).map(l => l.curioId))
+  let supported = 0
+  for (const c of list) {
+    if (c.status === 'todo') todo++
+    else if (c.status === 'doing') doing++
+    else if (c.status === 'done') done++
+    else if (c.status === 'shelf') shelf++
+    if ((c.createdAt || 0) >= d30) recent30++
+    if (supportedSet.has(c.id)) supported++
+  }
+  const total = list.length
+  const settledRate = total ? Math.round((done / total) * 100) : 0
+  const supportRate = total ? Math.round((supported / total) * 100) : 0
+  return { total, todo, doing, done, shelf, recent30, supported, settledRate, supportRate, supportedSet }
+})
+
+const curioDrawerMeta = computed(() => {
+  const scope = curioDrawerScope.value
+  if (!scope) return null
+  const list = liveCuriosities.value
+  const st = curioAnalysis.value
+  const map: Record<CurioDrawerScope, { title: string; value: string; desc: string; items: typeof list }> = {
+    all: { title: '在池好奇心', value: `${st.total} 条`, desc: `近 30 天新增 ${st.recent30} 条 · 求证沉淀率 ${st.settledRate}%`, items: list },
+    todo: { title: '待探索好奇心', value: `${st.todo} 条`, desc: '刚捕捉的问题与灵感，尚未展开求证', items: list.filter(c => c.status === 'todo') },
+    doing: { title: '探索中好奇心', value: `${st.doing} 条`, desc: '正在持续追问与收集支持资源的线索', items: list.filter(c => c.status === 'doing') },
+    done: { title: '已求证沉淀', value: `${st.done} 条`, desc: '已得出结论或转化为资源卡/策展台的好奇心', items: list.filter(c => c.status === 'done') },
+    shelf: { title: '暂搁置好奇心', value: `${st.shelf} 条`, desc: '暂时搁置、后续可再重启的线索', items: list.filter(c => c.status === 'shelf') },
+    supported: { title: '已挂支持资源', value: `${st.supported} 条`, desc: `支持资源挂载率 ${st.supportRate}%，已用资源池卡片完成求证关联`, items: list.filter(c => st.supportedSet.has(c.id)) },
+  }
+  return map[scope]
+})
+
+function openCurioDetail(id: string): void {
+  emitOpenDrawer({ kind: 'curio', id })
 }
 
 function openActivityItem(item: DayActivityItem): void {
@@ -973,21 +1028,21 @@ function domainOf(link?: string): string {
             </svg>
           </button>
 
-          <div class="stage-readings" aria-label="实时资源资产读数">
-            <button type="button" class="reading-item" @click="activeLens = 'overview'">
+          <div class="stage-readings" aria-label="实时资产读数">
+            <button type="button" class="reading-item" @click="openMetricDrawer('total')">
               <span>在库资源</span><b>{{ totalCount }}</b>
             </button>
             <span class="reading-sep" aria-hidden="true" />
-            <button type="button" class="reading-item accent" @click="activeLens = 'quality'">
+            <button type="button" class="reading-item accent" @click="curioDrawerScope = 'all'">
+              <span>在池好奇心</span><b>{{ curioAnalysis.total }}</b>
+            </button>
+            <span class="reading-sep" aria-hidden="true" />
+            <button type="button" class="reading-item" @click="openMetricDrawer('enrichRate')">
               <span>AI 赋能率</span><b>{{ enrichRate }}%</b>
             </button>
             <span class="reading-sep" aria-hidden="true" />
-            <button type="button" class="reading-item" @click="activeLens = 'timeline'">
+            <button type="button" class="reading-item" @click="openMetricDrawer('recent30Calls')">
               <span>30 天调出</span><b>{{ recent30CallsCount }} 次</b>
-            </button>
-            <span class="reading-sep" aria-hidden="true" />
-            <button type="button" class="reading-item" @click="activeLens = 'overview'">
-              <span>策展引用率</span><b>{{ curatedRate }}%</b>
             </button>
           </div>
         </div>
@@ -1062,12 +1117,12 @@ function domainOf(link?: string): string {
 
           <!-- ==================== 视角 1：资产总览 ==================== -->
           <section v-show="activeLens === 'overview'" class="profile-lens-panel" aria-label="资产总览">
-            <!-- 模块 1：年度资源脉搏热力图（完整 52 周日历对齐 + 月份/星期刻度 + 点击今日弹战报/历史滑出明细） -->
+            <!-- 模块 1：全年脉搏热力图（当前自然年 1月~12月 完整全貌 + 点击今日弹战报/历史滑出明细） -->
             <div class="mod-card">
               <div class="mod-head">
                 <div class="mod-title-group">
-                  <h2 class="mod-title">年度资源脉搏</h2>
-                  <span class="mod-sub">采集入库 · AI 赋能 · 高频调出 · 好奇心综合活跃度（点击今日看战报，点击历史看明细）</span>
+                  <h2 class="mod-title">{{ heatmap.year }} 年度资产脉搏</h2>
+                  <span class="mod-sub">资源入库 · AI 赋能 · 高频调出 · 好奇心综合活跃度（1月–12月全年全貌，点今日看战报）</span>
                 </div>
                 <button type="button" class="pill accent" style="border: 0; cursor: pointer;" @click="todayReportOpen = true">
                   今日战报 · 连续活跃 {{ heatmap.currentStreak }} 天
@@ -1102,22 +1157,22 @@ function domainOf(link?: string): string {
                     <div
                       class="hm-grid"
                       :style="{ gridTemplateColumns: `repeat(${heatmap.weekCols}, minmax(0, 1fr))` }"
-                      aria-label="近 52 周资源活跃度热力图"
+                      aria-label="全年资产与好奇心活跃度热力图"
                     >
                       <button
                         v-for="cell in heatmap.cells"
                         :key="cell.day"
                         type="button"
                         class="hm-cell"
-                        :class="[`l${cell.level}`, { today: cell.isToday, future: cell.isFuture }]"
-                        :disabled="cell.isFuture"
-                        :title="cell.isFuture ? '' : cell.isToday ? `今日（${cell.day}）：${cell.count} 次活跃 · 点击打开今日战报` : `${cell.day}：${cell.count} 次活跃 · 点击查看当日动态`"
+                        :class="[`l${cell.level}`, { today: cell.isToday, future: cell.isFuture && !cell.isOutsideYear, outside: cell.isOutsideYear }]"
+                        :disabled="cell.isFuture || cell.isOutsideYear"
+                        :title="cell.isOutsideYear ? '' : cell.isFuture ? `${cell.day}（尚未到来）` : cell.isToday ? `今日（${cell.day}）：${cell.count} 次活跃 · 点击打开今日战报` : `${cell.day}：${cell.count} 次活跃 · 点击查看当日动态`"
                         @click="onHeatmapCellClick(cell)"
                       />
                     </div>
                   </div>
                   <div class="hm-legend">
-                    <span>近 52 周（自然周对齐）· 累计活跃 {{ heatmap.activeDays }} 天 · 最长连续 {{ heatmap.longestStreak }} 天</span>
+                    <span>{{ heatmap.year }} 全年（1月–12月）· 累计活跃 {{ heatmap.activeDays }} 天 · 最长连续 {{ heatmap.longestStreak }} 天</span>
                     <span class="hm-scale">
                       低
                       <i class="l0" /><i class="l1" /><i class="l2" /><i class="l3" /><i class="l4" />
@@ -1179,6 +1234,56 @@ function domainOf(link?: string): string {
                       <strong>{{ curatedRate }}<small>%</small></strong>
                       <span>策展台转化引用率</span>
                       <em>已支撑 {{ activeCurationWorkspacesCount }} 个策展专题</em>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 模块 2.5：好奇心卡洞察与沉淀分析（点击任意指标右侧滑出好奇心明细） -->
+            <div class="mod-card">
+              <div class="mod-head">
+                <div class="mod-title-group">
+                  <h3 class="mod-title">好奇心洞察与沉淀转化</h3>
+                  <span class="mod-sub">在池 {{ curioAnalysis.total }} 条 · 近 30 天新增 {{ curioAnalysis.recent30 }} 条 · 求证沉淀率 {{ curioAnalysis.settledRate }}% · 支持资源挂载率 {{ curioAnalysis.supportRate }}%</span>
+                </div>
+                <button type="button" class="mini-btn accent" @click="curioDrawerScope = 'all'">查看全部好奇心 ›</button>
+              </div>
+              <div class="health-strip">
+                <div class="health-group">
+                  <div class="health-group-head">
+                    <span>探索漏斗 · 四态分布</span>
+                    <span>点击侧滑明细</span>
+                  </div>
+                  <div class="health-pair">
+                    <button type="button" class="kpi-tile" @click="curioDrawerScope = 'todo'">
+                      <strong>{{ curioAnalysis.todo }}<small>条</small></strong>
+                      <span>待探索</span>
+                      <em>等待开启求证的新灵感</em>
+                    </button>
+                    <button type="button" class="kpi-tile warn" @click="curioDrawerScope = 'doing'">
+                      <strong>{{ curioAnalysis.doing }}<small>条</small></strong>
+                      <span>探索中</span>
+                      <em>持续追问与收集证据中</em>
+                    </button>
+                  </div>
+                </div>
+                <div class="health-div" aria-hidden="true" />
+                <div class="health-group">
+                  <div class="health-group-head">
+                    <span>求证沉淀 · 资源联动</span>
+                    <span>点击侧滑明细</span>
+                  </div>
+                  <div class="health-pair">
+                    <button type="button" class="kpi-tile ok" @click="curioDrawerScope = 'done'">
+                      <strong>{{ curioAnalysis.done }}<small>条</small></strong>
+                      <span>已求证沉淀</span>
+                      <em>沉淀率 {{ curioAnalysis.settledRate }}% · 可转资源/策展台</em>
+                    </button>
+                    <button type="button" class="kpi-tile ok" @click="curioDrawerScope = 'supported'">
+                      <strong>{{ curioAnalysis.supported }}<small>条</small></strong>
+                      <span>已挂支持资源</span>
+                      <em>挂载率 {{ curioAnalysis.supportRate }}% · 与资源池双向求证</em>
                     </button>
                   </div>
                 </div>
@@ -1495,6 +1600,40 @@ function domainOf(link?: string): string {
 
     <!-- ===== 抽屉与弹窗 ===== -->
     <PiZhiyuanIndexDrawer :open="indexDrawerOpen" :index="assetIndex" @close="indexDrawerOpen = false" />
+
+    <!-- V5.1.1：好奇心分析侧滑抽屉 -->
+    <Drawer :open="!!curioDrawerMeta" width="520px" @close="curioDrawerScope = null">
+      <template #title>{{ curioDrawerMeta?.title || '好奇心明细' }}</template>
+      <div v-if="curioDrawerMeta" class="pi-drawer-body">
+        <div class="pi-drawer-summary">
+          <div class="pi-drawer-kpi">
+            <strong>{{ curioDrawerMeta.value }}</strong>
+            <p>{{ curioDrawerMeta.desc }}</p>
+          </div>
+          <button type="button" class="mini-btn accent" @click="curioDrawerScope = null; router.push('/curiosity')">
+            进入好奇心池 ›
+          </button>
+        </div>
+        <div v-if="curioDrawerMeta.items.length" class="pi-drawer-list">
+          <button
+            v-for="c in curioDrawerMeta.items"
+            :key="c.id"
+            type="button"
+            class="pi-drawer-item"
+            @click="openCurioDetail(c.id)"
+          >
+            <div class="pi-drawer-item-main">
+              <div class="pi-drawer-item-title">{{ c.question.split('\n')[0] || '未命名好奇心' }}</div>
+              <div class="pi-drawer-item-sub">{{ (c.tags || []).length ? c.tags!.map(t => `#${t}`).join(' ') : (c.sourceTitle || '点击打开重构版好奇心详情') }}</div>
+            </div>
+            <span class="pill" :class="c.status === 'done' ? 'ok' : c.status === 'doing' ? 'accent' : 'muted'">
+              {{ c.status === 'done' ? '已求证' : c.status === 'doing' ? '探索中' : c.status === 'shelf' ? '暂搁置' : '待探索' }}
+            </span>
+          </button>
+        </div>
+        <p v-else class="empty-hint">该维度下暂无好奇心记录。</p>
+      </div>
+    </Drawer>
 
     <!-- V5.1.0：指标详情右侧滑出抽屉（替代跳入二级页） -->
     <Drawer :open="!!metricDrawerMeta" width="520px" @close="metricDrawerKey = null">

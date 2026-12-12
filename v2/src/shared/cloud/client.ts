@@ -141,12 +141,12 @@ function responseError(res: Response, detail: string, scope: 'auth' | 'data' | '
   return new CloudError(res.status, `${prefix}（${res.status}）${serverDetail ? `：${serverDetail}` : ''}`, undefined, { detail: serverDetail })
 }
 
-const REQUEST_TIMEOUT_MS = 18_000
+const REQUEST_TIMEOUT_MS = 25_000
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const syncBudget = cloudSyncDeadlineMs()
   if (syncBudget !== null) {
-    if (syncBudget <= 0) throw new CloudError(0, '云同步已超过 8 秒，本次已停止。请检查网络后重试。', 'timeout')
+    if (syncBudget <= 0) throw new CloudError(0, '云同步已超过 30 秒，本次已停止。请检查网络后重试。', 'timeout')
     timeoutMs = Math.min(timeoutMs, syncBudget)
   }
   const controller = new AbortController()

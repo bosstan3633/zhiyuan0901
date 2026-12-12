@@ -17,7 +17,7 @@ export interface CloudSyncPerfSnapshot {
   httpRequests: number
 }
 
-const SYNC_HARD_DEADLINE_MS = 8_000
+const SYNC_HARD_DEADLINE_MS = 30_000
 
 function emptySnapshot(): CloudSyncPerfSnapshot {
   return {

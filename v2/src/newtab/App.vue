@@ -29,7 +29,7 @@ import { emitOpenDrawer, onOpenDrawer, setPendingDrawer, onOpenPanel } from '@/s
 // R160（P1）：详情抽屉（10KB 源）同走按需挂载——首个打开事件到达时挂载，事件经 bus 暂存回放
 const ResourceDetailDrawer = defineAsyncComponent(() => import('./components/ResourceDetailDrawer.vue'))
 const TopicDetailDrawer = defineAsyncComponent(() => import('./components/compass/TopicDetailDrawer.vue'))
-const CuriosityDetailHost = defineAsyncComponent(() => import('./components/compass/CuriosityPanel.vue'))
+const CuriosityDetailHost = defineAsyncComponent(() => import('./components/CuriosityDetailDrawer.vue'))
 
 const router = useRouter()
 const route = useRoute()
@@ -625,8 +625,8 @@ const backupReminderDot = computed(() => {
           <span class="brand-name">知源</span>
           <span class="brand-en">ownway</span>
         </div>
-        <!-- V5.1：核心一级入口「资源库」+「好奇心」 -->
-        <div class="tab" v-pressable :class="{active: activeTab === 'home'}" @click="navigate('/')">资源库</div>
+        <!-- V5.1：核心一级入口「资源池」+「好奇心」 -->
+        <div class="tab" v-pressable :class="{active: activeTab === 'home'}" @click="navigate('/')">资源池</div>
         <div class="tab" v-pressable :class="{active: activeTab === 'curiosity'}" @click="navigate('/curiosity')">好奇心</div>
 
         <div class="tab-divider" />
@@ -790,7 +790,7 @@ const backupReminderDot = computed(() => {
     <GlobalPopups v-if="gpMounted" ref="globalPopups" />
     <ResourceDetailDrawer v-if="detailDrawerMounted" />
     <TopicDetailDrawer v-if="topicDrawerMounted" />
-    <CuriosityDetailHost v-if="curioDrawerMounted" details-only details-host="global" />
+    <CuriosityDetailHost v-if="curioDrawerMounted" />
     <Toast />
     <ConfirmDialog />
   </div>
