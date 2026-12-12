@@ -40,6 +40,7 @@ import {
   buildSyncReceipt,
   diffSyncManifests,
   fingerprintSnapshot,
+  mergeV5IntoRawRemote,
   sanitizeCloudSnapshot,
   sanitizeSnapshot,
   syncDiffRows,
@@ -84,7 +85,7 @@ const META_KEY = K.CLOUD_META
 const LOCK_KEY = K.CLOUD_SYNC_LOCK
 const BASELINE_KEY = K.CLOUD_SYNC_BASE
 const REVISION_CONFLICT_MAX_RETRIES = 2
-const CLOUD_SYNC_SCOPE_VERSION = 3
+const CLOUD_SYNC_SCOPE_VERSION = 4
 const ACCOUNT_EVENT_CACHE_TTL_MS = 15_000
 
 async function readMeta(): Promise<CloudMeta | null> {
@@ -679,7 +680,14 @@ export async function uploadNow(
       }
     }
 
-    const upd = await cloud.updateSnapshot(env, token, meta.userId, remote.revision, candidate)
+    // V5.0.0：写回云端时保留云端原有的 V4.x 非资源/非策展字段，避免覆盖丢失老数据
+    let rawRemoteForMerge: SnapshotState | null = usingPreloadedRemote ? null : remoteState
+    if (usingPreloadedRemote) {
+      const freshRows = await cloud.getSnapshot(env, token, meta.userId)
+      if (freshRows[0]?.state) rawRemoteForMerge = freshRows[0].state as SnapshotState
+    }
+    const payloadToUpload = mergeV5IntoRawRemote(candidate, rawRemoteForMerge)
+    const upd = await cloud.updateSnapshot(env, token, meta.userId, remote.revision, payloadToUpload)
     if (upd.length) {
       const rev = upd[0].revision
       const manifest = buildSyncManifest(candidate, rev, fingerprint)

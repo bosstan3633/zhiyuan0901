@@ -326,25 +326,11 @@ chrome.commands.onCommand.addListener(async (command) => {
       break
     }
     case 'open-tree': {
-      // V4.0.4：保留历史命令 ID，落点改为资源卡池默认最新列表。
-      await openNewtabRoute(`/deck/resource?fresh=1&freshAt=${Date.now()}`)
-      break
-    }
-    case 'goto-curiosity': {
-      await openNewtabRoute(`/deck/curiosity?fresh=1&freshAt=${Date.now()}`)
-      break
-    }
-    case 'goto-tasks': {
-      // V4.7.4：直达方向台第 6 层完整任务列表（含未归属任务），不再落任务卡池看板。
-      await openNewtabRoute(`/compass?layer=6&fresh=1&freshAt=${Date.now()}`)
-      break
-    }
-    case 'goto-topic': {
-      await openNewtabRoute(`/?tab=topic&fresh=1&view=board&freshAt=${Date.now()}`)
+      await openNewtabRoute('/')
       break
     }
     case 'open-profile-timeline': {
-      await openNewtabRoute('/profile?view=timeline')
+      await openNewtabRoute('/profile')
       break
     }
     case 'sync-cloud-now': {

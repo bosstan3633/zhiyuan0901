@@ -101,12 +101,98 @@ export function sanitizeSnapshot(data: AppData, ui: UIPrefs | null, eventLog: Ca
 }
 
 /**
- * 云快照只承载业务数据。主题、密度、排序筛选、页面布局、抽屉宽度等
- * UIPrefs 永远留在本机，不参与指纹、清单、回执或恢复。
+ * V5.0.0 云同步作用域投影：
+ * 仅同步「资源卡（含常用夹、标签树、资源字段）」与「策展台（含节点树、论证卡、镜像投射、节点附件）」；
+ * 其他已退役模块（方向台/任务/好奇心/选题/今日三件事/AI洞察/日程安排）统一置空，
+ * 不拉入 V5 本地、不参与指纹/清单/冲突检测。
+ */
+export function projectV5CloudData(raw: AppData): AppData {
+  const d = JSON.parse(JSON.stringify(raw)) as AppData & Record<string, unknown>
+  d.version = 2
+  d.workspaces = Array.isArray(d.workspaces) ? d.workspaces : []
+  d.categories = Array.isArray(d.categories) ? d.categories : []
+  d.resources = Array.isArray(d.resources) ? d.resources : []
+  d.argCards = Array.isArray(d.argCards) ? d.argCards : []
+  d.curationProjections = Array.isArray(d.curationProjections) ? d.curationProjections : []
+  d.resourceFolders = Array.isArray(d.resourceFolders) ? d.resourceFolders : []
+  d.resourceFolderMirrors = Array.isArray(d.resourceFolderMirrors) ? d.resourceFolderMirrors : []
+  d.tagTree = Array.isArray(d.tagTree) ? d.tagTree : []
+  d.fieldConfig = {
+    resource: Array.isArray(d.fieldConfig?.resource) ? d.fieldConfig.resource : [],
+    argument: Array.isArray(d.fieldConfig?.argument) ? d.fieldConfig.argument : [],
+    task: [],
+    curiosity: [],
+    topic: [],
+  }
+  // 非资源卡/策展台的退役模块统一置空，不同步进 V5
+  d.compass = {
+    vision: { content: '', updatedAt: 0 },
+    mission: { content: '', updatedAt: 0 },
+    directions: [],
+  }
+  d.tasks = []
+  d.curiosities = []
+  d.topics = []
+  d.topicStatuses = []
+  d.taskStatuses = []
+  d.topicResourceLinks = []
+  d.supportLinks = []
+  d.curioSupportLinks = []
+  d.dailyFocus = {}
+  d.aiInsights = []
+  d.planScheduleEvents = []
+  delete d.focusHistoryHidden
+  delete d.focusAutoDate
+  delete d.focusMutedDate
+  delete d.focusTaskStatusRepairVersion
+  delete d.projBackfillFixed
+  delete d.subtasksFoldedAt
+  return d
+}
+
+/**
+ * 上传写回云端时，把 V5 作用域（资源卡 + 策展台）覆盖到原有云端快照上，
+ * 同时原样保留云端既有的其他 V4.x 历史字段（如方向台/任务/选题/好奇心），防止覆盖丢失。
+ */
+export function mergeV5IntoRawRemote(
+  v5Candidate: SnapshotState,
+  rawRemote: SnapshotState | null,
+): SnapshotState {
+  if (!rawRemote?.data || rawRemote.data.version !== 2) return v5Candidate
+  const base = JSON.parse(JSON.stringify(rawRemote.data)) as AppData & Record<string, unknown>
+  const src = v5Candidate.data
+  base.version = 2
+  base.workspaces = src.workspaces || []
+  base.categories = src.categories || []
+  base.resources = src.resources || []
+  base.argCards = src.argCards || []
+  base.curationProjections = src.curationProjections || []
+  base.resourceFolders = src.resourceFolders || []
+  base.resourceFolderMirrors = src.resourceFolderMirrors || []
+  base.tagTree = src.tagTree || []
+  if (src.tagTreeRevision !== undefined) base.tagTreeRevision = src.tagTreeRevision
+  base.fieldConfig = {
+    ...(base.fieldConfig || { resource: [], task: [], curiosity: [], topic: [], argument: [] }),
+    resource: src.fieldConfig?.resource || [],
+    argument: src.fieldConfig?.argument || [],
+  }
+  if (src.hubMigratedAt !== undefined) base.hubMigratedAt = src.hubMigratedAt
+  if (src.hubMergedAt !== undefined) base.hubMergedAt = src.hubMergedAt
+  if (src.hotStatsSplitAt !== undefined) base.hotStatsSplitAt = src.hotStatsSplitAt
+  return {
+    data: base,
+    ui: null,
+    eventLog: v5Candidate.eventLog,
+  }
+}
+
+/**
+ * 云快照只承载 V5 作用域业务数据（资源卡 + 策展台）。
+ * UIPrefs 永远留在本机；V4.x 其他退役模块不参与指纹、清单、冲突、合并或本地恢复。
  */
 export function sanitizeCloudSnapshot(snapshot: SnapshotState): SnapshotState {
   const clean = sanitizeSnapshot(snapshot.data, null, snapshot.eventLog)
-  return { data: clean.data, ui: null, eventLog: clean.eventLog }
+  return { data: projectV5CloudData(clean.data), ui: null, eventLog: clean.eventLog }
 }
 
 const MANIFEST_FIELDS: Partial<Record<SyncManifestRecordType, readonly string[]>> = {
