@@ -794,10 +794,14 @@ export async function loadUIPrefs(prefetchedUI?: unknown): Promise<UIPrefs> {
   uiCache = { ...defaults, ...(uiRaw as UIPrefs | undefined) }
   // O18：旧默认 ctrl 迁移为 alt
   if (uiCache.wsSwitchMod === 'ctrl') { uiCache.wsSwitchMod = 'alt'; saveUIPrefs({ wsSwitchMod: 'alt' }) }
-  // V4.4.0：主题收敛为三套。旧 green/night/linear → 光速黑；旧 auto 按系统明暗落到光速黑/极简白。
+  // V5.1.0：主题收敛为双主题（光速黑 raycast / 纸墨白 notion）。
+  // 旧 apple/oppo → 纸墨白；旧 green/night/linear → 光速黑；旧 auto 按系统明暗映射。
   if (uiCache.theme === 'auto') {
     uiCache.theme = resolveTheme('auto')
     saveUIPrefs({ theme: uiCache.theme })
+  } else if (uiCache.theme === 'apple' || uiCache.theme === 'oppo') {
+    uiCache.theme = 'notion'
+    saveUIPrefs({ theme: 'notion' })
   } else if (uiCache.theme === 'green' || uiCache.theme === 'night' || uiCache.theme === 'linear') {
     uiCache.theme = 'raycast'
     saveUIPrefs({ theme: 'raycast' })

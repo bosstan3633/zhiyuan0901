@@ -25,8 +25,9 @@
       </div>
       <!-- R146-d：tab 去 emoji 图标（实测带图标在窄屏逐字换行成两行）+ nowrap 锁死 -->
       <div class="gp-type-tabs" role="tablist" aria-label="搜索类型">
-        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='all'" :class="{active: currentType==='all'}" @click="setType('all')">搜全部 <span class="gp-tt-count">{{ counts.res + counts.ws }}</span></div>
+        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='all'" :class="{active: currentType==='all'}" @click="setType('all')">搜全部 <span class="gp-tt-count">{{ counts.res + counts.curio + counts.ws }}</span></div>
         <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='res'" :class="{active: currentType==='res'}" @click="setType('res')">资源卡 <span class="gp-tt-count">{{ counts.res }}</span></div>
+        <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='curio'" :class="{active: currentType==='curio'}" @click="setType('curio')">好奇心 <span class="gp-tt-count">{{ counts.curio }}</span></div>
         <div class="gp-type-tab" role="tab" v-pressable :aria-selected="currentType==='ws'" :class="{active: currentType==='ws'}" @click="setType('ws')">策展台 <span class="gp-tt-count">{{ counts.ws }}</span></div>
         <div class="gp-type-tab gp-ai-tab" role="tab" v-pressable :aria-selected="!!aiSearch" :class="{active: !!aiSearch, busy: aiBusy}" @click="aiSearchRun(false)"
           :title="aiBusy ? '点击取消本次 AI 检索（不写任何数据）' : 'AI 语义召回：从资源库中按相关度挑出最贴合的资源卡（只读不改数据）'">

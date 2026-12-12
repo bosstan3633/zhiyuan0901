@@ -28,7 +28,7 @@ const path = require('path')
 const fs = require('fs')
 
 const CSS = path.resolve(__dirname, '..', 'src', 'shared', 'styles', 'tokens.css')
-const THEMES = ['raycast', 'apple', 'notion', 'oppo']
+const THEMES = ['raycast', 'notion']
 
 // ---- WCAG 2.1 相对亮度 / 对比度 ----
 const h2r = (h) => { const s = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)) }

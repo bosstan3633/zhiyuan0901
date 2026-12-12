@@ -299,6 +299,24 @@ async function triggerToggleRail(): Promise<void> {
   } catch { /* ignore */ }
 }
 
+/** 快捷键“一键切换主题色”：在光速黑（raycast）与纸墨白（notion）之间切换并广播所有已开知源页。 */
+async function triggerToggleTheme(): Promise<void> {
+  try {
+    const stored = await chrome.storage.local.get([K.UI])
+    const prevUi = (stored?.[K.UI] && typeof stored[K.UI] === 'object') ? stored[K.UI] as Record<string, unknown> : {}
+    const cur = String(prevUi.theme || 'raycast')
+    const next = cur === 'raycast' ? 'notion' : 'raycast'
+    await chrome.storage.local.set({ [K.UI]: { ...prevUi, theme: next } })
+    const base = chrome.runtime.getURL('src/newtab/index.html')
+    const tabs = await chrome.tabs.query({ url: base + '*' })
+    for (const t of tabs) {
+      if (t.id != null) {
+        await chrome.tabs.sendMessage(t.id, { type: 'zy-toggle-theme', theme: next }).catch(() => {})
+      }
+    }
+  } catch { /* ignore */ }
+}
+
 /** 快捷键监听 */
 chrome.commands.onCommand.addListener(async (command) => {
   const tab = await getActiveTab()
@@ -306,6 +324,10 @@ chrome.commands.onCommand.addListener(async (command) => {
   switch (command) {
     case 'toggle-rail': {
       await triggerToggleRail()
+      break
+    }
+    case 'toggle-theme': {
+      await triggerToggleTheme()
       break
     }
     case 'open-dashboard': {

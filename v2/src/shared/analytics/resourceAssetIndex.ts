@@ -144,10 +144,20 @@ export interface ResourceHeatmapCell {
   day: string
   count: number
   level: 0 | 1 | 2 | 3 | 4
+  isToday: boolean
+  isFuture: boolean
+}
+
+export interface ResourceHeatmapMonthLabel {
+  col: number
+  label: string
 }
 
 export interface ResourceHeatmapSummary {
   cells: ResourceHeatmapCell[]
+  weekCols: number
+  monthLabels: ResourceHeatmapMonthLabel[]
+  todayKey: string
   activeDays: number
   currentStreak: number
   longestStreak: number
@@ -162,9 +172,10 @@ function toDayKey(ts: number): string {
 }
 
 /**
- * 构建近 52 周（364 天）资源脉搏热力图数据：
- * 合并统计资源入库（createdAt）、AI 赋能写入（aiTouchedAt）、最近调出（lastCalledAt）与资源事件日志（resource create/call/edit）。
- * 严格返回 364 格（52 列 × 7 行），前端以 repeat(52, minmax(0, 1fr)) 单行铺满无留白。
+ * 构建近 52 周完整日历对齐（周一至周日）资源脉搏热力图数据：
+ * 合并统计资源入库（createdAt）、AI 赋能写入（aiTouchedAt）、最近调出（lastCalledAt）、
+ * 好奇心记录（curiosities）与事件日志（resource/curiosity）。
+ * 按完整自然周列对齐，补齐月份与星期刻度，精确高亮今日。
  */
 export function buildAnnualResourceHeatmap(
   data: AppData,
@@ -184,10 +195,15 @@ export function buildAnnualResourceHeatmap(
     if (r.aiTouchedAt) bump(r.aiTouchedAt, 1)
     if (r.lastCalledAt) bump(r.lastCalledAt, 1)
   }
+  for (const c of data.curiosities || []) {
+    if (c.lifecycleArchived) continue
+    bump(c.createdAt, 1)
+    if (c.updatedAt && c.updatedAt !== c.createdAt) bump(c.updatedAt, 1)
+  }
 
   const seenEvent = new Set<string>()
   for (const ev of events || []) {
-    if (ev.kind !== 'resource' || !ev.ts) continue
+    if ((ev.kind !== 'resource' && ev.kind !== 'curiosity') || !ev.ts) continue
     if (!['create', 'call', 'edit'].includes(ev.action)) continue
     const dedup = `${toDayKey(ev.ts)}:${ev.cardId}:${ev.action}`
     if (seenEvent.has(dedup)) continue
@@ -195,44 +211,75 @@ export function buildAnnualResourceHeatmap(
     bump(ev.ts, 1)
   }
 
-  // 结束于今天（本地零点），回推 363 天共 364 天（52 周整列）
-  const end = new Date(nowTs)
-  end.setHours(0, 0, 0, 0)
-  const startTs = end.getTime() - 363 * 86_400_000
+  const today = new Date(nowTs)
+  today.setHours(0, 0, 0, 0)
+  const todayTs = today.getTime()
+  const todayKey = toDayKey(todayTs)
+  // 周一=0 .. 周日=6
+  const todayDow = (today.getDay() + 6) % 7
+  // 当前周的周一，再往前回推 51 周 = 共 52 个完整自然周列（最右列含今日）
+  const thisWeekMonTs = todayTs - todayDow * 86_400_000
+  const weekCols = 52
+  const startTs = thisWeekMonTs - (weekCols - 1) * 7 * 86_400_000
+  const totalSlots = weekCols * 7
 
   const cells: ResourceHeatmapCell[] = []
+  const monthLabels: ResourceHeatmapMonthLabel[] = []
+  let lastMonthCol = -10
+  let lastMonthNum = -1
+
   let activeDays = 0
   let longest = 0
   let run = 0
 
-  for (let i = 0; i < 364; i++) {
-    const day = toDayKey(startTs + i * 86_400_000)
-    const count = counts.get(day) || 0
+  for (let i = 0; i < totalSlots; i++) {
+    const ts = startTs + i * 86_400_000
+    const dt = new Date(ts)
+    const col = Math.floor(i / 7)
+    const row = i % 7
+    const day = toDayKey(ts)
+    const isFuture = ts > todayTs
+    const isToday = day === todayKey
+    const count = isFuture ? 0 : (counts.get(day) || 0)
     const level: 0 | 1 | 2 | 3 | 4 =
       count === 0 ? 0
         : count <= 1 ? 1
           : count <= 3 ? 2
             : count <= 6 ? 3
               : 4
-    cells.push({ day, count, level })
-    if (count > 0) {
-      activeDays++
-      run++
-      if (run > longest) longest = run
-    } else {
-      run = 0
+    cells.push({ day, count, level, isToday, isFuture })
+
+    const m = dt.getMonth() + 1
+    if (row === 0 && m !== lastMonthNum && col - lastMonthCol >= 3) {
+      monthLabels.push({ col, label: `${m}月` })
+      lastMonthCol = col
+      lastMonthNum = m
+    }
+
+    if (!isFuture) {
+      if (count > 0) {
+        activeDays++
+        run++
+        if (run > longest) longest = run
+      } else {
+        run = 0
+      }
     }
   }
 
   let currentStreak = 0
-  for (let i = cells.length - 1; i >= 0; i--) {
-    if (cells[i].count > 0) currentStreak++
-    else if (i === cells.length - 1) continue // 今天尚未活跃时允许延续至昨日
+  const validCells = cells.filter(c => !c.isFuture)
+  for (let i = validCells.length - 1; i >= 0; i--) {
+    if (validCells[i].count > 0) currentStreak++
+    else if (i === validCells.length - 1) continue
     else break
   }
 
   return {
     cells,
+    weekCols,
+    monthLabels,
+    todayKey,
     activeDays,
     currentStreak,
     longestStreak: longest,

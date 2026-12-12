@@ -75,17 +75,21 @@ function loadViewPrefs(): {
     const raw = localStorage.getItem(LOCAL_KEYS.HOME_VIEW_PREFS)
     if (raw) {
       const p = JSON.parse(raw)
+      // V5.1.0：资源卡默认时间轴呈现；首次升级未带 layoutV51 时默认切至时间轴
+      const layout: LayoutMode = p.layoutV51
+        ? (p.layout === 'list' || p.layout === 'card' || p.layout === 'timeline' ? p.layout : 'timeline')
+        : 'timeline'
       return {
-        layout: p.layout === 'list' || p.layout === 'timeline' ? p.layout : 'card',
+        layout,
         tlCols: p.tlCols === 5 || p.tlCols === 6 ? p.tlCols : 4,
         top10Collapsed: Boolean(p.top10Collapsed),
         recCollapsed: Boolean(p.recCollapsed),
         railCollapsed: Boolean(p.railCollapsed),
-        railWidth: typeof p.railWidth === 'number' ? Math.max(216, Math.min(340, p.railWidth)) : 256,
+        railWidth: typeof p.railWidth === 'number' ? Math.max(228, Math.min(340, p.railWidth)) : 268,
       }
     }
   } catch { /* ignore */ }
-  return { layout: 'card', tlCols: 4, top10Collapsed: false, recCollapsed: false, railCollapsed: false, railWidth: 256 }
+  return { layout: 'timeline', tlCols: 4, top10Collapsed: false, recCollapsed: false, railCollapsed: false, railWidth: 268 }
 }
 
 const initDef = loadDefaultGroup()
@@ -95,7 +99,11 @@ const defaultGroup = ref<DefaultGroup>(initDef)
 const activeView = ref<ViewKey>(initDef.type === 'view' ? (initDef.id as ViewKey) : 'all')
 const activeFolderId = ref<string | null>(initDef.type === 'folder' ? initDef.id : null)
 const activeTag = ref<string | null>(null)
-const showAllTags = ref(false)
+const activeTagPrefix = ref<string | null>(null)
+const tagSearch = ref('')
+const expandedTagGroups = ref<Set<string>>(new Set())
+const spotlightTab = ref<'top10' | 'activation'>('top10')
+const spotlightCollapsed = ref(initPrefs.top10Collapsed && initPrefs.recCollapsed)
 const search = ref('')
 const quickRecent = ref(false)
 const quickUntagged = ref(false)
@@ -141,17 +149,18 @@ const basisNowDraft = ref('')
 function saveViewPrefs() {
   try {
     localStorage.setItem(LOCAL_KEYS.HOME_VIEW_PREFS, JSON.stringify({
+      layoutV51: true,
       layout: layout.value,
       tlCols: tlCols.value,
-      top10Collapsed: top10Collapsed.value,
-      recCollapsed: recCollapsed.value,
+      top10Collapsed: spotlightCollapsed.value,
+      recCollapsed: spotlightCollapsed.value,
       railCollapsed: railCollapsed.value,
       railWidth: railWidth.value,
     }))
   } catch { /* ignore */ }
 }
 
-watch([layout, tlCols, top10Collapsed, recCollapsed, railCollapsed, railWidth], saveViewPrefs)
+watch([layout, tlCols, spotlightCollapsed, railCollapsed, railWidth], saveViewPrefs)
 
 // 全部有效资源卡（排除软删、生命周期归档与策展台论点卡）
 const allResources = computed<ResourceCard[]>(() => {
@@ -194,7 +203,20 @@ const viewCounts = computed<Record<ViewKey, number>>(() => {
   return { all: allResources.value.length, pending, highUse, dormant }
 })
 
-const sortedTags = computed(() => {
+interface TagLeafItem {
+  full: string
+  label: string
+  count: number
+}
+interface TagGroupNode {
+  key: string
+  label: string
+  isGeneral: boolean
+  totalCount: number
+  children: TagLeafItem[]
+}
+
+const sortedTagEntries = computed(() => {
   const freq = new Map<string, number>()
   for (const r of allResources.value) {
     for (const t of r.tags || []) {
@@ -202,10 +224,68 @@ const sortedTags = computed(() => {
       if (clean) freq.set(clean, (freq.get(clean) || 0) + 1)
     }
   }
-  return [...freq.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)
+  return [...freq.entries()].sort((a, b) => b[1] - a[1])
 })
 
-const visibleTags = computed(() => (showAllTags.value ? sortedTags.value : sortedTags.value.slice(0, 8)))
+const sortedTags = computed(() => sortedTagEntries.value.map(([name]) => name))
+
+const structuredTagGroups = computed<TagGroupNode[]>(() => {
+  const q = tagSearch.value.trim().toLowerCase()
+  const groupMap = new Map<string, TagGroupNode>()
+  for (const [full, count] of sortedTagEntries.value) {
+    const slashIdx = full.indexOf('/')
+    const hasParent = slashIdx > 0 && slashIdx < full.length - 1
+    const parent = hasParent ? full.slice(0, slashIdx) : '通用标签'
+    const childLabel = hasParent ? full.slice(slashIdx + 1) : full
+    if (q && !full.toLowerCase().includes(q) && !parent.toLowerCase().includes(q)) continue
+    let grp = groupMap.get(parent)
+    if (!grp) {
+      grp = { key: parent, label: parent, isGeneral: !hasParent, totalCount: 0, children: [] }
+      groupMap.set(parent, grp)
+    }
+    grp.totalCount += count
+    grp.children.push({ full, label: childLabel, count })
+  }
+  return [...groupMap.values()].sort((a, b) => {
+    if (a.isGeneral !== b.isGeneral) return a.isGeneral ? 1 : -1
+    return b.totalCount - a.totalCount
+  })
+})
+
+function isTagGroupOpen(groupKey: string, index: number): boolean {
+  if (tagSearch.value.trim()) return true
+  if (activeTagPrefix.value === groupKey) return true
+  if (activeTag.value && (activeTag.value.startsWith(`${groupKey}/`) || (groupKey === '通用标签' && !activeTag.value.includes('/')))) return true
+  if (expandedTagGroups.value.size === 0) return index < 2
+  return expandedTagGroups.value.has(groupKey)
+}
+
+function toggleTagGroup(groupKey: string, index: number): void {
+  const next = new Set(expandedTagGroups.value)
+  if (next.size === 0) {
+    structuredTagGroups.value.slice(0, 2).forEach(g => next.add(g.key))
+  }
+  if (isTagGroupOpen(groupKey, index)) next.delete(groupKey)
+  else next.add(groupKey)
+  expandedTagGroups.value = next
+}
+
+function selectTagPrefix(group: TagGroupNode): void {
+  if (group.isGeneral) return
+  activeTag.value = null
+  activeTagPrefix.value = activeTagPrefix.value === group.key ? null : group.key
+}
+
+function selectLeafTag(full: string): void {
+  activeTagPrefix.value = null
+  activeTag.value = activeTag.value === full ? null : full
+}
+
+function clearTagFilters(): void {
+  activeTag.value = null
+  activeTagPrefix.value = null
+  tagSearch.value = ''
+}
 
 // Top 10：优先按近期打开次数（本周 lastVisits + 历史 callCount 加权），无记录时按最近打开与总调用
 const top10Resources = computed<ResourceCard[]>(() => {
@@ -241,6 +321,7 @@ const filteredResources = computed<ResourceCard[]>(() => {
     if (quickRecent.value && (r.createdAt || 0) < sevenDaysAgo) return false
     if (quickUntagged.value && (r.tags || []).length > 0) return false
     if (activeTag.value && !(r.tags || []).includes(activeTag.value)) return false
+    if (activeTagPrefix.value && !(r.tags || []).some(t => t === activeTagPrefix.value || t.startsWith(`${activeTagPrefix.value}/`))) return false
     if (q) {
       const hay = [
         r.title,
@@ -748,33 +829,81 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
           </div>
         </div>
 
-        <div class="rl-side-group">
+        <div class="rl-side-group rl-side-tags-card">
           <div class="rl-side-head">
-            <span class="rl-side-title">标签</span>
-            <div style="display: flex; gap: 4px;">
-              <button v-if="activeTag" type="button" class="rl-side-action" @click="activeTag = null">清除</button>
-              <button
-                v-if="sortedTags.length > 8"
-                type="button"
-                class="rl-side-action"
-                @click="showAllTags = !showAllTags"
-              >
-                {{ showAllTags ? '收起' : `全部 ${sortedTags.length}` }}
-              </button>
+            <span class="rl-side-title">标签结构 · {{ sortedTags.length }}</span>
+            <button
+              v-if="activeTag || activeTagPrefix || tagSearch"
+              type="button"
+              class="rl-side-action"
+              @click="clearTagFilters"
+            >
+              重置
+            </button>
+          </div>
+          <div class="rl-tag-search-wrap">
+            <span class="rl-tag-search-ico" aria-hidden="true">⌕</span>
+            <input
+              v-model="tagSearch"
+              type="text"
+              class="rl-tag-search-input"
+              placeholder="搜索标签类目或关键词…"
+              aria-label="搜索标签"
+            />
+            <button
+              v-if="tagSearch"
+              type="button"
+              class="rl-tag-search-clear"
+              aria-label="清空标签搜索"
+              @click="tagSearch = ''"
+            >
+              ×
+            </button>
+          </div>
+          <div v-if="structuredTagGroups.length" class="rl-tag-tree">
+            <div
+              v-for="(grp, gIdx) in structuredTagGroups"
+              :key="grp.key"
+              class="rl-tag-branch"
+              :class="{ open: isTagGroupOpen(grp.key, gIdx), active: activeTagPrefix === grp.key }"
+            >
+              <div class="rl-tag-branch-head">
+                <button
+                  type="button"
+                  class="rl-tag-caret"
+                  :aria-expanded="isTagGroupOpen(grp.key, gIdx)"
+                  @click="toggleTagGroup(grp.key, gIdx)"
+                >
+                  {{ isTagGroupOpen(grp.key, gIdx) ? '▾' : '▸' }}
+                </button>
+                <button
+                  type="button"
+                  class="rl-tag-group-btn"
+                  :class="{ active: activeTagPrefix === grp.key }"
+                  @click="grp.isGeneral ? toggleTagGroup(grp.key, gIdx) : selectTagPrefix(grp)"
+                >
+                  <span class="rl-tag-group-name">{{ grp.label }}</span>
+                  <span class="rl-tag-group-meta">{{ grp.children.length }}</span>
+                </button>
+              </div>
+              <div v-if="isTagGroupOpen(grp.key, gIdx)" class="rl-tag-leaves">
+                <button
+                  v-for="leaf in grp.children"
+                  :key="leaf.full"
+                  type="button"
+                  class="rl-tag-leaf"
+                  :class="{ active: activeTag === leaf.full }"
+                  :title="`#${leaf.full} · ${leaf.count} 张`"
+                  @click="selectLeafTag(leaf.full)"
+                >
+                  <span class="rl-tag-leaf-label">#{{ leaf.label }}</span>
+                  <span class="rl-tag-leaf-cnt">{{ leaf.count }}</span>
+                </button>
+              </div>
             </div>
           </div>
-          <div class="rl-tag-cloud">
-            <button
-              v-for="t in visibleTags"
-              :key="t"
-              type="button"
-              class="rl-tag-pill"
-              :class="{ active: activeTag === t }"
-              @click="activeTag = activeTag === t ? null : t"
-            >
-              #{{ t }}
-            </button>
-            <span v-if="!sortedTags.length" style="font-size: 12px; color: var(--text-3); padding: 2px;">暂无标签</span>
+          <div v-else class="rl-tag-empty">
+            {{ tagSearch ? '未找到匹配标签' : '暂无标签' }}
           </div>
         </div>
       </div>
@@ -830,21 +959,55 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
         <button type="button" class="rl-mini-btn" @click="stopAiQueue">停止</button>
       </div>
 
-      <!-- 1. 近期最常打开 Top 10 极速启动台 -->
-      <section v-if="top10Resources.length" class="rl-band">
-        <div class="rl-band-head">
-          <div class="rl-band-title-wrap">
-            <span class="rl-band-badge hot">🔥 近期 Top 10</span>
-            <span class="rl-band-title">最常打开的资源卡</span>
-            <span class="rl-band-sub">单击直达原文 · 悬停点「详情」查看或编辑</span>
+      <!-- 1. 顶置紧凑辅助舱：将「近期 Top 10」与「AI 周期激活」合并为单舱双页签，避免堆叠挤压主资源流 -->
+      <section v-if="top10Resources.length || activationPicks.length" class="rl-spotlight-dock" :class="{ collapsed: spotlightCollapsed }">
+        <div class="rl-spotlight-head">
+          <div class="rl-spotlight-tabs" role="tablist" aria-label="快捷聚焦">
+            <button
+              v-if="top10Resources.length"
+              type="button"
+              role="tab"
+              class="rl-spot-tab"
+              :aria-selected="spotlightTab === 'top10'"
+              :class="{ active: spotlightTab === 'top10' }"
+              @click="spotlightTab = 'top10'; spotlightCollapsed = false"
+            >
+              <span class="rl-spot-dot hot" />
+              近期常开 Top {{ top10Resources.length }}
+            </button>
+            <button
+              v-if="activationPicks.length"
+              type="button"
+              role="tab"
+              class="rl-spot-tab"
+              :aria-selected="spotlightTab === 'activation'"
+              :class="{ active: spotlightTab === 'activation' }"
+              @click="spotlightTab = 'activation'; spotlightCollapsed = false"
+            >
+              <span class="rl-spot-dot ai" />
+              今日 AI 激活
+              <span class="rl-spot-cnt">{{ activationPicks.length }}</span>
+            </button>
           </div>
-          <div class="rl-band-actions">
-            <button type="button" class="rl-mini-btn" @click="top10Collapsed = !top10Collapsed">
-              {{ top10Collapsed ? '展开' : '收起' }}
+          <div class="rl-spotlight-right">
+            <span v-if="!spotlightCollapsed" class="rl-spotlight-hint">
+              {{ spotlightTab === 'top10' ? '单击直达原文 · 悬停点详情编辑' : '结合判断依据挑选沉睡高价值卡' }}
+            </span>
+            <button
+              v-if="spotlightTab === 'activation' && !spotlightCollapsed"
+              type="button"
+              class="rl-mini-btn"
+              @click="recOffset += 1"
+            >
+              ↻ 换一批
+            </button>
+            <button type="button" class="rl-mini-btn" @click="spotlightCollapsed = !spotlightCollapsed">
+              {{ spotlightCollapsed ? '展开' : '收起' }}
             </button>
           </div>
         </div>
-        <div v-if="!top10Collapsed" class="rl-top10-grid">
+
+        <div v-if="!spotlightCollapsed && spotlightTab === 'top10'" class="rl-top10-grid">
           <div
             v-for="(r, idx) in top10Resources"
             :key="r.id"
@@ -869,24 +1032,8 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
             </button>
           </div>
         </div>
-      </section>
 
-      <!-- 2. 紧凑版 AI 周期激活推荐带 -->
-      <section v-if="activationPicks.length" class="rl-band">
-        <div class="rl-band-head">
-          <div class="rl-band-title-wrap">
-            <span class="rl-band-badge">✦ AI 周期激活</span>
-            <span class="rl-band-title">结合判断依据，今日值得重新用起来的 {{ activationPicks.length }} 张资源</span>
-            <span class="rl-band-sub">单击看详情 · 双击直达原文</span>
-          </div>
-          <div class="rl-band-actions">
-            <button type="button" class="rl-mini-btn" @click="recOffset += 1">↻ 换一批</button>
-            <button type="button" class="rl-mini-btn" @click="recCollapsed = !recCollapsed">
-              {{ recCollapsed ? '展开' : '收起' }}
-            </button>
-          </div>
-        </div>
-        <div v-if="!recCollapsed" class="rl-rec-grid">
+        <div v-if="!spotlightCollapsed && spotlightTab === 'activation'" class="rl-rec-grid">
           <div
             v-for="item in activationPicks"
             :key="item.card.id"

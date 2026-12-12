@@ -9,6 +9,8 @@ defineOptions({ name: 'ProfileInsightsView' })
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '@/shared/components/Icon.vue'
+import Drawer from '@/shared/components/Drawer.vue'
+import Modal from '@/shared/components/Modal.vue'
 import RailResizer from '@/shared/components/RailResizer.vue'
 import ExportMenu from '@/newtab/components/dashboard/ExportMenu.vue'
 import PiZhiyuanIndexDrawer from '@/newtab/components/profile/PiZhiyuanIndexDrawer.vue'
@@ -124,16 +126,231 @@ function onStorageChanged(changes: Record<string, chrome.storage.StorageChange>,
   window.clearTimeout(eventRefreshTimer)
   eventRefreshTimer = window.setTimeout(() => { void refreshEventLog() }, 120)
 }
+function onOpenTodayReportEvent(): void {
+  todayReportOpen.value = true
+}
 onMounted(() => {
   void refreshEventLog()
+  window.addEventListener('zy:open-today-report', onOpenTodayReportEvent)
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener(onStorageChanged)
   }
 })
 onUnmounted(() => {
   window.clearTimeout(eventRefreshTimer)
+  window.removeEventListener('zy:open-today-report', onOpenTodayReportEvent)
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.removeListener(onStorageChanged)
+  }
+})
+
+/* ===== V5.1.0：今日战报弹窗 + 历史单日动态抽屉 + 指标详情侧滑抽屉 ===== */
+type MetricDrawerKey =
+  | 'total'
+  | 'recent30Added'
+  | 'recent30Calls'
+  | 'curated'
+  | 'enrichRate'
+  | 'taggedRate'
+  | 'cooling'
+  | 'curatedRate'
+
+const todayReportOpen = ref(false)
+const dayDrawerDate = ref<string | null>(null)
+const metricDrawerKey = ref<MetricDrawerKey | null>(null)
+
+function dayKeyOfTs(ts?: number): string {
+  if (!ts || ts <= 0) return ''
+  const dt = new Date(ts)
+  const y = dt.getFullYear()
+  const m = String(dt.getMonth() + 1).padStart(2, '0')
+  const d = String(dt.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+interface DayActivityItem {
+  id: string
+  kind: 'res' | 'curio'
+  cardId: string
+  title: string
+  sub: string
+  badge: string
+  tone: 'ok' | 'accent' | 'muted'
+}
+
+function collectActivitiesForDay(dayKey: string): DayActivityItem[] {
+  const out: DayActivityItem[] = []
+  const seen = new Set<string>()
+  for (const r of liveResources.value) {
+    if (dayKeyOfTs(r.createdAt) === dayKey) {
+      const k = `res-add:${r.id}`
+      if (!seen.has(k)) {
+        seen.add(k)
+        out.push({ id: k, kind: 'res', cardId: r.id, title: r.title || '未命名资源', sub: r.usageScenario || r.description || r.link || '新入库资源卡', badge: '新入库', tone: 'accent' })
+      }
+    }
+    if (dayKeyOfTs(r.aiTouchedAt) === dayKey) {
+      const k = `res-ai:${r.id}`
+      if (!seen.has(k)) {
+        seen.add(k)
+        out.push({ id: k, kind: 'res', cardId: r.id, title: r.title || '未命名资源', sub: r.usageScenario || 'AI 已自动直写是什么与有什么用', badge: 'AI 赋能', tone: 'ok' })
+      }
+    }
+    if (dayKeyOfTs(r.lastCalledAt) === dayKey) {
+      const k = `res-call:${r.id}`
+      if (!seen.has(k)) {
+        seen.add(k)
+        out.push({ id: k, kind: 'res', cardId: r.id, title: r.title || '未命名资源', sub: `累计调出 ${r.callCount || 1} 次`, badge: '高频调出', tone: 'muted' })
+      }
+    }
+  }
+  for (const c of gd.value.curiosities || []) {
+    if (c.lifecycleArchived) continue
+    if (dayKeyOfTs(c.createdAt) === dayKey || dayKeyOfTs(c.updatedAt) === dayKey) {
+      const k = `curio:${c.id}`
+      if (!seen.has(k)) {
+        seen.add(k)
+        out.push({
+          id: k,
+          kind: 'curio',
+          cardId: c.id,
+          title: c.question.split('\n')[0] || '好奇心记录',
+          sub: c.status === 'done' ? '已求证' : c.status === 'doing' ? '探索中' : c.status === 'shelf' ? '暂搁置' : '待探索',
+          badge: '好奇心',
+          tone: 'accent',
+        })
+      }
+    }
+  }
+  return out
+}
+
+const todayActivities = computed(() => collectActivitiesForDay(heatmap.value.todayKey))
+const todayReportStats = computed(() => {
+  const k = heatmap.value.todayKey
+  const added = liveResources.value.filter(r => dayKeyOfTs(r.createdAt) === k).length
+  const enriched = liveResources.value.filter(r => dayKeyOfTs(r.aiTouchedAt) === k).length
+  const called = liveResources.value.filter(r => dayKeyOfTs(r.lastCalledAt) === k).length
+  const curios = (gd.value.curiosities || []).filter(c => !c.lifecycleArchived && (dayKeyOfTs(c.createdAt) === k || dayKeyOfTs(c.updatedAt) === k)).length
+  return { added, enriched, called, curios }
+})
+
+const dayDrawerItems = computed(() => (dayDrawerDate.value ? collectActivitiesForDay(dayDrawerDate.value) : []))
+
+function onHeatmapCellClick(cell: { day: string; isToday: boolean; isFuture: boolean }): void {
+  if (cell.isFuture) return
+  if (cell.isToday) {
+    todayReportOpen.value = true
+  } else {
+    dayDrawerDate.value = cell.day
+  }
+}
+
+function openActivityItem(item: DayActivityItem): void {
+  emitOpenDrawer({ kind: item.kind, id: item.cardId })
+}
+
+function copyTodayReportText(): void {
+  const s = todayReportStats.value
+  const lines = [
+    `【知源今日战报 · ${heatmap.value.todayKey}】`,
+    `• 新入库资源：${s.added} 张`,
+    `• AI 自动赋能：${s.enriched} 张`,
+    `• 调出复用：${s.called} 张`,
+    `• 好奇心记录：${s.curios} 条`,
+    `• 当前连续活跃：${heatmap.value.currentStreak} 天`,
+  ]
+  if (todayActivities.value.length) {
+    lines.push('', '今日动态明细：')
+    todayActivities.value.slice(0, 12).forEach(it => lines.push(`- [${it.badge}] ${it.title}`))
+  }
+  void navigator.clipboard?.writeText(lines.join('\n')).then(
+    () => showToast('今日战报已复制到剪贴板'),
+    () => showToast('复制失败，请手动选中复制'),
+  )
+}
+
+function openMetricDrawer(key: MetricDrawerKey): void {
+  metricDrawerKey.value = key
+}
+
+const metricDrawerMeta = computed(() => {
+  const k = metricDrawerKey.value
+  const d30 = Date.now() - 30 * 86_400_000
+  if (!k) return null
+  if (k === 'total') {
+    return {
+      title: '在库有效资源',
+      value: `${totalCount.value} 张`,
+      desc: `排除回收站与已归档卡，当前有效在库资源卡（已 AI 赋能 ${enrichedResources.value.length} 张）。`,
+      cards: liveResources.value.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40),
+      actionLabel: '',
+      actionFn: null as null | (() => void),
+    }
+  }
+  if (k === 'recent30Added') {
+    const list = liveResources.value.filter(r => (r.createdAt || 0) >= d30).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    return {
+      title: '近 30 天新增资源',
+      value: `${recent30AddedCount.value} 张`,
+      desc: '最近 30 天内新采集入库的资源卡，点击任意卡片可查看或补全赋能。',
+      cards: list.slice(0, 40),
+      actionLabel: '',
+      actionFn: null as null | (() => void),
+    }
+  }
+  if (k === 'recent30Calls') {
+    const list = liveResources.value.filter(r => (r.lastCalledAt || 0) >= d30).sort((a, b) => (b.callCount || 0) - (a.callCount || 0))
+    return {
+      title: '近 30 天调出活跃资源',
+      value: `${recent30CallsCount.value} 次`,
+      desc: '最近 30 天内被打开或调出复用过的资源卡，按调用频次降序排列。',
+      cards: list.slice(0, 40),
+      actionLabel: '',
+      actionFn: null as null | (() => void),
+    }
+  }
+  if (k === 'curated' || k === 'curatedRate') {
+    const idSet = curatedResourceIdSetOf(gd.value)
+    const list = liveResources.value.filter(r => idSet.has(r.id)).sort((a, b) => (b.callCount || 0) - (a.callCount || 0))
+    return {
+      title: k === 'curatedRate' ? '策展台转化引用率' : '已入策展台资源',
+      value: k === 'curatedRate' ? `${curatedRate.value}%` : `${curatedCount.value} 张`,
+      desc: `共有 ${curatedCount.value} 张资源卡已关联至 ${activeCurationWorkspacesCount.value} 个策展专题节点。`,
+      cards: list.slice(0, 40),
+      actionLabel: '',
+      actionFn: null as null | (() => void),
+    }
+  }
+  if (k === 'enrichRate') {
+    return {
+      title: 'AI 赋能覆盖率',
+      value: `${enrichRate.value}%`,
+      desc: `已完成 ${enrichedResources.value.length}/${totalCount.value} 张，仍有 ${pendingEnrichResources.value.length} 张待补齐「是什么 + 有什么用」。`,
+      cards: pendingEnrichResources.value.slice(0, 40),
+      actionLabel: pendingEnrichResources.value.length > 0 ? `✦ 一键补齐待赋能 (${pendingEnrichResources.value.length})` : '',
+      actionFn: pendingEnrichResources.value.length > 0 ? () => { metricDrawerKey.value = null; void runBatchEnrich(pendingEnrichResources.value) } : null,
+    }
+  }
+  if (k === 'taggedRate') {
+    const untagged = liveResources.value.filter(r => !(r.tags || []).some(t => t.trim()))
+    return {
+      title: '标签完整率',
+      value: `${taggedRate.value}%`,
+      desc: `均卡 ${avgTagsPerCard.value} 标签 · 信息熵 ${tagEntropy.value.toFixed(1)} bit · 当前还有 ${untagged.length} 张未打标资源。`,
+      cards: (untagged.length ? untagged : liveResources.value).slice(0, 40),
+      actionLabel: untagged.length > 0 ? `✦ AI 补齐未打标 (${untagged.length})` : '',
+      actionFn: untagged.length > 0 ? () => { metricDrawerKey.value = null; void runBatchEnrich(untagged) } : null,
+    }
+  }
+  // cooling
+  return {
+    title: '高价值冷却待唤醒',
+    value: `${highValueCoolingCards.value.length} 张`,
+    desc: `历史调用 ≥2 次但已沉睡 ≥${coolingThresholdDays.value} 天，点击卡片可直接打开并唤醒。`,
+    cards: highValueCoolingCards.value.map(x => x.card).slice(0, 40),
+    actionLabel: '',
+    actionFn: null as null | (() => void),
   }
 })
 
@@ -845,28 +1062,62 @@ function domainOf(link?: string): string {
 
           <!-- ==================== 视角 1：资产总览 ==================== -->
           <section v-show="activeLens === 'overview'" class="profile-lens-panel" aria-label="资产总览">
-            <!-- 模块 1：年度资源脉搏热力图（52 周单行铺满，零右侧大面积留白） -->
+            <!-- 模块 1：年度资源脉搏热力图（完整 52 周日历对齐 + 月份/星期刻度 + 点击今日弹战报/历史滑出明细） -->
             <div class="mod-card">
               <div class="mod-head">
                 <div class="mod-title-group">
                   <h2 class="mod-title">年度资源脉搏</h2>
-                  <span class="mod-sub">采集入库 · AI 赋能写入 · 高频调出综合活跃度（近 52 周单行铺满）</span>
+                  <span class="mod-sub">采集入库 · AI 赋能 · 高频调出 · 好奇心综合活跃度（点击今日看战报，点击历史看明细）</span>
                 </div>
-                <span class="pill accent">连续活跃 {{ heatmap.currentStreak }} 天</span>
+                <button type="button" class="pill accent" style="border: 0; cursor: pointer;" @click="todayReportOpen = true">
+                  今日战报 · 连续活跃 {{ heatmap.currentStreak }} 天
+                </button>
               </div>
               <div class="heatmap-layout">
                 <div class="hm-main">
-                  <div class="hm-grid" aria-label="近 52 周资源活跃度热力图">
-                    <span
-                      v-for="cell in heatmap.cells"
-                      :key="cell.day"
-                      class="hm-cell"
-                      :class="`l${cell.level}`"
-                      :title="`${cell.day}：${cell.count} 次资源活跃`"
-                    />
+                  <div class="hm-cal-wrap">
+                    <div
+                      class="hm-months"
+                      :style="{ gridTemplateColumns: `repeat(${heatmap.weekCols}, minmax(0, 1fr))` }"
+                      aria-hidden="true"
+                    >
+                      <span
+                        v-for="m in heatmap.monthLabels"
+                        :key="`${m.col}-${m.label}`"
+                        class="hm-month-label"
+                        :style="{ gridColumn: `${m.col + 1} / span 3` }"
+                      >
+                        {{ m.label }}
+                      </span>
+                    </div>
+                    <div class="hm-weekdays" aria-hidden="true">
+                      <span>一</span>
+                      <span />
+                      <span>三</span>
+                      <span />
+                      <span>五</span>
+                      <span />
+                      <span>日</span>
+                    </div>
+                    <div
+                      class="hm-grid"
+                      :style="{ gridTemplateColumns: `repeat(${heatmap.weekCols}, minmax(0, 1fr))` }"
+                      aria-label="近 52 周资源活跃度热力图"
+                    >
+                      <button
+                        v-for="cell in heatmap.cells"
+                        :key="cell.day"
+                        type="button"
+                        class="hm-cell"
+                        :class="[`l${cell.level}`, { today: cell.isToday, future: cell.isFuture }]"
+                        :disabled="cell.isFuture"
+                        :title="cell.isFuture ? '' : cell.isToday ? `今日（${cell.day}）：${cell.count} 次活跃 · 点击打开今日战报` : `${cell.day}：${cell.count} 次活跃 · 点击查看当日动态`"
+                        @click="onHeatmapCellClick(cell)"
+                      />
+                    </div>
                   </div>
                   <div class="hm-legend">
-                    <span>近 52 周（全年）· 累计活跃 {{ heatmap.activeDays }} 天 · 最长连续 {{ heatmap.longestStreak }} 天</span>
+                    <span>近 52 周（自然周对齐）· 累计活跃 {{ heatmap.activeDays }} 天 · 最长连续 {{ heatmap.longestStreak }} 天</span>
                     <span class="hm-scale">
                       低
                       <i class="l0" /><i class="l1" /><i class="l2" /><i class="l3" /><i class="l4" />
@@ -875,29 +1126,37 @@ function domainOf(link?: string): string {
                   </div>
                 </div>
                 <div class="hm-stats-grid">
-                  <div class="hm-stat-box"><strong>{{ totalCount }}</strong><span>在库有效资源</span></div>
-                  <div class="hm-stat-box"><strong>{{ recent30AddedCount }}</strong><span>近 30 天新增</span></div>
-                  <div class="hm-stat-box"><strong>{{ recent30CallsCount }}</strong><span>近 30 天调出</span></div>
-                  <div class="hm-stat-box"><strong>{{ curatedCount }}</strong><span>已入策展台</span></div>
+                  <button type="button" class="hm-stat-box" title="点击右侧滑出详情" @click="openMetricDrawer('total')">
+                    <strong>{{ totalCount }}</strong><span>在库有效资源</span>
+                  </button>
+                  <button type="button" class="hm-stat-box" title="点击右侧滑出详情" @click="openMetricDrawer('recent30Added')">
+                    <strong>{{ recent30AddedCount }}</strong><span>近 30 天新增</span>
+                  </button>
+                  <button type="button" class="hm-stat-box" title="点击右侧滑出详情" @click="openMetricDrawer('recent30Calls')">
+                    <strong>{{ recent30CallsCount }}</strong><span>近 30 天调出</span>
+                  </button>
+                  <button type="button" class="hm-stat-box" title="点击右侧滑出详情" @click="openMetricDrawer('curated')">
+                    <strong>{{ curatedCount }}</strong><span>已入策展台</span>
+                  </button>
                 </div>
               </div>
             </div>
 
-            <!-- 模块 2：2+2 资源健康双组对照带 -->
+            <!-- 模块 2：2+2 资源健康双组对照带（点击统一右侧滑出详情抽屉） -->
             <div class="mod-card">
               <div class="health-strip">
                 <div class="health-group">
                   <div class="health-group-head">
                     <span>资产质量 · AI 赋能与秩序</span>
-                    <span>点击直达快修</span>
+                    <span>点击侧滑详情</span>
                   </div>
                   <div class="health-pair">
-                    <button type="button" class="kpi-tile ok" @click="activeLens = 'quality'">
+                    <button type="button" class="kpi-tile ok" @click="openMetricDrawer('enrichRate')">
                       <strong>{{ enrichRate }}<small>%</small></strong>
                       <span>AI 赋能覆盖率</span>
                       <em>{{ enrichedResources.length }} / {{ totalCount }} 张 · {{ pendingEnrichResources.length }} 张待补齐</em>
                     </button>
-                    <button type="button" class="kpi-tile" @click="activeLens = 'quality'">
+                    <button type="button" class="kpi-tile" @click="openMetricDrawer('taggedRate')">
                       <strong>{{ taggedRate }}<small>%</small></strong>
                       <span>标签完整率</span>
                       <em>均卡 {{ avgTagsPerCard }} 标签 · 熵 {{ tagEntropy.toFixed(1) }} bit</em>
@@ -908,15 +1167,15 @@ function domainOf(link?: string): string {
                 <div class="health-group">
                   <div class="health-group-head">
                     <span>资产活水 · 唤醒与策展转化</span>
-                    <span>点击直达唤醒</span>
+                    <span>点击侧滑详情</span>
                   </div>
                   <div class="health-pair">
-                    <button type="button" class="kpi-tile warn" @click="activeLens = 'lifecycle'">
+                    <button type="button" class="kpi-tile warn" @click="openMetricDrawer('cooling')">
                       <strong>{{ highValueCoolingCards.length }}<small>张</small></strong>
                       <span>高价值冷却待唤醒</span>
                       <em>历史调用 ≥2 次 · 沉睡 ≥{{ coolingThresholdDays }} 天</em>
                     </button>
-                    <button type="button" class="kpi-tile ok" @click="router.push('/')">
+                    <button type="button" class="kpi-tile ok" @click="openMetricDrawer('curatedRate')">
                       <strong>{{ curatedRate }}<small>%</small></strong>
                       <span>策展台转化引用率</span>
                       <em>已支撑 {{ activeCurationWorkspacesCount }} 个策展专题</em>
@@ -1236,6 +1495,114 @@ function domainOf(link?: string): string {
 
     <!-- ===== 抽屉与弹窗 ===== -->
     <PiZhiyuanIndexDrawer :open="indexDrawerOpen" :index="assetIndex" @close="indexDrawerOpen = false" />
+
+    <!-- V5.1.0：指标详情右侧滑出抽屉（替代跳入二级页） -->
+    <Drawer :open="!!metricDrawerMeta" width="520px" @close="metricDrawerKey = null">
+      <template #title>{{ metricDrawerMeta?.title || '指标详情' }}</template>
+      <div v-if="metricDrawerMeta" class="pi-drawer-body">
+        <div class="pi-drawer-summary">
+          <div class="pi-drawer-kpi">
+            <strong>{{ metricDrawerMeta.value }}</strong>
+            <p>{{ metricDrawerMeta.desc }}</p>
+          </div>
+          <button
+            v-if="metricDrawerMeta.actionLabel && metricDrawerMeta.actionFn"
+            type="button"
+            class="mini-btn accent"
+            @click="metricDrawerMeta.actionFn()"
+          >
+            {{ metricDrawerMeta.actionLabel }}
+          </button>
+        </div>
+        <div v-if="metricDrawerMeta.cards.length" class="pi-drawer-list">
+          <button
+            v-for="card in metricDrawerMeta.cards"
+            :key="card.id"
+            type="button"
+            class="pi-drawer-item"
+            @click="openCardDetail(card.id)"
+          >
+            <div class="pi-drawer-item-main">
+              <div class="pi-drawer-item-title">{{ card.title || '未命名资源' }}</div>
+              <div class="pi-drawer-item-sub">{{ card.usageScenario || card.description || card.link || '点击查看资源卡详情' }}</div>
+            </div>
+            <span class="pill" :class="isResourceEnriched(card) ? 'ok' : 'warn'">
+              {{ isResourceEnriched(card) ? '已赋能' : '待赋能' }}
+            </span>
+          </button>
+        </div>
+        <p v-else class="empty-hint">当前指标下暂无对应记录。</p>
+      </div>
+    </Drawer>
+
+    <!-- V5.1.0：历史日期动态侧滑抽屉 -->
+    <Drawer :open="!!dayDrawerDate" width="480px" @close="dayDrawerDate = null">
+      <template #title>{{ dayDrawerDate }} 活跃明细</template>
+      <div class="pi-drawer-body">
+        <div v-if="dayDrawerItems.length" class="pi-drawer-list">
+          <button
+            v-for="item in dayDrawerItems"
+            :key="item.id"
+            type="button"
+            class="pi-drawer-item"
+            @click="openActivityItem(item)"
+          >
+            <div class="pi-drawer-item-main">
+              <div class="pi-drawer-item-title">{{ item.title }}</div>
+              <div class="pi-drawer-item-sub">{{ item.sub }}</div>
+            </div>
+            <span class="pill" :class="item.tone">{{ item.badge }}</span>
+          </button>
+        </div>
+        <p v-else class="empty-hint">{{ dayDrawerDate }} 当天暂无资源入库、赋能、调出或好奇心记录。</p>
+      </div>
+    </Drawer>
+
+    <!-- V5.1.0：今日战报弹窗（点击今日热力图格子或按快捷键触发） -->
+    <Modal :open="todayReportOpen" width="min(620px, 94vw)" @close="todayReportOpen = false">
+      <template #title>今日战报 · {{ heatmap.todayKey }}</template>
+      <div class="today-report-grid">
+        <div class="today-report-stat">
+          <strong>{{ todayReportStats.added }}</strong>
+          <span>新入库资源</span>
+        </div>
+        <div class="today-report-stat">
+          <strong>{{ todayReportStats.enriched }}</strong>
+          <span>AI 自动赋能</span>
+        </div>
+        <div class="today-report-stat">
+          <strong>{{ todayReportStats.called }}</strong>
+          <span>调出复用</span>
+        </div>
+        <div class="today-report-stat">
+          <strong>{{ todayReportStats.curios }}</strong>
+          <span>好奇心记录</span>
+        </div>
+      </div>
+      <div class="today-report-section-title">
+        今日动态明细（共 {{ todayActivities.length }} 条 · 当前连续活跃 {{ heatmap.currentStreak }} 天）
+      </div>
+      <div v-if="todayActivities.length" class="pi-drawer-list" style="max-height: 300px; overflow-y: auto;">
+        <button
+          v-for="item in todayActivities"
+          :key="item.id"
+          type="button"
+          class="pi-drawer-item"
+          @click="todayReportOpen = false; openActivityItem(item)"
+        >
+          <div class="pi-drawer-item-main">
+            <div class="pi-drawer-item-title">{{ item.title }}</div>
+            <div class="pi-drawer-item-sub">{{ item.sub }}</div>
+          </div>
+          <span class="pill" :class="item.tone">{{ item.badge }}</span>
+        </button>
+      </div>
+      <p v-else class="empty-hint">今天还没有新的资源采集、AI 赋能或好奇心记录，去采集一张开启今日节奏吧。</p>
+      <div class="today-report-foot">
+        <button type="button" class="mini-btn" @click="copyTodayReportText">复制战报文本</button>
+        <button type="button" class="mini-btn accent" @click="todayReportOpen = false">关闭</button>
+      </div>
+    </Modal>
 
     <PiLifecycleSettingsModal
       :open="lcSetOpen"

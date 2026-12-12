@@ -120,24 +120,24 @@ export function projectV5CloudData(raw: AppData): AppData {
   d.fieldConfig = {
     resource: Array.isArray(d.fieldConfig?.resource) ? d.fieldConfig.resource : [],
     argument: Array.isArray(d.fieldConfig?.argument) ? d.fieldConfig.argument : [],
+    curiosity: Array.isArray(d.fieldConfig?.curiosity) ? d.fieldConfig.curiosity : [],
     task: [],
-    curiosity: [],
     topic: [],
   }
-  // 非资源卡/策展台的退役模块统一置空，不同步进 V5
+  // V5.1.0：保留资源卡、好奇心卡与策展台，其余退役模块统一置空不同步
+  d.curiosities = Array.isArray(d.curiosities) ? d.curiosities : []
+  d.curioSupportLinks = Array.isArray(d.curioSupportLinks) ? d.curioSupportLinks : []
   d.compass = {
     vision: { content: '', updatedAt: 0 },
     mission: { content: '', updatedAt: 0 },
     directions: [],
   }
   d.tasks = []
-  d.curiosities = []
   d.topics = []
   d.topicStatuses = []
   d.taskStatuses = []
   d.topicResourceLinks = []
   d.supportLinks = []
-  d.curioSupportLinks = []
   d.dailyFocus = {}
   d.aiInsights = []
   d.planScheduleEvents = []
@@ -151,8 +151,8 @@ export function projectV5CloudData(raw: AppData): AppData {
 }
 
 /**
- * 上传写回云端时，把 V5 作用域（资源卡 + 策展台）覆盖到原有云端快照上，
- * 同时原样保留云端既有的其他 V4.x 历史字段（如方向台/任务/选题/好奇心），防止覆盖丢失。
+ * 上传写回云端时，把 V5 作用域（资源卡 + 好奇心卡 + 策展台）覆盖到原有云端快照上，
+ * 同时原样保留云端既有的其他 V4.x 历史字段（如方向台/任务/选题），防止覆盖丢失。
  */
 export function mergeV5IntoRawRemote(
   v5Candidate: SnapshotState,
@@ -165,6 +165,8 @@ export function mergeV5IntoRawRemote(
   base.workspaces = src.workspaces || []
   base.categories = src.categories || []
   base.resources = src.resources || []
+  base.curiosities = src.curiosities || []
+  base.curioSupportLinks = src.curioSupportLinks || []
   base.argCards = src.argCards || []
   base.curationProjections = src.curationProjections || []
   base.resourceFolders = src.resourceFolders || []
@@ -175,6 +177,7 @@ export function mergeV5IntoRawRemote(
     ...(base.fieldConfig || { resource: [], task: [], curiosity: [], topic: [], argument: [] }),
     resource: src.fieldConfig?.resource || [],
     argument: src.fieldConfig?.argument || [],
+    curiosity: src.fieldConfig?.curiosity || [],
   }
   if (src.hubMigratedAt !== undefined) base.hubMigratedAt = src.hubMigratedAt
   if (src.hubMergedAt !== undefined) base.hubMergedAt = src.hubMergedAt

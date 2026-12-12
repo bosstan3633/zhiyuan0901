@@ -67,16 +67,16 @@ onOpenDrawer((p) => {
   if (p.kind === 'res') {
     detailDrawerMounted.value = true
     setPendingDrawer(p)
+  } else if (p.kind === 'curio') {
+    curioDrawerMounted.value = true
+    setPendingDrawer(p)
   }
 })
 
-// V4.7.6：四套正式主题统一使用知源 Logo 蓝族；OPPO 式材质保留，旧绿色主题更名为“知源蓝”。
-// 色板值必须与 tokens.css 的真实令牌一致，避免选择器预览与落地主题色漂移。
+// V5.1.0：精简为双主题（深浅配对）：光速黑 + 纸墨白。
 const themes = [
   { id: 'raycast', name: '光速黑', dot: '#1579ad', palette: ['#080A0D', '#11161C', '#1579ad'] },
-  { id: 'apple', name: '极简白', dot: '#0f6f9e', palette: ['#F3F7FA', '#FFFFFF', '#0f6f9e'] },
-  { id: 'notion', name: '纸墨白', dot: '#0b668f', palette: ['#F7F6F1', '#FFFEFA', '#0b668f'] },
-  { id: 'oppo', name: '知源蓝', dot: '#0e7aa6', palette: ['#F2F7FA', '#FFFFFF', '#0e7aa6'] }
+  { id: 'notion', name: '纸墨白', dot: '#0b668f', palette: ['#F7F6F1', '#FFFEFA', '#0b668f'] }
 ]
 
 /** R106（F2）→ R108（F10）修订：资源台/策展台容器与调度台/方向台统一为 1440 居中后，
@@ -158,9 +158,14 @@ function toggleDeckLibrary(event: MouseEvent): void {
 
 function navigate(path: string) { router.push(path) }
 
-/** V5 瘦身版：原今日战报快捷键温和落回资源盘点页。 */
+/** V5.1.0：打开今日战报弹窗（先落位资源盘点页并派发今日战报弹窗事件）。 */
 function openTodayBattleView(): void {
-  if (route.path !== '/profile') void router.push('/profile')
+  const trigger = () => window.dispatchEvent(new CustomEvent('zy:open-today-report'))
+  if (route.path !== '/profile') {
+    void router.push('/profile').then(() => setTimeout(trigger, 120))
+  } else {
+    trigger()
+  }
 }
 
 
@@ -203,10 +208,9 @@ function onBrandClick(): void {
 
 const activeTab = computed(() => {
   if (route.path === '/' || route.path.startsWith('/deck/')) return 'home'
+  if (route.path.startsWith('/curiosity')) return 'curiosity'
   if (route.path.startsWith('/compass')) return 'compass'
-  // V3.7.0（R179）：/curation 已 redirect 到 /（资源台退役）；hub 工作区路由不复存在
   if (route.path.startsWith('/settings')) return 'settings'
-  // V3.8.9（W9）：画像洞察页高亮品牌区（它不是独立 Tab，是品牌区入口页）
   if (route.path.startsWith('/profile')) return 'profile'
   return activeWorkspaceId.value || 'home'
 })
@@ -509,10 +513,16 @@ onMounted(async () => {
     if (msg?.type === 'zy-ping') { sendResponse({ ok: true }); return true }
     if (msg?.type === 'zy-where') { sendResponse({ path: route.path }); return true }
     if (msg?.type === 'zy-open-search') gpOpen('search')
-    else if (msg?.type === 'zy-open-capture' || msg?.type === 'zy-open-curiosity' || msg?.type === 'zy-open-task-capture' || msg?.type === 'zy-open-topic-capture') gpOpen('capture')
+    else if (msg?.type === 'zy-open-curiosity') gpOpen('curio')
+    else if (msg?.type === 'zy-open-capture' || msg?.type === 'zy-open-task-capture' || msg?.type === 'zy-open-topic-capture') gpOpen('capture')
     else if (msg?.type === 'zy-sync-cloud-now') window.dispatchEvent(new CustomEvent('zy:sync-cloud-now'))
     else if (msg?.type === 'zy-open-today-battle') openTodayBattleView()
     else if (msg?.type === 'zy-toggle-rail') window.dispatchEvent(new CustomEvent('zy:toggle-rail'))
+    else if (msg?.type === 'zy-toggle-theme') {
+      const next = (msg.theme === 'raycast' || msg.theme === 'notion') ? msg.theme : (store.theme === 'raycast' ? 'notion' : 'raycast')
+      store.setTheme(next)
+      showToast(`已切换主题：${next === 'raycast' ? '光速黑' : '纸墨白'}`)
+    }
     // 策展台单例定位（G）：跳转到目标策展台并高亮资源卡
     // ★R4-E：隐藏池卡（zy-curation）不是一枚 workspace 实体，走 resourceLocateRoute 落调度台资源卡池，
     //   否则跳 /workspace/zy-curation 必落「策展台不存在」死页（采集后按 Enter 就是这条路径）
@@ -541,14 +551,16 @@ onMounted(async () => {
     else if (msg?.type === 'zy-toast' && msg.text) {
       showToast(String(msg.text))
     }
-    // V5 瘦身版：所有快速采集降级出口统一拉起资源快速采集面板
+    // V5.1：快速采集降级出口支持好奇心与资源卡
     else if (msg?.type === 'zy-quick-panel') {
       const p = String(msg.panel || '')
-      if (p === 'capture' || p === 'curio' || p === 'taskcapture' || p === 'topiccapture') gpOpen('capture')
+      if (p === 'curio') gpOpen('curio')
+      else if (p === 'capture' || p === 'taskcapture' || p === 'topiccapture') gpOpen('capture')
     }
   })
   const zyPanel = new URLSearchParams(location.search).get('zy-panel')
-  if (zyPanel === 'capture' || zyPanel === 'curio' || zyPanel === 'taskcapture' || zyPanel === 'topiccapture') setTimeout(() => gpOpen('capture'), 700)
+  if (zyPanel === 'curio') setTimeout(() => gpOpen('curio'), 700)
+  else if (zyPanel === 'capture' || zyPanel === 'taskcapture' || zyPanel === 'topiccapture') setTimeout(() => gpOpen('capture'), 700)
   // 浏览器快捷键：无已开知源页时由 background 带一次性动作打开。
   const zyAction = new URLSearchParams(location.search).get('zy-action')
   if (zyAction === 'sync-cloud') {
@@ -613,8 +625,9 @@ const backupReminderDot = computed(() => {
           <span class="brand-name">知源</span>
           <span class="brand-en">ownway</span>
         </div>
-        <!-- V5 瘦身版：方向台退役，首页收敛为「资源库」 -->
+        <!-- V5.1：核心一级入口「资源库」+「好奇心」 -->
         <div class="tab" v-pressable :class="{active: activeTab === 'home'}" @click="navigate('/')">资源库</div>
+        <div class="tab" v-pressable :class="{active: activeTab === 'curiosity'}" @click="navigate('/curiosity')">好奇心</div>
 
         <div class="tab-divider" />
 
@@ -718,7 +731,7 @@ const backupReminderDot = computed(() => {
              R148-P1a：设置页与回收站纳入缓存——设置页 3500+ 行、挂载即算 lcCards/gFlat/tagUsage，
              每次进都全量重挂是"切模块卡"的主要来源之一（实测冷挂 190ms / 二挂 101ms） -->
         <router-view v-slot="{ Component }">
-          <keep-alive include="ResourceLibraryHomeView,CompassHomeView,CompassDeckView,WorkspaceView,GlobalSettingsView,ProfileInsightsView">
+          <keep-alive include="ResourceLibraryHomeView,CuriosityHubView,CompassHomeView,CompassDeckView,WorkspaceView,GlobalSettingsView,ProfileInsightsView">
             <component :is="Component" />
           </keep-alive>
         </router-view>
