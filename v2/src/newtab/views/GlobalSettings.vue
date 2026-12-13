@@ -248,23 +248,28 @@
               <div class="gs-page-desc">用两段原则告诉 AI 什么资源值得留、在什么场景用；由你触发后，AI 免人工审核直接完成打标、链接理解与场景说明</div>
             </div>
 
-            <!-- V5 免审核自动化直写管线横幅 -->
-            <div class="v5-pipeline-banner">
-              <div class="v5-pb-left">
-                <span class="v5-pb-ico" aria-hidden="true">✦</span>
-                <div class="v5-pb-text">
-                  <b>V5 资源卡 AI 免审核直写管线</b>
-                  <span>高容错、零打断：自动写入「它是什么 / 有什么用」与匹配标签，完整保留人工笔记与人工标签，随时可单卡撤销或重跑。</span>
+            <!-- V5.2 三大 AI 赋能场景总览 -->
+            <div class="v5-ai-scene-grid">
+              <div class="v5-ai-scene-card">
+                <div class="v5-ai-scene-top">
+                  <b>✦ 资源卡免审核直写</b>
+                  <span class="ai-status-pill subtle">{{ aiConfig.captureEnrich !== false ? '已开启' : '手动触发' }}</span>
                 </div>
+                <p>自动读取公开网页与 README，直写「它是什么 / 有什么用」与标签，完整保留人工笔记与人工标签。</p>
               </div>
-              <div class="v5-pb-steps">
-                <span class="v5-pb-step">1. 快捷保存入库</span>
-                <span class="v5-pb-arrow" aria-hidden="true">→</span>
-                <span class="v5-pb-step">2. 公开链接读取</span>
-                <span class="v5-pb-arrow" aria-hidden="true">→</span>
-                <span class="v5-pb-step">3. 免审核直写</span>
-                <span class="v5-pb-arrow" aria-hidden="true">→</span>
-                <span class="v5-pb-step">4. 周期盘点激活</span>
+              <div class="v5-ai-scene-card">
+                <div class="v5-ai-scene-top">
+                  <b>✦ 好奇心自动关联资源</b>
+                  <span class="ai-status-pill subtle">{{ aiReady ? 'AI 语义精排' : '本地关键词降级' }}</span>
+                </div>
+                <p>在好奇心详情页一键触发，自动从资源池匹配 1–5 张最相关资源卡并附带求证理由。</p>
+              </div>
+              <div class="v5-ai-scene-card">
+                <div class="v5-ai-scene-top">
+                  <b>✦ 周期盘点与沉睡激活</b>
+                  <span class="ai-status-pill subtle">{{ coolingDays }} 天冷却阈值</span>
+                </div>
+                <p>结合下方两段判断依据，在资源池顶部与画像页持续唤醒高价值沉睡资料。</p>
               </div>
             </div>
 
@@ -328,6 +333,13 @@
                 </div>
                 <div class="gs-card-body ai-form">
                   <p class="ai-card-lead">支持任意 OpenAI 兼容协议接口，API Key 仅保存在本机独立存储键中，绝不随数据包外发。</p>
+                  <div class="v5-preset-row" aria-label="常用模型快捷预设">
+                    <span class="v5-preset-label">快捷填入</span>
+                    <button type="button" class="v5-preset-chip" @click="patchAiConfig({ baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' })">DeepSeek</button>
+                    <button type="button" class="v5-preset-chip" @click="patchAiConfig({ baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' })">Kimi</button>
+                    <button type="button" class="v5-preset-chip" @click="patchAiConfig({ baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' })">通义千问</button>
+                    <button type="button" class="v5-preset-chip" @click="patchAiConfig({ baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' })">OpenAI</button>
+                  </div>
                   <label class="ai-field">
                     <span>API 地址（baseUrl）</span>
                     <input

@@ -169,30 +169,38 @@ function openTodayBattleView(): void {
 }
 
 
-/* V3.9.24：首屏稳定后再预取高频交互资源。全局检索与常用台面都是懒加载 chunk；
-   在浏览器空闲时提前取回，真实点击时不再等待下载。预取失败不影响主流程。 */
+/* V5.2：首屏稳定后在空闲期预取全站 V5 核心视图与高频弹窗 chunk，并在悬停导航时即时预热，
+   配合 KeepAlive 确保模块间 0ms 无缝瞬切。预取失败不影响主流程。 */
 let prefetchTimer: ReturnType<typeof setTimeout> | null = null
 let prefetchIdle: number | null = null
+const prefetchedChunks = new Set<string>()
+function prefetchRoute(key: 'curiosity' | 'workspace' | 'profile' | 'settings'): void {
+  if (prefetchedChunks.has(key)) return
+  prefetchedChunks.add(key)
+  if (key === 'curiosity') void import('./views/CuriosityHub.vue')
+  else if (key === 'workspace') void import('./views/Workspace.vue')
+  else if (key === 'profile') void import('./views/ProfileInsights.vue')
+  else if (key === 'settings') void import('./views/GlobalSettings.vue')
+}
 function scheduleInteractionPrefetch(): void {
-  // v4.0.1 低配门控：弱设备/省流模式跳过非必要预取，优先保启动流畅
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }
-  if ((nav.deviceMemory != null && nav.deviceMemory <= 4)
-    || (navigator.hardwareConcurrency != null && navigator.hardwareConcurrency <= 4)
-    || nav.connection?.saveData) return
+  if (nav.connection?.saveData) return
   prefetchTimer = setTimeout(() => {
     prefetchTimer = null
     const run = () => {
       prefetchIdle = null
       void Promise.allSettled([
         loadGlobalPopups(),
-        import('./views/CompassTree.vue'),
+        import('./views/CuriosityHub.vue'),
         import('./views/Workspace.vue'),
+        import('./views/ProfileInsights.vue'),
+        import('./views/GlobalSettings.vue'),
         import('@/shared/cloud/sync'),
       ])
     }
-    if ('requestIdleCallback' in window) prefetchIdle = window.requestIdleCallback(run, { timeout: 2000 })
+    if ('requestIdleCallback' in window) prefetchIdle = window.requestIdleCallback(run, { timeout: 1500 })
     else run()
-  }, 900)
+  }, 450)
 }
 
 // W5（V3.8.5）#6 → V3.8.9（W9）：品牌区点击 = 打开画像洞察页（独立路由 #/profile）。
@@ -627,7 +635,7 @@ const backupReminderDot = computed(() => {
         </div>
         <!-- V5.1：核心一级入口「资源池」+「好奇心」 -->
         <div class="tab" v-pressable :class="{active: activeTab === 'home'}" @click="navigate('/')">资源池</div>
-        <div class="tab" v-pressable :class="{active: activeTab === 'curiosity'}" @click="navigate('/curiosity')">好奇心</div>
+        <div class="tab" v-pressable :class="{active: activeTab === 'curiosity'}" @mouseenter="prefetchRoute('curiosity')" @click="navigate('/curiosity')">好奇心</div>
 
         <div class="tab-divider" />
 
@@ -731,7 +739,7 @@ const backupReminderDot = computed(() => {
              R148-P1a：设置页与回收站纳入缓存——设置页 3500+ 行、挂载即算 lcCards/gFlat/tagUsage，
              每次进都全量重挂是"切模块卡"的主要来源之一（实测冷挂 190ms / 二挂 101ms） -->
         <router-view v-slot="{ Component }">
-          <keep-alive include="ResourceLibraryHomeView,CuriosityHubView,CompassHomeView,CompassDeckView,WorkspaceView,GlobalSettingsView,ProfileInsightsView">
+          <keep-alive include="ResourceLibraryHomeView,CuriosityHubView,WorkspaceView,GlobalSettingsView,ProfileInsightsView" :max="6">
             <component :is="Component" />
           </keep-alive>
         </router-view>

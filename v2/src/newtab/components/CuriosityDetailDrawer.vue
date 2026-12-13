@@ -23,6 +23,8 @@ import { CURIOSITY_STATUS, useCuriosity, type CuriStatus } from '../stores/curio
 import { addCurioSupportLink, removeCurioSupportLink } from '@/shared/utils/supportLinks'
 import { isHubWs, projectCardToBoard } from '@/shared/storage/hub'
 import { wsDisplayNameOf } from '@/shared/utils/wsName'
+import { aiReady, loadAiConfig } from '@/shared/ai/config'
+import { chat } from '@/shared/ai/llm'
 import type { AssetMeta, CurioSupportLink, CuriosityCard, ResourceCard } from '@/shared/models'
 
 const store = useAppStore()
@@ -42,9 +44,11 @@ const draftSourceUrl = ref('')
 const draftTags = ref<string[]>([])
 const newTagInput = ref('')
 
-// 挂载支持资源
+// 挂载支持资源与 AI 自动关联
 const supportPickerOpen = ref(false)
 const supportQuery = ref('')
+const aiLinking = ref(false)
+const aiLinkHint = ref('')
 
 // 一键转化到资源卡 / 策展台
 const convertOpen = ref(false)
@@ -179,6 +183,146 @@ function removeSupport(linkId: string): void {
   if (!removeCurioSupportLink(d.value, linkId)) return
   store.persist()
   showToast('已解除支持资源关联')
+}
+
+/** 从文本提取中英文关键词，用于本地粗排与离线降级匹配 */
+function extractKeywords(text: string): string[] {
+  const raw = text.toLowerCase()
+  const out = new Set<string>()
+  const words = raw.match(/[a-z0-9]{2,}|[\u4e00-\u9fa5]{2,}/g) || []
+  for (const w of words) {
+    if (w.length <= 12) out.add(w)
+    if (/[\u4e00-\u9fa5]{4,}/.test(w)) {
+      for (let i = 0; i <= w.length - 2; i += 2) {
+        out.add(w.slice(i, i + 2))
+      }
+    }
+  }
+  return [...out].slice(0, 40)
+}
+
+function scoreCandidate(r: ResourceCard, curioTags: string[], keywords: string[]): { score: number; matched: string[] } {
+  let score = 0
+  const matched: string[] = []
+  const rTags = r.tags || []
+  const curioPrefixes = new Set(curioTags.map(t => t.split('/')[0]).filter(Boolean))
+  for (const rt of rTags) {
+    if (curioTags.includes(rt)) {
+      score += 6
+      matched.push(`#${rt}`)
+    } else if (curioPrefixes.has(rt.split('/')[0])) {
+      score += 3
+      matched.push(`#${rt.split('/')[0]}`)
+    }
+  }
+  const titleLow = (r.title || '').toLowerCase()
+  const bodyLow = `${r.description || ''} ${r.usageScenario || ''}`.toLowerCase()
+  for (const kw of keywords) {
+    if (titleLow.includes(kw)) {
+      score += 3
+      if (matched.length < 3) matched.push(kw)
+    } else if (bodyLow.includes(kw)) {
+      score += 1.5
+    }
+  }
+  if (score > 0 && (r.callCount || 0) >= 3) score += 0.5
+  return { score, matched: [...new Set(matched)].slice(0, 3) }
+}
+
+/** AI 赋能自动关联库内相关资源卡（AI 语义精排 + 未配置时本地降级） */
+async function runAiAutoLinkResources(): Promise<void> {
+  const item = detailItem.value
+  if (!item || !store.data || aiLinking.value) return
+  const linked = new Set((d.value.curioSupportLinks || []).filter(l => l.curioId === item.id).map(l => l.resourceId))
+  const pool = (d.value.resources || []).filter(r => !r.deletedAt && !r.lifecycleArchived && !r.isThesis && !linked.has(r.id))
+  if (!pool.length) {
+    showToast('资源池中没有可新增关联的资源卡')
+    return
+  }
+
+  const qText = draftQuestion.value.trim() || item.question || ''
+  const curioTags = [...draftTags.value]
+  const keywords = extractKeywords(`${qText} ${draftSourceTitle.value} ${curioTags.join(' ')}`)
+
+  const scored = pool
+    .map(r => ({ r, ...scoreCandidate(r, curioTags, keywords) }))
+    .sort((a, b) => b.score - a.score || (b.r.callCount || 0) - (a.r.callCount || 0))
+  const topCandidates = scored.slice(0, 30)
+
+  aiLinking.value = true
+  aiLinkHint.value = ''
+  try {
+    await loadAiConfig()
+    let picked: { id: string; why: string }[] = []
+    let usedAi = false
+
+    if (aiReady.value) {
+      const candidateLines = topCandidates.map((c, idx) => {
+        const tags = (c.r.tags || []).slice(0, 4).join(', ')
+        const brief = (c.r.usageScenario || c.r.description || '').replace(/\s+/g, ' ').slice(0, 90)
+        return `${idx + 1}. id=${c.r.id} | 标题=${c.r.title} | 标签=[${tags}] | 简介=${brief}`
+      }).join('\n')
+      try {
+        const raw = await chat({
+          jsonMode: true,
+          temperature: 0.2,
+          maxTokens: 700,
+          messages: [
+            {
+              role: 'system',
+              content: '你是知源调度台的知识关联助手。请根据用户的好奇心问题，从候选资源卡中挑选 1~5 张最能提供背景、案例、工具或求证依据的资源卡。只返回 JSON：{"matches":[{"id":"资源id","why":"18字以内说明关联理由"}]}；若无明显相关卡，返回 {"matches":[]}。',
+            },
+            {
+              role: 'user',
+              content: `好奇心问题：${qText}\n标签：${curioTags.join(', ') || '无'}\n来源：${draftSourceTitle.value || '无'}\n\n候选资源卡（共 ${topCandidates.length} 张）：\n${candidateLines}`,
+            },
+          ],
+        })
+        const jsonMatch = raw.match(/\{[\s\S]*\}/)
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw) as { matches?: { id?: string; why?: string }[] }
+        const validIds = new Set(topCandidates.map(c => c.r.id))
+        for (const m of parsed.matches || []) {
+          if (m?.id && validIds.has(m.id) && !picked.some(x => x.id === m.id)) {
+            picked.push({ id: m.id, why: (m.why || 'AI 语义匹配相关资料').trim().slice(0, 80) })
+          }
+        }
+        usedAi = true
+      } catch {
+        // AI 异常时自动降级本地匹配
+      }
+    }
+
+    if (!usedAi) {
+      picked = topCandidates
+        .filter(c => c.score >= 2)
+        .slice(0, 3)
+        .map(c => ({
+          id: c.r.id,
+          why: c.matched.length ? `匹配关键词/标签：${c.matched.join('、')}` : '本地语义重合匹配',
+        }))
+    }
+
+    let added = 0
+    for (const p of picked.slice(0, 5)) {
+      const res = addCurioSupportLink(d.value, { curioId: item.id, resourceId: p.id, from: 'ai', why: p.why })
+      if (!res.dup) added += 1
+    }
+
+    if (added > 0) {
+      store.persist()
+      aiLinkHint.value = usedAi
+        ? `AI 已自动关联 ${added} 张高相关资源卡`
+        : `未配置或未连通 AI，已按标签/关键词自动关联 ${added} 张资源卡`
+      showToast(aiLinkHint.value)
+    } else {
+      aiLinkHint.value = usedAi
+        ? 'AI 评估库内暂无与当前问题高度相关的未挂载资源卡'
+        : '未找到高重合资源卡，建议配置 AI 模型以启用语义匹配'
+      showToast(aiLinkHint.value)
+    }
+  } finally {
+    aiLinking.value = false
+  }
 }
 
 // 转化出口
@@ -336,27 +480,43 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 支持资源求证区 -->
+      <!-- 支持资源求证区（支持 AI 自动关联库内相关资源卡） -->
       <section class="cd-section">
         <div class="cd-sec-head">
           <strong>支持资源（{{ curioSupportRows.length }}）</strong>
-          <button type="button" class="cd-action-link" @click="supportPickerOpen = true">
-            ＋ 挂载资源卡
-          </button>
-        </div>
-        <ul v-if="curioSupportRows.length" class="cd-support-list">
-          <li v-for="row in curioSupportRows" :key="row.link.id" class="cd-support-item">
+          <div class="cd-sec-actions">
             <button
               type="button"
-              class="cd-support-title"
-              @click="emitOpenDrawer({ kind: 'res', id: row.resource.id })"
+              class="cd-ai-link-btn"
+              :disabled="aiLinking"
+              title="由 AI 语义分析当前好奇心并自动关联资源池内最相关的资源卡"
+              @click="runAiAutoLinkResources"
             >
-              {{ row.resource.title }}
+              {{ aiLinking ? '✦ 匹配中…' : '✦ AI 自动关联' }}
             </button>
+            <button type="button" class="cd-action-link" @click="supportPickerOpen = true">
+              ＋ 挂载资源卡
+            </button>
+          </div>
+        </div>
+        <p v-if="aiLinkHint" class="cd-ai-hint">{{ aiLinkHint }}</p>
+        <ul v-if="curioSupportRows.length" class="cd-support-list">
+          <li v-for="row in curioSupportRows" :key="row.link.id" class="cd-support-item">
+            <div class="cd-support-main">
+              <button
+                type="button"
+                class="cd-support-title"
+                @click="emitOpenDrawer({ kind: 'res', id: row.resource.id })"
+              >
+                <span v-if="row.link.from === 'ai'" class="cd-ai-tag">✦ AI</span>
+                <span>{{ row.resource.title }}</span>
+              </button>
+              <span v-if="row.link.why" class="cd-support-why">{{ row.link.why }}</span>
+            </div>
             <button type="button" class="cd-support-del" @click="removeSupport(row.link.id)">移除</button>
           </li>
         </ul>
-        <p v-else class="cd-empty">暂未挂载支持资源，点击右上角从资源池挑选关联卡用于求证。</p>
+        <p v-else class="cd-empty">暂未挂载支持资源，可点击右上角「✦ AI 自动关联」或手动从资源池挑选关联卡用于求证。</p>
       </section>
 
       <!-- 沉淀与转化出口 -->
@@ -805,5 +965,64 @@ onUnmounted(() => {
   font-weight: 600;
   color: var(--accent-ink);
   flex-shrink: 0;
+}
+.cd-sec-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cd-ai-link-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 11.8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.cd-ai-link-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.cd-ai-link-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.cd-ai-hint {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-size: 12px;
+}
+.cd-support-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cd-ai-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-right: 6px;
+  border-radius: 99px;
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.cd-support-why {
+  font-size: 11.5px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

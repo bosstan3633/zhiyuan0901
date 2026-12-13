@@ -502,13 +502,10 @@ async function purgeAll() {
 }
 const tabMeta = computed(() => [
   { k: 'res' as const, label: '资源卡', list: res.value, n: res.value.length },
-  { k: 'folder' as const, label: '常用夹', list: folders.value, n: folders.value.length },
-  { k: 'cat' as const, label: '分类', list: cats.value, n: cats.value.length },
-  { k: 'task' as const, label: '任务卡', list: tasks.value, n: tasks.value.length },
-  { k: 'topic' as const, label: '选题卡', list: topics.value, n: topics.value.length },
   { k: 'curio' as const, label: '好奇心卡', list: curios.value, n: curios.value.length },
-  { k: 'arg' as const, label: '论证卡', list: args.value, n: args.value.length },
-  { k: 'insight' as const, label: 'AI 洞察卡', list: insights.value, n: insights.value.length }
+  { k: 'folder' as const, label: '常用夹', list: folders.value, n: folders.value.length },
+  { k: 'cat' as const, label: '策展节点', list: cats.value, n: cats.value.length },
+  { k: 'arg' as const, label: '论证卡', list: args.value, n: args.value.length }
 ])
 /** D1：五个分区的渲染视图 = 真实软删集合 + 淡出缓冲（缓冲行只剩 150ms，期间带 .leaving） */
 const resRows = computed(() => withLeaving(res.value))
@@ -524,13 +521,17 @@ const insightRows = computed(() => withLeaving(insights.value))
 <template>
   <div class="rb-page" :class="{ embedded: props.embedded }">
     <div class="rb-head">
-      <button v-if="!props.embedded" class="rb-back" @click="emit('navigate', '/settings')">← 返回设置</button>
-      <div class="rb-title"><Icon name="trash" :size="13"/> 回收站</div>
-      <div class="rb-desc">删除的卡片与常用夹会软删除移入此处，可恢复；永久删除不可撤销</div>
-      <div class="rb-actions">
-        <button class="rb-btn" @click="aiRescue" title="AI 对照现存卡与活跃目标，逐条判定值得恢复/建议清除"><AiEntryButton variant="inline" label="值得捞回" /></button>
-        <button class="rb-btn" @click="restoreAll"><Icon name="refresh" :size="13"/> 恢复当前分区全部</button>
-        <button class="rb-btn danger" @click="purgeAll"><Icon name="trash" :size="13"/> 清空当前分区</button>
+      <div class="rb-head-top">
+        <div class="rb-head-text">
+          <button v-if="!props.embedded" class="rb-back" @click="emit('navigate', '/settings')">← 返回设置</button>
+          <div class="rb-title"><Icon name="trash" :size="16"/> <span>回收站</span></div>
+          <div class="rb-desc">删除的资源卡、好奇心卡、常用夹与策展节点会软删保留于此，随时可恢复；永久删除不可撤销</div>
+        </div>
+        <div class="rb-actions">
+          <button class="rb-btn" @click="aiRescue" title="AI 对照现存卡与活跃目标，逐条判定值得恢复/建议清除"><AiEntryButton variant="inline" label="值得捞回" /></button>
+          <button class="rb-btn" @click="restoreAll"><Icon name="refresh" :size="13"/> 恢复当前分区</button>
+          <button class="rb-btn danger" @click="purgeAll"><Icon name="trash" :size="13"/> 清空当前分区</button>
+        </div>
       </div>
     </div>
     <AiSuggestionDrawer v-if="aiJob" :job="aiJob" @close="aiJob = null" />
@@ -571,7 +572,7 @@ const insightRows = computed(() => withLeaving(insights.value))
 <EmptyState v-if="!res.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的资源卡会停在这里"
         hint="没有期限——软删不会自己过期。只有你点「永久删除」或清空回收站，卡才真正离开本机。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     <!-- 常用夹 -->
@@ -589,7 +590,7 @@ title="这台删除过的资源卡会停在这里"
       <EmptyState v-if="!folders.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的常用夹会停在这里"
         hint="没有期限——软删不会自己过期。成员镜像会保留，恢复常用夹时一并回来。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     <!-- 任务卡 -->
@@ -607,7 +608,7 @@ title="这台删除过的常用夹会停在这里"
       <EmptyState v-if="!tasks.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的任务卡会停在这里"
         hint="没有期限——软删不会自己过期。只有你点「永久删除」或清空回收站，卡才真正离开本机。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     <!-- 选题卡 -->
@@ -625,7 +626,7 @@ title="这台删除过的任务卡会停在这里"
       <EmptyState v-if="!topics.length" class="rb-empty" size="page" icon="trash"
 title="删除过的选题卡会停在这里"
         hint="没有期限——软删不会自己过期。关联资源卡与策展节点关系会随恢复保留。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     <!-- 好奇心卡 -->
@@ -646,7 +647,7 @@ title="删除过的选题卡会停在这里"
       <EmptyState v-if="!curios.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的好奇心卡会停在这里"
         hint="没有期限——软删不会自己过期。只有你点「永久删除」或清空回收站，卡才真正离开本机。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     <!-- R109（F12-b）：分类分区（删除分类/删除策展台/合并重复 均走软删；恢复=清 deletedAt） -->
@@ -664,7 +665,7 @@ title="这台删除过的好奇心卡会停在这里"
       <EmptyState v-if="!cats.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的分类会停在这里"
         hint="没有期限——软删不会自己过期。只有你点「永久删除」或清空回收站，卡才真正离开本机。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     <!-- R2-⑤：论证卡分区（台内原生、四类池卡之外的第 5 类卡片对象，软删后与四类池卡同一条恢复/永久删除通道） -->
@@ -682,7 +683,7 @@ title="这台删除过的分类会停在这里"
       <EmptyState v-if="!args.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的论证卡会停在这里"
         hint="没有期限——软删不会自己过期。只有你点「永久删除」或清空回收站，卡才真正离开本机。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     <!-- V4.9.1：AI 洞察卡分区——原先软删只写 deletedAt，回收站里没有这一类，删除回执与实际状态对不上 -->
@@ -700,7 +701,7 @@ title="这台删除过的论证卡会停在这里"
       <EmptyState v-if="!insights.length" class="rb-empty" size="page" icon="trash"
 title="这台删除过的 AI 洞察卡会停在这里"
         hint="没有期限——软删不会自己过期。恢复后回到卡片池「AI 洞察」页签，报告正文与出处不变。"
-        secondary-label="回到调度台" @secondary="emit('navigate', '/')" />
+        secondary-label="返回资源池" @secondary="emit('navigate', '/')" />
     </div>
 
     
@@ -708,25 +709,27 @@ title="这台删除过的 AI 洞察卡会停在这里"
 </template>
 
 <style scoped>
-.rb-page { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
-.rb-page.embedded { max-width: none; padding: 0; }
-.rb-page.embedded .rb-head { margin-bottom: 16px; }
-.rb-head { margin-bottom: 20px; }
-.rb-back { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 8px; padding: 6px 14px; font-size: var(--fs-sub); cursor: pointer; font-family: inherit; margin-bottom: 14px; transition: all var(--dur); }
+.rb-page { max-width: 920px; margin: 0 auto; padding: 28px 20px 60px; }
+.rb-page.embedded { max-width: none; padding: 6px 0 24px; }
+.rb-head { margin-bottom: 18px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.rb-head-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rb-head-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.rb-back { align-self: flex-start; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 8px; padding: 5px 12px; font-size: var(--fs-sub); cursor: pointer; font-family: inherit; margin-bottom: 6px; transition: all var(--dur); }
 .rb-back:hover { border-color: var(--accent); color: var(--accent); }
-.rb-title { font-size: var(--fs-display); font-weight: 700; color: var(--text); margin-bottom: 6px; }
-.rb-desc { font-size: var(--fs-body); color: var(--text-3); margin-bottom: 16px; }
-.rb-actions { display: flex; gap: 8px; }
-.rb-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 8px; padding: 8px 14px; font-size: var(--fs-body); font-weight: 600; cursor: pointer; font-family: inherit; transition: all var(--dur); }
-.rb-btn:hover { border-color: var(--accent); color: var(--accent); }
-.rb-btn.sm { padding: 5px 10px; font-size: var(--fs-sub); }
-.rb-btn.danger { border-color: var(--danger-border); color: var(--danger); }
+.rb-title { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; line-height: 1.35; font-weight: 700; color: var(--text); }
+.rb-desc { font-size: 13px; line-height: 1.5; color: var(--text-3); }
+.rb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+.rb-btn { display: inline-flex; align-items: center; gap: 5px; height: 34px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 9px; padding: 0 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all var(--dur); }
+.rb-btn:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
+.rb-btn.sm { height: 28px; padding: 0 10px; font-size: var(--fs-sub); }
+.rb-btn.danger { border-color: var(--danger-border); color: var(--danger); background: var(--surface); }
 .rb-btn.danger:hover { background: var(--danger); color: #fff; }
 
-.rb-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-.rb-tab { flex: 1; padding: 10px 0; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 10px; font-size: var(--fs-body); font-weight: 600; cursor: pointer; font-family: inherit; transition: all var(--dur); }
-.rb-tab.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
-.rb-count { display: inline-block; min-width: 22px; padding: 1px 7px; background: var(--surface-2); border-radius: 99px; font-size: var(--fs-caption); margin-left: 4px; }
+.rb-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.rb-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 11px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all var(--dur); }
+.rb-tab:hover { border-color: var(--border-strong); color: var(--text); }
+.rb-tab.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04)); }
+.rb-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 7px; background: var(--surface-2); border-radius: 99px; font-size: 11.5px; }
 
 .rb-list { display: flex; flex-direction: column; gap: 8px; }
 .rb-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; transition: all var(--dur); }

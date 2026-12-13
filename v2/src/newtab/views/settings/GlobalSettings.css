@@ -679,10 +679,76 @@
 .ai-tray-dot.queued { background: var(--warning); }
 .ai-tray-dot.stopped { background: var(--text-3); }
 
+/* V5.2 AI 场景总览与模型快捷预设 */
+.v5-ai-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.v5-ai-scene-card {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-light) 26%, var(--surface)) 0%,
+    var(--surface) 70%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v5-ai-scene-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v5-ai-scene-top b {
+  font-size: 13.8px;
+  color: var(--text);
+}
+.v5-ai-scene-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.v5-preset-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.v5-preset-label {
+  font-size: 11.8px;
+  color: var(--text-3);
+  margin-right: 2px;
+}
+.v5-preset-chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11.8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+}
+.v5-preset-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+
 @container settings-stage (max-width: 900px) {
   .r07-split-editor,
   .tt-wrap,
-  .v5-grid-3 { grid-template-columns: 1fr; }
+  .v5-grid-3,
+  .v5-ai-scene-grid { grid-template-columns: 1fr; }
 }
 @container settings-stage (max-width: 720px) {
   .r07-grid-2,

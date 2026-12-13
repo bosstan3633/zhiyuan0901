@@ -1088,8 +1088,7 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
             </span>
           </div>
           <div class="rl-lib-head-right">
-            <span class="rl-hint">单击看详情 · 双击开原文 · 悬停右上角 ✦ 单卡直写</span>
-            <button type="button" class="rl-primary-btn" @click="openCaptureModal">＋ 采集资源</button>
+            <span class="rl-hint">单击看详情 · 双击开原文 · 快捷键采集 · 悬停右上角 ✦ 单卡直写</span>
           </div>
         </div>
 
@@ -1176,7 +1175,7 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
         </div>
 
         <div v-if="!filteredResources.length" class="rl-empty">
-          当前筛选条件下暂无资源卡，可清除筛选或点击右上角「＋ 采集资源」。
+          当前筛选条件下暂无资源卡，可清除筛选或使用快捷键快速采集。
         </div>
 
         <!-- 视图 1：列表视图 -->

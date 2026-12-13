@@ -215,8 +215,10 @@ export function useGlobalSettings() {
     const d = store.data
     if (!d) return 0
     return (d.resources || []).filter(x => x.deletedAt).length
+      + (d.curiosities || []).filter(x => x.deletedAt).length
+      + (d.resourceFolders || []).filter(x => x.deletedAt).length
+      + (d.categories || []).filter(x => x.deletedAt).length
       + (d.argCards || []).filter(x => x.deletedAt).length
-      + (d.aiInsights || []).filter(x => x.deletedAt).length
   })
 
   const tagTotalCount = computed(() => {
