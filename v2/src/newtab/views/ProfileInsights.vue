@@ -1033,10 +1033,6 @@ function domainOf(link?: string): string {
               <span>在库资源</span><b>{{ totalCount }}</b>
             </button>
             <span class="reading-sep" aria-hidden="true" />
-            <button type="button" class="reading-item accent" @click="curioDrawerScope = 'all'">
-              <span>在池好奇心</span><b>{{ curioAnalysis.total }}</b>
-            </button>
-            <span class="reading-sep" aria-hidden="true" />
             <button type="button" class="reading-item" @click="openMetricDrawer('enrichRate')">
               <span>AI 赋能率</span><b>{{ enrichRate }}%</b>
             </button>
@@ -1122,7 +1118,7 @@ function domainOf(link?: string): string {
               <div class="mod-head">
                 <div class="mod-title-group">
                   <h2 class="mod-title">{{ heatmap.year }} 年度资产脉搏</h2>
-                  <span class="mod-sub">资源入库 · AI 赋能 · 高频调出 · 好奇心综合活跃度（1月–12月全年全貌，点今日看战报）</span>
+                  <span class="mod-sub">资源入库 · AI 赋能 · 高频调出综合活跃度（1月–12月全年全貌，点今日看战报）</span>
                 </div>
                 <button type="button" class="pill accent" style="border: 0; cursor: pointer;" @click="todayReportOpen = true">
                   今日战报 · 连续活跃 {{ heatmap.currentStreak }} 天
@@ -1157,7 +1153,7 @@ function domainOf(link?: string): string {
                     <div
                       class="hm-grid"
                       :style="{ gridTemplateColumns: `repeat(${heatmap.weekCols}, minmax(0, 1fr))` }"
-                      aria-label="全年资产与好奇心活跃度热力图"
+                      aria-label="全年资源资产活跃度热力图"
                     >
                       <button
                         v-for="cell in heatmap.cells"
@@ -1240,55 +1236,6 @@ function domainOf(link?: string): string {
               </div>
             </div>
 
-            <!-- 模块 2.5：好奇心卡洞察与沉淀分析（点击任意指标右侧滑出好奇心明细） -->
-            <div class="mod-card">
-              <div class="mod-head">
-                <div class="mod-title-group">
-                  <h3 class="mod-title">好奇心洞察与沉淀转化</h3>
-                  <span class="mod-sub">在池 {{ curioAnalysis.total }} 条 · 近 30 天新增 {{ curioAnalysis.recent30 }} 条 · 求证沉淀率 {{ curioAnalysis.settledRate }}% · 支持资源挂载率 {{ curioAnalysis.supportRate }}%</span>
-                </div>
-                <button type="button" class="mini-btn accent" @click="curioDrawerScope = 'all'">查看全部好奇心 ›</button>
-              </div>
-              <div class="health-strip">
-                <div class="health-group">
-                  <div class="health-group-head">
-                    <span>探索漏斗 · 四态分布</span>
-                    <span>点击侧滑明细</span>
-                  </div>
-                  <div class="health-pair">
-                    <button type="button" class="kpi-tile" @click="curioDrawerScope = 'todo'">
-                      <strong>{{ curioAnalysis.todo }}<small>条</small></strong>
-                      <span>待探索</span>
-                      <em>等待开启求证的新灵感</em>
-                    </button>
-                    <button type="button" class="kpi-tile warn" @click="curioDrawerScope = 'doing'">
-                      <strong>{{ curioAnalysis.doing }}<small>条</small></strong>
-                      <span>探索中</span>
-                      <em>持续追问与收集证据中</em>
-                    </button>
-                  </div>
-                </div>
-                <div class="health-div" aria-hidden="true" />
-                <div class="health-group">
-                  <div class="health-group-head">
-                    <span>求证沉淀 · 资源联动</span>
-                    <span>点击侧滑明细</span>
-                  </div>
-                  <div class="health-pair">
-                    <button type="button" class="kpi-tile ok" @click="curioDrawerScope = 'done'">
-                      <strong>{{ curioAnalysis.done }}<small>条</small></strong>
-                      <span>已求证沉淀</span>
-                      <em>沉淀率 {{ curioAnalysis.settledRate }}% · 可转资源/策展台</em>
-                    </button>
-                    <button type="button" class="kpi-tile ok" @click="curioDrawerScope = 'supported'">
-                      <strong>{{ curioAnalysis.supported }}<small>条</small></strong>
-                      <span>已挂支持资源</span>
-                      <em>挂载率 {{ curioAnalysis.supportRate }}% · 与资源池双向求证</em>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
 
             <!-- 模块 3：转化漏斗 + 常用夹资产健康度 -->
             <div class="grid-2">
@@ -1601,39 +1548,6 @@ function domainOf(link?: string): string {
     <!-- ===== 抽屉与弹窗 ===== -->
     <PiZhiyuanIndexDrawer :open="indexDrawerOpen" :index="assetIndex" @close="indexDrawerOpen = false" />
 
-    <!-- V5.1.1：好奇心分析侧滑抽屉 -->
-    <Drawer :open="!!curioDrawerMeta" width="520px" @close="curioDrawerScope = null">
-      <template #title>{{ curioDrawerMeta?.title || '好奇心明细' }}</template>
-      <div v-if="curioDrawerMeta" class="pi-drawer-body">
-        <div class="pi-drawer-summary">
-          <div class="pi-drawer-kpi">
-            <strong>{{ curioDrawerMeta.value }}</strong>
-            <p>{{ curioDrawerMeta.desc }}</p>
-          </div>
-          <button type="button" class="mini-btn accent" @click="curioDrawerScope = null; router.push('/curiosity')">
-            进入好奇心池 ›
-          </button>
-        </div>
-        <div v-if="curioDrawerMeta.items.length" class="pi-drawer-list">
-          <button
-            v-for="c in curioDrawerMeta.items"
-            :key="c.id"
-            type="button"
-            class="pi-drawer-item"
-            @click="openCurioDetail(c.id)"
-          >
-            <div class="pi-drawer-item-main">
-              <div class="pi-drawer-item-title">{{ c.question.split('\n')[0] || '未命名好奇心' }}</div>
-              <div class="pi-drawer-item-sub">{{ (c.tags || []).length ? c.tags!.map(t => `#${t}`).join(' ') : (c.sourceTitle || '点击打开重构版好奇心详情') }}</div>
-            </div>
-            <span class="pill" :class="c.status === 'done' ? 'ok' : c.status === 'doing' ? 'accent' : 'muted'">
-              {{ c.status === 'done' ? '已求证' : c.status === 'doing' ? '探索中' : c.status === 'shelf' ? '暂搁置' : '待探索' }}
-            </span>
-          </button>
-        </div>
-        <p v-else class="empty-hint">该维度下暂无好奇心记录。</p>
-      </div>
-    </Drawer>
 
     <!-- V5.1.0：指标详情右侧滑出抽屉（替代跳入二级页） -->
     <Drawer :open="!!metricDrawerMeta" width="520px" @close="metricDrawerKey = null">

@@ -11,13 +11,11 @@ const router = createRouter({
     },
     {
       path: '/curiosity',
-      name: 'curiosity',
-      component: () => import('./views/CuriosityHub.vue'),
-      meta: { title: '知源调度台 · 好奇心' }
+      redirect: '/'
     },
     {
       path: '/deck/curiosity',
-      redirect: '/curiosity'
+      redirect: '/'
     },
     {
       // V5 瘦身版：其余旧卡片池深链统一回到资源库首页

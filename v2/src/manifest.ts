@@ -4,7 +4,7 @@ export default defineManifest({
   manifest_version: 3,
   name: '知源调度台',
   short_name: '知源',
-  version: '5.2.1',
+  version: '5.3.0',
   description: '知源调度台 V5 · AI 赋能的个人资源调度层与策展工作台 · 本地优先 · Chrome MV3',
   permissions: ['storage', 'unlimitedStorage', 'tabs', 'activeTab', 'commands', 'scripting', 'downloads', 'alarms'],
   host_permissions: ['<all_urls>', 'file:///*'],
@@ -27,9 +27,6 @@ export default defineManifest({
     'quick-capture': {
       suggested_key: { default: 'Ctrl+Shift+J', mac: 'MacCtrl+Shift+J' },
       description: '快速采集当前页面到资源库'
-    },
-    inspire: {
-      description: '好奇心采集'
     },
     search: {
       suggested_key: { default: 'Ctrl+K', mac: 'MacCtrl+K' },

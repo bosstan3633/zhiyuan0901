@@ -31,7 +31,7 @@ import ResourceFolderBatchModal from '../components/compass/ResourceFolderBatchM
 
 defineOptions({ name: 'ResourceLibraryHomeView' })
 
-type ViewKey = 'all' | 'pending' | 'highUse' | 'dormant'
+type ViewKey = 'all' | 'pinned' | 'pending' | 'highUse' | 'dormant'
 type LayoutMode = 'list' | 'card' | 'timeline'
 interface DefaultGroup {
   type: 'view' | 'folder'
@@ -40,6 +40,7 @@ interface DefaultGroup {
 
 const VIEW_META: Array<{ id: ViewKey; icon: string; name: string }> = [
   { id: 'all', icon: '◈', name: '全部资源' },
+  { id: 'pinned', icon: '★', name: '置顶资源' },
   { id: 'pending', icon: '✦', name: '待 AI 赋能' },
   { id: 'highUse', icon: '🔥', name: '高频调用' },
   { id: 'dormant', icon: '◐', name: '冷却待唤醒' },
@@ -192,15 +193,17 @@ const pendingResources = computed(() => allResources.value.filter(r => !isResour
 
 const viewCounts = computed<Record<ViewKey, number>>(() => {
   const now = Date.now()
+  let pinned = 0
   let pending = 0
   let highUse = 0
   let dormant = 0
   for (const r of allResources.value) {
+    if (r.pinned) pinned++
     if (!isResourceEnriched(r)) pending++
     if ((r.callCount || 0) >= 3) highUse++
     if (dormantDaysOf(r, now) >= 20) dormant++
   }
-  return { all: allResources.value.length, pending, highUse, dormant }
+  return { all: allResources.value.length, pinned, pending, highUse, dormant }
 })
 
 interface TagLeafItem {
@@ -301,8 +304,15 @@ const top10Resources = computed<ResourceCard[]>(() => {
 })
 
 const activationPicks = computed(() =>
-  pickActivationResources(allResources.value, dismissedRecs.value, recOffset.value, 3)
+  pickActivationResources(allResources.value, dismissedRecs.value, recOffset.value, aiConfig.value.activationCount || 5)
 )
+
+function togglePinResource(r: ResourceCard) {
+  r.pinned = !r.pinned
+  r.updatedAt = Date.now()
+  store.persist()
+  showToast(r.pinned ? `已置顶「${r.title.slice(0, 18)}」` : '已取消置顶')
+}
 
 const filteredResources = computed<ResourceCard[]>(() => {
   const q = search.value.trim().toLowerCase()
@@ -314,6 +324,7 @@ const filteredResources = computed<ResourceCard[]>(() => {
     if (folderSet) {
       if (!folderSet.has(r.id)) return false
     } else {
+      if (activeView.value === 'pinned' && !r.pinned) return false
       if (activeView.value === 'pending' && isResourceEnriched(r)) return false
       if (activeView.value === 'highUse' && (r.callCount || 0) < 3) return false
       if (activeView.value === 'dormant' && dormantDaysOf(r, now) < 20) return false
@@ -1049,6 +1060,7 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
               <div class="rl-rec-name">{{ item.card.title }}</div>
               <span class="rl-rec-age">{{ item.ageLabel }}</span>
             </div>
+            <div class="rl-rec-reason">✦ {{ item.reason }}</div>
             <div class="rl-rec-tip">{{ item.tip }}</div>
             <div class="rl-rec-ops">
               <button
@@ -1258,14 +1270,25 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
             @dblclick="onCardDblClick(r)"
             @keydown.enter.self="onCardClick(r)"
           >
-            <button
-              type="button"
-              class="rl-hover-ai"
-              title="免确认直接 AI 写入"
-              @click.stop="triggerAiEnrich([r], '单卡 AI 直写')"
-            >
-              {{ queue.runningIds.has(r.id) ? '写入中...' : (isResourceEnriched(r) ? '✦ 刷新' : '✦ 赋能') }}
-            </button>
+            <div class="rl-hover-ops">
+              <button
+                type="button"
+                class="rl-hover-pin"
+                :class="{ pinned: r.pinned }"
+                :title="r.pinned ? '取消置顶' : '置顶此资源卡'"
+                @click.stop="togglePinResource(r)"
+              >
+                {{ r.pinned ? '★' : '☆' }}
+              </button>
+              <button
+                type="button"
+                class="rl-hover-ai"
+                title="免确认直接 AI 写入"
+                @click.stop="triggerAiEnrich([r], '单卡 AI 直写')"
+              >
+                {{ queue.runningIds.has(r.id) ? '写入中...' : (isResourceEnriched(r) ? '✦ 刷新' : '✦ 赋能') }}
+              </button>
+            </div>
             <div class="rl-grid-meta">
               <input
                 v-if="batchMode"
@@ -1325,14 +1348,25 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
                 @dblclick="onCardDblClick(r)"
                 @keydown.enter.self="onCardClick(r)"
               >
-                <button
-                  type="button"
-                  class="rl-hover-ai"
-                  title="免确认直接 AI 写入"
-                  @click.stop="triggerAiEnrich([r], '单卡 AI 直写')"
-                >
-                  {{ queue.runningIds.has(r.id) ? '...' : (isResourceEnriched(r) ? '✦' : '✦ 赋能') }}
-                </button>
+                <div class="rl-hover-ops">
+                  <button
+                    type="button"
+                    class="rl-hover-pin"
+                    :class="{ pinned: r.pinned }"
+                    :title="r.pinned ? '取消置顶' : '置顶此资源卡'"
+                    @click.stop="togglePinResource(r)"
+                  >
+                    {{ r.pinned ? '★' : '☆' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rl-hover-ai"
+                    title="免确认直接 AI 写入"
+                    @click.stop="triggerAiEnrich([r], '单卡 AI 直写')"
+                  >
+                    {{ queue.runningIds.has(r.id) ? '...' : (isResourceEnriched(r) ? '✦' : '✦ 赋能') }}
+                  </button>
+                </div>
                 <div class="rl-tl-head">
                   <input
                     v-if="batchMode"

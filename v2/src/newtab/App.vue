@@ -29,7 +29,6 @@ import { emitOpenDrawer, onOpenDrawer, setPendingDrawer, onOpenPanel } from '@/s
 // R160（P1）：详情抽屉（10KB 源）同走按需挂载——首个打开事件到达时挂载，事件经 bus 暂存回放
 const ResourceDetailDrawer = defineAsyncComponent(() => import('./components/ResourceDetailDrawer.vue'))
 const TopicDetailDrawer = defineAsyncComponent(() => import('./components/compass/TopicDetailDrawer.vue'))
-const CuriosityDetailHost = defineAsyncComponent(() => import('./components/CuriosityDetailDrawer.vue'))
 
 const router = useRouter()
 const route = useRoute()
@@ -174,11 +173,10 @@ function openTodayBattleView(): void {
 let prefetchTimer: ReturnType<typeof setTimeout> | null = null
 let prefetchIdle: number | null = null
 const prefetchedChunks = new Set<string>()
-function prefetchRoute(key: 'curiosity' | 'workspace' | 'profile' | 'settings'): void {
+function prefetchRoute(key: 'workspace' | 'profile' | 'settings'): void {
   if (prefetchedChunks.has(key)) return
   prefetchedChunks.add(key)
-  if (key === 'curiosity') void import('./views/CuriosityHub.vue')
-  else if (key === 'workspace') void import('./views/Workspace.vue')
+  if (key === 'workspace') void import('./views/Workspace.vue')
   else if (key === 'profile') void import('./views/ProfileInsights.vue')
   else if (key === 'settings') void import('./views/GlobalSettings.vue')
 }
@@ -191,7 +189,6 @@ function scheduleInteractionPrefetch(): void {
       prefetchIdle = null
       void Promise.allSettled([
         loadGlobalPopups(),
-        import('./views/CuriosityHub.vue'),
         import('./views/Workspace.vue'),
         import('./views/ProfileInsights.vue'),
         import('./views/GlobalSettings.vue'),
@@ -216,7 +213,6 @@ function onBrandClick(): void {
 
 const activeTab = computed(() => {
   if (route.path === '/' || route.path.startsWith('/deck/')) return 'home'
-  if (route.path.startsWith('/curiosity')) return 'curiosity'
   if (route.path.startsWith('/compass')) return 'compass'
   if (route.path.startsWith('/settings')) return 'settings'
   if (route.path.startsWith('/profile')) return 'profile'
@@ -521,7 +517,6 @@ onMounted(async () => {
     if (msg?.type === 'zy-ping') { sendResponse({ ok: true }); return true }
     if (msg?.type === 'zy-where') { sendResponse({ path: route.path }); return true }
     if (msg?.type === 'zy-open-search') gpOpen('search')
-    else if (msg?.type === 'zy-open-curiosity') gpOpen('curio')
     else if (msg?.type === 'zy-open-capture' || msg?.type === 'zy-open-task-capture' || msg?.type === 'zy-open-topic-capture') gpOpen('capture')
     else if (msg?.type === 'zy-sync-cloud-now') window.dispatchEvent(new CustomEvent('zy:sync-cloud-now'))
     else if (msg?.type === 'zy-open-today-battle') openTodayBattleView()
@@ -635,7 +630,6 @@ const backupReminderDot = computed(() => {
         </div>
         <!-- V5.1：核心一级入口「资源池」+「好奇心」 -->
         <div class="tab" v-pressable :class="{active: activeTab === 'home'}" @click="navigate('/')">资源池</div>
-        <div class="tab" v-pressable :class="{active: activeTab === 'curiosity'}" @mouseenter="prefetchRoute('curiosity')" @click="navigate('/curiosity')">好奇心</div>
 
         <div class="tab-divider" />
 
@@ -739,7 +733,7 @@ const backupReminderDot = computed(() => {
              R148-P1a：设置页与回收站纳入缓存——设置页 3500+ 行、挂载即算 lcCards/gFlat/tagUsage，
              每次进都全量重挂是"切模块卡"的主要来源之一（实测冷挂 190ms / 二挂 101ms） -->
         <router-view v-slot="{ Component }">
-          <keep-alive include="ResourceLibraryHomeView,CuriosityHubView,WorkspaceView,GlobalSettingsView,ProfileInsightsView" :max="6">
+          <keep-alive include="ResourceLibraryHomeView,WorkspaceView,GlobalSettingsView,ProfileInsightsView" :max="5">
             <component :is="Component" />
           </keep-alive>
         </router-view>
@@ -798,7 +792,6 @@ const backupReminderDot = computed(() => {
     <GlobalPopups v-if="gpMounted" ref="globalPopups" />
     <ResourceDetailDrawer v-if="detailDrawerMounted" />
     <TopicDetailDrawer v-if="topicDrawerMounted" />
-    <CuriosityDetailHost v-if="curioDrawerMounted" />
     <Toast />
     <ConfirmDialog />
   </div>

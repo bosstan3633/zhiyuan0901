@@ -259,10 +259,10 @@
               </div>
               <div class="v5-ai-scene-card">
                 <div class="v5-ai-scene-top">
-                  <b>✦ 好奇心自动关联资源</b>
-                  <span class="ai-status-pill subtle">{{ aiReady ? 'AI 语义精排' : '本地关键词降级' }}</span>
+                  <b>✦ 策展台专题引用与沉淀</b>
+                  <span class="ai-status-pill subtle">资源卡 ↔ 策展台联动</span>
                 </div>
-                <p>在好奇心详情页一键触发，自动从资源池匹配 1–5 张最相关资源卡并附带求证理由。</p>
+                <p>支持将已赋能的高价值资源卡一键挂载到策展台专题节点，沉淀可复用的知识资产体系。</p>
               </div>
               <div class="v5-ai-scene-card">
                 <div class="v5-ai-scene-top">
@@ -510,11 +510,11 @@
                     <span>单次激活推荐张数</span>
                     <select
                       class="gs-input"
-                      :value="aiConfig.activationCount || 3"
-                      @change="patchAiConfig({ activationCount: Number(($event.target as HTMLSelectElement).value) || 3 })"
+                      :value="aiConfig.activationCount || 5"
+                      @change="patchAiConfig({ activationCount: Number(($event.target as HTMLSelectElement).value) || 5 })"
                     >
                       <option :value="3">3 张（克制高信噪比）</option>
-                      <option :value="4">4 张</option>
+                      <option :value="5">5 张（推荐 · 带推荐理由）</option>
                       <option :value="6">6 张</option>
                     </select>
                   </label>

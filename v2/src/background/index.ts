@@ -394,14 +394,6 @@ chrome.commands.onCommand.addListener(async (command) => {
       await openQuickPanel('capture')
       break
     }
-    case 'inspire': {
-      if (tab?.id) {
-        const ok = await notifyTab(tab.id, 'zy-open-curiosity')
-        if (ok) break
-      }
-      await openQuickPanel('curio')
-      break
-    }
     case 'search': {
       if (tab?.id) {
         const ok = await notifyTab(tab.id, 'zy-open-search')

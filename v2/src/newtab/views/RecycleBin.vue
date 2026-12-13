@@ -502,7 +502,6 @@ async function purgeAll() {
 }
 const tabMeta = computed(() => [
   { k: 'res' as const, label: '资源卡', list: res.value, n: res.value.length },
-  { k: 'curio' as const, label: '好奇心卡', list: curios.value, n: curios.value.length },
   { k: 'folder' as const, label: '常用夹', list: folders.value, n: folders.value.length },
   { k: 'cat' as const, label: '策展节点', list: cats.value, n: cats.value.length },
   { k: 'arg' as const, label: '论证卡', list: args.value, n: args.value.length }
@@ -532,7 +531,7 @@ const insightRows = computed(() => withLeaving(insights.value))
         <div class="rb-head-text">
           <button v-if="!props.embedded" class="rb-back" @click="emit('navigate', '/settings')">← 返回设置</button>
           <div class="rb-title"><Icon name="trash" :size="16"/> <span>回收站</span></div>
-          <div class="rb-desc">删除的资源卡、好奇心卡、常用夹与策展节点会软删保留于此，随时可恢复；永久删除不可撤销</div>
+          <div class="rb-desc">删除的资源卡、常用夹、策展节点与论证卡会软删保留于此，随时可恢复；永久删除不可撤销</div>
         </div>
         <div class="rb-actions">
           <button class="rb-btn" @click="aiRescue" title="AI 对照现存卡与活跃目标，逐条判定值得恢复/建议清除"><AiEntryButton variant="inline" label="值得捞回" /></button>

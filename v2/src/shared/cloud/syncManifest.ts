@@ -120,13 +120,13 @@ export function projectV5CloudData(raw: AppData): AppData {
   d.fieldConfig = {
     resource: Array.isArray(d.fieldConfig?.resource) ? d.fieldConfig.resource : [],
     argument: Array.isArray(d.fieldConfig?.argument) ? d.fieldConfig.argument : [],
-    curiosity: Array.isArray(d.fieldConfig?.curiosity) ? d.fieldConfig.curiosity : [],
+    curiosity: [],
     task: [],
     topic: [],
   }
-  // V5.1.0：保留资源卡、好奇心卡与策展台，其余退役模块统一置空不同步
-  d.curiosities = Array.isArray(d.curiosities) ? d.curiosities : []
-  d.curioSupportLinks = Array.isArray(d.curioSupportLinks) ? d.curioSupportLinks : []
+  // V5.3.0：全站纯聚焦资源卡与策展台，好奇心卡及关联链接统一置空不再同步
+  d.curiosities = []
+  d.curioSupportLinks = []
   d.compass = {
     vision: { content: '', updatedAt: 0 },
     mission: { content: '', updatedAt: 0 },
@@ -165,8 +165,6 @@ export function mergeV5IntoRawRemote(
   base.workspaces = src.workspaces || []
   base.categories = src.categories || []
   base.resources = src.resources || []
-  base.curiosities = src.curiosities || []
-  base.curioSupportLinks = src.curioSupportLinks || []
   base.argCards = src.argCards || []
   base.curationProjections = src.curationProjections || []
   base.resourceFolders = src.resourceFolders || []
@@ -177,7 +175,6 @@ export function mergeV5IntoRawRemote(
     ...(base.fieldConfig || { resource: [], task: [], curiosity: [], topic: [], argument: [] }),
     resource: src.fieldConfig?.resource || [],
     argument: src.fieldConfig?.argument || [],
-    curiosity: src.fieldConfig?.curiosity || [],
   }
   if (src.hubMigratedAt !== undefined) base.hubMigratedAt = src.hubMigratedAt
   if (src.hubMergedAt !== undefined) base.hubMergedAt = src.hubMergedAt

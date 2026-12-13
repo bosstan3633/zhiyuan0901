@@ -280,14 +280,14 @@ export function pickActivationResources(
   resources: ResourceCard[],
   dismissedIds: ReadonlySet<string>,
   offset = 0,
-  count = 3
+  count = 5
 ): Array<{ card: ResourceCard; reason: string; ageLabel: string; tip: string }> {
   const basis = getResourceJudgeBasis()
   const keywords = basis.combined
     .split(/[\s,，。、；;：:（）()【】\n]+/)
     .map(s => s.trim().toLowerCase())
     .filter(s => s.length >= 2)
-    .slice(0, 20)
+    .slice(0, 24)
 
   const now = Date.now()
   const candidates = resources
@@ -296,35 +296,48 @@ export function pickActivationResources(
       const dormant = dormantDaysOf(r, now)
       const calls = r.callCount || 0
       const hay = `${r.title} ${r.description || ''} ${r.usageScenario || ''} ${(r.tags || []).join(' ')}`.toLowerCase()
-      let kwHits = 0
+      const hitWords: string[] = []
       for (const kw of keywords) {
-        if (hay.includes(kw)) kwHits++
+        if (hay.includes(kw)) hitWords.push(kw)
       }
-      // 评分：关键词匹配 > 沉睡高价值 > 高频核心 > 已赋能
-      let score = kwHits * 25 + (isResourceEnriched(r) ? 15 : 0)
+      const enriched = isResourceEnriched(r)
+      // 评分：判断依据契合 > 沉睡高价值 > 置顶核心 > 已赋能 > 高频调用
+      let score = hitWords.length * 26 + (enriched ? 16 : 0) + (r.pinned ? 14 : 0)
       if (dormant >= 14 && calls >= 2) score += 28
       else if (calls >= 3) score += 16
       else if (dormant >= 21) score += 12
       score += Math.min(calls, 15)
 
       const ageLabel = dormant >= 14 ? `沉睡 ${dormant} 天` : (calls > 0 ? `打开 ${calls} 次` : '新入库')
-      const reason = kwHits > 0
-        ? '与你当前判断依据高度契合'
-        : dormant >= 14
-          ? '历史高价值沉睡资源，值得重新唤醒'
-          : '近期高频核心资源，适合直接复用'
-      const tip = (r.usageScenario || r.description || '单击查看详情或直接补充使用场景').split('\n')[0]
+      let reason = ''
+      if (hitWords.length > 0) {
+        reason = `契合关注重点「${hitWords[0]}」`
+      } else if (dormant >= 14 && calls >= 2) {
+        reason = `高频沉睡 · 曾打开 ${calls} 次`
+      } else if (r.pinned) {
+        reason = '已置顶核心资源 · 随时复用'
+      } else if (enriched) {
+        reason = '已完成 AI 赋能 · 值得重用'
+      } else if (dormant >= 14) {
+        reason = `沉睡 ${dormant} 天 · 建议盘活`
+      } else if (calls >= 2) {
+        reason = `近期常开 ${calls} 次 · 可沉淀入策展台`
+      } else {
+        reason = '新入库资源 · 建议补充场景并复用'
+      }
+      const tip = (r.usageScenario || r.description || '单击查看详情或点击 ✦ AI 赋能自动提炼用途').split('\n')[0]
       return { card: r, score, reason, ageLabel, tip }
     })
     .sort((a, b) => b.score - a.score)
 
   if (!candidates.length) return []
   const out: Array<{ card: ResourceCard; reason: string; ageLabel: string; tip: string }> = []
-  const maxPool = Math.min(candidates.length, 12)
+  const maxPool = Math.min(candidates.length, 30)
   const pool = candidates.slice(0, maxPool)
   const take = Math.min(count, pool.length)
+  const startIdx = (offset * take) % pool.length
   for (let i = 0; i < take; i++) {
-    const item = pool[(offset + i) % pool.length]
+    const item = pool[(startIdx + i) % pool.length]
     out.push({ card: item.card, reason: item.reason, ageLabel: item.ageLabel, tip: item.tip })
   }
   return out

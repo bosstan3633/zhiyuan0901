@@ -598,8 +598,8 @@
 /* AI 周期激活推荐带（宽敞呼吸感卡片） */
 .rl-rec-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
   margin-top: 4px;
 }
 .rl-rec-card {
@@ -607,12 +607,12 @@
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 16px 18px;
-  min-height: 112px;
+  padding: 14px 15px;
+  min-height: 128px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
   transition: transform var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast);
 }
@@ -649,15 +649,29 @@
   border-radius: 999px;
   white-space: nowrap;
 }
-.rl-rec-tip {
-  font-size: 12.8px;
-  color: var(--text-2);
-  line-height: 1.58;
+.rl-rec-reason {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent-ink);
+  background: var(--accent-light);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 6px;
+  padding: 3px 8px;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  padding-left: 10px;
+}
+.rl-rec-tip {
+  font-size: 12.2px;
+  color: var(--text-2);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding-left: 9px;
   border-left: 2.5px solid var(--accent);
 }
 .rl-rec-ops {
@@ -899,6 +913,46 @@
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
+.rl-hover-ops {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 2;
+}
+.rl-hover-pin {
+  height: 22px;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--text-3);
+  border: 1px solid var(--border);
+  opacity: 0;
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+.rl-card:hover .rl-hover-pin,
+.rl-hover-pin.pinned {
+  opacity: 1;
+}
+.rl-hover-pin.pinned {
+  background: var(--accent-light);
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.rl-hover-pin:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
 .rl-hover-ai {
   position: absolute;
   top: 9px;
@@ -915,6 +969,9 @@
   cursor: pointer;
   z-index: 2;
   transition: all var(--dur-fast);
+}
+.rl-hover-ops .rl-hover-ai {
+  position: static;
 }
 .rl-card:hover .rl-hover-ai,
 .rl-card.is-pending .rl-hover-ai {
@@ -1114,10 +1171,11 @@
   gap: 14px;
 }
 .rl-tl-rail {
-  width: 92px;
+  width: 112px;
   flex-shrink: 0;
   position: relative;
   padding-top: 2px;
+  padding-right: 16px;
 }
 .rl-tl-rail::after {
   content: "";
@@ -1283,6 +1341,9 @@
   gap: 8px;
 }
 
+@media (max-width: 1380px) {
+  .rl-rec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 1320px) {
   .rl-top10-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rl-tl-cards.cols-6,
