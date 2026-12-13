@@ -2,11 +2,13 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '../stores/app'
-import { CURATION_WS_ID, type AppData, type ResourceCard } from '@/shared/models'
+import { CURATION_WS_ID, type AppData, type ResourceCard, type ResourceFolder } from '@/shared/models'
 import { LOCAL_KEYS } from '@/shared/storage/keys'
 import {
   addResourceFolderMirror,
   createResourceFolder,
+  folderIdsOfResource,
+  removeResourceFolderMirror,
   resourceFolderMirrorsOf,
   resourceFoldersOf,
 } from '@/shared/storage/resourceFolders'
@@ -28,6 +30,7 @@ import {
   runAutoEnrichQueue,
 } from '@/shared/ai/resourceAutoEnrich'
 import ResourceFolderBatchModal from '../components/compass/ResourceFolderBatchModal.vue'
+import FolderAiDiagnosisModal from '../components/FolderAiDiagnosisModal.vue'
 
 defineOptions({ name: 'ResourceLibraryHomeView' })
 
@@ -304,7 +307,7 @@ const top10Resources = computed<ResourceCard[]>(() => {
 })
 
 const activationPicks = computed(() =>
-  pickActivationResources(allResources.value, dismissedRecs.value, recOffset.value, aiConfig.value.activationCount || 5)
+  pickActivationResources(allResources.value, dismissedRecs.value, recOffset.value, Math.max(5, aiConfig.value.activationCount || 5))
 )
 
 function togglePinResource(r: ResourceCard) {
@@ -312,6 +315,62 @@ function togglePinResource(r: ResourceCard) {
   r.updatedAt = Date.now()
   store.persist()
   showToast(r.pinned ? `已置顶「${r.title.slice(0, 18)}」` : '已取消置顶')
+}
+
+/** V5.4.0：三视图单卡快捷多常用夹归属管理 & 常用夹 AI 专项诊断 */
+const quickFolderCard = ref<ResourceCard | null>(null)
+const quickFolderNewName = ref('')
+const diagFolder = ref<ResourceFolder | null>(null)
+
+const cardFolderCountMap = computed(() => {
+  const map = new Map<string, number>()
+  const liveSet = new Set(liveFolders.value.map(f => f.id))
+  for (const m of (d.value?.resourceFolderMirrors || [])) {
+    if (!liveSet.has(m.folderId)) continue
+    map.set(m.resourceId, (map.get(m.resourceId) || 0) + 1)
+  }
+  return map
+})
+
+function openQuickFolderPicker(r: ResourceCard) {
+  quickFolderCard.value = r
+  quickFolderNewName.value = ''
+}
+
+function isCardInFolder(cardId: string, folderId: string): boolean {
+  if (!d.value) return false
+  return folderIdsOfResource(d.value, cardId).has(folderId)
+}
+
+function toggleCardInFolder(r: ResourceCard, folderId: string) {
+  if (!store.data) return
+  const existing = (store.data.resourceFolderMirrors || []).find(
+    m => m.resourceId === r.id && m.folderId === folderId,
+  )
+  const folderName = liveFolders.value.find(f => f.id === folderId)?.name || '常用夹'
+  if (existing) {
+    removeResourceFolderMirror(store.data, existing.id)
+    store.persist()
+    showToast(`已从「${folderName}」移出`)
+  } else {
+    addResourceFolderMirror(store.data, folderId, r.id)
+    store.persist()
+    showToast(`已加入常用夹「${folderName}」`)
+  }
+}
+
+function createAndJoinQuickFolder() {
+  const name = quickFolderNewName.value.trim()
+  if (!name || !store.data || !quickFolderCard.value) return
+  const res = createResourceFolder(store.data, name)
+  if (!res.ok || !res.folder) {
+    showToast('新建常用夹失败，请检查名称是否重复或过长')
+    return
+  }
+  addResourceFolderMirror(store.data, res.folder.id, quickFolderCard.value.id)
+  store.persist()
+  quickFolderNewName.value = ''
+  showToast(`已新建常用夹「${res.folder.name}」并加入该卡`)
 }
 
 const filteredResources = computed<ResourceCard[]>(() => {
@@ -746,7 +805,18 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
         <div class="rl-side-group">
           <div class="rl-side-head">
             <span class="rl-side-title">筛选视角 · 悬停设默认</span>
-            <span class="rl-side-title">{{ allResources.length }} 张</span>
+            <div class="rl-side-head-right">
+              <span class="rl-side-title">{{ allResources.length }} 张</span>
+              <button
+                type="button"
+                class="rl-rail-toggle-btn"
+                title="收起左侧栏"
+                aria-label="收起左侧栏"
+                @click="railCollapsed = true"
+              >
+                «
+              </button>
+            </div>
           </div>
           <div
             v-for="v in VIEW_META"
@@ -819,6 +889,14 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
               </span>
             </button>
             <div class="rl-row-actions">
+              <button
+                type="button"
+                class="rl-row-pin"
+                title="AI 专项诊断本常用夹（能力拼图、零调用排查）"
+                @click.stop="diagFolder = f"
+              >
+                诊
+              </button>
               <button
                 type="button"
                 class="rl-row-pin"
@@ -1086,6 +1164,15 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
       <section class="rl-library">
         <div class="rl-lib-head">
           <div class="rl-lib-heading">
+            <button
+              v-if="railCollapsed"
+              type="button"
+              class="rl-rail-expand-btn"
+              title="展开左侧筛选与常用夹栏"
+              @click="railCollapsed = false"
+            >
+              » 展开侧栏
+            </button>
             <h2>{{ currentGroupTitle }}</h2>
             <button
               type="button"
@@ -1206,14 +1293,34 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
             @dblclick="onCardDblClick(r)"
             @keydown.enter.self="onCardClick(r)"
           >
-            <button
-              type="button"
-              class="rl-hover-ai"
-              title="免确认直接 AI 写入"
-              @click.stop="triggerAiEnrich([r], '单卡 AI 直写')"
-            >
-              {{ queue.runningIds.has(r.id) ? '写入中...' : (isResourceEnriched(r) ? '✦ 刷新' : '✦ 赋能') }}
-            </button>
+            <div class="rl-hover-ops">
+              <button
+                type="button"
+                class="rl-hover-folder"
+                :class="{ active: (cardFolderCountMap.get(r.id) || 0) > 0 }"
+                title="加入常用夹（支持多选）"
+                @click.stop="openQuickFolderPicker(r)"
+              >
+                📁<span v-if="cardFolderCountMap.get(r.id)">{{ cardFolderCountMap.get(r.id) }}</span>
+              </button>
+              <button
+                type="button"
+                class="rl-hover-pin"
+                :class="{ pinned: r.pinned }"
+                :title="r.pinned ? '取消置顶' : '置顶此资源卡'"
+                @click.stop="togglePinResource(r)"
+              >
+                {{ r.pinned ? '★' : '☆' }}
+              </button>
+              <button
+                type="button"
+                class="rl-hover-ai"
+                title="免确认直接 AI 写入"
+                @click.stop="triggerAiEnrich([r], '单卡 AI 直写')"
+              >
+                {{ queue.runningIds.has(r.id) ? '写入中...' : (isResourceEnriched(r) ? '✦ 刷新' : '✦ 赋能') }}
+              </button>
+            </div>
             <input
               v-if="batchMode"
               type="checkbox"
@@ -1271,6 +1378,15 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
             @keydown.enter.self="onCardClick(r)"
           >
             <div class="rl-hover-ops">
+              <button
+                type="button"
+                class="rl-hover-folder"
+                :class="{ active: (cardFolderCountMap.get(r.id) || 0) > 0 }"
+                title="加入常用夹（支持多选）"
+                @click.stop="openQuickFolderPicker(r)"
+              >
+                📁<span v-if="cardFolderCountMap.get(r.id)">{{ cardFolderCountMap.get(r.id) }}</span>
+              </button>
               <button
                 type="button"
                 class="rl-hover-pin"
@@ -1349,6 +1465,15 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
                 @keydown.enter.self="onCardClick(r)"
               >
                 <div class="rl-hover-ops">
+                  <button
+                    type="button"
+                    class="rl-hover-folder"
+                    :class="{ active: (cardFolderCountMap.get(r.id) || 0) > 0 }"
+                    title="加入常用夹（支持多选）"
+                    @click.stop="openQuickFolderPicker(r)"
+                  >
+                    📁<span v-if="cardFolderCountMap.get(r.id)">{{ cardFolderCountMap.get(r.id) }}</span>
+                  </button>
                   <button
                     type="button"
                     class="rl-hover-pin"
@@ -1459,6 +1584,58 @@ watch(() => [route.query.hl, route.query.hk], consumeDeepLink)
       :open="folderBatchOpen"
       :card-ids="[...selectedIds]"
       @close="folderBatchOpen = false"
+    />
+
+    <!-- V5.4.0：单卡快捷加入多个常用夹浮层 -->
+    <div v-if="quickFolderCard" class="rl-modal-mask" @click.self="quickFolderCard = null">
+      <div class="rl-modal-card rl-folder-picker-card">
+        <div class="rl-modal-head">
+          <span>📁 加入常用夹（支持同时归属多个）</span>
+          <button type="button" class="rl-mini-btn" @click="quickFolderCard = null">✕</button>
+        </div>
+        <div class="rl-folder-picker-sub">{{ quickFolderCard.title }}</div>
+        <div v-if="liveFolders.length" class="rl-folder-picker-list">
+          <label
+            v-for="f in liveFolders"
+            :key="f.id"
+            class="rl-folder-picker-item"
+            :class="{ checked: isCardInFolder(quickFolderCard.id, f.id) }"
+          >
+            <input
+              type="checkbox"
+              :checked="isCardInFolder(quickFolderCard.id, f.id)"
+              @change="toggleCardInFolder(quickFolderCard, f.id)"
+            />
+            <span class="rl-folder-picker-name">{{ f.pinned ? '★ ' : '' }}{{ f.name }}</span>
+            <span class="rl-folder-picker-cnt">{{ folderMemberIdsMap.get(f.id)?.size || 0 }} 张</span>
+          </label>
+        </div>
+        <div v-else class="rl-folder-picker-empty">暂无常用夹，下方可直接新建并加入</div>
+        <div class="rl-folder-picker-new">
+          <input
+            v-model="quickFolderNewName"
+            type="text"
+            class="rl-input"
+            placeholder="输入新常用夹名称，回车即新建并加入…"
+            @keydown.enter="createAndJoinQuickFolder"
+          />
+          <button type="button" class="rl-primary-btn" :disabled="!quickFolderNewName.trim()" @click="createAndJoinQuickFolder">
+            ＋ 新建并加入
+          </button>
+        </div>
+        <div class="rl-modal-foot">
+          <button type="button" class="rl-primary-btn" @click="quickFolderCard = null">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- V5.4.0：指定常用夹 AI 专项诊断弹窗 -->
+    <FolderAiDiagnosisModal
+      :open="!!diagFolder"
+      :folder="diagFolder"
+      :live-resources="allResources"
+      @close="diagFolder = null"
+      @open-card="(r) => { diagFolder = null; emitOpenDrawer({ kind: 'res', id: r.id }) }"
     />
   </div>
 </template>

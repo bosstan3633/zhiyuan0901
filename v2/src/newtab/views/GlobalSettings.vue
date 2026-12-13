@@ -510,12 +510,12 @@
                     <span>单次激活推荐张数</span>
                     <select
                       class="gs-input"
-                      :value="aiConfig.activationCount || 5"
+                      :value="Math.max(5, aiConfig.activationCount || 5)"
                       @change="patchAiConfig({ activationCount: Number(($event.target as HTMLSelectElement).value) || 5 })"
                     >
-                      <option :value="3">3 张（克制高信噪比）</option>
                       <option :value="5">5 张（推荐 · 带推荐理由）</option>
-                      <option :value="6">6 张</option>
+                      <option :value="8">8 张</option>
+                      <option :value="10">10 张</option>
                     </select>
                   </label>
                   <label class="ai-field">

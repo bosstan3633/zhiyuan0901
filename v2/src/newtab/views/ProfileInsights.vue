@@ -15,6 +15,9 @@ import RailResizer from '@/shared/components/RailResizer.vue'
 import ExportMenu from '@/newtab/components/dashboard/ExportMenu.vue'
 import PiZhiyuanIndexDrawer from '@/newtab/components/profile/PiZhiyuanIndexDrawer.vue'
 import PiLifecycleSettingsModal from '@/newtab/components/profile/PiLifecycleSettingsModal.vue'
+import TodayBattleV5Modal from '@/newtab/components/TodayBattleV5Modal.vue'
+import PeriodResourceAnalyticsCard from '@/newtab/components/PeriodResourceAnalyticsCard.vue'
+import FolderAiDiagnosisModal from '@/newtab/components/FolderAiDiagnosisModal.vue'
 import { AiDrawer } from '@/newtab/components/lazyAiDrawer'
 import { useAppStore } from '@/newtab/stores/app'
 import { useRailToggleShortcut } from '@/newtab/composables/useRailToggleShortcut'
@@ -156,6 +159,11 @@ type MetricDrawerKey =
   | 'curatedRate'
 
 const todayReportOpen = ref(false)
+const diagFolder = ref<import('@/shared/models').ResourceFolder | null>(null)
+function openFolderDiagnosis(folderId: string) {
+  const f = resourceFoldersOf(gd.value).find(x => x.id === folderId) || null
+  diagFolder.value = f
+}
 const dayDrawerDate = ref<string | null>(null)
 const metricDrawerKey = ref<MetricDrawerKey | null>(null)
 
@@ -1284,6 +1292,14 @@ function domainOf(link?: string): string {
                     </div>
                     <div class="data-row-right">
                       <button
+                        type="button"
+                        class="mini-btn"
+                        title="AI 专项诊断本常用夹"
+                        @click="openFolderDiagnosis(folder.id)"
+                      >
+                        诊断
+                      </button>
+                      <button
                         v-if="folder.pendingCards.length > 0"
                         type="button"
                         class="mini-btn accent"
@@ -1299,6 +1315,13 @@ function domainOf(link?: string): string {
                 <p v-else class="empty-hint">暂未创建常用夹，可在首页「资源库」左侧新建常用夹。</p>
               </div>
             </div>
+
+            <!-- 模块 3.5：V5.4.0 自定义时间段资源全量与注意力分析 -->
+            <PeriodResourceAnalyticsCard
+              :live-resources="liveResources"
+              :curated-ids="curatedIdSet"
+              @open-card="(r) => emitOpenDrawer({ kind: 'res', id: r.id })"
+            />
 
             <!-- 模块 4：高频复用资产 Top 5 -->
             <div class="mod-card">
@@ -1611,51 +1634,26 @@ function domainOf(link?: string): string {
       </div>
     </Drawer>
 
-    <!-- V5.1.0：今日战报弹窗（点击今日热力图格子或按快捷键触发） -->
-    <Modal :open="todayReportOpen" width="min(620px, 94vw)" @close="todayReportOpen = false">
-      <template #title>今日战报 · {{ heatmap.todayKey }}</template>
-      <div class="today-report-grid">
-        <div class="today-report-stat">
-          <strong>{{ todayReportStats.added }}</strong>
-          <span>新入库资源</span>
-        </div>
-        <div class="today-report-stat">
-          <strong>{{ todayReportStats.enriched }}</strong>
-          <span>AI 自动赋能</span>
-        </div>
-        <div class="today-report-stat">
-          <strong>{{ todayReportStats.called }}</strong>
-          <span>调出复用</span>
-        </div>
-        <div class="today-report-stat">
-          <strong>{{ todayReportStats.curios }}</strong>
-          <span>好奇心记录</span>
-        </div>
-      </div>
-      <div class="today-report-section-title">
-        今日动态明细（共 {{ todayActivities.length }} 条 · 当前连续活跃 {{ heatmap.currentStreak }} 天）
-      </div>
-      <div v-if="todayActivities.length" class="pi-drawer-list" style="max-height: 300px; overflow-y: auto;">
-        <button
-          v-for="item in todayActivities"
-          :key="item.id"
-          type="button"
-          class="pi-drawer-item"
-          @click="todayReportOpen = false; openActivityItem(item)"
-        >
-          <div class="pi-drawer-item-main">
-            <div class="pi-drawer-item-title">{{ item.title }}</div>
-            <div class="pi-drawer-item-sub">{{ item.sub }}</div>
-          </div>
-          <span class="pill" :class="item.tone">{{ item.badge }}</span>
-        </button>
-      </div>
-      <p v-else class="empty-hint">今天还没有新的资源采集、AI 赋能或好奇心记录，去采集一张开启今日节奏吧。</p>
-      <div class="today-report-foot">
-        <button type="button" class="mini-btn" @click="copyTodayReportText">复制战报文本</button>
-        <button type="button" class="mini-btn accent" @click="todayReportOpen = false">关闭</button>
-      </div>
-    </Modal>
+    <!-- V5.4.0：对齐 V4.10 经典设计的今日战报弹窗（含完整 HH:mm 时间明细与 24h 热力带） -->
+    <TodayBattleV5Modal
+      :open="todayReportOpen"
+      :initial-day="heatmap.todayKey"
+      :current-streak="heatmap.currentStreak"
+      :live-resources="liveResources"
+      :curated-ids="curatedIdSet"
+      @close="todayReportOpen = false"
+      @open-card="(id) => emitOpenDrawer({ kind: 'res', id })"
+      @open-link="(card) => openResourceLink(card)"
+    />
+
+    <!-- V5.4.0：常用夹 AI 专项诊断弹窗 -->
+    <FolderAiDiagnosisModal
+      :open="!!diagFolder"
+      :folder="diagFolder"
+      :live-resources="liveResources"
+      @close="diagFolder = null"
+      @open-card="(r) => { diagFolder = null; emitOpenDrawer({ kind: 'res', id: r.id }) }"
+    />
 
     <PiLifecycleSettingsModal
       :open="lcSetOpen"

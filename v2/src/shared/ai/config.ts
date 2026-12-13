@@ -47,7 +47,7 @@ export interface AiConfig {
   batchConcurrency?: number
   /** V5：首页「今日值得重用」激活周期 */
   activationCycle?: 'daily' | 'weekly' | 'manual'
-  /** V5：单次激活推荐张数（3 / 4 / 6） */
+  /** V5.4：单次激活推荐张数（5 / 8 / 10，默认 5） */
   activationCount?: number
   /** R141（反馈 #2）：拆解/生成/优化等场景的默认执笔专家 id（'' / 'default' = 场景内置角色） */
   defaultPersona: string
@@ -70,7 +70,7 @@ const DEFAULTS: AiConfig = {
   protectManualTags: true,
   batchConcurrency: 3,
   activationCycle: 'daily',
-  activationCount: 3,
+  activationCount: 5,
   defaultPersona: '',
 }
 
@@ -78,16 +78,24 @@ const raw = ref<AiConfig>({ ...DEFAULTS })
 const loaded = ref(false)
 /** W4（V3.8.4）：captureEnrich 一次性迁移已跑过的戳（存独立键，不进 AppData / 不随备份外发） */
 const CAPTURE_ENRICH_MIGRATED_KEY = K.AI_CAPTURE_ENRICH_MIGRATED
+const ACTIVATION_COUNT_V54_KEY = 'zy_ai_activation_count_v54_migrated'
 
 export async function loadAiConfig(): Promise<AiConfig> {
   if (loaded.value) return raw.value
   try {
-    const res = await chrome.storage.local.get(AI_STORAGE_KEY)
+    const res = await chrome.storage.local.get([AI_STORAGE_KEY, ACTIVATION_COUNT_V54_KEY])
     const s = res?.[AI_STORAGE_KEY]
     if (s && typeof s === 'object') {
       raw.value = { ...DEFAULTS, ...s }
       loaded.value = true
       await migrateCaptureEnrichDefault()
+      if (!res?.[ACTIVATION_COUNT_V54_KEY]) {
+        if (!raw.value.activationCount || raw.value.activationCount < 5) {
+          raw.value = { ...raw.value, activationCount: 5 }
+          await persistAiConfig()
+        }
+        await chrome.storage.local.set({ [ACTIVATION_COUNT_V54_KEY]: true })
+      }
     }
   } catch { /* 读不到按默认值（本机工具，静默回落），且下次仍会重试 */ }
   return raw.value
