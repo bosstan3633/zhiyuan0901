@@ -401,8 +401,8 @@
 .r07-sd-empty { padding: 12px; text-align: center; color: var(--text-3); font-size: var(--fs-caption); }
 
 .r07-stage-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.r07-stage-scroll { flex: 1; overflow-y: auto; padding: 20px 24px 56px; }
-.r07-stage-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.r07-stage-scroll { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 20px 24px 56px; }
+.r07-stage-inner { width: 100%; max-width: 1120px; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; }
 
 /* 分段页签 */
 .r07-seg-bar {

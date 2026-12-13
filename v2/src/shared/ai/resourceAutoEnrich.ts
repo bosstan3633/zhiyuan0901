@@ -9,7 +9,7 @@
  * 4. 零外部依赖阻塞：未配置模型时返回清晰状态，不抛出未捕获异常。
  */
 import type { AppData, ResourceCard } from '@/shared/models'
-import { aiReady, loadAiConfig, getResourceJudgeBasis } from './config'
+import { aiConfig, aiReady, loadAiConfig, getResourceJudgeBasis } from './config'
 import { fetchLinkText, linkFetchable } from './linkFetch'
 import { chat, extractJson } from './llm'
 
@@ -113,13 +113,18 @@ export async function autoEnrichResourceCard(
   let scope = '仅标题与链接'
   let partial = true
 
-  if (card.linkType === 'url' && linkFetchable(card.link)) {
-    const fetched = await fetchLinkText(card.link)
+  // 优先解析资源卡主链接或 url 槽位中的有效 http(s) 链接，强制深度抓取链接背后真实内容
+  const targetUrl = linkFetchable(card.link)
+    ? card.link.trim()
+    : (linkFetchable(card.linkSlots?.url) ? card.linkSlots!.url!.trim() : '')
+
+  if (targetUrl) {
+    const fetched = await fetchLinkText(targetUrl)
     bodyText = fetched.text || ''
     bodyNote = fetched.note || ''
     if (bodyText) {
-      scope = bodyNote ? `部分可读（${bodyNote}）` : '全文可读'
-      partial = Boolean(bodyNote)
+      scope = bodyNote ? `深度已读（${bodyNote}）` : '链接全文可读'
+      partial = fetched.source === 'meta'
     } else {
       scope = bodyNote || '未读到正文'
       partial = true
@@ -129,23 +134,28 @@ export async function autoEnrichResourceCard(
   const basis = getResourceJudgeBasis()
   const vocab = collectExistingVocab(data)
   const existingTags = (card.tags || []).filter(Boolean)
+  const bodyBudget = aiConfig.value.depth === 'eco' ? 2000 : aiConfig.value.depth === 'deep' ? 4500 : 3400
 
   const sysPrompt = [
-    '你是知源调度台的资源卡 AI 整理助手。请根据提供的资源信息和用户判断依据，直接输出 JSON 对象，包含 3 个字段：',
-    '1. "what"（字符串，40~90字）：清晰说明这个资源「它是什么」（核心定位、能力或内容要点）。如果未读到正文，必须在句首注明「（未读正文）」，绝不编造链接里不存在的细节。',
-    '2. "use"（字符串，50~130字）：结合用户当前的判断依据，说明「它有什么用」（什么场景值得用 + 1句具体上手动作）。',
-    '3. "tags"（字符串数组，1~3个短标签，不带#号）：优先从现有标签词表中选用最匹配的词；词表无合适项时才给 1 个简洁新词。',
-    '只输出严格 JSON，不要任何多余解释。'
+    '你是知源调度台的资源卡深度分析与 AI 整理助手。',
+    '核心原则：必须先深度阅读抓取到的链接背后真实内容，再紧密结合用户的「资源判断依据 / 提示词」提炼高密度、可复用的判断结论，禁止空泛复述标题。',
+    '请直接输出严格 JSON 对象，包含 3 个字段：',
+    '1. "what"（字符串，60~120字）：基于链接正文深度总结「它是什么」——讲清核心机制、功能亮点、关键论点或数据特征。仅当确实未读到任何正文时，才在句首注明「（未读正文）」并如实说明，绝不编造链接中不存在的事实。',
+    '2. "use"（字符串，60~150字）：紧密结合用户的判断依据与当前关注重点，说明「它有什么用」——明确指出它在用户工作/研究中的具体使用场景、价值点，以及 1 句可立即执行的上手动作。',
+    '3. "tags"（字符串数组，1~3个短标签，不带#号）：优先从现有标签词表中选用最匹配的二级或一级规范标签；词表无合适项时才给 1 个简洁新词。',
+    '只输出严格 JSON，不要任何多余解释或 Markdown 代码块以外的文字。'
   ].join('\n')
 
   const userPrompt = [
     `资源标题：${card.title || '（无标题）'}`,
-    `资源链接：${card.link || '（无链接）'}`,
+    `资源链接：${targetUrl || card.link || '（无链接）'}`,
     existingTags.length ? `已有标签：${existingTags.join('、')}` : '',
-    card.description ? `现有说明：${card.description.slice(0, 240)}` : '',
-    basis.combined ? `用户资源判断依据：\n${basis.combined}` : '用户资源判断依据：（未填写，请按通用高效工作流原则判断）',
+    card.description ? `用户已有笔记/说明：${card.description.slice(0, 320)}` : '',
+    basis.combined ? `用户判断依据与提示词：\n${basis.combined}` : '用户判断依据与提示词：（未填写，请按高复用、强落地的工作流原则深度分析）',
     vocab.length ? `现有标签词表（优先复用）：${vocab.join('、')}` : '',
-    bodyText ? `抓取到的正文片段：\n${bodyText.slice(0, 1400)}` : `正文读取状态：未读到正文（${bodyNote || '非公开网页或无法抓取'}）`
+    bodyText
+      ? `【链接背后抓取到的真实内容（${scope}）】：\n${bodyText.slice(0, bodyBudget)}`
+      : `正文读取状态：未读到正文（${bodyNote || '非公开网页或无法抓取'}）`
   ].filter(Boolean).join('\n\n')
 
   try {
@@ -156,7 +166,7 @@ export async function autoEnrichResourceCard(
       ],
       jsonMode: true,
       temperature: 0.25,
-      maxTokens: 700,
+      maxTokens: 1000,
       signal: opts?.signal
     })
     const parsed = extractJson<LlmEnrichPayload>(raw)

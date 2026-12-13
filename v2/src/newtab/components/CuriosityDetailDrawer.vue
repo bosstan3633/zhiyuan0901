@@ -23,7 +23,7 @@ import { CURIOSITY_STATUS, useCuriosity, type CuriStatus } from '../stores/curio
 import { addCurioSupportLink, removeCurioSupportLink } from '@/shared/utils/supportLinks'
 import { isHubWs, projectCardToBoard } from '@/shared/storage/hub'
 import { wsDisplayNameOf } from '@/shared/utils/wsName'
-import { aiReady, loadAiConfig } from '@/shared/ai/config'
+import { aiReady, getResourceJudgeBasis, loadAiConfig } from '@/shared/ai/config'
 import { chat } from '@/shared/ai/llm'
 import type { AssetMeta, CurioSupportLink, CuriosityCard, ResourceCard } from '@/shared/models'
 
@@ -37,12 +37,18 @@ const detailItem = computed<CuriosityCard | null>(() => {
   return curiosities.value.find(c => c.id === activeId.value) || null
 })
 
-// 编辑草稿
-const draftQuestion = ref('')
+// 编辑草稿（核心标题栏 + 补充求证笔记，合写回 question 字段，100% 兼容原有数据与云同步）
+const draftTitle = ref('')
+const draftNotes = ref('')
 const draftSourceTitle = ref('')
 const draftSourceUrl = ref('')
 const draftTags = ref<string[]>([])
 const newTagInput = ref('')
+
+// 基于标题栏的 AI 赋能优化状态与撤销快照
+const aiOptimizing = ref(false)
+const aiOptimizeHint = ref('')
+const optimizeUndoSnap = ref<{ title: string; notes: string; tags: string[] } | null>(null)
 
 // 挂载支持资源与 AI 自动关联
 const supportPickerOpen = ref(false)
@@ -57,12 +63,30 @@ const selectedNodeId = ref('')
 
 const statusList = Object.entries(CURIOSITY_STATUS) as [CuriStatus, { label: string; icon: string; cls: string }][]
 
+function composeQuestion(): string {
+  const title = draftTitle.value.trim()
+  const notes = draftNotes.value.trim()
+  if (!title) return notes
+  return notes ? `${title}\n${notes}` : title
+}
+
 function hydrateDraft(card: CuriosityCard): void {
-  draftQuestion.value = card.question || ''
+  const raw = (card.question || '').trim()
+  const nlIdx = raw.indexOf('\n')
+  if (nlIdx === -1) {
+    draftTitle.value = raw
+    draftNotes.value = ''
+  } else {
+    draftTitle.value = raw.slice(0, nlIdx).trim()
+    draftNotes.value = raw.slice(nlIdx + 1).trim()
+  }
   draftSourceTitle.value = card.sourceTitle || ''
   draftSourceUrl.value = card.sourceUrl || ''
   draftTags.value = Array.isArray(card.tags) ? [...card.tags] : []
   newTagInput.value = ''
+  aiOptimizeHint.value = ''
+  aiLinkHint.value = ''
+  optimizeUndoSnap.value = null
 }
 
 function openById(id: string): void {
@@ -81,9 +105,9 @@ function closeDetail(): void {
 function saveDetail(): void {
   const item = detailItem.value
   if (!item) return
-  const q = draftQuestion.value.trim()
+  const q = composeQuestion()
   if (!q) {
-    showToast('问题正文不能为空')
+    showToast('核心标题不能为空')
     return
   }
   update(item.id, {
@@ -185,6 +209,127 @@ function removeSupport(linkId: string): void {
   showToast('已解除支持资源关联')
 }
 
+/** 一键清除当前好奇心卡的全部已关联资源卡 */
+function clearAllSupports(): void {
+  const rows = curioSupportRows.value
+  if (!rows.length) return
+  let removed = 0
+  for (const row of rows) {
+    if (removeCurioSupportLink(d.value, row.link.id)) removed += 1
+  }
+  if (removed > 0) {
+    store.persist()
+    aiLinkHint.value = ''
+    showToast(`已一键清除 ${removed} 张关联资源卡`)
+  }
+}
+
+/** 基于标题栏核心内容进行 AI 赋能优化（优化标题表述、补充结构化求证笔记、追加规范标签） */
+async function runAiOptimizeFromTitle(): Promise<void> {
+  const item = detailItem.value
+  if (!item || !store.data || aiOptimizing.value) return
+  const title = draftTitle.value.trim()
+  if (!title) {
+    showToast('请先填写标题栏核心内容')
+    return
+  }
+  await loadAiConfig()
+  if (!aiReady.value) {
+    showToast('尚未配置 AI 模型，请先前往「全局设置」填写模型密钥')
+    return
+  }
+
+  aiOptimizing.value = true
+  aiOptimizeHint.value = ''
+  try {
+    const basis = getResourceJudgeBasis()
+    const vocabSet = new Set<string>()
+    for (const r of d.value.resources || []) {
+      if (r.deletedAt) continue
+      for (const t of r.tags || []) if (t.trim()) vocabSet.add(t.trim())
+    }
+    const vocab = [...vocabSet].slice(0, 50)
+    const linkedTitles = curioSupportRows.value.map(x => x.resource.title).slice(0, 6)
+
+    const raw = await chat({
+      jsonMode: true,
+      temperature: 0.3,
+      maxTokens: 800,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            '你是知源调度台的好奇心卡 AI 赋能助手。',
+            '请严格围绕用户「标题栏核心内容」，结合用户判断依据，进行深度梳理与优化，返回严格 JSON 对象：',
+            '1. "title"（字符串，不超过 60 字）：在完整保留原意与关键词的前提下，把标题栏打磨成更清晰、聚焦、可直接求证的问题或洞察陈述。',
+            '2. "notes"（字符串，80~220 字）：给出 2~3 条结构化的求证拆解方向、关键追问或落地切入点（每条用「- 」开头换行）。',
+            '3. "tags"（字符串数组，1~3 个短标签，不带#号）：优先复用现有标签词表。',
+            '只输出严格 JSON，不要额外解释。',
+          ].join('\n'),
+        },
+        {
+          role: 'user',
+          content: [
+            `标题栏核心内容：${title}`,
+            draftNotes.value.trim() ? `已有补充笔记：${draftNotes.value.trim().slice(0, 300)}` : '',
+            draftTags.value.length ? `已有标签：${draftTags.value.join('、')}` : '',
+            linkedTitles.length ? `已关联支持资源：${linkedTitles.join('；')}` : '',
+            basis.combined ? `用户判断依据与提示词：\n${basis.combined}` : '',
+            vocab.length ? `现有标签词表（优先复用）：${vocab.join('、')}` : '',
+          ].filter(Boolean).join('\n\n'),
+        },
+      ],
+    })
+    const jsonMatch = raw.match(/\{[\s\S]*\}/)
+    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw) as { title?: string; notes?: string; tags?: string[] }
+    const nextTitle = (parsed.title || '').trim() || title
+    const nextNotesBody = (parsed.notes || '').trim()
+    const nextTags = Array.isArray(parsed.tags)
+      ? parsed.tags.map(t => String(t || '').trim().replace(/^#/, '')).filter(Boolean).slice(0, 3)
+      : []
+
+    optimizeUndoSnap.value = {
+      title: draftTitle.value,
+      notes: draftNotes.value,
+      tags: [...draftTags.value],
+    }
+    draftTitle.value = nextTitle
+    if (nextNotesBody) {
+      const prev = draftNotes.value.trim()
+      draftNotes.value = prev ? `${prev}\n\n【AI 求证拆解】\n${nextNotesBody}` : nextNotesBody
+    }
+    for (const t of nextTags) {
+      if (!draftTags.value.includes(t)) draftTags.value.push(t)
+    }
+    update(item.id, {
+      question: composeQuestion(),
+      tags: [...draftTags.value],
+    })
+    aiOptimizeHint.value = 'AI 已基于标题栏内容完成优化并自动保存（可点击「↶ 撤销」还原）'
+    showToast('已完成标题栏 AI 赋能优化')
+  } catch (e) {
+    showToast(`AI 优化失败：${(e as Error).message || '请稍后重试'}`)
+  } finally {
+    aiOptimizing.value = false
+  }
+}
+
+function undoAiOptimize(): void {
+  const item = detailItem.value
+  const snap = optimizeUndoSnap.value
+  if (!item || !snap) return
+  draftTitle.value = snap.title
+  draftNotes.value = snap.notes
+  draftTags.value = [...snap.tags]
+  optimizeUndoSnap.value = null
+  aiOptimizeHint.value = ''
+  update(item.id, {
+    question: composeQuestion(),
+    tags: [...draftTags.value],
+  })
+  showToast('已撤销本次 AI 优化')
+}
+
 /** 从文本提取中英文关键词，用于本地粗排与离线降级匹配 */
 function extractKeywords(text: string): string[] {
   const raw = text.toLowerCase()
@@ -240,9 +385,9 @@ async function runAiAutoLinkResources(): Promise<void> {
     return
   }
 
-  const qText = draftQuestion.value.trim() || item.question || ''
+  const qText = draftTitle.value.trim() || composeQuestion() || item.question || ''
   const curioTags = [...draftTags.value]
-  const keywords = extractKeywords(`${qText} ${draftSourceTitle.value} ${curioTags.join(' ')}`)
+  const keywords = extractKeywords(`${qText} ${curioTags.join(' ')}`)
 
   const scored = pool
     .map(r => ({ r, ...scoreCandidate(r, curioTags, keywords) }))
@@ -341,7 +486,7 @@ function openConvert(): void {
 function runConvert(linkToCuration: boolean): void {
   const item = detailItem.value
   if (!item || !store.data) return
-  const q = draftQuestion.value.trim() || item.question
+  const q = composeQuestion() || item.question
   const hubWs = d.value.workspaces.find(w => isHubWs(w)) || d.value.workspaces[0]
   const hubCat = hubWs ? d.value.categories.find(c => c.workspaceId === hubWs.id) : d.value.categories[0]
   const firstLine = q.split('\n')[0]?.trim() || '未命名灵感'
@@ -429,17 +574,52 @@ onUnmounted(() => {
         </button>
       </section>
 
-      <!-- 核心问题与思考正文 -->
-      <section class="cd-section">
+      <!-- 核心内容（标题栏）+ 基于标题栏的 AI 赋能优化 -->
+      <section class="cd-section cd-title-card">
         <div class="cd-sec-head">
-          <strong>问题与思考</strong>
-          <span>支持多行记录，沉淀过程中的关键追问与结论</span>
+          <strong>核心内容（标题栏）</strong>
+          <div class="cd-sec-actions">
+            <button
+              v-if="optimizeUndoSnap"
+              type="button"
+              class="cd-action-link"
+              @click="undoAiOptimize"
+            >
+              ↶ 撤销优化
+            </button>
+            <button
+              type="button"
+              class="cd-ai-link-btn"
+              :disabled="aiOptimizing"
+              title="基于标题栏内容与你的判断依据，由 AI 优化核心表述、拆解求证方向并补齐标签"
+              @click="runAiOptimizeFromTitle"
+            >
+              {{ aiOptimizing ? '✦ 优化中…' : '✦ AI 赋能优化' }}
+            </button>
+          </div>
         </div>
         <textarea
-          v-model="draftQuestion"
+          v-model="draftTitle"
+          class="cd-textarea cd-title-input"
+          rows="2"
+          placeholder="输入这条好奇心的核心问题或核心想法（将作为卡片标题栏呈现与 AI 赋能依据）…"
+          @keydown.meta.enter.prevent="saveDetail"
+          @keydown.ctrl.enter.prevent="saveDetail"
+        />
+        <p v-if="aiOptimizeHint" class="cd-ai-hint">{{ aiOptimizeHint }}</p>
+      </section>
+
+      <!-- 补充思考 / 求证笔记（可选） -->
+      <section class="cd-section">
+        <div class="cd-sec-head">
+          <strong>求证笔记与思考沉淀</strong>
+          <span>可选补充，AI 赋能拆解的求证要点也会沉淀于此</span>
+        </div>
+        <textarea
+          v-model="draftNotes"
           class="cd-textarea"
-          rows="6"
-          placeholder="写下你的核心问题、观察或求证笔记…"
+          rows="3"
+          placeholder="补充背景、追问过程或求证结论（可选）…"
           @keydown.meta.enter.prevent="saveDetail"
           @keydown.ctrl.enter.prevent="saveDetail"
         />
@@ -449,7 +629,7 @@ onUnmounted(() => {
       <section class="cd-section">
         <div class="cd-sec-head">
           <strong>标签</strong>
-          <span>回车添加，便于检索与分类沉淀</span>
+          <span>回车添加，AI 赋能时自动保护人工标签</span>
         </div>
         <div class="cd-tags-wrap">
           <span v-for="t in draftTags" :key="t" class="cd-tag-chip">
@@ -466,36 +646,31 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 来源信息 -->
-      <section class="cd-section">
-        <div class="cd-sec-head">
-          <strong>灵感来源</strong>
-          <button v-if="draftSourceUrl.trim()" type="button" class="cd-link-open" @click="openSourceLink">
-            <Icon name="external" :size="12" /> 打开原网页
-          </button>
-        </div>
-        <div class="cd-source-grid">
-          <input v-model="draftSourceTitle" type="text" class="cd-input" placeholder="来源页面标题（可选）" />
-          <input v-model="draftSourceUrl" type="text" class="cd-input" placeholder="https://…（可选）" />
-        </div>
-      </section>
-
-      <!-- 支持资源求证区（支持 AI 自动关联库内相关资源卡） -->
+      <!-- 支持资源求证区（支持 AI 自动关联与一键清除） -->
       <section class="cd-section">
         <div class="cd-sec-head">
           <strong>支持资源（{{ curioSupportRows.length }}）</strong>
           <div class="cd-sec-actions">
             <button
+              v-if="curioSupportRows.length > 0"
+              type="button"
+              class="cd-clear-btn"
+              title="一键解除所有已挂载的资源卡"
+              @click="clearAllSupports"
+            >
+              一键清除
+            </button>
+            <button
               type="button"
               class="cd-ai-link-btn"
               :disabled="aiLinking"
-              title="由 AI 语义分析当前好奇心并自动关联资源池内最相关的资源卡"
+              title="围绕标题栏核心内容，由 AI 自动关联资源池内最相关的资源卡"
               @click="runAiAutoLinkResources"
             >
               {{ aiLinking ? '✦ 匹配中…' : '✦ AI 自动关联' }}
             </button>
             <button type="button" class="cd-action-link" @click="supportPickerOpen = true">
-              ＋ 挂载资源卡
+              ＋ 挂载
             </button>
           </div>
         </div>
@@ -517,6 +692,20 @@ onUnmounted(() => {
           </li>
         </ul>
         <p v-else class="cd-empty">暂未挂载支持资源，可点击右上角「✦ AI 自动关联」或手动从资源池挑选关联卡用于求证。</p>
+      </section>
+
+      <!-- 灵感来源（精简紧凑） -->
+      <section class="cd-section cd-source-compact">
+        <div class="cd-sec-head">
+          <strong>灵感来源</strong>
+          <button v-if="draftSourceUrl.trim()" type="button" class="cd-link-open" @click="openSourceLink">
+            <Icon name="external" :size="12" /> 打开原网页
+          </button>
+        </div>
+        <div class="cd-source-row">
+          <input v-model="draftSourceTitle" type="text" class="cd-input" placeholder="来源标题（可选）" />
+          <input v-model="draftSourceUrl" type="text" class="cd-input" placeholder="https://…（可选）" />
+        </div>
       </section>
 
       <!-- 沉淀与转化出口 -->
@@ -1024,5 +1213,36 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.cd-title-card {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent-light) 18%, var(--surface));
+}
+.cd-title-input {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.cd-clear-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 99px;
+  border: 1px solid var(--danger-border);
+  background: var(--surface);
+  color: var(--danger);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.cd-clear-btn:hover {
+  background: var(--danger);
+  color: #fff;
+}
+.cd-source-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
 }
 </style>

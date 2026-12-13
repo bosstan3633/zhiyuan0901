@@ -507,14 +507,21 @@ const tabMeta = computed(() => [
   { k: 'cat' as const, label: '策展节点', list: cats.value, n: cats.value.length },
   { k: 'arg' as const, label: '论证卡', list: args.value, n: args.value.length }
 ])
-/** D1：五个分区的渲染视图 = 真实软删集合 + 淡出缓冲（缓冲行只剩 150ms，期间带 .leaving） */
-const resRows = computed(() => withLeaving(res.value))
-const folderRows = computed(() => withLeaving(folders.value))
+const searchQuery = ref('')
+function matchQuery(...fields: (string | undefined)[]): boolean {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return true
+  return fields.some(f => (f || '').toLowerCase().includes(q))
+}
+
+/** D1：五个分区的渲染视图 = 真实软删集合 + 淡出缓冲 + 分区内关键词过滤 */
+const resRows = computed(() => withLeaving(res.value).filter(r => matchQuery(r.title, r.link, r.description, (r.tags || []).join(' '))))
+const folderRows = computed(() => withLeaving(folders.value).filter(f => matchQuery(f.name)))
 const taskRows = computed(() => withLeaving(tasks.value))
 const topicRows = computed(() => withLeaving(topics.value))
-const curioRows = computed(() => withLeaving(curios.value))
-const catRows = computed(() => withLeaving(cats.value))
-const argRows = computed(() => withLeaving(args.value))
+const curioRows = computed(() => withLeaving(curios.value).filter(c => matchQuery(c.question, c.sourceTitle, c.sourceUrl, (c.tags || []).join(' '))))
+const catRows = computed(() => withLeaving(cats.value).filter(c => matchQuery(c.name, wsNameOf(c.workspaceId))))
+const argRows = computed(() => withLeaving(args.value).filter(a => matchQuery(a.title, a.content, a.description)))
 const insightRows = computed(() => withLeaving(insights.value))
 </script>
 
@@ -537,9 +544,21 @@ const insightRows = computed(() => withLeaving(insights.value))
     <AiSuggestionDrawer v-if="aiJob" :job="aiJob" @close="aiJob = null" />
 
     <div class="rb-tabs">
-      <button v-for="m in tabMeta" :key="m.k" class="rb-tab" :class="{on: tab === m.k}" @click="tab = m.k">
-        {{ m.label }} <span class="rb-count">{{ m.n }}</span>
+      <button v-for="m in tabMeta" :key="m.k" class="rb-tab" :class="{on: tab === m.k}" @click="tab = m.k; searchQuery = ''">
+        <span class="rb-tab-label">{{ m.label }}</span> <span class="rb-count">{{ m.n }}</span>
       </button>
+    </div>
+
+    <div class="rb-search-bar">
+      <span class="rb-search-ico" aria-hidden="true">⌕</span>
+      <input
+        v-model="searchQuery"
+        type="text"
+        class="rb-search-input"
+        :placeholder="`在「${tabLabelOf(tab)}」中搜索标题、链接或关键词…`"
+        aria-label="搜索回收站当前分区"
+      />
+      <button v-if="searchQuery" type="button" class="rb-search-clear" @click="searchQuery = ''">清空</button>
     </div>
 
     <!-- 资源卡 -->
@@ -709,34 +728,41 @@ title="这台删除过的 AI 洞察卡会停在这里"
 </template>
 
 <style scoped>
-.rb-page { max-width: 920px; margin: 0 auto; padding: 28px 20px 60px; }
-.rb-page.embedded { max-width: none; padding: 6px 0 24px; }
-.rb-head { margin-bottom: 18px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
-.rb-head-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.rb-head-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.rb-back { align-self: flex-start; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 8px; padding: 5px 12px; font-size: var(--fs-sub); cursor: pointer; font-family: inherit; margin-bottom: 6px; transition: all var(--dur); }
+.rb-page { width: 100%; max-width: 920px; min-width: 0; margin: 0 auto; padding: 28px 20px 60px; box-sizing: border-box; }
+.rb-page.embedded { width: 100%; max-width: 100%; min-width: 0; padding: 4px 0 28px; box-sizing: border-box; overflow-x: hidden; }
+.rb-head { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; margin-bottom: 16px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.rb-head-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; min-width: 0; }
+.rb-head-text { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 320px; }
+.rb-back { align-self: flex-start; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 8px; padding: 5px 12px; font-size: var(--fs-sub); cursor: pointer; font-family: inherit; margin-bottom: 6px; transition: border-color var(--dur), color var(--dur); }
 .rb-back:hover { border-color: var(--accent); color: var(--accent); }
-.rb-title { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; line-height: 1.35; font-weight: 700; color: var(--text); }
-.rb-desc { font-size: 13px; line-height: 1.5; color: var(--text-3); }
+.rb-title { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; line-height: 1.35; font-weight: 700; color: var(--text); }
+.rb-desc { font-size: 12.8px; line-height: 1.5; color: var(--text-3); }
 .rb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
-.rb-btn { display: inline-flex; align-items: center; gap: 5px; height: 34px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 9px; padding: 0 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all var(--dur); }
+.rb-btn { display: inline-flex; align-items: center; gap: 5px; height: 34px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 9px; padding: 0 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; transition: border-color var(--dur), color var(--dur), background var(--dur); }
 .rb-btn:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-light); }
 .rb-btn.sm { height: 28px; padding: 0 10px; font-size: var(--fs-sub); }
 .rb-btn.danger { border-color: var(--danger-border); color: var(--danger); background: var(--surface); }
 .rb-btn.danger:hover { background: var(--danger); color: #fff; }
 
-.rb-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
-.rb-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 11px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all var(--dur); }
+.rb-tabs { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.rb-tab { min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 10px; font-size: 12.8px; font-weight: 600; cursor: pointer; font-family: inherit; transition: border-color var(--dur), background var(--dur), color var(--dur); }
 .rb-tab:hover { border-color: var(--border-strong); color: var(--text); }
-.rb-tab.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04)); }
-.rb-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 7px; background: var(--surface-2); border-radius: 99px; font-size: 11.5px; }
+.rb-tab.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent-ink); }
+.rb-tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; background: var(--surface-2); border-radius: 99px; font-size: 11.5px; flex-shrink: 0; }
 
-.rb-list { display: flex; flex-direction: column; gap: 8px; }
-.rb-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; transition: all var(--dur); }
+.rb-search-bar { position: relative; display: flex; align-items: center; width: 100%; max-width: 100%; box-sizing: border-box; margin-bottom: 14px; }
+.rb-search-ico { position: absolute; left: 12px; color: var(--text-3); font-size: 13px; pointer-events: none; }
+.rb-search-input { width: 100%; height: 36px; padding: 0 64px 0 32px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; box-sizing: border-box; }
+.rb-search-input:focus { border-color: var(--accent); outline: none; }
+.rb-search-clear { position: absolute; right: 8px; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 11.5px; cursor: pointer; }
+
+.rb-list { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+.rb-item { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; transition: border-color var(--dur); }
 .rb-item:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.rb-item-main { flex: 1; min-width: 0; }
-.rb-item-title { font-size: var(--fs-body); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 3px; }
-.rb-item-meta { font-size: var(--fs-sub); color: var(--text-3); }
+.rb-item-main { flex: 1 1 0; min-width: 0; overflow: hidden; }
+.rb-item-title { display: block; font-size: var(--fs-body); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 3px; }
+.rb-item-meta { display: block; font-size: var(--fs-sub); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* B1-c：说明性后缀弱一档（原两处内联 color） */
 .rb-note { color: var(--text-4); }
 /* R167：转化出场的卡要读得出"它不是被删掉的，是转出去的"——恢复=撤销这次转化 */
